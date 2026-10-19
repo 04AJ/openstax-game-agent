@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "openstax-game-agent"
+version = "0.1.0"
+description = "Turns OpenStax Biology 2e sections into educational games; core genetics adapters, schemas, and validation."
+requires-python = ">=3.11"
+license = { text = "Code: see repository. Derived Biology 2e content: CC BY-NC-SA 4.0" }
+dependencies = []
+
+[project.optional-dependencies]
+extract = ["lxml>=5"]
+dev = ["pytest>=8", "lxml>=5"]
+
+[tool.setuptools.packages.find]
+include = ["core*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
