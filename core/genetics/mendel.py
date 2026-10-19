@@ -6,7 +6,8 @@ never from the LLM. Probabilities are exact Fractions.
 Notation:
     A genotype is two allele names joined by "/", e.g. "R/W" or "IA/i".
     Alleles are listed most dominant first, and genotypes are written in that order.
-    For X-linked genes the alleles are the ones on the X; a male is "<allele>/Y".
+    For X-linked genes the alleles are the ones on the X; a male is "<allele>/Y", so "Y"
+    cannot be an allele name there. Autosomal genes may use "Y" (yellow pea seeds).
 """
 
 from __future__ import annotations
@@ -53,7 +54,7 @@ class Gene:
         if len(set(alleles)) != len(alleles):
             raise GeneticsError(f"{self.name}: duplicate allele names in {alleles}")
         for allele in alleles:
-            if not allele or allele != allele.strip() or SEP in allele or allele == Y:
+            if not allele or allele != allele.strip() or SEP in allele or (self.x_linked and allele == Y):
                 raise GeneticsError(f"{self.name}: invalid allele name {allele!r}")
         object.__setattr__(self, "alleles", alleles)
 
@@ -81,13 +82,11 @@ class Gene:
             example = SEP.join(self.alleles[:2])
             raise GeneticsError(f"{self.name}: genotype {value!r} must be two alleles, e.g. {example!r}")
         for part in parts:
-            if part == Y and not self.x_linked:
-                raise GeneticsError(f"{self.name}: 'Y' is only valid for X-linked genes")
-            if part != Y and part not in self.alleles:
+            if part not in self.alleles and not (self.x_linked and part == Y):
                 raise GeneticsError(f"{self.name}: unknown allele {part!r}; alleles are {list(self.alleles)}")
-        if parts == [Y, Y]:
+        if self.x_linked and parts == [Y, Y]:
             raise GeneticsError(f"{self.name}: 'Y/Y' is not a genotype")
-        order = {a: i for i, a in enumerate(self.alleles)} | {Y: len(self.alleles)}
+        order = ({Y: len(self.alleles)} if self.x_linked else {}) | {a: i for i, a in enumerate(self.alleles)}
         return SEP.join(sorted(parts, key=order.__getitem__))
 
     def all_genotypes(self) -> tuple[str, ...]:

@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openstax-game-agent/schema/concepts.schema.json",
+  "title": "Concept map",
+  "description": "Game-agnostic map of what one textbook section teaches: concepts, the adapter that computes each, problem templates, textbook claims the adapters must reproduce, and misconceptions. Contains no answer keys.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "section", "source", "license", "learning_objectives", "concepts", "misconceptions"],
+  "properties": {
+    "schema_version": { "const": "0.1" },
+    "section": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["number", "title"],
+      "properties": {
+        "number": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+$" },
+        "title": { "type": "string" }
+      }
+    },
+    "source": { "$ref": "#/$defs/source" },
+    "license": { "$ref": "#/$defs/license" },
+    "learning_objectives": {
+      "description": "Copied from the extract, in order; each concept lists the indexes it serves.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string" }
+    },
+    "concepts": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/concept" }
+    },
+    "misconceptions": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/misconception" }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "passage_id": { "type": "string", "minLength": 1 },
+    "passages": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/passage_id" }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["extract", "commit"],
+      "properties": {
+        "extract": { "type": "string", "description": "Repo-relative path to the extractor output." },
+        "commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" }
+      }
+    },
+    "license": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "url", "attribution"],
+      "properties": {
+        "name": { "const": "CC BY-NC-SA 4.0" },
+        "url": { "type": "string" },
+        "attribution": { "type": "string" }
+      }
+    },
+    "cross_inputs": {
+      "description": "Inputs for one adapter run: two parents for a cross adapter, or the unknown parent's phenotype for test_cross.",
+      "type": "object",
+      "properties": {
+        "gene": { "type": "string", "description": "Key in core.genetics.TEXTBOOK_EXAMPLES." },
+        "parent1": { "type": "string" },
+        "parent2": { "type": "string" },
+        "phenotype": { "type": "string" }
+      },
+      "required": ["gene"]
+    },
+    "textbook_check": {
+      "description": "A result the textbook states. Validation reruns the concept's adapter and compares each dotted path in `expect` against the adapter output.",
+      "allOf": [{ "$ref": "#/$defs/cross_inputs" }],
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": ["passage", "gene", "expect"],
+      "properties": {
+        "passage": { "$ref": "#/$defs/passage_id" },
+        "expect": { "type": "object", "minProperties": 1 }
+      }
+    },
+    "problem_template": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "ask", "prompt"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "ask": {
+          "enum": [
+            "genotype_ratio",
+            "phenotype_ratio",
+            "phenotype_probability",
+            "phenotype_ratio_by_sex",
+            "test_cross_inference",
+            "lethal_fraction"
+          ]
+        },
+        "prompt": {
+          "type": "string",
+          "description": "Student-facing text. Placeholders: {gene} {parent1} {parent2} {phenotype} {sex}."
+        }
+      }
+    },
+    "concept": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "summary", "objectives", "passages", "primary_passage", "adapter"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string" },
+        "summary": { "type": "string", "description": "One or two sentences, paraphrasing the cited passages." },
+        "objectives": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "uniqueItems": true },
+        "passages": { "$ref": "#/$defs/passages" },
+        "primary_passage": { "$ref": "#/$defs/passage_id" },
+        "prerequisites": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true },
+        "adapter": {
+          "description": "Name in core.genetics.ADAPTERS, or null if nothing can compute this concept yet.",
+          "type": ["string", "null"]
+        },
+        "unsupported_reason": { "type": "string" },
+        "example_gene": { "type": "string", "description": "Key in core.genetics.TEXTBOOK_EXAMPLES." },
+        "problem_templates": { "type": "array", "items": { "$ref": "#/$defs/problem_template" } },
+        "textbook_checks": { "type": "array", "items": { "$ref": "#/$defs/textbook_check" } }
+      },
+      "if": { "properties": { "adapter": { "type": "null" } } },
+      "then": {
+        "required": ["unsupported_reason"],
+        "properties": { "problem_templates": { "maxItems": 0 }, "textbook_checks": { "maxItems": 0 } }
+      },
+      "else": { "required": ["example_gene", "problem_templates", "textbook_checks"] }
+    },
+    "signature": {
+      "description": "The answer a student holding this misconception would give. Validation confirms it differs from the adapter's answer.",
+      "allOf": [{ "$ref": "#/$defs/cross_inputs" }],
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": ["gene", "field", "wrong_answer"],
+      "properties": {
+        "field": { "type": "string", "description": "Dotted path into the adapter output." },
+        "wrong_answer": {}
+      }
+    },
+    "misconception": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "concept", "wrong_idea", "correction", "passages"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "concept": { "$ref": "#/$defs/id" },
+        "wrong_idea": { "type": "string" },
+        "correction": { "type": "string" },
+        "passages": { "$ref": "#/$defs/passages" },
+        "signature": { "$ref": "#/$defs/signature" }
+      }
+    }
+  }
+}

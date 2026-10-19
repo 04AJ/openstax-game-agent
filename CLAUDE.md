@@ -164,4 +164,27 @@ Step 2 done: `core/genetics` is pure Python with exact `Fraction` math and no de
 - **Genotype notation:** `"A/a"`, with alleles listed most dominant first. X-linked males are written `"W/Y"`.
 - **Tests:** `tests/genetics/test_textbook_claims.py` checks every ratio §12.2 states, each one tagged with the passage ID that states it.
 
-Next: step 3.
+Step 3 done (golden files drafted; awaiting team review):
+
+- **`packs/concepts/bio2e-12-2.concepts.json`:**
+  - 9 concepts that have an adapter, and 3 flagged with `adapter: null` (pedigrees, ZW sex linkage, haploid inheritance).
+  - 15 misconceptions.
+  - `textbook_checks` are ratios the book itself states, each with a passage ID. Validation recomputes every one, so the file holds no answer keys.
+  - Misconception `signature`s are the wrong answers a student holding that idea would give. Validation confirms they really are wrong.
+- **`packs/founders/bio2e-12-2.json`:**
+  - The species is a fictional "shorehopper" with 7 genes, one per §12.2 pattern, and 7 habitats in 3 tiers. It's fictional so the game never breeds humans.
+  - Each colony is tracked at one gene, so every cross is monohybrid.
+  - Also: a test-cross scout action, opponent trade offers that target misconceptions, and a radius-3 axial map.
+- **`core/schema/`:** JSON Schemas for the concept map, the Founders pack, and the opponent explanation (see Grounding).
+- **`core/validation`:** run `validate-pack <files>` or `python -m core.validation <files>`. It checks:
+  - schema;
+  - provenance;
+  - textbook claims and misconception signatures, rerun through the adapters;
+  - references, tiers, and the map;
+  - solvability: the student must be able to breed every habitat's required phenotype by that habitat's tier;
+  - §12.2 scope.
+
+  Concepts with no adapter are reported as warnings, not errors.
+- **Tests:** `tests/validation/test_golden_files.py` corrupts the golden files on purpose and checks that each kind of mistake is caught.
+
+Next: step 4.

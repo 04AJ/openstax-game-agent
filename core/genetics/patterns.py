@@ -291,8 +291,14 @@ _CHECKS: dict[str, Callable[[Gene], str | None]] = {
 
 
 TEXTBOOK_EXAMPLES: dict[str, Gene] = {
+    # Monohybrid cross: yellow (Y) is dominant to green (y).
+    "pea_seed_color": complete_dominance("pea seed color", "Y", "y", "yellow", "green"),
     # Test cross exercise: round (R) is dominant to wrinkled (r).
     "pea_seed_shape": complete_dominance("pea seed shape", "R", "r", "round", "wrinkled"),
+    # Review question: black x white chickens give black-with-white-speckled offspring.
+    "chicken_feather_color": codominance(
+        "chicken feather color", "FB", "FW", "black", "black with white speckles", "white"
+    ),
     # Incomplete dominance: C^R C^R red, C^R C^W pink, C^W C^W white.
     "snapdragon_flower_color": incomplete_dominance(
         "snapdragon flower color", "CR", "CW", "red", "pink", "white"
@@ -317,6 +323,8 @@ TEXTBOOK_EXAMPLES: dict[str, Gene] = {
     ),
     # X-linked: Drosophila red eyes (X^W) dominant to white (X^w).
     "drosophila_eye_color": x_linked("Drosophila eye color", "W", "w", "red eyes", "white eyes"),
+    # Recessive lethal: the textbook's hypothetical essential gene (wild type A, nonfunctional a).
+    "essential_gene": recessive_lethal("hypothetical essential gene", "A", "a", "normal"),
     # Recessive lethal with a visible heterozygote: Curly wings.
     "drosophila_curly_wings": recessive_lethal(
         "Drosophila wing shape", "+", "Cy", "straight wings", heterozygote_phenotype="curly wings"
