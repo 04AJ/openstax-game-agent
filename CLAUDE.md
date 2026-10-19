@@ -187,4 +187,30 @@ Step 3 done (golden files drafted; awaiting team review):
   Concepts with no adapter are reported as warnings, not errors.
 - **Tests:** `tests/validation/test_golden_files.py` corrupts the golden files on purpose and checks that each kind of mistake is caught.
 
-Next: step 4.
+Step 4 done (week-8 prototype, scripted opponent):
+
+- **`games/founders/`:**
+  - `engine.py`: rules, with all numbers in one `RULES` table.
+  - `opponent.py`: the scripted opponent, which is also the fallback opponent.
+  - `explain.py`: templated explanations that follow the explanation schema, plus misconception diagnosis.
+  - `pack.py`: loads the pack and refuses it if validation fails.
+- **Rules:**
+  - Each round the student takes one action: breed, recruit, test cross, or pass. Answering a trade offer is free.
+  - Breeding requires a prediction: the genotypes the student assumes for the parents, plus the offspring phenotype ratio (by sex for X-linked genes). Inference and Punnett-square skill are scored separately.
+  - Offspring settle only if they show the habitat's required phenotype; otherwise they join the harbor.
+  - A correct prediction earns a bonus. A wrong one pays the opponent and contests the settlement.
+  - Genotypes stay hidden until the phenotype, a test cross, or the opponent's explanation reveals them.
+- **`server/`** (FastAPI):
+  - `create_app()` validates the pack at startup and keeps games in memory.
+  - Every event goes to SQLite (`data/founders.sqlite`, gitignored).
+  - A `predictions` SQL view is the starting point for the learner model.
+- **`web/`** (React, TypeScript, Vite 5): SVG hex board, colonies panel, breed panel (Punnett square and claim/evidence/reasoning), opponent log, and source passage panel.
+- **Run it:**
+  1. `cd web && npm install && npm run build`
+  2. `.venv/Scripts/python -m uvicorn server.main:app`
+  3. Open http://127.0.0.1:8000.
+
+  For development, run uvicorn alongside `npm run dev`; Vite proxies `/api` to port 8000.
+- **Tests:** `tests/founders/` covers rules, misconception diagnosis, full simulated games, and that explanation claims match the adapters, plus the HTTP API.
+
+Next: step 5 (LLM opponent with `legal_moves`, `simulate_cross`, `get_learner_profile`, `apply_move`; Grounding post-check; scripted opponent stays as fallback).

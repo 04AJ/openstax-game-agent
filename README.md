@@ -14,11 +14,11 @@ The game supports an existing course instead of replacing the instructor. Studen
 
 ## Learning science principle
 
-We use Pasquinelli et al.'s (2021) definition of critical thinking: judging how reliable information is and matching your confidence to it. In the game, this works as a loop:
+We measure critical thinking with the Claim, Evidence, Reasoning (CER) framework [5]. Students make a claim, back it with evidence, and use reasoning to connect the two. CER is specific to science and has published scoring rubrics, so it is the closest fit to Biology 2e as a text. In the game, this works as a loop:
 
-1. **Practice:** Students check the opponent's claims against cited Biology 2e passages and rate their confidence in their own moves.
-2. **Analyze:** A learner model tracks gaps in understanding and in confidence calibration.
-3. **Adapt:** The opponent's next challenges target those gaps [4].
+1. **Practice:** Each time students breed, they predict the offspring and explain the prediction in CER form. The opponent's cited Biology 2e passages give them evidence they can check.
+2. **Analyze:** A learner model scores each claim, evidence, and reasoning with the CER rubric, and tracks rubric scores and misconceptions for each concept.
+3. **Adapt:** The opponent's next challenges target the weakest concepts and CER parts [4].
 
 ## Scientific accuracy
 
@@ -30,8 +30,60 @@ The game connects to the class's Biology 2e unit through the class orchestrator,
 
 ## Evaluation
 
-- **Measures:** Misconceptions recorded during play, and rubric-scored performance tasks compared against the unmodified chapter.
+- **Measures:**
+  - Misconceptions recorded during play.
+  - CER explanations scored with the McNeill and Krajcik rubric [5], compared against students who study the unmodified chapter.
 - **Biggest uncertainty:** Whether the learner model can reliably tell well-understood concepts from poorly understood ones. LLMs also struggle with counterfactual reasoning without fine-tuning, and misconception diagnosis often relies on richer signals such as eye tracking [3].
+
+## Founders prototype
+
+Founders is our first game. It is built on Biology 2e §12.2 (Characteristics and Traits). You and an AI opponent settle an island hex by hex. To settle a new hex, you breed two of your colonies, and you have to predict the offspring first. The opponent explains every cross and cites the textbook passage behind it. This prototype uses a scripted opponent; the LLM opponent comes next.
+
+### Requirements
+
+- Python 3.11 or newer
+- Node.js 18 or newer, with npm
+
+### Setup
+
+Run these once from the repository root. They create a virtual environment, install the Python packages, and build the web client.
+
+```bash
+python -m venv .venv
+.venv/Scripts/python -m pip install -e ".[dev]"   # macOS/Linux: .venv/bin/python
+cd web
+npm install
+npm run build
+cd ..
+```
+
+### Run the game
+
+```bash
+.venv/Scripts/python -m uvicorn server.main:app   # macOS/Linux: .venv/bin/python
+```
+
+Then open http://127.0.0.1:8000. The server checks the game content before it starts, and it records every move in `data/founders.sqlite`.
+
+To work on the web client, run the server command above in one terminal and `npm run dev` in `web/` in another. Then open the address Vite prints, usually http://localhost:5173. Vite forwards API calls to the server.
+
+### How to play
+
+1. **Pick two colonies with the same trait** from **Your colonies**. Animals that look the same can have different genotypes.
+2. **Choose a hex to settle.** Use the dropdown, or click a highlighted hex on the map. Each habitat needs one particular trait.
+3. **Make your prediction:** the genotypes you think the parents have, then the offspring ratio. For eye color, which is X-linked, you predict daughters and sons separately.
+4. **Optionally explain your thinking** as a claim, evidence and reasoning, for a bonus.
+5. **Breed.** If the offspring has the trait the habitat needs, it settles the hex and starts producing supplies. If not, it joins your harbor as a new breeding colony.
+6. **Read the opponent's explanation.** Click a passage ID to read the textbook text it cites.
+
+Your other actions are a **test cross**, which reveals a hidden genotype; **recruiting** a wild animal with a known genotype; and **passing**. Every few rounds the opponent offers a trade. Be careful, because the animals it offers may hide recessive alleles. The game lasts 16 rounds. Your score is your supplies plus 2 points for each colony that is producing.
+
+### Tests
+
+```bash
+.venv/Scripts/python -m pytest                 # genetics, validation, game rules, and API
+.venv/Scripts/validate-pack packs/concepts/bio2e-12-2.concepts.json packs/founders/bio2e-12-2.json
+```
 
 ## Next steps
 
@@ -45,3 +97,4 @@ The game connects to the class's Biology 2e unit through the class orchestrator,
 2. A Retrieval-Augmented Generative AI Tutor for Sustainable Pathology Education in Resource-Constrained Higher Education: https://ieeexplore.ieee.org/document/11682109
 3. Building a diagnostic model for misconceptions in physics education using eye tracking technology: https://journals.aps.org/prper/abstract/10.1103/ttrq-px6t
 4. Capture-Calibrate-Coach: A Graph-Based Framework for Knowledge Monitoring Estimation and Adaptive Feedback: https://dl.acm.org/doi/abs/10.1007/978-3-032-29755-6_2
+5. McNeill, K. L., & Krajcik, J. (2012). Supporting Grade 5–8 Students in Constructing Explanations in Science: The Claim, Evidence, and Reasoning Framework for Talk and Writing. Pearson.
