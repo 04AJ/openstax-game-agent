@@ -1,4 +1,4 @@
-import type { GameView, Passage } from "./types";
+import type { GameView, OpponentMode, Passage } from "./types";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, {
@@ -13,10 +13,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  newGame: (seed?: number) =>
-    request<GameView>("/api/games", { method: "POST", body: JSON.stringify(seed === undefined ? {} : { seed }) }),
+  newGame: (opponent: OpponentMode, seed?: number) =>
+    request<GameView>("/api/games", { method: "POST", body: JSON.stringify(seed === undefined ? { opponent } : { opponent, seed }) }),
   getGame: (id: string) => request<GameView>(`/api/games/${id}`),
   act: (id: string, action: Record<string, unknown>) =>
     request<GameView>(`/api/games/${id}/actions`, { method: "POST", body: JSON.stringify(action) }),
+  setOpponent: (id: string, mode: OpponentMode) =>
+    request<GameView>(`/api/games/${id}/opponent`, { method: "POST", body: JSON.stringify({ mode }) }),
   passage: (id: string) => request<Passage>(`/api/passages/${encodeURIComponent(id)}`),
 };

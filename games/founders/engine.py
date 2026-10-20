@@ -17,6 +17,12 @@ and the hex stays open. A correct prediction earns a bonus; a wrong one pays the
 opponent and lets it contest the settlement. Either way the opponent
 explains the cross and cites the textbook.
 
+The opponent is pluggable (games/founders/opponent.py): the scripted opponent, or the
+LLM opponent (games/founders/llm_opponent.py), which falls back to the scripted one.
+A student action that needs an explanation leaves an ExplanationRequest; the opponent
+shows it through `log_explanation`, which runs the Grounding post-check, and then takes
+one action chosen from `opponent_moves()`.
+
 Genotypes are hidden unless the phenotype gives them away, the animal is a certified
 pool breeder, a test cross revealed it, or the opponent's explanation of a cross named it.
 """
@@ -25,6 +31,7 @@ from __future__ import annotations
 
 import random
 import uuid
+from collections import Counter
 from dataclasses import asdict, dataclass
 from fractions import Fraction
 from typing import Any
@@ -32,6 +39,7 @@ from typing import Any
 from core.genetics import CrossResult, Gene, GeneticsError, consistent_genotypes, cross, tester
 
 from . import explain
+from .grounding import ExplanationRequest, allowed_passages, check
 from .pack import FoundersPack, Habitat
 
 SIDES = ("student", "opponent")
@@ -72,8 +80,11 @@ class Colony:
 
 
 class Game:
-    def __init__(self, pack: FoundersPack, seed: int | None = None, game_id: str | None = None):
+    def __init__(self, pack: FoundersPack, seed: int | None = None, game_id: str | None = None, opponent: Any = None):
+        from .opponent import ScriptedOpponent  # the opponent module imports the engine
+
         self.pack = pack
+        self.opponent = opponent or ScriptedOpponent()
         self.id = game_id or uuid.uuid4().hex[:12]
         self.seed = seed if seed is not None else random.randrange(2**31)
         self.rng = random.Random(self.seed)
@@ -85,6 +96,8 @@ class Game:
         self.settlements = {side: 0 for side in SIDES}
         self.pending_trade: dict[str, Any] | None = None
         self.trades_offered: list[int] = []
+        self.trade_choice: int | None = None  # trade_offers index the opponent picked for its next offer
+        self._owed: ExplanationRequest | None = None  # the explanation the opponent owes this round
         self.events: list[dict[str, Any]] = []
         self._next_colony = 1
 
@@ -228,10 +241,38 @@ class Game:
                 "result": result.to_dict(),
             },
         )
-        self._log(
-            "opponent",
-            "explanation",
-            explain.explain_breed(self.pack, habitat, gene, parents, result, offspring, evaluation, child.hex is not None),
+        settled = child.hex is not None
+        misconceptions = list(evaluation["misconceptions"])
+        self._owed = ExplanationRequest(
+            kind="breed",
+            habitat=habitat,
+            facts={"adapter": self.pack.concepts[habitat.concept]["adapter"], **result.to_dict()},
+            allowed=allowed_passages(self.pack, habitat, misconceptions=[*misconceptions, *habitat.opponent_targets]),
+            template=explain.explain_breed(self.pack, habitat, gene, parents, result, offspring, evaluation, settled),
+            required_claims=tuple(c["field"] for c in explain.ratio_claims(gene, result)),
+            brief={
+                "student_action": "breed",
+                "habitat": {"id": habitat.id, "name": habitat.name, "required_phenotype": habitat.required_phenotype},
+                "concept": self.pack.concepts[habitat.concept]["name"],
+                "gene": {"id": a.gene, "name": gene.name, "pattern": gene.pattern, "x_linked": gene.x_linked},
+                "parents": [{"colony": c.id, **p} for c, p in zip((a, b), parents)],
+                "student_prediction": {
+                    "assumed_parent_genotypes": evaluation["assumed"],
+                    "predicted_offspring": _jsonable(evaluation["predicted"]),
+                },
+                "evaluation": {
+                    "correct": evaluation["correct"],
+                    "inferred_parent_genotypes_correctly": evaluation["inference_correct"],
+                    "applied_punnett_square_correctly": evaluation["punnett_correct"],
+                },
+                "diagnosed_misconceptions": [
+                    {"id": m, **{k: self.pack.misconceptions[m][k] for k in ("wrong_idea", "correction", "passages")}}
+                    for m in misconceptions
+                ],
+                "offspring": {**offspring, "settled": settled},
+                "simulate_cross": {"gene": a.gene, "parent1": a.genotype, "parent2": b.genotype},
+                "primary_passage": self.pack.concepts[habitat.concept]["primary_passage"],
+            },
         )
 
     def _evaluate(
@@ -274,7 +315,7 @@ class Game:
             ),
         }
 
-    def _recruit(self, side: str, index: Any) -> None:
+    def _recruit(self, side: str, index: Any, source: str | None = None) -> None:
         pool = self.pack.data["parent_pool"]
         if not isinstance(index, int) or not 0 <= index < len(pool):
             raise ActionError(f"no pool animal {index!r}")
@@ -285,7 +326,7 @@ class Game:
             raise ActionError(f"recruiting costs {RULES['recruit_cost']} supplies")
         self.supplies[side] -= RULES["recruit_cost"]
         colony = self._add_colony(side, entry["gene"], entry["genotype"], None, "pool", revealed=True)
-        self._log(side, "recruit", {"colony": colony.id, "gene": colony.gene, "phenotype": self.visible_phenotype(colony)})
+        self._log(side, "recruit", {"colony": colony.id, "gene": colony.gene, "phenotype": self.visible_phenotype(colony)}, source=source)
 
     def _test_cross(self, colony_id: Any) -> None:
         colony = self._own(colony_id, "student")
@@ -304,6 +345,7 @@ class Game:
         result = cross(gene, colony.genotype, partner)
         observed = [gene.phenotypes[self._sample(result.genotypes)] for _ in range(RULES["test_cross_offspring"])]
         phenotype = self.visible_phenotype(colony)
+        before = self.candidates(colony)
         consistent = consistent_genotypes(gene, phenotype, observed)
         if len(consistent) == 1:
             colony.revealed = True
@@ -313,10 +355,35 @@ class Game:
             "test_cross",
             {"colony": colony.id, "tester": partner, "observed": observed, "consistent": consistent},
         )
-        self._log(
-            "opponent",
-            "explanation",
-            explain.explain_test_cross(self.pack, habitat, phenotype, partner, observed, consistent),
+        concept = self.pack.data["test_cross"]["concept"]
+        self._owed = ExplanationRequest(
+            kind="test_cross",
+            habitat=habitat,
+            facts={
+                "adapter": "test_cross",
+                "phenotype": phenotype,
+                "tester": partner,
+                "observed": observed,
+                "consistent": consistent,
+                "candidates": {g: cross(gene, g, partner).to_dict() for g in before},
+            },
+            allowed=allowed_passages(self.pack, habitat, concepts=[concept], misconceptions=["all-dominant-proves-homozygous"]),
+            template=explain.explain_test_cross(self.pack, habitat, phenotype, partner, observed, consistent),
+            brief={
+                "student_action": "test_cross",
+                "habitat": {"id": habitat.id, "name": habitat.name},
+                "concept": self.pack.concepts[concept]["name"],
+                "gene": {"id": colony.gene, "name": gene.name, "pattern": gene.pattern},
+                "colony": {"id": colony.id, "phenotype": phenotype},
+                "genotypes_possible_before": before,
+                "tester": partner,
+                "observed_offspring": observed,
+                "genotypes_still_possible": consistent,
+                "genotype_now_known": len(consistent) == 1,
+                "misconception_to_address": None if len(consistent) == 1 else "all-dominant-proves-homozygous",
+                "simulate_cross": [{"gene": colony.gene, "parent1": g, "parent2": partner} for g in before],
+                "primary_passage": self.pack.concepts[concept]["primary_passage"],
+            },
         )
 
     def _answer_trade(self, accept: bool) -> None:
@@ -369,6 +436,21 @@ class Game:
             self.settlements[side] += 1
         return child
 
+    def _opponent_breed(self, a: Colony, b: Colony, hex_id: str, chance: Fraction, source: str) -> None:
+        child = self._breed("opponent", a, b, hex_id, cross(self.gene(a), a.genotype, b.genotype))
+        self._log(
+            "opponent",
+            "breed",
+            {
+                "hex": hex_id,
+                "habitat": self.pack.habitat_at(hex_id).id,
+                "phenotype": self.visible_phenotype(child),
+                "settled": child.hex is not None,
+                "chance": str(chance),
+            },
+            source=source,
+        )
+
     def _sample(self, distribution: dict[str, Fraction]) -> str:
         roll = Fraction(self.rng.random())
         total = Fraction(0)
@@ -402,9 +484,8 @@ class Game:
     # ----------------------------------------------------------------------- round structure
 
     def _end_round(self) -> None:
-        from .opponent import scripted_turn  # the opponent module imports the engine
-
-        scripted_turn(self)
+        owed, self._owed = self._owed, None
+        self.opponent.play(self, owed)
         self._produce()
         self._onsets()
         if self.pending_trade and self.pending_trade["round"] < self.round:
@@ -441,22 +522,186 @@ class Game:
                 self._log("system", "onset", {"colony": colony.id, "owner": colony.owner, "genotype": colony.genotype})
                 if colony.owner == "student":
                     habitat = self.pack.habitat_for_gene(colony.gene)
-                    self._log("opponent", "explanation", explain.explain_onset(self.pack, habitat, colony.genotype))
+                    template = explain.explain_onset(self.pack, habitat, colony.genotype)
+                    request = ExplanationRequest(
+                        kind="onset",
+                        habitat=habitat,
+                        facts={"genotype": colony.genotype},
+                        allowed=allowed_passages(self.pack, habitat, misconceptions=[template["misconception"]]),
+                        template=template,
+                    )
+                    self.log_explanation(request, template, "scripted")
+
+    def _trade_options(self) -> list[int]:
+        tier = self.unlocked_tier()
+        return [
+            index
+            for index, offer in enumerate(self.pack.data["trade_offers"])
+            if index not in self.trades_offered
+            and (habitat := self.pack.habitat_for_gene(offer["gene"])) is not None
+            and habitat.tier <= tier
+        ]
 
     def _offer_trade(self) -> None:
-        tier = self.unlocked_tier()
-        for index, offer in enumerate(self.pack.data["trade_offers"]):
-            habitat = self.pack.habitat_for_gene(offer["gene"])
-            if index in self.trades_offered or habitat is None or habitat.tier > tier:
-                continue
-            self.trades_offered.append(index)
-            self.pending_trade = {**offer, "index": index, "price": RULES["trade_price"], "round": self.round}
-            phenotype = self._phenotype_at_age(offer["gene"], offer["genotype"], 0)
-            self._log("opponent", "trade_offer", {"gene": offer["gene"], "phenotype": phenotype, "price": RULES["trade_price"], "text": explain.trade_pitch(phenotype, RULES["trade_price"])})
+        options = self._trade_options()
+        choice, self.trade_choice = self.trade_choice, None
+        if not options:
             return
+        index = choice if choice in options else options[0]
+        offer = self.pack.data["trade_offers"][index]
+        self.trades_offered.append(index)
+        self.pending_trade = {**offer, "index": index, "price": RULES["trade_price"], "round": self.round}
+        phenotype = self._phenotype_at_age(offer["gene"], offer["genotype"], 0)
+        self._log("opponent", "trade_offer", {"gene": offer["gene"], "phenotype": phenotype, "price": RULES["trade_price"], "text": explain.trade_pitch(phenotype, RULES["trade_price"])})
 
-    def _log(self, actor: str, kind: str, data: dict[str, Any]) -> None:
-        self.events.append({"seq": len(self.events) + 1, "round": self.round, "actor": actor, "kind": kind, "data": data})
+    def _log(self, actor: str, kind: str, data: dict[str, Any], source: str | None = None) -> int:
+        event = {"seq": len(self.events) + 1, "round": self.round, "actor": actor, "kind": kind, "data": data}
+        if source is not None:
+            event["source"] = source  # who produced an opponent event: scripted, llm, or fallback
+        self.events.append(event)
+        return event["seq"]
+
+    # ----------------------------------------------------------------------- opponent interface
+
+    def log_explanation(
+        self, request: ExplanationRequest, explanation: dict[str, Any], source: str, attempts: list[dict[str, Any]] | None = None
+    ) -> None:
+        """Show the student an explanation after running the Grounding post-check on it.
+
+        `source` is "scripted", "llm", or "fallback" (the template, shown because the LLM
+        failed). `attempts` holds each LLM attempt's check result. The check result goes to
+        the log as a "grounding" event, so the grounding failure rate can be reported.
+        """
+        problems = check(self.pack, request, explanation)
+        seq = self._log("opponent", "explanation", explanation, source=source)
+        self._log(
+            "system",
+            "grounding",
+            {
+                "explanation": seq,
+                "kind": request.kind,
+                "habitat": request.habitat.id,
+                "source": source,
+                "passed": not problems,
+                "problems": problems,
+                "attempts": attempts or [],
+            },
+        )
+
+    def opponent_moves(self) -> list[dict[str, Any]]:
+        """Every legal opponent action this turn: breeds (with the adapter's chance of fitting), recruits, and pass.
+
+        The opponent plays the house, so it sees its own true genotypes.
+        """
+        moves: list[dict[str, Any]] = []
+        own = sorted((c for c in self.colonies.values() if c.owner == "opponent"), key=lambda c: int(c.id[1:]))
+        seen: set[tuple[str, str, str]] = set()
+        for i, a in enumerate(own):
+            for b in own[i + 1:]:
+                hexes = self.free_hexes(a.gene, "opponent") if a.gene == b.gene else []
+                if not hexes or (a.genotype, b.genotype, hexes[0]) in seen:
+                    continue
+                habitat = self.pack.habitat_at(hexes[0])
+                try:
+                    result = cross(self.gene(a), a.genotype, b.genotype)
+                except GeneticsError:
+                    continue  # e.g. two females of an X-linked gene
+                seen.add((a.genotype, b.genotype, hexes[0]))
+                moves.append(
+                    {
+                        "id": f"breed:{a.id}+{b.id}@{hexes[0]}",
+                        "type": "breed",
+                        "gene": a.gene,
+                        "parents": [{"colony": c.id, "genotype": c.genotype, "phenotype": self.visible_phenotype(c)} for c in (a, b)],
+                        "hex": hexes[0],
+                        "habitat": habitat.id,
+                        "required_phenotype": habitat.required_phenotype,
+                        "chance": str(result.probability(phenotype=habitat.required_phenotype)),
+                    }
+                )
+        if self.supplies["opponent"] >= RULES["recruit_cost"]:
+            tier = self.unlocked_tier()
+            for index, entry in enumerate(self.pack.data["parent_pool"]):
+                if entry["tier"] <= tier:
+                    moves.append(
+                        {
+                            "id": f"recruit:{index}",
+                            "type": "recruit",
+                            "gene": entry["gene"],
+                            "genotype": entry["genotype"],
+                            "phenotype": self._phenotype_at_age(entry["gene"], entry["genotype"], 0),
+                            "cost": RULES["recruit_cost"],
+                        }
+                    )
+        moves.append({"id": "pass", "type": "pass"})
+        return moves
+
+    def apply_opponent_move(self, move_id: str, source: str) -> None:
+        """Apply one legal opponent action by id; anything else raises ActionError."""
+        move = next((m for m in self.opponent_moves() if m["id"] == move_id), None)
+        if move is None:
+            raise ActionError(f"{move_id!r} is not a legal move this turn")
+        if move["type"] == "breed":
+            a, b = (self.colonies[p["colony"]] for p in move["parents"])
+            self._opponent_breed(a, b, move["hex"], Fraction(move["chance"]), source)
+        elif move["type"] == "recruit":
+            self._recruit("opponent", int(move_id.split(":")[1]), source=source)
+        else:
+            self._log("opponent", "pass", {}, source=source)
+
+    def trade_moves(self) -> list[dict[str, Any]]:
+        """Trade offers the opponent may choose to make at the start of next round (empty unless one is due)."""
+        upcoming = self.round + 1
+        if upcoming > RULES["rounds"] or upcoming % RULES["trade_every"]:
+            return []
+        moves = []
+        for index in self._trade_options():
+            offer = self.pack.data["trade_offers"][index]
+            moves.append(
+                {
+                    "id": f"trade:{index}",
+                    "type": "offer_trade",
+                    "gene": offer["gene"],
+                    "pattern": self.pack.genes[offer["gene"]].pattern,
+                    "looks_like": self._phenotype_at_age(offer["gene"], offer["genotype"], 0),
+                    "hidden_genotype": offer["genotype"],
+                    "targets_misconception": offer["misconception"],
+                    "price": RULES["trade_price"],
+                }
+            )
+        return moves
+
+    def choose_trade(self, move_id: str) -> None:
+        if move_id not in {m["id"] for m in self.trade_moves()}:
+            raise ActionError(f"{move_id!r} is not a trade offer you can make this turn")
+        self.trade_choice = int(move_id.split(":")[1])
+
+    def learner_profile(self) -> dict[str, Any]:
+        """What the student's play so far shows: prediction accuracy by habitat, misconceptions, trades."""
+        breeds = [e["data"] for e in self.events if e["actor"] == "student" and e["kind"] == "breed"]
+        habitats: dict[str, dict[str, int]] = {}
+        for d in breeds:
+            row = habitats.setdefault(d["habitat"], {"predictions": 0, "correct": 0, "inference_errors": 0, "punnett_errors": 0})
+            row["predictions"] += 1
+            row["correct"] += d["evaluation"]["correct"]
+            row["inference_errors"] += not d["evaluation"]["inference_correct"]
+            row["punnett_errors"] += not d["evaluation"]["punnett_correct"]
+        trades = [e["data"] for e in self.events if e["actor"] == "student" and e["kind"] == "trade"]
+        return {
+            "round": self.round,
+            "predictions": len(breeds),
+            "correct": sum(d["evaluation"]["correct"] for d in breeds),
+            "by_habitat": habitats,
+            "misconceptions_shown": dict(Counter(m for d in breeds for m in d["evaluation"]["misconceptions"])),
+            "test_crosses": sum(1 for e in self.events if e["actor"] == "student" and e["kind"] == "test_cross"),
+            "complete_reasoning": sum(1 for d in breeds if _complete_reasoning(d["reasoning"])),
+            "trades": {
+                "accepted_targeting": [t["misconception"] for t in trades if t["accepted"]],
+                "declined": sum(1 for t in trades if not t["accepted"]),
+            },
+            "settlements": dict(self.settlements),
+            "scores": self.scores(),
+        }
 
     # ----------------------------------------------------------------------- student view
 
@@ -515,6 +760,7 @@ class Game:
                 if e["tier"] <= tier
             ],
             "pending_trade": pending,
+            "opponent": self.opponent.describe(),
             "events": self.events,
         }
 

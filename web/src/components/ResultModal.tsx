@@ -3,7 +3,7 @@ import type { Explanation, GameEvent, GameView } from "../types";
 import { Genotype } from "./Alleles";
 import { PredictionCompare, SkillChecks } from "./BreedResult";
 import Critter from "./Critter";
-import { ExplanationBubble, FeedItem } from "./OpponentFeed";
+import { ExplanationBubble, FeedItem, HIDDEN_KINDS } from "./OpponentFeed";
 import Punnett from "./Punnett";
 
 interface Props {
@@ -23,7 +23,7 @@ export default function ResultModal({ view, events, onClose }: Props) {
 
   const main = events.find((e) => e.actor === "student" && (e.kind === "breed" || e.kind === "test_cross"));
   const explanation = main ? events.find((e) => e.kind === "explanation" && e.seq > main.seq) : undefined;
-  const rest = events.filter((e) => e !== main && e !== explanation && e.kind !== "start");
+  const rest = events.filter((e) => e !== main && e !== explanation && !HIDDEN_KINDS.has(e.kind));
   const over = events.find((e) => e.kind === "game_over");
 
   return (
@@ -36,7 +36,7 @@ export default function ResultModal({ view, events, onClose }: Props) {
         {explanation && (
           <div className="modal-section">
             <h3>Your rival explains</h3>
-            <ExplanationBubble view={view} explanation={explanation.data as Explanation} />
+            <ExplanationBubble view={view} explanation={explanation.data as Explanation} source={explanation.source} />
           </div>
         )}
 

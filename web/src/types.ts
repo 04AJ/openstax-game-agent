@@ -60,12 +60,26 @@ export interface PoolEntry {
   tier: number;
 }
 
+/** Who produced an opponent event: the scripted rival, Claude, or the template shown after Claude failed. */
+export type EventSource = "scripted" | "llm" | "fallback";
+
 export interface GameEvent {
   seq: number;
   round: number;
   actor: Side | "system";
   kind: string;
   data: any; // event payloads vary by kind; see engine.py _log calls
+  source?: EventSource;
+}
+
+export type OpponentMode = "scripted" | "llm";
+
+export interface OpponentOption {
+  mode: OpponentMode;
+  label: string;
+  available: boolean;
+  reason: string | null;
+  model?: string;
 }
 
 export interface Explanation {
@@ -103,6 +117,8 @@ export interface GameView {
   colonies: ColonyInfo[];
   pool: PoolEntry[];
   pending_trade: { gene: string; phenotype: string; sex: Sex; price: number } | null;
+  opponent: { mode: OpponentMode; label: string; model?: string };
+  opponent_modes: OpponentOption[];
   events: GameEvent[];
 }
 

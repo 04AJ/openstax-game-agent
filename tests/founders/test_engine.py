@@ -177,6 +177,7 @@ def test_misconceptions_are_diagnosed(gene, parents, prediction, misconception):
     explanation = last(game, "explanation")["data"]
     assert explanation["misconception"] == misconception
     assert set(PACK.misconceptions[misconception]["passages"]) <= set(explanation["citations"])
+    assert last(game, "grounding")["data"]["passed"], last(game, "grounding")["data"]["problems"]
 
 
 def test_x_linked_prediction_needs_both_sexes():
@@ -347,6 +348,9 @@ def test_full_game_runs_to_the_end_with_grounded_explanations(seed):
         assert not list(EXPLANATION.iter_errors(explanation)), explanation
         assert all(pid in PACK.passages for pid in explanation["citations"])
         assert explanation["habitat"] in PACK.habitats
+    grounding = [e["data"] for e in game.events if e["kind"] == "grounding"]
+    assert len(grounding) == sum(1 for e in game.events if e["kind"] == "explanation")
+    assert all(g["passed"] and g["source"] == "scripted" for g in grounding), [g["problems"] for g in grounding]
 
 
 def test_explanation_claims_match_the_adapter():

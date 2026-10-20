@@ -213,4 +213,31 @@ Step 4 done (week-8 prototype, scripted opponent):
   For development, run uvicorn alongside `npm run dev`; Vite proxies `/api` to port 8000.
 - **Tests:** `tests/founders/` covers rules, misconception diagnosis, full simulated games, and that explanation claims match the adapters, plus the HTTP API.
 
-Next: step 5 (LLM opponent with `legal_moves`, `simulate_cross`, `get_learner_profile`, `apply_move`; Grounding post-check; scripted opponent stays as fallback).
+Step 5 done (LLM opponent; not yet run against the live API):
+
+- **Opponent interface:** `play(game, owed)` shows the explanation the student is owed (an `ExplanationRequest`) through `game.log_explanation`, then takes one action from `game.opponent_moves()`. `ScriptedOpponent` (`opponent.py`) and `LLMOpponent` (`llm_opponent.py`) both implement it. `Game(..., opponent=...)` picks one, and the server can swap it between rounds.
+- **`grounding.py`:** the deterministic post-check, with no LLM involved. It checks:
+  - the schema;
+  - that each citation exists and is allowed. Allowed means the habitat's passages, its concept's passages, and the passages of any misconception relevant to this turn;
+  - that each claim equals the adapter result, and that the claims include the phenotype ratio (or both ratios by sex for X-linked genes);
+  - that every ratio, fraction, and percentage in the text appears in the adapter result or in a cited passage;
+  - §12.2 scope, using `OUT_OF_SCOPE` from validation.
+
+  Every explanation goes through it, templates included, and the result is logged as a `grounding` event.
+- **`llm_opponent.py`:** each round is one tool-use conversation using `client.beta.messages.create`. It uses:
+  - model `claude-opus-5-5`, effort `low`, and server-side refusal fallbacks;
+  - five tools: `legal_moves`, `simulate_cross`, `get_learner_profile`, `apply_move`, and `submit_explanation` (the explanation schema);
+  - a system prompt holding the rules plus all §12.2 passages tagged with their IDs. It is byte-stable and prompt-cached.
+
+  `apply_move` refuses an action until the explanation is settled, and it allows only one action per turn. On trade rounds, the model can pick which pack trade offer to make (`trade:N`); pitches stay templated. A rejected explanation gets one retry, then the template is shown (`source: "fallback"`). An API error, a refusal, a turn ending with no move, or more than 6 requests all hand the turn to `scripted_turn`, which logs an `opponent_fallback` event.
+- **Events:** opponent events carry `source` (`scripted`, `llm`, or `fallback`). `grounding` and `llm_turn` are system events that record check results and token usage.
+- **Server:**
+  - `POST /api/games {opponent}` and `POST /api/games/{id}/opponent {mode}` set the opponent.
+  - `GET /api/opponents` lists the modes and whether each is available. The LLM needs `anthropic` plus `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, or an `ant` profile.
+  - `GET /api/grounding` reports the first-try failure rate, from the SQLite `grounding` view.
+  - Locks are per game, so one game's LLM turn doesn't block others.
+  - Env: `FOUNDERS_LLM_MODEL`, `FOUNDERS_LLM_EFFORT`, `FOUNDERS_LLM=0`.
+- **Web:** a Rival toggle in the HUD (Scripted / AI (Claude), remembered in localStorage), a source badge on each explanation, notices for fallbacks and mode switches, and a "thinking" coach line while Claude plays.
+- **Tests:** `tests/founders/test_llm_opponent.py` uses a fake client. It covers bad citation IDs, wrong ratios (in a claim and in the text), wrong probabilities, out-of-scope terms, missing claims, and uncited prose, and each one triggers the template fallback after the retry. It also covers acceptance on retry, illegal and early moves, API failure and refusal, runaway loops, trade choice, and the grounding report.
+
+Next: run a live playtest with an API key, then tune the prompt and effort against the `/api/grounding` failure rate.

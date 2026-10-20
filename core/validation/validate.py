@@ -174,10 +174,10 @@ def _check_concepts(data: dict[str, Any], root: Path) -> list[Issue]:
             if output is None:
                 continue
             for field, expected in check["expect"].items():
-                found, actual = _get(output, field)
+                found, actual = get_path(output, field)
                 if not found:
                     err(f"{cwhere}.expect.{field}", "not in the adapter output")
-                elif not _same(actual, expected):
+                elif not same_value(actual, expected):
                     err(f"{cwhere}.expect.{field}", f"textbook says {expected!r}, adapter computes {actual!r}")
 
     for n, objective in enumerate(data["learning_objectives"]):
@@ -208,10 +208,10 @@ def _check_concepts(data: dict[str, Any], root: Path) -> list[Issue]:
         output = _run_check(concept["adapter"], signature, f"{where}.signature", err)
         if output is None:
             continue
-        found, actual = _get(output, signature["field"])
+        found, actual = get_path(output, signature["field"])
         if not found:
             err(f"{where}.signature.field", f"{signature['field']!r} is not in the adapter output")
-        elif _same(actual, signature["wrong_answer"]):
+        elif same_value(actual, signature["wrong_answer"]):
             err(f"{where}.signature", "the 'wrong' answer is actually correct")
 
     uncited = [
@@ -499,7 +499,7 @@ def _load_extract(root: Path, relative: str) -> dict[str, Any] | None:
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
 
 
-def _get(output: Any, dotted: str) -> tuple[bool, Any]:
+def get_path(output: Any, dotted: str) -> tuple[bool, Any]:
     """Follow a dotted path such as "by_sex.male.phenotypes" into adapter output."""
     current = output
     for part in dotted.split("."):
@@ -509,7 +509,7 @@ def _get(output: Any, dotted: str) -> tuple[bool, Any]:
     return True, current
 
 
-def _same(actual: Any, expected: Any) -> bool:
+def same_value(actual: Any, expected: Any) -> bool:
     """Equality, treating ratio lists [[label, n], ...] as unordered."""
     if _is_ratio(actual) and _is_ratio(expected):
         return dict(map(tuple, actual)) == dict(map(tuple, expected))
