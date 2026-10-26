@@ -17,8 +17,10 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 import re
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Callable
 
 DEFAULT_MODEL = "claude-opus-5-5"
@@ -163,6 +165,32 @@ class StructuredLLM:
             fallbacks="default",
         ) as stream:
             return stream.get_final_message()
+
+
+def pipeline_unavailable_reason() -> str | None:
+    """Why the pipeline cannot call Claude on this machine, or None if it can."""
+    if os.environ.get("FOUNDERS_PIPELINE", "1") == "0":
+        return "The pipeline is turned off (FOUNDERS_PIPELINE=0)."
+    try:
+        import anthropic  # noqa: F401
+    except ImportError:
+        return 'The anthropic package is not installed: pip install -e ".[llm]"'
+    has_profile = (Path.home() / ".config/anthropic").is_dir()
+    if not (os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN") or has_profile):
+        return "No Anthropic credentials: set ANTHROPIC_API_KEY (or run `ant auth login`) and restart the server."
+    return None
+
+
+def create_pipeline_llm() -> StructuredLLM:
+    """A StructuredLLM on the real API (FOUNDERS_PIPELINE_MODEL, FOUNDERS_PIPELINE_EFFORT override the defaults)."""
+    import anthropic
+
+    client = anthropic.Anthropic(timeout=900.0, max_retries=2)  # documents are long; streaming keeps the connection alive
+    return StructuredLLM(
+        client,
+        model=os.environ.get("FOUNDERS_PIPELINE_MODEL", DEFAULT_MODEL),
+        effort=os.environ.get("FOUNDERS_PIPELINE_EFFORT", DEFAULT_EFFORT),
+    )
 
 
 def _system_blocks(system: str | list[dict[str, Any]], json_in_text: bool) -> list[dict[str, Any]]:

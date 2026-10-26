@@ -10,7 +10,7 @@
 from .builders import BuildError, get_builder
 from .concept_map import build_concept_map
 from .extract import ExtractStageError, extract_section
-from .llm import GenerationError, StructuredLLM, api_schema
+from .llm import GenerationError, StructuredLLM, api_schema, create_pipeline_llm, pipeline_unavailable_reason
 from .runner import RequestError, Runner
 
 __all__ = [
@@ -22,6 +22,8 @@ __all__ = [
     "StructuredLLM",
     "api_schema",
     "build_concept_map",
+    "create_pipeline_llm",
     "extract_section",
     "get_builder",
+    "pipeline_unavailable_reason",
 ]

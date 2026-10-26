@@ -68,8 +68,10 @@ class Runner:
         self.extract = extract
         self.conn = sqlite3.connect(str(db_path), check_same_thread=False)
         self.conn.executescript(SCHEMA)
-        self._lock = threading.Lock()
+        self._lock = threading.Lock()  # one sqlite connection shared by request threads and run threads
+        self._map_lock = threading.Lock()  # one concept map generation at a time, so a section is mapped once
         self._concept_cache: dict[tuple[str, str | None], ConceptMapResult] = {}
+        self._fail_interrupted()
 
     # ----------------------------------------------------------------------- runs
 
@@ -91,11 +93,20 @@ class Runner:
         return run_id
 
     def get(self, run_id: str) -> dict[str, Any] | None:
-        row = self.conn.execute("SELECT * FROM runs WHERE id = ?", (run_id,)).fetchone()
+        with self._lock:
+            row = self.conn.execute("SELECT * FROM runs WHERE id = ?", (run_id,)).fetchone()
         return _row(row) if row else None
 
     def list(self) -> list[dict[str, Any]]:
-        return [_row(r) for r in self.conn.execute("SELECT * FROM runs ORDER BY created DESC, id DESC").fetchall()]
+        with self._lock:
+            rows = self.conn.execute("SELECT * FROM runs ORDER BY created DESC, id DESC").fetchall()
+        return [_row(r) for r in rows]
+
+    def start(self, request: dict[str, Any]) -> dict[str, Any]:
+        """Create a run and execute it in a background thread. Returns the queued run."""
+        run_id = self.create(request)
+        threading.Thread(target=self._execute_quietly, args=(run_id,), name=f"run-{run_id}", daemon=True).start()
+        return self.get(run_id)
 
     def submit(self, request: dict[str, Any]) -> dict[str, Any]:
         """Create a run and execute it now (the server runs `execute` in a background thread instead)."""
@@ -109,8 +120,9 @@ class Runner:
         """Extract + concept map for a section, cached per (section, commit). Also used for previews."""
         extract = self.extract(section, ref)
         key = (section, extract["source"].get("commit"))
-        if key not in self._concept_cache:
-            self._concept_cache[key] = build_concept_map(self.llm, extract)
+        with self._map_lock:
+            if key not in self._concept_cache:
+                self._concept_cache[key] = build_concept_map(self.llm, extract)
         return extract, self._concept_cache[key]
 
     def execute(self, run_id: str) -> None:
@@ -172,6 +184,21 @@ class Runner:
             _write(folder / "report.json", report)
 
     # ----------------------------------------------------------------------- internals
+
+    def _execute_quietly(self, run_id: str) -> None:
+        try:
+            self.execute(run_id)
+        except Exception:  # already recorded on the run by execute(); nothing else to tell
+            pass
+
+    def _fail_interrupted(self) -> None:
+        """Runs left queued or running by a stopped server can never finish; mark them failed."""
+        with self._lock, self.conn:
+            self.conn.execute(
+                "UPDATE runs SET status = 'failed', error = 'the server stopped before this run finished', updated = ? "
+                "WHERE status IN ('queued', 'running')",
+                (_now(),),
+            )
 
     def _stage(self, run_id: str, report: dict[str, Any], name: str, status: str, *, issues=(), warnings=(), attempts=(), usage=None, detail=None) -> None:
         entry = {

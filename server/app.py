@@ -72,16 +72,30 @@ def create_app(
     llm_opponent: Any = "auto",
     library_root: str | Path | None = None,
     web_dist: str | Path = ROOT / "web/dist",
+    pipeline_llm: Any = "auto",
 ) -> FastAPI:
     """`llm_opponent` is "auto" (build one per pack from the environment), None (no LLM), or an
-    opponent object used for every game. `pack_path` is the pack seeded as the built-in game data."""
+    opponent object used for every game. `pack_path` is the pack seeded as the built-in game data.
+    `pipeline_llm` is "auto" (Claude from the environment, if credentials exist), None (no
+    pipeline), or a core.pipeline.StructuredLLM (tests pass one with a fake client)."""
+    from core.pipeline import Runner, create_pipeline_llm, pipeline_unavailable_reason
+
     from .db import EventLog
+    from .instructor import instructor_router
     from .library import library_router
 
     db_path = Path(db_path or os.environ.get("FOUNDERS_DB", ROOT / "data/founders.sqlite"))
     library_root = library_root or os.environ.get("FOUNDERS_LIBRARY") or db_path.parent / "library"
     log = EventLog(db_path)
     library = open_library(library_root, db_path, pack_path=pack_path)
+
+    pipeline_reason: str | None = None
+    if pipeline_llm == "auto":
+        pipeline_reason = pipeline_unavailable_reason()
+        pipeline_llm = None if pipeline_reason else create_pipeline_llm()
+    elif pipeline_llm is None:
+        pipeline_reason = "The pipeline is not configured on this server."
+    runner = Runner(library, pipeline_llm, db_path.parent / "runs", db_path) if pipeline_llm is not None else None
 
     llm_disabled = llm_opponent is None
     llm_fixed: Any = None if llm_opponent is None or llm_opponent == "auto" else llm_opponent  # passed in (tests)
@@ -241,6 +255,7 @@ def create_app(
         return passage_from(default_data.pack, passage_id)
 
     app.include_router(library_router(library))
+    app.include_router(instructor_router(runner, library, pipeline_reason, getattr(pipeline_llm, "model", None)))
 
     dist = Path(web_dist)
     if dist.is_dir():
