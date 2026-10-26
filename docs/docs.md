@@ -1,0 +1,312 @@
+# Developer documentation
+
+This document describes how the framework is built, for people working on the code. For using the game and the instructor tools, see [user-guide.md](user-guide.md). For the project's goals and how to play Founders, see the [README](../README.md).
+
+It covers development plan steps 1–8. Steps 9–11 (new-engine generation, the full instructor pages, and the final documentation pass) are not built yet.
+
+## Overview
+
+The framework turns a section of OpenStax Biology 2e into a turn-based game against an AI rival. Content flows through four layers:
+
+```
+textbook section ──pipeline──▶ concept map ──builder──▶ pack ─┐
+                                                              ├─▶ game data ──server──▶ game
+                                    engine ─────────────────┤
+                                    settings preset ─────────┘
+```
+
+- An **engine** is game code: the rules (for example, Founders).
+- A **pack** is game content built from one section: for Founders, the species, genes, habitats, map, and trades.
+- A **settings preset** tunes a game: rule numbers, the claim-evidence-reasoning (CER) check, and which misconceptions the rival targets.
+- **Game data** pins one version of each of the three. Students play game data.
+
+Two rules hold everywhere:
+
+- **The LLM never writes answers.** Every phenotype, ratio, and probability comes from the genetics adapters in `core/genetics`.
+- **Everything cites the textbook.** Concepts, habitats, misconceptions, and explanations cite passage IDs that exist in the section's extract, and validation checks every one.
+
+## Repository layout
+
+| Path | What it holds |
+|---|---|
+| `core/genetics/` | Genetics adapters (Punnett squares, test crosses, lethal alleles, X-linked traits). The only source of answers. |
+| `core/schema/` | JSON Schemas: concept map, Founders pack, explanation, game settings, game data, generation request. |
+| `core/validation/` | `validate-pack` and the checks behind it: schema, provenance, recomputed answers, solvability, scope. |
+| `core/library/` | The versioned library of engines, packs, settings, and game data. |
+| `core/pipeline/` | The content pipeline: extract, concept map, pack builders, and the runner. |
+| `core/game_interface.py` | The contract between the server and any engine. |
+| `games/founders/` | The Founders engine, its scripted and LLM opponents, explanations, and the grounding check. |
+| `games/registry.py` | Engines the server can play. |
+| `games/scripted.py` | A generic scripted opponent that can play any engine. |
+| `games/builtins.py` | Seeds the built-in library entries from the repository. |
+| `server/` | The FastAPI server: games, the library API, and the instructor API. |
+| `web/` | The React client: game picker, Founders game, instructor pages. |
+| `skills/openstax-section-extractor/` | The CNXML extractor (command line and importable). |
+| `content/extracted/` | Extracts committed to the repository (§12.2). |
+| `packs/` | The hand-built golden concept map and Founders pack for §12.2. |
+| `tests/` | pytest suites, one folder per area. |
+| `data/` | Runtime state: SQLite, the library, and pipeline runs. Gitignored. |
+
+## Setup and commands
+
+Requirements: Python 3.11 or newer, and Node.js 18 or newer with npm.
+
+```bash
+python -m venv .venv
+.venv/Scripts/python -m pip install -e ".[dev]"   # macOS/Linux: .venv/bin/python
+cd web && npm install && npm run build && cd ..
+```
+
+| Task | Command |
+|---|---|
+| Run the server | `.venv/Scripts/python -m uvicorn server.main:app` then open http://127.0.0.1:8000 |
+| Work on the client | the server command above, plus `npm run dev` in `web/` (Vite forwards `/api` to port 8000) |
+| Run the tests | `.venv/Scripts/python -m pytest` |
+| Type-check and build the client | `npm run build` in `web/` |
+| Validate a concept map or pack | `.venv/Scripts/validate-pack <files>` |
+| Extract a section | `.venv/Scripts/python skills/openstax-section-extractor/scripts/extract.py 12.2 --ref <sha>` |
+
+### Environment variables
+
+| Variable | Default | Effect |
+|---|---|---|
+| `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN` | unset | Credentials for Claude. An `ant auth login` profile also works. Without credentials, the AI rival and the pipeline are off. |
+| `FOUNDERS_DB` | `data/founders.sqlite` | The SQLite file for events, the library index, and runs. |
+| `FOUNDERS_LIBRARY` | `library/` next to the database | Where library versions are stored. |
+| `FOUNDERS_LLM` | `1` | `0` turns the AI rival off. |
+| `FOUNDERS_LLM_MODEL`, `FOUNDERS_LLM_EFFORT` | `claude-opus-5-5`, `low` | The AI rival's model and effort. |
+| `FOUNDERS_PIPELINE` | `1` | `0` turns the pipeline off. |
+| `FOUNDERS_PIPELINE_MODEL`, `FOUNDERS_PIPELINE_EFFORT` | `claude-opus-5-5`, `high` | The pipeline's model and effort. |
+
+## Game settings (step 1)
+
+Every `Game` keeps its own copy of the rules. `Game(pack, seed=..., opponent=..., settings=...)` takes a settings preset (`core/schema/game-settings.schema.json`), and `game_rules(settings)` merges it onto the defaults in `games/founders/engine.py` `RULES`. With no settings, a game plays exactly as before.
+
+A preset looks like this:
+
+```json
+{
+  "schema_version": "0.1",
+  "settings_id": "short-mandatory-cer",
+  "name": "Short game, CER required",
+  "rules": { "rounds": 8, "starting_supplies": 6, "opponent_min_chance": "1/3" },
+  "cer": { "mode": "mandatory", "min_chars": 20, "bonus": 1 },
+  "misconception_focus": ["same-phenotype-same-genotype"]
+}
+```
+
+- **`rules`** overrides any `RULES` key: `rounds`, `starting_supplies`, `recruit_cost`, `test_cross_cost`, `test_cross_offspring`, `trade_price`, `trade_every`, `prediction_bonus`, `contest_rounds`, `contest_reward`, `settlement_points`, `opponent_min_chance` (a fraction string). Unknown keys, and `rounds` or `trade_every` below 1, raise `SettingsError`.
+- **`cer`** is a length check only: claim, evidence, and reasoning each need at least `min_chars` characters (default 15).
+  - `off`: reasoning is ignored and earns nothing.
+  - `optional`: a complete CER earns `bonus` supplies (default 1).
+  - `mandatory`: a breed is refused without a complete CER, and the game state is left unchanged. A complete one still earns the bonus.
+- **`misconception_focus`** limits the rival's trade offers to ones that target those misconceptions. If the pack has no trade offer for them, the focus is ignored. Unknown IDs raise `SettingsError`.
+
+The game's state for the client includes `rules` and `cer: {mode, min_chars, bonus}`. The breeding panel hides the CER boxes when CER is off, and disables **Breed** until they are complete when it is mandatory. The game's first event (`start`) records the rules in force.
+
+## Section scope (step 2)
+
+Each concept map can list what its section does not teach:
+
+```json
+"out_of_scope": {
+  "topics": ["dihybrid crosses", "independent assortment", "epistasis"],
+  "terms": ["dihybrid", "epista*", "independent assortment", "linked genes"]
+}
+```
+
+- **`terms`** are matched case-insensitively as whole phrases. A trailing `*` matches any word ending. A term never matches the end of a hyphenated word, so `linked genes` does not match "X-linked genes".
+- **`topics`** are the readable names the rival's prompt tells it to avoid.
+- Concept maps without the field fall back to the §12.2 list (`OUT_OF_SCOPE` and `OUT_OF_SCOPE_TOPICS` in `core/validation/validate.py`).
+
+`scope_pattern(concepts)` and `scope_topics(concepts)` build these. Validation checks concept maps (except the term list itself) and packs against them. A loaded `FoundersPack` carries `section`, `scope`, and `out_of_scope_topics`. The grounding check and the rival's prompt (`rules_prompt(pack)` in `llm_opponent.py`) use them, so nothing says "12.2" unless the pack is §12.2.
+
+## Library (step 3)
+
+`core/library/store.py` stores four kinds of entries, each versioned:
+
+```
+data/library/
+  engines/<id>/v<n>/manifest.json           (engine files later)
+  packs/<id>/v<n>/pack.json, concepts.json, extract.json
+  settings/<id>/v<n>/settings.json
+  games/<id>/v<n>/game.json                 (pins engine, pack, and settings versions)
+```
+
+- **Versions never change.** Each write creates the next version in a new folder. Only the status changes, from `draft` to `approved`.
+- **Each version has `entry.json`** with its name, status, creation time, and parent version. The files are the source of truth. The `library` table in SQLite is an index rebuilt from them at startup (`Library.reindex`).
+- **Packs are self-contained.** A stored pack points at the concept map and extract beside it, so `load_pack(entry.file, root=entry.path)` validates and loads it.
+- **IDs** are lowercase words joined by hyphens.
+
+Main methods:
+
+| Method | What it does |
+|---|---|
+| `put_pack(id, pack, concepts, extract, status)` | Stores a pack. Refused, with nothing left behind, if `validate_pack` finds errors. |
+| `put_settings(settings, status)` | Stores a preset after checking its schema. |
+| `put_engine(manifest, status, files)` | Stores an engine manifest and files. Paths that escape the version folder are refused. |
+| `pair(game_id, title, engine, pack, settings, status)` | Creates game data. Each part is `(id, version)`, where a version of `None` means the latest. |
+| `approve(kind, id, version)` | Marks a version approved. Game data needs its three parts approved first. |
+| `get`, `versions`, `list(kind, status)`, `read`, `resolve_game` | Read entries. `list` returns the latest version of each ID (or the latest with that status). |
+
+`pair` refuses game data when the pack is for a different engine, when the settings focus on misconceptions the pack's concept map doesn't define, or when the engine's settings check rejects the preset.
+
+`games/builtins.py` `open_library()` seeds four approved entries from the repository: the `founders` engine, the `founders-bio2e-12-2` pack, the `default` settings, and the `founders-bio2e-12-2` game data. Seeding writes a new version only when the repository content has changed.
+
+## Server and API (step 4)
+
+`server/app.py` `create_app(...)` opens the library, seeds the built-ins, and builds every game from game data. Games live in memory, and every event is also written to SQLite. Loaded game data is cached per (id, version), which is safe because versions never change.
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `db_path` | `FOUNDERS_DB` | The SQLite file. The library and runs live next to it unless `library_root` is given. |
+| `pack_path` | the golden §12.2 pack | The pack seeded as the built-in game data. |
+| `llm_opponent` | `"auto"` | `"auto"` (Claude when credentials exist), `None` (off), or an opponent object (tests). |
+| `pipeline_llm` | `"auto"` | `"auto"`, `None`, or a `StructuredLLM` (tests). |
+| `web_dist` | `web/dist` | The built client. |
+
+### Game endpoints
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /api/games` `{game_data_id?, game_data_version?, seed?, opponent?}` | Start a game. The default game data is `founders-bio2e-12-2`. Drafts are playable (as previews). |
+| `GET /api/games/{id}` | The game's state for the student. Includes `game_data`, `section`, `cer`, and `opponent_modes`. |
+| `POST /api/games/{id}/actions` | One student action (see below). Illegal actions return 400 and change nothing. |
+| `POST /api/games/{id}/opponent` `{mode}` | Switch between `scripted` and `llm`. |
+| `GET /api/games/{id}/passages/{passage_id}` | A passage from the game's own pack, with attribution. |
+| `GET /api/games/{id}/predictions` | The student's predictions (from the `predictions` SQL view). |
+| `GET /api/opponents`, `GET /api/grounding` | Opponent availability; the AI rival's grounding failure rate. |
+| `GET /api/passages/{passage_id}` | A passage from the built-in pack (kept for older clients). |
+
+Founders actions:
+
+```json
+{"type": "breed", "parent1": "c1", "parent2": "c2", "hex": "1,0",
+ "prediction": {"assumed": ["L/l", "L/l"], "phenotype_ratio": {"long tail": 3, "short tail": 1}},
+ "reasoning": {"claim": "...", "evidence": "...", "reasoning": "..."}}
+{"type": "recruit", "pool_index": 0}
+{"type": "test_cross", "colony": "c3"}
+{"type": "trade", "accept": true}
+{"type": "pass"}
+```
+
+For X-linked genes, the prediction gives `by_sex: {"female": {...}, "male": {...}}` instead of `phenotype_ratio`.
+
+### Library endpoints (`server/library.py`)
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/library/{kind}?status=` | The latest version of each entry. `kind` is `engines`, `packs`, `settings`, or `games`. |
+| `GET /api/library/{kind}/{id}` | Every version of one entry. |
+| `GET /api/library/{kind}/{id}/v/{n}` | One version and its content. Packs also return the concept map; game data returns its parts. |
+| `POST /api/library/settings` | A settings preset, saved as a new draft version. |
+| `POST /api/library/games` `{game_id, title, engine, pack, settings, status?}` | Pair game data. Each part is `{id, version?}`. |
+| `POST /api/library/{kind}/{id}/v/{n}/approve` | Approve a version. |
+
+Errors return `{"detail": {"message": ..., "issues": [...]}}`, with one line per validation or pairing problem.
+
+### Web client routing
+
+Any path outside `/api` that isn't a real file in `web/dist` returns `index.html`, so client routes load directly. Files outside `web/dist` can't be reached, and unknown `/api` paths return 404.
+
+## Web client (step 5)
+
+The client uses `react-router-dom` 6.26.2.
+
+| Route | Component | Purpose |
+|---|---|---|
+| `/` | `pages/GamePicker.tsx` | Approved game data, each linking to its game. |
+| `/play/:gameDataId` | `pages/PlayPage.tsx` → `FoundersGame.tsx` | One game. The game in progress is saved in localStorage per game data entry. |
+| `/instructor` | `instructor/InstructorShell.tsx` + `LibraryPage.tsx` | Library tables with Play and Approve buttons. |
+| `/instructor/generate`, `/settings`, `/pair` | `ComingSoon` | Placeholders until step 10. |
+| anything else | `pages/NotFound.tsx` | |
+
+`web/src/api.ts` wraps every endpoint. `ApiError` carries `issues` from library and instructor errors. Citations fetch passages through the game, so each game shows its own pack's text.
+
+## Engines (step 6)
+
+`core/game_interface.py` defines the contract:
+
+- **`GameProtocol`**: `id`, `seed`, `round`, `over`, `events`, `rules`, `opponent`, and the methods `act`, `view`, `log_event`, `log_explanation`, `opponent_moves`, `apply_opponent_move`, `trade_moves`, `choose_trade`, `learner_profile`. Illegal actions raise `ValueError`.
+- **`OpponentProtocol`**: `mode`, `describe()`, `play(game, owed)`. An opponent shows the explanation the student is owed (if any) through `game.log_explanation`, then makes exactly one move.
+- **`PackProtocol`**: `data`, `passages`, `section`.
+- **`EngineSpec`**: how the server loads an engine's packs, creates games, checks settings, and builds opponents.
+- **`missing_members(obj, Protocol)`**: what an object lacks, for conformance checks.
+
+`games/registry.py` registers Founders. `get_engine(id)` raises `EngineUnavailable` for any other engine until step 9. The server builds packs, games, and opponents only through the game data's `EngineSpec`.
+
+`games/scripted.py` `GenericScriptedOpponent` plays any engine through the interface alone. It shows the explanation template, plays the legal move with the highest score in a declared field, or passes.
+
+## Pipeline (steps 7–8)
+
+`core/pipeline` turns a generation request into library drafts.
+
+| Stage | Module | What happens |
+|---|---|---|
+| 1. Extract | `extract.py` | Reuses `content/extracted/bio2e-<section>.json` when its commit matches the request, so §12.2 needs no network. Otherwise fetches the section from the OpenStax bundle repository with `extract_section()`. |
+| 2. Concept map | `concept_map.py` | Claude reads every passage, the adapter list, and the §12.2 map as an example. The extract facts (section, source, license, learning objectives) are filled in by code. A map is accepted only if `validate_concepts` finds no errors. |
+| 3. Pack | `builders/` | One builder per engine (`get_builder`). The Founders builder needs at least 2 selected concepts that an adapter can compute, and refuses before calling Claude otherwise. Habitats may use only selected concepts. IDs, paths, license, theme, and `concepts_not_used` are filled in by code. `validate_pack`, including solvability, must pass. |
+| 4. Save | `runner.py` | The pack and its paired game data are saved to the library as drafts. |
+
+### Claude calls (`llm.py`)
+
+`StructuredLLM.generate(system, prompt, schema, check)` returns one JSON document that passes `check`.
+
+- **Requests:** `claude-opus-5-5` at effort `high`, streamed, with server-side refusal fallbacks. The system prompt is cached, so retries reuse it.
+- **Structured output:** used when `api_schema(schema)` can express the schema. Concept maps can. Founders packs can't, because genes and phenotypes are maps, so Claude returns JSON in text.
+- **Retries:** every problem from `check` goes back to Claude, up to 2 retries. Output cut off at the token limit is retried. A refusal stops immediately with `GenerationError`.
+
+### Runs
+
+A generation request (`core/schema/generation-request.schema.json`):
+
+```json
+{
+  "schema_version": "0.1",
+  "section": "12.2",
+  "concepts": ["monohybrid-cross", "incomplete-dominance", "codominance"],
+  "engine": {"existing": "founders"},
+  "settings": {"id": "default"},
+  "game_id": "snapdragon-island",
+  "title": "Snapdragon Island",
+  "theme": {"species_name": "reefling", "species_description": "A fictional reef fish."}
+}
+```
+
+`engine` can also be `{"new": {"name", "description"}}`. Until step 9, such runs fail at the pack stage with a clear message.
+
+`Runner` records each run in the `runs` table and a folder `data/runs/<run_id>/` with `request.json`, `extract.json`, `concepts.json`, `pack.json`, and `report.json`. The report lists each stage with its status, issues, warnings, attempts, and token usage, plus the saved outputs. Statuses are `queued`, `running`, `succeeded`, and `failed`. Concept maps are cached per (section, commit) and generated one at a time. Runs left `queued` or `running` by a stopped server are marked failed at the next start.
+
+### Instructor endpoints (`server/instructor.py`)
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/instructor/status` | Whether the pipeline can call Claude, why not, and the model. |
+| `POST /api/instructor/preview-concepts` `{section, ref?}` | The concept map, summarized: concepts marked computed or not, counts, misconceptions, warnings. |
+| `POST /api/instructor/runs` | Start a run in the background. Invalid requests return 422 with issues. |
+| `GET /api/instructor/runs`, `GET /api/instructor/runs/{id}` | Follow runs. |
+| `POST /api/instructor/runs/{id}/duplicate` | The run's request with a free game ID and title, ready to edit and resubmit. |
+
+Without Claude credentials, every instructor endpoint except `status` returns 503 with the reason.
+
+## Testing
+
+`.venv/Scripts/python -m pytest` runs every suite. No test calls the real Claude API: the AI rival and the pipeline are tested with fake clients.
+
+| Folder | Covers |
+|---|---|
+| `tests/genetics/` | Adapters, and every ratio §12.2 states. |
+| `tests/validation/` | The golden files, deliberately broken copies, and section scope. |
+| `tests/founders/` | Game rules, settings and CER modes, the AI rival and grounding, the game API. |
+| `tests/library/` | Versions, validation on write, pairing, approval, seeding. |
+| `tests/server/` | Games from game data, the library API, the web client fallback. |
+| `tests/test_game_interface.py` | Conformance, the registry, the generic opponent. |
+| `tests/pipeline/` | Structured-output schemas, retries, each stage, runs, and the instructor API. |
+
+Tests that need helpers from another test module import it by name (for example, `from test_pipeline import FakeClient`). pytest puts each test file's folder on the import path, so this works within a folder.
+
+## Conventions
+
+- **Line endings:** the repository mixes LF and CRLF, and Git converts on commit. Scripted edits should keep each file's existing line endings.
+- **Commits:** one commit per development plan step, on the `adharsh` branch, ending with the co-author line.
+- **License:** content derived from Biology 2e is CC BY-NC-SA 4.0. Packs and concept maps carry attribution and stay non-commercial and share-alike.
