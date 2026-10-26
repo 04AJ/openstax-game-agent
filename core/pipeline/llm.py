@@ -28,12 +28,11 @@ DEFAULT_EFFORT = "high"  # building content packs is intelligence-sensitive work
 DEFAULT_MAX_TOKENS = 64000
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
-# Schema keywords the structured-outputs API does not accept. They are removed from the
-# schema sent to the API and still enforced by the local check.
-UNSUPPORTED = {
-    "$schema", "$id", "minLength", "maxLength", "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum",
-    "multipleOf", "minItems", "maxItems", "uniqueItems", "pattern", "propertyNames", "if", "then", "else",
-}
+# Schema keywords the structured-outputs API accepts. Everything else (length and number
+# limits, array constraints, minProperties, if/then, titles, ...) is left out of the schema
+# sent to the API and still enforced by the local check. allOf and oneOf are rewritten.
+SUPPORTED = {"type", "properties", "required", "items", "enum", "const", "anyOf", "$ref", "$defs", "description", "additionalProperties", "format"}
+FORMATS = {"date-time", "time", "date", "duration", "email", "hostname", "uri", "ipv4", "ipv6", "uuid"}
 
 
 class GenerationError(RuntimeError):
@@ -72,8 +71,11 @@ def api_schema(schema: dict[str, Any]) -> dict[str, Any] | None:
     """The schema reduced to what structured outputs accept, or None if it cannot be expressed.
 
     Unsupported keywords are dropped, oneOf becomes anyOf, and every object gets
-    additionalProperties: false. Objects used as maps (additionalProperties with a schema,
-    or patternProperties) cannot be expressed, so the whole schema returns None.
+    additionalProperties: false. A "$ref" may not sit beside other constraints, so object
+    schemas composed with allOf (an object that extends a $defs object) are flattened: the
+    referenced properties and required keys are merged into the object. Free-form values ({}),
+    free-form objects, and objects used as maps (additionalProperties with a schema, or
+    patternProperties) cannot be expressed, so the whole schema returns None.
     """
     expressible = True
 
@@ -85,20 +87,44 @@ def api_schema(schema: dict[str, Any]) -> dict[str, Any] | None:
             return node
         out = {}
         for key, value in node.items():
-            if key in UNSUPPORTED:
-                continue
             if key == "patternProperties" or (key == "additionalProperties" and value is not False):
                 expressible = False
                 continue
             if key in ("properties", "$defs"):
                 out[key] = {name: walk(sub) for name, sub in value.items()}
-            else:
-                out["anyOf" if key == "oneOf" else key] = walk(value)
+            elif key in ("oneOf", "allOf"):
+                out["anyOf" if key == "oneOf" else key] = walk(value)  # allOf is flattened below
+            elif key in SUPPORTED and not (key == "format" and value not in FORMATS):
+                out[key] = walk(value)
+        if isinstance(out.get("type"), list):  # ["string", "null"] -> anyOf of single types
+            types = out.pop("type")
+            out["anyOf"] = [{"type": t} for t in types]
+        if not set(out) & {"type", "$ref", "anyOf", "allOf", "enum", "const", "$defs"}:
+            expressible = False  # {} accepts any value, which structured outputs cannot express
+        if out.get("type") == "object" and "properties" not in out and "allOf" not in out and node.get("additionalProperties") is not False:
+            expressible = False  # a free-form object would become "must be empty"
         if out.get("type") == "object" or "properties" in out:
             out["additionalProperties"] = False
         return out
 
     reduced = walk(copy.deepcopy(schema))
+    defs = reduced.get("$defs", {})
+
+    def flatten(node: Any) -> Any:
+        if isinstance(node, list):
+            return [flatten(n) for n in node]
+        if not isinstance(node, dict):
+            return node
+        node = {k: flatten(v) for k, v in node.items()}
+        if "allOf" in node and ("properties" in node or node.get("type") == "object"):
+            for part in node.pop("allOf"):
+                if "$ref" in part:
+                    part = defs[part["$ref"].split("/")[-1]]
+                node["properties"] = {**part.get("properties", {}), **node.get("properties", {})}
+                node["required"] = list(dict.fromkeys([*part.get("required", []), *node.get("required", [])]))
+        return node
+
+    reduced = flatten(reduced)
     return reduced if expressible else None
 
 
@@ -155,16 +181,19 @@ class StructuredLLM:
         output_config: dict[str, Any] = {"effort": self.effort}
         if schema is not None:
             output_config["format"] = {"type": "json_schema", "schema": schema}
-        with self.client.beta.messages.stream(
-            model=self.model,
-            max_tokens=self.max_tokens,
-            system=system,
-            messages=messages,
-            output_config=output_config,
-            betas=[FALLBACK_BETA],
-            fallbacks="default",
-        ) as stream:
-            return stream.get_final_message()
+        try:
+            with self.client.beta.messages.stream(
+                model=self.model,
+                max_tokens=self.max_tokens,
+                system=system,
+                messages=messages,
+                output_config=output_config,
+                betas=[FALLBACK_BETA],
+                fallbacks="default",
+            ) as stream:
+                return stream.get_final_message()
+        except Exception as err:  # API errors (bad request, auth, rate limit, network) end the stage cleanly
+            raise GenerationError(f"the Claude API request failed: {type(err).__name__}: {err}", []) from err
 
 
 def pipeline_unavailable_reason() -> str | None:

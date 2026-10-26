@@ -181,5 +181,5 @@ A run can describe a new kind of game instead of Founders: `"engine": {"new": {"
 | Instructor API calls return 503 | The pipeline has no Anthropic credentials, or `FOUNDERS_PIPELINE=0` is set. `GET /api/instructor/status` gives the reason. |
 | A game isn't on the start page | It is still a draft. Approve it and its parts on the Library page. |
 | "approve these before game ..." | Approve the listed engine, pack, or settings version first. |
-| A run shows "the server stopped before this run finished" | The server was stopped during the run. Start it again with **duplicate**. |
+| A run shows "the process running it stopped before it finished" | The server (or script) running it was stopped. Start it again with **duplicate**. |
 | "no games entry ..." when opening a game | The link points at a game that doesn't exist on this server. Go back to the game list. |

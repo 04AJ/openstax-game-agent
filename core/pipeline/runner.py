@@ -10,6 +10,7 @@ every validation problem from the last attempt).
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 import threading
 import uuid
@@ -40,9 +41,11 @@ CREATE TABLE IF NOT EXISTS runs (
     report TEXT NOT NULL,
     error TEXT,
     created TEXT NOT NULL,
-    updated TEXT NOT NULL
+    updated TEXT NOT NULL,
+    owner INTEGER                  -- process id executing the run; a dead owner means the run was interrupted
 );
 """
+COLUMNS = "id, status, stage, request, report, error, created, updated"
 
 
 class RequestError(ValueError):
@@ -68,6 +71,8 @@ class Runner:
         self.extract = extract
         self.conn = sqlite3.connect(str(db_path), check_same_thread=False)
         self.conn.executescript(SCHEMA)
+        if "owner" not in {row[1] for row in self.conn.execute("PRAGMA table_info(runs)")}:  # databases from before owners
+            self.conn.execute("ALTER TABLE runs ADD COLUMN owner INTEGER")
         self._lock = threading.Lock()  # one sqlite connection shared by request threads and run threads
         self._map_lock = threading.Lock()  # one concept map generation at a time, so a section is mapped once
         self._concept_cache: dict[tuple[str, str | None], ConceptMapResult] = {}
@@ -88,18 +93,19 @@ class Runner:
         now = _now()
         with self._lock, self.conn:
             self.conn.execute(
-                "INSERT INTO runs VALUES (?, 'queued', NULL, ?, ?, NULL, ?, ?)", (run_id, json.dumps(request), json.dumps(report), now, now)
+                f"INSERT INTO runs ({COLUMNS}, owner) VALUES (?, 'queued', NULL, ?, ?, NULL, ?, ?, ?)",
+                (run_id, json.dumps(request), json.dumps(report), now, now, os.getpid()),
             )
         return run_id
 
     def get(self, run_id: str) -> dict[str, Any] | None:
         with self._lock:
-            row = self.conn.execute("SELECT * FROM runs WHERE id = ?", (run_id,)).fetchone()
+            row = self.conn.execute(f"SELECT {COLUMNS} FROM runs WHERE id = ?", (run_id,)).fetchone()
         return _row(row) if row else None
 
     def list(self) -> list[dict[str, Any]]:
         with self._lock:
-            rows = self.conn.execute("SELECT * FROM runs ORDER BY created DESC, id DESC").fetchall()
+            rows = self.conn.execute(f"SELECT {COLUMNS} FROM runs ORDER BY created DESC, id DESC").fetchall()
         return [_row(r) for r in rows]
 
     def start(self, request: dict[str, Any]) -> dict[str, Any]:
@@ -129,7 +135,7 @@ class Runner:
         run = self.get(run_id)
         request, report = run["request"], run["report"]
         folder = self.runs_root / run_id
-        self._update(run_id, status="running")
+        self._update(run_id, status="running", owner=os.getpid())
         stage = "extract"
         try:
             self._update(run_id, stage=stage)
@@ -170,7 +176,7 @@ class Runner:
             )
             report["outputs"] = {"pack": pack.ref(), "game": game.ref()}
             self._stage(run_id, report, stage, "ok")
-            self._update(run_id, status="succeeded")
+            self._update(run_id, status="succeeded", error=None)
         except (ExtractStageError, BuildError, LibraryError, GenerationError) as err:
             issues = getattr(err, "issues", []) or (err.attempts[-1].issues if isinstance(err, GenerationError) and err.attempts else [])
             attempts = err.attempts if isinstance(err, GenerationError) else []
@@ -192,12 +198,14 @@ class Runner:
             pass
 
     def _fail_interrupted(self) -> None:
-        """Runs left queued or running by a stopped server can never finish; mark them failed."""
+        """Runs left queued or running by a process that has since stopped can never finish;
+        mark them failed. Runs owned by a live process (another server, a script) are left alone."""
         with self._lock, self.conn:
-            self.conn.execute(
-                "UPDATE runs SET status = 'failed', error = 'the server stopped before this run finished', updated = ? "
-                "WHERE status IN ('queued', 'running')",
-                (_now(),),
+            rows = self.conn.execute("SELECT id, owner FROM runs WHERE status IN ('queued', 'running')").fetchall()
+            dead = [run_id for run_id, owner in rows if owner is None or not _alive(owner)]
+            self.conn.executemany(
+                "UPDATE runs SET status = 'failed', error = 'the process running it stopped before it finished', updated = ? WHERE id = ?",
+                [(_now(), run_id) for run_id in dead],
             )
 
     def _stage(self, run_id: str, report: dict[str, Any], name: str, status: str, *, issues=(), warnings=(), attempts=(), usage=None, detail=None) -> None:
@@ -228,6 +236,32 @@ def _row(row: tuple) -> dict[str, Any]:
         "id": id, "status": status, "stage": stage, "request": json.loads(request), "report": json.loads(report),
         "error": error, "created": created, "updated": updated,
     }
+
+
+def _alive(pid: int) -> bool:
+    """Whether a process with this id is running."""
+    if pid == os.getpid():
+        return True
+    if os.name == "nt":  # os.kill would terminate the process on Windows
+        import ctypes
+
+        kernel32 = ctypes.windll.kernel32
+        handle = kernel32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+        if not handle:
+            return False
+        code = ctypes.c_ulong()
+        try:
+            ok = kernel32.GetExitCodeProcess(handle, ctypes.byref(code))
+        finally:
+            kernel32.CloseHandle(handle)
+        return bool(ok) and code.value == 259  # STILL_ACTIVE
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
 
 
 def _write(path: Path, data: Any) -> None:

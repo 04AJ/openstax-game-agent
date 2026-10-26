@@ -70,13 +70,79 @@ def request(**extra):
 # --------------------------------------------------------------------------- structured-output schemas
 
 
-def test_concept_schema_is_expressible_and_pack_schema_is_not():
-    reduced = api_schema(load_schema("concepts"))
-    assert reduced is not None
-    text = json.dumps(reduced)
-    for keyword in ('"minItems"', '"pattern"', '"minLength"', '"if"', '"$schema"'):
-        assert keyword not in text
+# The same shapes the concept map schema uses: a $defs object extended through allOf, a
+# nullable string, and keywords the API rejects. Each rule below came from a live 400.
+EXTENDED = {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "x",
+    "type": "object",
+    "required": ["check"],
+    "properties": {
+        "check": {"$ref": "#/$defs/check"},
+        "adapter": {"type": ["string", "null"], "description": "nullable"},
+        "ids": {"type": "array", "minItems": 1, "uniqueItems": True, "items": {"type": "string", "pattern": "^[a-z]+$"}},
+    },
+    "$defs": {
+        "inputs": {"type": "object", "additionalProperties": False, "required": ["gene"], "properties": {"gene": {"type": "string", "minLength": 1}}},
+        "check": {
+            "allOf": [{"$ref": "#/$defs/inputs"}],
+            "type": "object",
+            "unevaluatedProperties": False,
+            "required": ["passage"],
+            "properties": {"passage": {"type": "string"}},
+        },
+    },
+}
+
+
+def nodes(node):
+    if isinstance(node, dict):
+        yield node
+        for value in node.values():
+            yield from nodes(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from nodes(value)
+
+
+def test_unsupported_keywords_are_left_out():
+    text = json.dumps(api_schema(EXTENDED))
+    for keyword in ("minItems", "uniqueItems", "pattern", "minLength", "title", "$schema", "unevaluatedProperties", "allOf"):
+        assert f'"{keyword}"' not in text
+
+
+def test_refs_never_sit_beside_other_keys():
+    reduced = api_schema(EXTENDED)
+    assert all(set(n) == {"$ref"} for n in nodes(reduced) if "$ref" in n)
+    check = reduced["$defs"]["check"]
+    assert set(check["properties"]) == {"gene", "passage"} and set(check["required"]) == {"gene", "passage"}
+
+
+def test_union_types_become_any_of():
+    assert api_schema(EXTENDED)["properties"]["adapter"] == {"description": "nullable", "anyOf": [{"type": "string"}, {"type": "null"}]}
+
+
+@pytest.mark.parametrize(
+    "free_form",
+    [
+        {},  # any value
+        {"type": "object", "minProperties": 1},  # any object
+        {"type": "object", "additionalProperties": {"type": "string"}},  # a map
+    ],
+)
+def test_free_form_values_cannot_be_expressed(free_form):
+    assert api_schema({"type": "object", "properties": {"x": free_form}}) is None
+
+
+def test_real_schemas_fall_back_to_json_in_text():
+    assert api_schema(load_schema("concepts")) is None  # textbook checks and signatures hold adapter outputs
     assert api_schema(load_schema("founders-pack")) is None  # genes and phenotypes are maps
+
+
+def test_api_errors_become_generation_errors():
+    model, _ = llm(RuntimeError("400 bad request"))
+    with pytest.raises(GenerationError, match="Claude API request failed: RuntimeError: 400 bad request"):
+        model.generate(system="sys", prompt="go", schema=SCHEMA, check=positive)
 
 
 def test_every_object_gets_additional_properties_false():

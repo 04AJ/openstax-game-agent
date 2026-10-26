@@ -123,15 +123,45 @@ def test_duplicate_picks_a_free_game_id(tmp_path):
 # --------------------------------------------------------------------------- runner lifecycle
 
 
-def test_runs_interrupted_by_a_restart_are_marked_failed(tmp_path):
+def test_only_runs_whose_process_stopped_are_marked_failed(tmp_path):
+    """A server starting while a script is mid-run must leave that run alone (found by the first live run)."""
+    import subprocess
+    import sys
+
     from games.builtins import open_library
 
     library = open_library(tmp_path / "library", tmp_path / "db.sqlite")
     runner = Runner(library, StructuredLLM(FakeClient()), tmp_path / "runs", tmp_path / "db.sqlite")
-    run_id = runner.create(request())  # queued, never executed
-    restarted = Runner(library, StructuredLLM(FakeClient()), tmp_path / "runs", tmp_path / "db.sqlite")
-    run = restarted.get(run_id)
-    assert run["status"] == "failed" and "stopped" in run["error"]
+    finished = subprocess.run([sys.executable, "-c", "pass"])  # an exited process: its pid is no longer running
+    alive = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+    try:
+        stopped_id, live_id, legacy_id = runner.create(request()), runner.create(request()), runner.create(request())
+        with runner.conn:
+            runner.conn.execute("UPDATE runs SET status = 'running', owner = ? WHERE id = ?", (999_999_999, stopped_id))
+            runner.conn.execute("UPDATE runs SET status = 'running', owner = ? WHERE id = ?", (alive.pid, live_id))
+            runner.conn.execute("UPDATE runs SET owner = NULL WHERE id = ?", (legacy_id,))  # a row from before owners
+        assert finished.returncode == 0
+        restarted = Runner(library, StructuredLLM(FakeClient()), tmp_path / "runs", tmp_path / "db.sqlite")
+        assert restarted.get(stopped_id)["status"] == "failed" and "stopped" in restarted.get(stopped_id)["error"]
+        assert restarted.get(legacy_id)["status"] == "failed"
+        assert restarted.get(live_id)["status"] == "running" and restarted.get(live_id)["error"] is None
+    finally:
+        alive.kill()
+        alive.wait()
+    again = Runner(library, StructuredLLM(FakeClient()), tmp_path / "runs", tmp_path / "db.sqlite")
+    assert again.get(live_id)["status"] == "failed"  # its owner has now stopped
+
+
+def test_success_clears_an_earlier_error(tmp_path):
+    from games.builtins import open_library
+
+    library = open_library(tmp_path / "library", tmp_path / "db.sqlite")
+    runner = Runner(library, StructuredLLM(FakeClient(GOLD_CONCEPTS, GOLD_PACK)), tmp_path / "runs", tmp_path / "db.sqlite")
+    run_id = runner.create(request())
+    with runner.conn:
+        runner.conn.execute("UPDATE runs SET error = 'stale' WHERE id = ?", (run_id,))
+    runner.execute(run_id)
+    assert runner.get(run_id)["status"] == "succeeded" and runner.get(run_id)["error"] is None
 
 
 @pytest.mark.parametrize("missing", ["section", "engine", "game_id", "title"])

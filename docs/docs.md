@@ -253,7 +253,7 @@ The client uses `react-router-dom` 6.26.2.
 `StructuredLLM.generate(system, prompt, schema, check)` returns one JSON document that passes `check`.
 
 - **Requests:** `claude-opus-5-5` at effort `high`, streamed, with server-side refusal fallbacks. The system prompt is cached, so retries reuse it.
-- **Structured output:** used when `api_schema(schema)` can express the schema. Concept maps can. Founders packs can't, because genes and phenotypes are maps, so Claude returns JSON in text.
+- **Structured output:** used only when `api_schema(schema)` can express the schema in the subset the API accepts: a `$ref` must stand alone, and free-form values (`{}`), free-form objects, and maps are not allowed. Neither real schema qualifies (concept maps hold free-form adapter outputs in textbook checks and signatures; Founders packs use maps), so both ask Claude for JSON in text. Correctness never depends on this: every document is checked against the full schema and core/validation.
 - **Retries:** every problem from `check` goes back to Claude, up to 2 retries. Output cut off at the token limit is retried. A refusal stops immediately with `GenerationError`.
 
 ### Runs
@@ -275,7 +275,7 @@ A generation request (`core/schema/generation-request.schema.json`):
 
 `engine` can also be `{"new": {"name", "description"}}`. Until step 9, such runs fail at the pack stage with a clear message.
 
-`Runner` records each run in the `runs` table and a folder `data/runs/<run_id>/` with `request.json`, `extract.json`, `concepts.json`, `pack.json`, and `report.json`. The report lists each stage with its status, issues, warnings, attempts, and token usage, plus the saved outputs. Statuses are `queued`, `running`, `succeeded`, and `failed`. Concept maps are cached per (section, commit) and generated one at a time. Runs left `queued` or `running` by a stopped server are marked failed at the next start.
+`Runner` records each run in the `runs` table and a folder `data/runs/<run_id>/` with `request.json`, `extract.json`, `concepts.json`, `pack.json`, and `report.json`. The report lists each stage with its status, issues, warnings, attempts, and token usage, plus the saved outputs. Statuses are `queued`, `running`, `succeeded`, and `failed`. Concept maps are cached per (section, commit) and generated one at a time. Each run records the process executing it (`owner`). When a runner starts, it marks failed only the runs whose owner process is no longer running, so a server and a script can share the database.
 
 ### Instructor endpoints (`server/instructor.py`)
 
