@@ -1,10 +1,15 @@
-"""The pipeline runner: generation request -> extract -> concept map -> pack -> library drafts.
+"""The pipeline runner: generation request -> extract -> concept map -> [engine] -> pack -> library drafts.
 
 Each run gets a directory (request.json, extract.json, concepts.json, pack.json,
 report.json) and a row in the SQLite `runs` table, updated as stages finish. A run ends
 "succeeded" (the pack and its game data are saved as library drafts for an instructor to
 review and approve) or "failed" (the report says which stage failed and why, including
 every validation problem from the last attempt).
+
+A request for a new engine adds an "engine" stage: core.pipeline.engine_gen writes and gates the
+engine (and its UI, when Node.js is available), it is saved as a draft engine, and its validated
+example pack becomes the run's pack. A request for an existing generated engine builds the pack
+with builders/generated.py from that engine's latest version.
 """
 
 from __future__ import annotations
@@ -25,11 +30,12 @@ from core.library import Library, LibraryError
 from core.schema import load_schema
 
 from .builders import BuildError, get_builder
+from .engine_gen import generate_engine, slugify
 from .concept_map import ConceptMapResult, adapter_concepts, build_concept_map
 from .extract import ExtractStageError, extract_section
 from .llm import GenerationError, StructuredLLM
 
-STAGES = ("extract", "concepts", "pack", "save")
+STAGES = ("extract", "concepts", "engine", "pack", "save")
 LOW_COVERAGE = 2  # fewer computable concepts than this gets a warning in the report
 
 SCHEMA = """
@@ -64,11 +70,19 @@ class Runner:
         runs_root: str | Path,
         db_path: str | Path = ":memory:",
         extract: Callable[..., dict[str, Any]] = extract_section,
+        ui_builder: Callable[[Path], list[str]] | None | str = "auto",
     ):
+        """`ui_builder` builds generated engines' UIs: "auto" (core.sandbox.ui_build when Node.js
+        is available), None (no UI build), or a function engine_dir -> problems."""
         self.library = library
         self.llm = llm
         self.runs_root = Path(runs_root)
         self.extract = extract
+        if ui_builder == "auto":
+            from core.sandbox.ui_build import build_ui, ui_build_unavailable_reason
+
+            ui_builder = None if ui_build_unavailable_reason() else build_ui
+        self.ui_builder = ui_builder
         self.conn = sqlite3.connect(str(db_path), check_same_thread=False)
         self.conn.executescript(SCHEMA)
         if "owner" not in {row[1] for row in self.conn.execute("PRAGMA table_info(runs)")}:  # databases from before owners
@@ -157,24 +171,44 @@ class Runner:
                 detail={"concepts": len(mapped.concepts["concepts"]), "computed": computed},
             )
 
-            stage = "pack"
-            self._update(run_id, stage=stage)
             engine = request["engine"]
             if "new" in engine:
-                raise BuildError("generating a new engine is not available yet (development plan step 9)")
-            built = get_builder(engine["existing"])(self.llm, mapped.concepts, extract, request)
-            _write(folder / "pack.json", built.pack)
-            self._stage(run_id, report, stage, "ok", warnings=built.warnings, attempts=built.attempts, usage=built.usage)
+                stage = "engine"
+                self._update(run_id, stage=stage)
+                engine_id = self._free_engine_id(engine["new"]["name"])
+                made = generate_engine(self.llm, request, mapped.concepts, extract, engine_id, ui_builder=self.ui_builder)
+                engine_entry = self.library.put_engine(made.manifest, "draft", files=made.files)
+                report["outputs"]["engine"] = engine_entry.ref()
+                warnings = [] if self.ui_builder else ["the engine's UI was not built (Node.js or web/node_modules is missing); it plays in the generic view"]
+                self._stage(
+                    run_id, report, stage, "ok", warnings=warnings, attempts=made.attempts, usage=made.usage,
+                    detail={"engine": engine_entry.ref(), "simulated_games": made.report.games},
+                )
+                stage = "pack"
+                self._update(run_id, stage=stage)
+                pack_data = made.pack
+                _write(folder / "pack.json", pack_data)
+                self._stage(run_id, report, stage, "ok", detail={"from": "the engine's validated example pack"})
+            else:
+                engine_entry = self.library.get("engines", engine["existing"])
+                generated = not self.library.read(engine_entry).get("builtin", False)
+                stage = "pack"
+                self._update(run_id, stage=stage)
+                builder = get_builder(engine["existing"], generated=generated)
+                built = builder(self.llm, mapped.concepts, extract, request, engine_dir=engine_entry.path if generated else None)
+                pack_data = built.pack
+                _write(folder / "pack.json", pack_data)
+                self._stage(run_id, report, stage, "ok", warnings=built.warnings, attempts=built.attempts, usage=built.usage)
 
             stage = "save"
             self._update(run_id, stage=stage)
             settings = request.get("settings") or {"id": "default"}
-            pack = self.library.put_pack(request["game_id"], built.pack, mapped.concepts, extract, "draft")
+            pack = self.library.put_pack(request["game_id"], pack_data, mapped.concepts, extract, "draft")
             game = self.library.pair(
-                request["game_id"], request["title"], (engine["existing"], None), (pack.id, pack.version),
+                request["game_id"], request["title"], (engine_entry.id, engine_entry.version), (pack.id, pack.version),
                 (settings["id"], settings.get("version")), "draft",
             )
-            report["outputs"] = {"pack": pack.ref(), "game": game.ref()}
+            report["outputs"].update(pack=pack.ref(), game=game.ref())
             self._stage(run_id, report, stage, "ok")
             self._update(run_id, status="succeeded", error=None)
         except (ExtractStageError, BuildError, LibraryError, GenerationError) as err:
@@ -190,6 +224,13 @@ class Runner:
             _write(folder / "report.json", report)
 
     # ----------------------------------------------------------------------- internals
+
+    def _free_engine_id(self, name: str) -> str:
+        base = slugify(name)
+        engine_id, n = base, 2
+        while self.library.exists("engines", engine_id) or engine_id in ("founders",):
+            engine_id, n = f"{base}-{n}", n + 1
+        return engine_id
 
     def _execute_quietly(self, run_id: str) -> None:
         try:

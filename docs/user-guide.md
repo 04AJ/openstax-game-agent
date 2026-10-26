@@ -2,7 +2,7 @@
 
 This guide is for the people who use the games: **students**, who play them, and **instructors**, who build them from the textbook and decide which ones students see. For how the code works, see [docs.md](docs.md).
 
-It covers what is built so far (development plan steps 1–8). Some instructor tasks have a page in the app; the rest are done through the server's API for now, and this guide shows how. The instructor pages for generating games, editing settings, and pairing arrive in step 10, and generating new kinds of games in step 9.
+It covers what is built so far (development plan steps 1–9). Some instructor tasks have a page in the app; the rest are done through the server's API for now, and this guide shows how. The instructor pages for generating games, editing settings, and pairing arrive in step 10.
 
 ## Starting the server
 
@@ -41,6 +41,10 @@ Founders works the same way in every game built on it: breed colonies, predict t
 - **The rival's trade offers** may focus on particular misconceptions your instructor chose.
 
 The rival explains every cross and cites the textbook. Click a citation to read the passage word for word. The header shows the section the game covers.
+
+### Other kinds of games
+
+Your instructor can also create new kinds of games, each with its own rules and screen. They work the same way: the game's screen is in the middle, the top shows the round and the score, and the rival's explanations appear beside the screen with textbook citations you can click. If a game shows a list of moves instead of a screen, click a move to play it.
 
 ## For instructors
 
@@ -169,9 +173,42 @@ The response gives the run's `id`. The run continues in the background.
 
 Every pack the pipeline builds passes the same checks as the hand-built §12.2 pack: every citation is a real textbook passage, every answer is computed by the adapters, the section's off-limits topics never appear, and every habitat can actually be reached in play. Generated games still deserve a playthrough before you approve them.
 
-### Asking for a new kind of game
+### Creating a new kind of game
 
-A run can describe a new kind of game instead of Founders: `"engine": {"new": {"name": "...", "description": "..."}}`. This is not available yet (development plan step 9), so such runs fail at the pack stage with a message saying so.
+Instead of building another Founders island, a run can ask Claude to write a new kind of game (a new **engine**) from your description of the gameplay. Start a run as above, with `engine` describing the game:
+
+```json
+{
+  "schema_version": "0.1",
+  "section": "12.2",
+  "concepts": ["monohybrid-cross", "incomplete-dominance", "codominance"],
+  "engine": {
+    "new": {
+      "name": "Cross Duel",
+      "description": "Each round, three crosses are on the table. The student picks one and predicts how likely a phenotype is; the rival then claims one of the remaining crosses."
+    }
+  },
+  "game_id": "cross-duel-traits",
+  "title": "Cross Duel: Characteristics and Traits"
+}
+```
+
+The run gets an extra **engine** stage before the pack. Claude writes the game's rules, its screen, and a pack for the section. Before anything is saved, the new engine must pass automatic checks:
+
+- **It runs:** the code loads and follows the framework's game interface.
+- **Its pack is sound:** every citation is a real textbook passage, it uses only the concepts you selected, and it avoids the section's off-limits topics.
+- **It plays:** four simulated games, with a student picking random legal moves, all reach the end without crashing or getting stuck. Unknown moves are refused, and every explanation the rival gives passes the textbook check.
+- **Its screen builds**, if the server has Node.js.
+
+If a check fails, the problems go back to Claude for another try (up to two). A run that still fails reports every problem from the last try.
+
+**What you get:** a draft engine, a draft pack, and a draft game, all named in the run's `report.outputs`. Open the game from the Library page (or `/instructor/preview/<game id>`) and play it through before approving. Approve the engine, the pack, and the game; students then see it on the start page.
+
+**How it plays:** the engine's own screen appears in the middle of the page, and the rival's explanations, with clickable textbook citations, appear beside it. If the screen couldn't be built, the page lists the legal moves as buttons instead, so the game is still playable. Generated games play the scripted rival; the AI rival is for Founders.
+
+**Reusing an engine:** once an engine exists, start another run with `"engine": {"existing": "cross-duel"}` to build a new pack for it (another section, or another title). The new pack goes through the same checks.
+
+Write the description in plain terms: what the student does each turn, what the rival does, and how points are scored. Every answer in a generated game is still computed by the genetics adapters; Claude only writes the rules and the screen.
 
 ## Troubleshooting
 
@@ -183,3 +220,6 @@ A run can describe a new kind of game instead of Founders: `"engine": {"new": {"
 | "approve these before game ..." | Approve the listed engine, pack, or settings version first. |
 | A run shows "the process running it stopped before it finished" | The server (or script) running it was stopped. Start it again with **duplicate**. |
 | "no games entry ..." when opening a game | The link points at a game that doesn't exist on this server. Go back to the game list. |
+| A new engine's run failed at the **engine** stage | Read the failed stage's issues. Common causes: the description asks for something the genetics adapters can't compute, or the game never ends. Rephrase the description and start again with **duplicate**. |
+| A generated game's screen is blank | Open the game in a regular browser (Chrome, Edge, Firefox, Safari); some embedded browsers block the sandboxed frame the screen runs in. |
+| A generated game shows a list of moves instead of a screen | The server had no Node.js when the engine was made, so its screen wasn't built. The game still plays. |

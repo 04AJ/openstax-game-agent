@@ -1,4 +1,4 @@
-import type { GameView, LibraryEntry, LibraryKind, LibraryVersions, OpponentMode, Passage } from "./types";
+import type { EngineGameView, GameView, LibraryEntry, LibraryKind, LibraryVersion, LibraryVersions, OpponentMode, Passage } from "./types";
 
 /** An API error. Library errors also carry each validation or pairing problem in `issues`. */
 export class ApiError extends Error {
@@ -31,6 +31,14 @@ export const api = {
   getGame: (id: string) => request<GameView>(`/api/games/${id}`),
   act: (id: string, action: Record<string, unknown>) =>
     request<GameView>(`/api/games/${id}/actions`, { method: "POST", body: JSON.stringify(action) }),
+  newEngineGame: (gameDataId: string, seed?: number) =>
+    request<EngineGameView>("/api/games", {
+      method: "POST",
+      body: JSON.stringify({ game_data_id: gameDataId, opponent: "scripted", ...(seed !== undefined && { seed }) }),
+    }),
+  getEngineGame: (id: string) => request<EngineGameView>(`/api/games/${id}`),
+  actEngine: (id: string, action: Record<string, unknown>) =>
+    request<EngineGameView>(`/api/games/${id}/actions`, { method: "POST", body: JSON.stringify(action) }),
   setOpponent: (id: string, mode: OpponentMode) =>
     request<GameView>(`/api/games/${id}/opponent`, { method: "POST", body: JSON.stringify({ mode }) }),
   passage: (gameId: string, id: string) => request<Passage>(`/api/games/${gameId}/passages/${encodeURIComponent(id)}`),
@@ -39,6 +47,8 @@ export const api = {
     list: (kind: LibraryKind, status?: "draft" | "approved") =>
       request<LibraryEntry[]>(`/api/library/${kind}${status ? `?status=${status}` : ""}`),
     versions: (kind: LibraryKind, id: string) => request<LibraryVersions>(`/api/library/${kind}/${encodeURIComponent(id)}`),
+    version: (kind: LibraryKind, id: string, version: number) =>
+      request<LibraryVersion>(`/api/library/${kind}/${encodeURIComponent(id)}/v/${version}`),
     approve: (kind: LibraryKind, id: string, version: number) =>
       request<LibraryEntry>(`/api/library/${kind}/${encodeURIComponent(id)}/v/${version}/approve`, { method: "POST" }),
   },

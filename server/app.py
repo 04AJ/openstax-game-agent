@@ -9,7 +9,9 @@ default. Each pack is validated when it is first loaded (load_pack raises if it 
 Games live in memory; every event is also written to SQLite (FOUNDERS_DB, default
 data/founders.sqlite). The library sits beside that file (FOUNDERS_LIBRARY overrides it).
 If web/dist exists, the built client is served at / with a fallback to index.html, so
-client-side routes like /play/<id> load the app.
+client-side routes like /play/<id> load the app. A generated engine's built UI is served at
+/engines/<id>/v/<version>/ for the play page's sandboxed iframe; its games run in a sandboxed
+process (core.sandbox) and play the scripted rival.
 
 Opponents: "scripted" always works. "llm" (Claude) is offered when the anthropic package
 and credentials are available (see games/founders/llm_opponent.py); it falls back to the
@@ -33,7 +35,7 @@ from core.game_interface import EngineSpec, GameProtocol, PackProtocol
 from core.library import Entry, LibraryError
 from games.builtins import DEFAULT_GAME_ID, open_library
 from games.founders import DEFAULT_PACK
-from games.registry import EngineUnavailable, get_engine
+from games.registry import EngineUnavailable, engine_for
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -57,6 +59,7 @@ class GameData:
 
     entry: Entry
     engine: EngineSpec
+    engine_entry: Entry
     pack: PackProtocol
     pack_key: tuple[str, int]  # library pack id and version
     settings: dict[str, Any]
@@ -64,6 +67,12 @@ class GameData:
 
     def describe(self) -> dict[str, Any]:
         return {"id": self.entry.id, "version": self.entry.version, "title": self.entry.name, "status": self.entry.status}
+
+    def engine_info(self) -> dict[str, Any]:
+        """Which engine the game runs on, and the URL of its built UI (None: Founders' own UI, or none built)."""
+        e = self.engine_entry
+        built = (e.path / "ui/dist/index.html").is_file()
+        return {"id": e.id, "version": e.version, "name": e.name, "ui": f"/engines/{e.id}/v/{e.version}/index.html" if built else None}
 
 
 def create_app(
@@ -118,13 +127,14 @@ def create_app(
         with load_lock:
             if key not in loaded:
                 try:
-                    engine = get_engine(library.read(parts["engine"])["engine_id"])
+                    engine = engine_for(parts["engine"], library)
                 except EngineUnavailable as err:
                     raise HTTPException(400, str(err)) from None
                 pack_entry = parts["pack"]
                 loaded[key] = GameData(
                     entry=parts["game"],
                     engine=engine,
+                    engine_entry=parts["engine"],
                     pack=engine.load_pack(pack_entry.file, root=pack_entry.path),
                     pack_key=(pack_entry.id, pack_entry.version),
                     settings=library.read(parts["settings"]),
@@ -136,6 +146,8 @@ def create_app(
 
     def llm_reason(data: GameData) -> str | None:
         """Why this game data cannot offer the AI rival, or None if it can."""
+        if data.engine.create_llm_opponent is None:
+            return data.engine.llm_unavailable_reason()  # e.g. generated engines play the scripted rival
         if llm_fixed is not None:
             return None
         if llm_disabled:
@@ -168,7 +180,7 @@ def create_app(
 
     def respond(game: GameProtocol) -> dict[str, Any]:
         data = game_data_of[game.id]
-        return {**game.view(), "game_data": data.describe(), "opponent_modes": modes(data)}
+        return {**game.view(), "game_data": data.describe(), "engine_info": data.engine_info(), "opponent_modes": modes(data)}
 
     def flush(game: GameProtocol) -> None:
         new = game.events[saved.get(game.id, 0):]
@@ -256,6 +268,25 @@ def create_app(
 
     app.include_router(library_router(library))
     app.include_router(instructor_router(runner, library, pipeline_reason, getattr(pipeline_llm, "model", None)))
+
+    @app.get("/engines/{engine_id}/v/{version}/{path:path}", include_in_schema=False)
+    def engine_ui(engine_id: str, version: int, path: str) -> FileResponse:
+        """A generated engine's built UI. Loaded by the play page into an iframe sandboxed without
+        same-origin access (so the module scripts need CORS), and forbidden from making requests."""
+        try:
+            entry = library.get("engines", engine_id, version)
+        except LibraryError:
+            raise HTTPException(404, f"no engine {engine_id} v{version}") from None
+        dist_dir = (entry.path / "ui/dist").resolve()
+        target = (dist_dir / (path or "index.html")).resolve()
+        if not target.is_file() or not target.is_relative_to(dist_dir):
+            raise HTTPException(404, f"no file {path!r} in engine {engine_id} v{version}")
+        headers = {
+            "Access-Control-Allow-Origin": "*",
+            "Content-Security-Policy": "connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'",
+            "X-Content-Type-Options": "nosniff",
+        }
+        return FileResponse(target, headers=headers)
 
     dist = Path(web_dist)
     if dist.is_dir():

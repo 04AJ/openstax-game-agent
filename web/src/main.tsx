@@ -14,6 +14,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
       <Routes>
         <Route path="/" element={<GamePicker />} />
         <Route path="/play/:gameDataId" element={<PlayPage />} />
+        <Route path="/instructor/preview/:gameDataId" element={<PlayPage preview />} />
         <Route path="/instructor" element={<InstructorShell />}>
           <Route index element={<LibraryPage />} />
           <Route path="generate" element={<ComingSoon title="Generate a game" step="Step 10" />} />

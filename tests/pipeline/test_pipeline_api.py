@@ -90,9 +90,11 @@ def test_run_executes_in_the_background_and_saves_drafts(tmp_path):
 
 
 def test_failed_run_is_reported(tmp_path):
-    client, _ = make_client(tmp_path, GOLD_CONCEPTS, GOLD_PACK)
-    run = wait(client, client.post("/api/instructor/runs", json=request(engine={"new": {"name": "X", "description": "Y"}})).json()["id"])
-    assert run["status"] == "failed" and run["stage"] == "pack" and "step 9" in run["error"]
+    bad = copy.deepcopy(GOLD_CONCEPTS)
+    bad["concepts"][0]["passages"] = ["fs-made-up"]
+    client, _ = make_client(tmp_path, bad, bad, bad)
+    run = wait(client, client.post("/api/instructor/runs", json=request()).json()["id"])
+    assert run["status"] == "failed" and run["stage"] == "concepts" and "no valid document" in run["error"]
 
 
 def test_invalid_request_is_422_with_issues(tmp_path):

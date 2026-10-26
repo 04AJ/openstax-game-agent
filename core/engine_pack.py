@@ -56,6 +56,7 @@ class EnginePack:
     section: dict[str, str]  # {"number", "title"}
     scope: re.Pattern[str]  # out-of-scope terms
     out_of_scope_topics: tuple[str, ...]
+    root: Path | None = None  # the pack directory it was loaded from
 
     def allowed_passages(self, concepts: Iterable[str] = (), misconceptions: Iterable[str] = (), passages: Iterable[str] = ()) -> frozenset[str]:
         """Passage ids an explanation may cite: these concepts' and misconceptions' passages, plus any given."""
@@ -81,6 +82,7 @@ def load_engine_pack(pack_dir: str | Path) -> EnginePack:
         section=dict(concepts["section"]),
         scope=scope_pattern(concepts),
         out_of_scope_topics=scope_topics(concepts),
+        root=folder.resolve(),
     )
 
 

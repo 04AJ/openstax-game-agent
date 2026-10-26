@@ -95,9 +95,13 @@ class Library:
         root: str | Path,
         db_path: str | Path = ":memory:",
         settings_checks: dict[str, Callable[[dict[str, Any]], Any]] | None = None,
+        pack_checker: Callable[[str], Callable[[dict[str, Any], Path], list[str]] | None] | None = None,
+        settings_checker: Callable[[str], Callable[[dict[str, Any]], Any] | None] | None = None,
     ):
         """`settings_checks` maps an engine id to a function that raises ValueError when
-        that engine cannot use a settings preset (e.g. games.founders.game_rules)."""
+        that engine cannot use a settings preset (e.g. games.founders.game_rules).
+        For engines not built in (generated engines), `pack_checker(game)` returns a function
+        (pack, pack_dir) -> problems, and `settings_checker(engine_id)` a settings check, or None."""
         self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True)
         if str(db_path) != ":memory:":
@@ -105,6 +109,8 @@ class Library:
         self.conn = sqlite3.connect(str(db_path), check_same_thread=False)
         self.conn.executescript(SCHEMA)
         self.settings_checks = dict(settings_checks or {})
+        self.pack_checker = pack_checker
+        self.settings_checker = settings_checker
         self._lock = threading.Lock()
         self.reindex()
 
@@ -200,10 +206,12 @@ class Library:
         pack["concepts"] = "concepts.json"
         pack["source"]["extract"] = concepts["source"]["extract"] = "extract.json"
         validator = PACK_VALIDATORS.get(pack.get("game"))
-        if validator is None:
+        checker = None if validator or not self.pack_checker else self.pack_checker(pack.get("game"))
+        if validator is None and checker is None:
             raise LibraryError(f"no validator for packs of game {pack.get('game')!r}")
         contents = {"pack.json": pack, "concepts.json": concepts, "extract.json": extract}
-        return self._write("packs", pack_id, pack.get("title") or pack_id, status, contents, check=lambda d: errors(validator(pack, d)))
+        check = (lambda d: errors(validator(pack, d))) if validator else (lambda d: checker(pack, d))
+        return self._write("packs", pack_id, pack.get("title") or pack_id, status, contents, check=check)
 
     def put_pack_files(self, pack_id: str, pack_path: str | Path, root: str | Path, status: str = "draft") -> Entry:
         """put_pack from files on disk, e.g. the golden pack in the repo (paths in it resolve against `root`)."""
@@ -243,6 +251,8 @@ class Library:
         if missing:
             problems.append(f"settings {s.id!r} focus on misconceptions pack {p.id!r} does not have: {missing}")
         check = self.settings_checks.get(manifest["engine_id"])
+        if check is None and self.settings_checker is not None:
+            check = self.settings_checker(manifest["engine_id"])
         if check is not None:
             try:
                 check(settings_data)

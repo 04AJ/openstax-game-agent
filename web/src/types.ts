@@ -122,7 +122,43 @@ export interface GameView {
   opponent: { mode: OpponentMode; label: string; model?: string };
   opponent_modes: OpponentOption[];
   game_data: { id: string; version: number; title: string; status: LibraryStatus };
+  engine_info: EngineInfo;
   events: GameEvent[];
+}
+
+/** Which engine a game runs on; `ui` is the URL of a generated engine's built UI, if any. */
+export interface EngineInfo {
+  id: string;
+  version: number;
+  name: string;
+  ui: string | null;
+}
+
+/** A generated engine's game state for the student (core/engine_base.py BaseGame.view). */
+export interface EngineGameView {
+  id: string;
+  engine: string;
+  round: number;
+  rounds: number;
+  over: boolean;
+  rules: Record<string, number | string>;
+  cer: { mode: "off" | "optional" | "mandatory"; min_chars: number; bonus: number };
+  section: { number: string; title: string };
+  license: { name: string; url: string; attribution: string };
+  scores: { student: number; opponent: number };
+  student_moves: Record<string, unknown>[];
+  state: unknown;
+  opponent: { mode: OpponentMode; label: string };
+  events: GameEvent[];
+  game_data: { id: string; version: number; title: string; status: LibraryStatus };
+  engine_info: EngineInfo;
+}
+
+/** One library version with its content (GET /api/library/{kind}/{id}/v/{n}). */
+export interface LibraryVersion {
+  entry: LibraryEntry;
+  content: Record<string, unknown>;
+  parts?: Record<"engine" | "pack" | "settings", LibraryEntry>;
 }
 
 export interface Passage {

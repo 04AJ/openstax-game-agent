@@ -2,7 +2,7 @@
 
 This document describes how the framework is built, for people working on the code. For using the game and the instructor tools, see [user-guide.md](user-guide.md). For the project's goals and how to play Founders, see the [README](../README.md).
 
-It covers development plan steps 1–8. Steps 9–11 (new-engine generation, the full instructor pages, and the final documentation pass) are not built yet.
+It covers development plan steps 1–9. Steps 10–12 (the full instructor pages, the final documentation pass, and a home button on every game page) are not built yet.
 
 ## Overview
 
@@ -35,12 +35,16 @@ Two rules hold everywhere:
 | `core/library/` | The versioned library of engines, packs, settings, and game data. |
 | `core/pipeline/` | The content pipeline: extract, concept map, pack builders, and the runner. |
 | `core/game_interface.py` | The contract between the server and any engine. |
+| `core/engine_base.py`, `core/engine_pack.py` | `BaseGame` and `EnginePack`: the shared half of every generated engine. |
+| `core/grounding.py` | The grounding check every explanation passes. |
+| `core/sandbox/` | Runs generated engines in their own process, checks them (gates), and builds their UIs. |
 | `games/founders/` | The Founders engine, its scripted and LLM opponents, explanations, and the grounding check. |
 | `games/registry.py` | Engines the server can play. |
 | `games/scripted.py` | A generic scripted opponent that can play any engine. |
 | `games/builtins.py` | Seeds the built-in library entries from the repository. |
+| `games/examples/punnett_duel/` | A complete engine written the way generated engines are: the generator's reference. |
 | `server/` | The FastAPI server: games, the library API, and the instructor API. |
-| `web/` | The React client: game picker, Founders game, instructor pages. |
+| `web/` | The React client: game picker, Founders game, generated engines' play page, instructor pages. `web/engine-host/` hosts generated engines' UIs. |
 | `skills/openstax-section-extractor/` | The CNXML extractor (command line and importable). |
 | `content/extracted/` | Extracts committed to the repository (§12.2). |
 | `packs/` | The hand-built golden concept map and Founders pack for §12.2. |
@@ -216,7 +220,8 @@ The client uses `react-router-dom` 6.26.2.
 | Route | Component | Purpose |
 |---|---|---|
 | `/` | `pages/GamePicker.tsx` | Approved game data, each linking to its game. |
-| `/play/:gameDataId` | `pages/PlayPage.tsx` → `FoundersGame.tsx` | One game. The game in progress is saved in localStorage per game data entry. |
+| `/play/:gameDataId` | `pages/PlayPage.tsx` → `FoundersGame.tsx` or `pages/EngineGame.tsx` | One game, on whichever engine its game data pins. The game in progress is saved in localStorage per game data entry. |
+| `/instructor/preview/:gameDataId` | `pages/PlayPage.tsx` | The same, with a banner for draft games. |
 | `/instructor` | `instructor/InstructorShell.tsx` + `LibraryPage.tsx` | Library tables with Play and Approve buttons. |
 | `/instructor/generate`, `/settings`, `/pair` | `ComingSoon` | Placeholders until step 10. |
 | anything else | `pages/NotFound.tsx` | |
@@ -233,7 +238,7 @@ The client uses `react-router-dom` 6.26.2.
 - **`EngineSpec`**: how the server loads an engine's packs, creates games, checks settings, and builds opponents.
 - **`missing_members(obj, Protocol)`**: what an object lacks, for conformance checks.
 
-`games/registry.py` registers Founders. `get_engine(id)` raises `EngineUnavailable` for any other engine until step 9. The server builds packs, games, and opponents only through the game data's `EngineSpec`.
+`games/registry.py` registers Founders and builds an `EngineSpec` for generated engines (`engine_for`; see Generated engines). The server builds packs, games, and opponents only through the game data's `EngineSpec`.
 
 `games/scripted.py` `GenericScriptedOpponent` plays any engine through the interface alone. It shows the explanation template, plays the legal move with the highest score in a declared field, or passes.
 
@@ -245,8 +250,9 @@ The client uses `react-router-dom` 6.26.2.
 |---|---|---|
 | 1. Extract | `extract.py` | Reuses `content/extracted/bio2e-<section>.json` when its commit matches the request, so §12.2 needs no network. Otherwise fetches the section from the OpenStax bundle repository with `extract_section()`. |
 | 2. Concept map | `concept_map.py` | Claude reads every passage, the adapter list, and the §12.2 map as an example. The extract facts (section, source, license, learning objectives) are filled in by code. A map is accepted only if `validate_concepts` finds no errors. |
-| 3. Pack | `builders/` | One builder per engine (`get_builder`). The Founders builder needs at least 2 selected concepts that an adapter can compute, and refuses before calling Claude otherwise. Habitats may use only selected concepts. IDs, paths, license, theme, and `concepts_not_used` are filled in by code. `validate_pack`, including solvability, must pass. |
-| 4. Save | `runner.py` | The pack and its paired game data are saved to the library as drafts. |
+| 3. Engine (new engines only) | `engine_gen.py` | See Generated engines. |
+| 4. Pack | `builders/` | One builder per built-in engine (`get_builder`), and one shared by generated engines (`builders/generated.py`). The Founders builder needs at least 2 selected concepts that an adapter can compute, and refuses before calling Claude otherwise. Habitats may use only selected concepts. IDs, paths, license, theme, and `concepts_not_used` are filled in by code. `validate_pack`, including solvability, must pass. |
+| 5. Save | `runner.py` | The pack and its paired game data are saved to the library as drafts. |
 
 ### Claude calls (`llm.py`)
 
@@ -273,7 +279,7 @@ A generation request (`core/schema/generation-request.schema.json`):
 }
 ```
 
-`engine` can also be `{"new": {"name", "description"}}`. Until step 9, such runs fail at the pack stage with a clear message.
+`engine` can also be `{"new": {"name", "description"}}` to generate a new engine (see Generated engines), or name an existing generated engine.
 
 `Runner` records each run in the `runs` table and a folder `data/runs/<run_id>/` with `request.json`, `extract.json`, `concepts.json`, `pack.json`, and `report.json`. The report lists each stage with its status, issues, warnings, attempts, and token usage, plus the saved outputs. Statuses are `queued`, `running`, `succeeded`, and `failed`. Concept maps are cached per (section, commit) and generated one at a time. Each run records the process executing it (`owner`). When a runner starts, it marks failed only the runs whose owner process is no longer running, so a server and a script can share the database.
 
@@ -289,6 +295,69 @@ A generation request (`core/schema/generation-request.schema.json`):
 
 Without Claude credentials, every instructor endpoint except `status` returns 503 with the reason.
 
+## Generated engines (step 9)
+
+The pipeline can write a new engine from an instructor's description of the gameplay. A generated engine is a folder (a library engine version):
+
+| File | What it is |
+|---|---|
+| `manifest.json` | `engine_id`, `name`, `description`, `builtin: false`, `score_field`, and the names of the files below. Written by code. |
+| `engine.py` | `class Game(BaseGame)` and `validate_pack(pack) -> list[str]`. Written by Claude. |
+| `pack.schema.json` | The JSON Schema for the engine's part of a pack. Written by Claude. |
+| `example-pack.json` | A pack for the requested section. Written by Claude, with the envelope filled in by code. |
+| `ui/Game.tsx` | The engine's React component. Written by Claude. |
+| `ui/dist/` | The built UI, when Node.js is available. |
+
+`games/examples/punnett_duel/` is a complete engine written the same way. It is the reference Claude reads, and the test fixture for everything below.
+
+### The engine contract
+
+- **`core/engine_base.py` `BaseGame`** implements `GameProtocol` around an engine's own rules. It handles ids and seeds, rounds and game over, settings (`engine_rules` applies rule overrides, the CER length check, and misconception focus), the event log, the grounding check on every explanation, and the student's view. The engine writes `RULES` (with `"rounds"`) and the hooks `setup`, `student_moves` (every legal action, each a complete action dict), `apply_student` (raise `ValueError` for anything illegal; return an `ExplanationRequest` when the action has an answer), `opponent_moves` (each with an `id` and a score field), `apply_opponent_move`, `end_round`, `scores`, and `view_state`. `reasoning_bonus(action)` applies the CER check.
+- **`core/engine_pack.py`** loads a pack folder into an `EnginePack` (`data`, `concepts`, `misconceptions`, `passages`, `section`, `scope`, `root`, and `allowed_passages(...)`), so engines never parse files. `generic_pack_issues` runs the checks every pack gets: the common envelope, the engine's schema, provenance (every `passage`, `passages`, and `citations` value is a real passage id; every `concept` and `misconception` exists), and section scope.
+- **`core/grounding.py`** holds the grounding check (moved from Founders, which re-exports it). Any pack with `passages`, `misconceptions`, `scope`, and `section` works with it.
+- Answers come from `core.genetics` (`run`, `ADAPTERS`).
+
+### The sandbox (`core/sandbox`)
+
+Each generated engine runs in its own Python process (`worker.py`, started with `-I -B`), with a minimal environment (no Anthropic credentials), a temporary working directory, and a time limit on every call (10 s by default; a call that runs too long stops the process). The worker speaks JSON lines: `probe`, `check_settings`, `validate_pack`, `new_game`, and `call` (a game method). A `ValueError` from the engine comes back as "illegal" (the server answers 400); anything else is a crash, reported with its traceback. `print()` in engine code goes to stderr, never into the protocol.
+
+`SandboxGame` (`process.py`) implements `GameProtocol` over that protocol and keeps the server's copy of the event log, so the server treats a generated engine's game like a Founders game. Generated engines play the generic scripted rival, which runs inside the worker; the AI rival is not offered for them. Engine processes are stopped when the server exits.
+
+The sandbox contains crashes, hangs, and stray output from generated code. It is not a security boundary against deliberately hostile code: the process runs as the same user. Instructors preview and approve every engine.
+
+### Gates (`core/sandbox/gates.py`)
+
+`run_gates(engine_dir, pack, concepts, extract)` returns the problems that keep an engine from being saved:
+
+1. **Conformance:** `engine.py` loads, defines `Game` (a `BaseGame` subclass with its hooks and `RULES`) and `validate_pack`, and the game has every `GameProtocol` member.
+2. **Example pack:** passes `generic_pack_issues` and the engine's own `validate_pack`.
+3. **Simulated games:** 4 seeded games, a student picking random moves from `student_moves()` against the generic scripted rival. Each must reach game over within 200 actions, with no crash, no hang, and no refused legal move. An unknown action type must be refused. Every explanation must pass the grounding check, and there must be at least one.
+
+### Generation (`core/pipeline/engine_gen.py`)
+
+`generate_engine(llm, request, concepts, extract, engine_id, ui_builder)` asks Claude for one JSON document (`engine_py`, `pack_schema`, `example_pack`, `ui_game_tsx`, `score_field`). The reference is the Punnett Duel engine plus the contracts above. Each attempt is written to its own scratch engine folder and must pass, in order:
+
+- **A static check:** imports `core.engine_base` and `core.genetics`; no network or subprocess modules.
+- **Selected concepts only:** the example pack uses only the request's concepts.
+- **The gates.**
+- **The UI build**, when a UI builder is given.
+
+Every problem goes back to Claude, up to 2 retries. The validated example pack becomes the run's pack. Each later run for that engine (another section, another title) uses `builders/generated.py`. It reads the engine's own files and runs the same gates on the new pack, with 2 simulated games.
+
+### Engine UIs (`core/sandbox/ui_build.py`, `web/engine-host/`)
+
+`ui/Game.tsx` default-exports `Game({ view, act, passage, busy, error })`. `web/engine-host` supplies the rest: `index.html`, `main.tsx` (mounts the component), `bridge.ts` (the `postMessage` protocol and types), `vite.config.mjs`, and a lenient `tsconfig.json`. `build_ui(engine_dir)` copies the host and the engine's `ui/*.tsx` into `web/.engine-builds/<id>/` (so React and Vite resolve from `web/node_modules`), type-checks it with `tsc`, and builds it with Vite into `ui/dist`. TypeScript and build errors go back to Claude. The host's own files can't be replaced. Without Node.js, the reason is reported and the engine plays in the generic view.
+
+### Library, registry, server, and client
+
+- **Library:** `open_library` gives the library hooks for engines it doesn't know (`games/registry.py` `library_hooks`). Packs for a generated engine are checked in the sandbox against the engine's latest version before they are stored, and pairing checks settings with the engine's `RULES`.
+- **Registry:** `engine_for(entry, library)` returns Founders for built-in engines, or `generated_spec(engine_dir, manifest)`. That spec loads `EnginePack`s in the server and runs each game in a `SandboxGame`.
+- **Server:** games are built through `engine_for`. Responses include `engine_info` (`id`, `version`, `name`, and `ui`: the URL of the built UI, or `null`). `GET /engines/{id}/v/{version}/{path}` serves an engine's built UI with `Access-Control-Allow-Origin: *` (the iframe is sandboxed without same-origin access, so its module scripts are cross-origin) and a `Content-Security-Policy` with `connect-src 'none'` (the UI can't make requests).
+- **Runner:** an `{"engine": {"new": ...}}` request runs an `engine` stage. It picks a free engine id from the name, calls `generate_engine` (with `build_ui` when Node.js is available), and saves the engine as a draft. The pack stage then uses the engine's validated example pack. The report's `engine` stage lists the simulated games, and `outputs` names the engine.
+- **Client:** `/play/:gameDataId` looks up the game data's engine and shows `FoundersGame` or `pages/EngineGame.tsx`. `EngineGame` hosts the engine's UI in `<iframe sandbox="allow-scripts">` and relays its `act` and `passage` messages to the API (checking that each message comes from that iframe). Without a built UI, it shows the legal moves as buttons and the engine's state. Either way it lists the rival's explanations with clickable citations. `/instructor/preview/:gameDataId` is the same page with a draft banner.
+
+Some embedded browsers refuse sandboxed iframes; regular browsers (Chrome, Edge, Firefox, Safari) load them.
+
 ## Testing
 
 `.venv/Scripts/python -m pytest` runs every suite. No test calls the real Claude API: the AI rival and the pipeline are tested with fake clients.
@@ -302,6 +371,7 @@ Without Claude credentials, every instructor endpoint except `status` returns 50
 | `tests/server/` | Games from game data, the library API, the web client fallback. |
 | `tests/test_game_interface.py` | Conformance, the registry, the generic opponent. |
 | `tests/pipeline/` | Structured-output schemas, retries, each stage, runs, and the instructor API. |
+| `tests/sandbox/` | The sandbox, the gates (against deliberately broken copies of the example engine), engine generation, UI builds (skipped without Node.js), and a new engine end to end through the server. |
 
 Tests that need helpers from another test module import it by name (for example, `from test_pipeline import FakeClient`). pytest puts each test file's folder on the import path, so this works within a folder.
 

@@ -9,6 +9,7 @@ code: the process runs as the same user. Instructors review and approve every en
 
 from __future__ import annotations
 
+import atexit
 import json
 import os
 import queue
@@ -16,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import weakref
 from collections import deque
 from pathlib import Path
 from typing import Any
@@ -24,6 +26,16 @@ ROOT = Path(__file__).resolve().parents[2]
 WORKER = Path(__file__).with_name("worker.py")
 DEFAULT_TIMEOUT = 10.0
 KEEP_ENV = ("SYSTEMROOT", "SystemRoot", "WINDIR", "PATH", "TEMP", "TMP", "HOME", "USERPROFILE", "LANG")
+
+
+_LIVE: "weakref.WeakSet[SandboxProcess]" = weakref.WeakSet()
+
+
+@atexit.register
+def _stop_all() -> None:
+    """Engine processes never outlive the server (games stay in memory until it exits)."""
+    for process in list(_LIVE):
+        process.close()
 
 
 class EngineCrash(RuntimeError):
@@ -38,7 +50,8 @@ class SandboxProcess:
     def __init__(self, engine_dir: str | Path, timeout: float = DEFAULT_TIMEOUT):
         self.engine_dir = Path(engine_dir).resolve()  # the worker runs in a temporary directory
         self.timeout = timeout
-        self._tmp = tempfile.TemporaryDirectory(prefix="engine-")
+        self._tmp = tempfile.TemporaryDirectory(prefix="engine-", ignore_cleanup_errors=True)
+        _LIVE.add(self)
         env = {k: os.environ[k] for k in KEEP_ENV if k in os.environ}
         env.update(PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="1")
         self.proc = subprocess.Popen(

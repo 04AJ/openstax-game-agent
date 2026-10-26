@@ -350,10 +350,13 @@ def test_concept_map_is_cached_per_section(make_runner):
     assert len(client.requests) == 3  # one concept map, two packs
 
 
-def test_new_engine_is_not_available_yet(make_runner):
-    runner, _, _ = make_runner(GOLD_CONCEPTS)
+def test_new_engine_that_never_passes_fails_at_the_engine_stage(make_runner):
+    not_an_engine = {"score_field": "score", "engine_py": "x" * 300, "pack_schema": {}, "example_pack": {}, "ui_game_tsx": "y" * 200}
+    runner, library, _ = make_runner(GOLD_CONCEPTS, not_an_engine, not_an_engine, not_an_engine)
     run = runner.submit(request(engine={"new": {"name": "Gene Poker", "description": "Bet on offspring ratios."}}))
-    assert run["status"] == "failed" and run["stage"] == "pack" and "step 9" in run["error"]
+    assert run["status"] == "failed" and run["stage"] == "engine" and "no valid document" in run["error"]
+    assert any("core.genetics" in i for i in run["report"]["stages"][-1]["issues"])
+    assert not library.exists("engines", "gene-poker")
 
 
 def test_bad_requests_create_no_run(make_runner):

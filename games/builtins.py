@@ -15,7 +15,7 @@ from typing import Any
 from core.library import Entry, Library
 
 from .founders import DEFAULT_PACK
-from .registry import settings_checks
+from .registry import library_hooks, settings_checks
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -39,8 +39,10 @@ DEFAULT_GAME_ID = "founders-bio2e-12-2"
 def open_library(
     root: str | Path, db_path: str | Path = ":memory:", seed: bool = True, pack_path: str | Path = DEFAULT_PACK
 ) -> Library:
-    """A Library that knows each built-in engine's settings check, with the built-ins seeded."""
+    """A Library that knows how to check every engine's packs and settings (built-in engines
+    directly, generated engines in the sandbox), with the built-ins seeded."""
     library = Library(root, db_path, settings_checks=settings_checks())
+    library.pack_checker, library.settings_checker = library_hooks(library)
     if seed:
         seed_builtins(library, pack_path=pack_path)
     return library
