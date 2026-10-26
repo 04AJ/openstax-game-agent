@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Punnett Duel pack",
+  "description": "Crosses for Punnett Duel. The common envelope (schema_version, game, pack_id, title, section, concepts, source, license) is checked separately.",
+  "type": "object",
+  "required": ["species", "genes", "challenges"],
+  "properties": {
+    "species": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "description"],
+      "properties": { "name": { "type": "string" }, "description": { "type": "string" } }
+    },
+    "genes": {
+      "description": "Gene id -> gene, in core.genetics format.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["name", "pattern", "alleles", "x_linked", "phenotypes", "lethal"],
+        "properties": {
+          "name": { "type": "string" },
+          "pattern": { "type": "string" },
+          "alleles": { "type": "array", "items": { "type": "string" } },
+          "x_linked": { "type": "boolean" },
+          "phenotypes": { "type": "object", "additionalProperties": { "type": "string" } },
+          "lethal": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "challenges": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "concept", "gene", "parent1", "parent2", "phenotype", "passages"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+          "concept": { "type": "string" },
+          "gene": { "type": "string" },
+          "parent1": { "type": "string" },
+          "parent2": { "type": "string" },
+          "phenotype": { "type": "string", "description": "The phenotype whose probability the student predicts." },
+          "passages": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

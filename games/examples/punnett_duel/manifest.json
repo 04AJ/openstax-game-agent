@@ -1,0 +1,11 @@
+{
+  "engine_id": "punnett-duel",
+  "name": "Punnett Duel",
+  "description": "Pick a cross from the table and predict how likely a phenotype is; the rival claims crosses too and explains every one.",
+  "builtin": false,
+  "entry": "engine.py",
+  "pack_schema": "pack.schema.json",
+  "example_pack": "example-pack.json",
+  "score_field": "score",
+  "ui": "ui"
+}
