@@ -1,0 +1,211 @@
+"""The pipeline runner: generation request -> extract -> concept map -> pack -> library drafts.
+
+Each run gets a directory (request.json, extract.json, concepts.json, pack.json,
+report.json) and a row in the SQLite `runs` table, updated as stages finish. A run ends
+"succeeded" (the pack and its game data are saved as library drafts for an instructor to
+review and approve) or "failed" (the report says which stage failed and why, including
+every validation problem from the last attempt).
+"""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+import threading
+import uuid
+from dataclasses import asdict
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Callable
+
+from jsonschema import Draft202012Validator
+
+from core.library import Library, LibraryError
+from core.schema import load_schema
+
+from .builders import BuildError, get_builder
+from .concept_map import ConceptMapResult, adapter_concepts, build_concept_map
+from .extract import ExtractStageError, extract_section
+from .llm import GenerationError, StructuredLLM
+
+STAGES = ("extract", "concepts", "pack", "save")
+LOW_COVERAGE = 2  # fewer computable concepts than this gets a warning in the report
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS runs (
+    id TEXT PRIMARY KEY,
+    status TEXT NOT NULL,          -- queued, running, succeeded, failed
+    stage TEXT,                    -- the stage running now, or the one that failed
+    request TEXT NOT NULL,
+    report TEXT NOT NULL,
+    error TEXT,
+    created TEXT NOT NULL,
+    updated TEXT NOT NULL
+);
+"""
+
+
+class RequestError(ValueError):
+    """The generation request is invalid; no run is created."""
+
+    def __init__(self, problems: list[str]):
+        self.problems = problems
+        super().__init__("invalid generation request: " + "; ".join(problems))
+
+
+class Runner:
+    def __init__(
+        self,
+        library: Library,
+        llm: StructuredLLM,
+        runs_root: str | Path,
+        db_path: str | Path = ":memory:",
+        extract: Callable[..., dict[str, Any]] = extract_section,
+    ):
+        self.library = library
+        self.llm = llm
+        self.runs_root = Path(runs_root)
+        self.extract = extract
+        self.conn = sqlite3.connect(str(db_path), check_same_thread=False)
+        self.conn.executescript(SCHEMA)
+        self._lock = threading.Lock()
+        self._concept_cache: dict[tuple[str, str | None], ConceptMapResult] = {}
+
+    # ----------------------------------------------------------------------- runs
+
+    def create(self, request: dict[str, Any]) -> str:
+        """Validate the request and record a queued run. Raises RequestError."""
+        problems = [e.message for e in Draft202012Validator(load_schema("generation-request")).iter_errors(request)]
+        if problems:
+            raise RequestError(problems)
+        run_id = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6]
+        folder = self.runs_root / run_id
+        folder.mkdir(parents=True)
+        _write(folder / "request.json", request)
+        report = {"stages": [], "outputs": {}}
+        now = _now()
+        with self._lock, self.conn:
+            self.conn.execute(
+                "INSERT INTO runs VALUES (?, 'queued', NULL, ?, ?, NULL, ?, ?)", (run_id, json.dumps(request), json.dumps(report), now, now)
+            )
+        return run_id
+
+    def get(self, run_id: str) -> dict[str, Any] | None:
+        row = self.conn.execute("SELECT * FROM runs WHERE id = ?", (run_id,)).fetchone()
+        return _row(row) if row else None
+
+    def list(self) -> list[dict[str, Any]]:
+        return [_row(r) for r in self.conn.execute("SELECT * FROM runs ORDER BY created DESC, id DESC").fetchall()]
+
+    def submit(self, request: dict[str, Any]) -> dict[str, Any]:
+        """Create a run and execute it now (the server runs `execute` in a background thread instead)."""
+        run_id = self.create(request)
+        self.execute(run_id)
+        return self.get(run_id)
+
+    # ----------------------------------------------------------------------- stages
+
+    def concept_map(self, section: str, ref: str | None = None) -> tuple[dict[str, Any], ConceptMapResult]:
+        """Extract + concept map for a section, cached per (section, commit). Also used for previews."""
+        extract = self.extract(section, ref)
+        key = (section, extract["source"].get("commit"))
+        if key not in self._concept_cache:
+            self._concept_cache[key] = build_concept_map(self.llm, extract)
+        return extract, self._concept_cache[key]
+
+    def execute(self, run_id: str) -> None:
+        run = self.get(run_id)
+        request, report = run["request"], run["report"]
+        folder = self.runs_root / run_id
+        self._update(run_id, status="running")
+        stage = "extract"
+        try:
+            self._update(run_id, stage=stage)
+            extract = self.extract(request["section"], request.get("ref"))
+            _write(folder / "extract.json", extract)
+            commit = extract["source"].get("commit")
+            self._stage(run_id, report, stage, "ok", detail={"passages": len(extract["passages"]), "commit": commit})
+
+            stage = "concepts"
+            self._update(run_id, stage=stage)
+            _, mapped = self.concept_map(request["section"], commit)
+            _write(folder / "concepts.json", mapped.concepts)
+            computed = adapter_concepts(mapped.concepts)
+            warnings = list(mapped.warnings)
+            if len(computed) < LOW_COVERAGE:
+                warnings.insert(0, f"only {len(computed)} concept(s) in this section can be computed by an adapter")
+            self._stage(
+                run_id, report, stage, "ok", warnings=warnings, attempts=mapped.attempts, usage=mapped.usage,
+                detail={"concepts": len(mapped.concepts["concepts"]), "computed": computed},
+            )
+
+            stage = "pack"
+            self._update(run_id, stage=stage)
+            engine = request["engine"]
+            if "new" in engine:
+                raise BuildError("generating a new engine is not available yet (development plan step 9)")
+            built = get_builder(engine["existing"])(self.llm, mapped.concepts, extract, request)
+            _write(folder / "pack.json", built.pack)
+            self._stage(run_id, report, stage, "ok", warnings=built.warnings, attempts=built.attempts, usage=built.usage)
+
+            stage = "save"
+            self._update(run_id, stage=stage)
+            settings = request.get("settings") or {"id": "default"}
+            pack = self.library.put_pack(request["game_id"], built.pack, mapped.concepts, extract, "draft")
+            game = self.library.pair(
+                request["game_id"], request["title"], (engine["existing"], None), (pack.id, pack.version),
+                (settings["id"], settings.get("version")), "draft",
+            )
+            report["outputs"] = {"pack": pack.ref(), "game": game.ref()}
+            self._stage(run_id, report, stage, "ok")
+            self._update(run_id, status="succeeded")
+        except (ExtractStageError, BuildError, LibraryError, GenerationError) as err:
+            issues = getattr(err, "issues", []) or (err.attempts[-1].issues if isinstance(err, GenerationError) and err.attempts else [])
+            attempts = err.attempts if isinstance(err, GenerationError) else []
+            self._stage(run_id, report, stage, "failed", issues=issues, attempts=attempts)
+            self._update(run_id, status="failed", error=str(err).split("\n")[0])
+        except Exception as err:  # a bug, not a bad request: record it so the run never hangs in "running"
+            self._stage(run_id, report, stage, "failed", issues=[f"{type(err).__name__}: {err}"])
+            self._update(run_id, status="failed", error=f"internal error in stage {stage}: {type(err).__name__}: {err}")
+            raise
+        finally:
+            _write(folder / "report.json", report)
+
+    # ----------------------------------------------------------------------- internals
+
+    def _stage(self, run_id: str, report: dict[str, Any], name: str, status: str, *, issues=(), warnings=(), attempts=(), usage=None, detail=None) -> None:
+        entry = {
+            "name": name,
+            "status": status,
+            "issues": list(issues),
+            "warnings": list(warnings),
+            "attempts": [asdict(a) for a in attempts],
+            "usage": usage or {},
+            **({"detail": detail} if detail else {}),
+        }
+        report["stages"] = [s for s in report["stages"] if s["name"] != name] + [entry]
+        self._update(run_id, report=report)
+
+    def _update(self, run_id: str, **fields: Any) -> None:
+        if "report" in fields:
+            fields["report"] = json.dumps(fields["report"])
+        fields["updated"] = _now()
+        sets = ", ".join(f"{k} = ?" for k in fields)
+        with self._lock, self.conn:
+            self.conn.execute(f"UPDATE runs SET {sets} WHERE id = ?", (*fields.values(), run_id))
+
+
+def _row(row: tuple) -> dict[str, Any]:
+    id, status, stage, request, report, error, created, updated = row
+    return {
+        "id": id, "status": status, "stage": stage, "request": json.loads(request), "report": json.loads(report),
+        "error": error, "created": created, "updated": updated,
+    }
+
+
+def _write(path: Path, data: Any) -> None:
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")

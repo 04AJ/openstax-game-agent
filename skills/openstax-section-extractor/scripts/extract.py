@@ -56,6 +56,11 @@ SOURCE_META = {
 }
 
 
+
+class ExtractError(ValueError):
+    """The section cannot be extracted (unknown section, bad CNXML, broken references)."""
+
+
 # --------------------------------------------------------------------------- fetch
 
 
@@ -86,11 +91,11 @@ def find_module(collection: bytes, section: str) -> dict:
         if sc.find("col:content/col:module", NS) is not None
     ]
     if not 1 <= chapter_no <= len(chapters):
-        raise SystemExit(f"chapter {chapter_no} not found ({len(chapters)} chapters)")
+        raise ExtractError(f"chapter {chapter_no} not found ({len(chapters)} chapters)")
     chapter = chapters[chapter_no - 1]
     modules = chapter.findall("col:content/col:module", NS)
     if not 1 <= section_no < len(modules):
-        raise SystemExit(f"section {section} not found in chapter {chapter_no}")
+        raise ExtractError(f"section {section} not found in chapter {chapter_no}")
     return {
         "chapter_title": chapter.findtext("md:title", namespaces=NS),
         "module_id": modules[section_no].get("document"),
@@ -337,12 +342,37 @@ def check(out: dict) -> None:
     ids = [p["id"] for p in out["passages"]] + [h["id"] for h in out["headings"]]
     dupes = {i for i in ids if ids.count(i) > 1}
     if dupes:
-        raise SystemExit(f"duplicate ids: {sorted(dupes)}")
+        raise ExtractError(f"duplicate ids: {sorted(dupes)}")
     known = set(ids)
     for p in out["passages"]:
         for r in p.get("refs", []):
             if r not in known and not r.startswith("http"):
-                raise SystemExit(f"{p['id']} references unknown id {r}")
+                raise ExtractError(f"{p['id']} references unknown id {r}")
+
+
+# --------------------------------------------------------------------------- api
+
+
+def extract_section(section: str, ref: str = "main", cnxml: Path | None = None) -> dict:
+    """Extract one section and return the extract dict (what the CLI writes to disk).
+
+    Fetches the bundle repo at `ref` (resolved to a commit sha), or reads `cnxml` offline.
+    Raises ExtractError for an unknown section or a broken extract.
+    """
+    if not re.fullmatch(r"\d+\.\d+", section):
+        raise ExtractError(f'section must look like "12.2", not {section!r}')
+    if cnxml is not None:
+        data = Path(cnxml).read_bytes()
+        chapter_title = None
+        source = {"repo": REPO, "commit": None, "path": str(cnxml)}
+    else:
+        sha = resolve_ref(ref)
+        mod = find_module(fetch(COLLECTION, sha), section)
+        path = f"modules/{mod['module_id']}/index.cnxml"
+        data = fetch(path, sha)
+        chapter_title = mod["chapter_title"]
+        source = {"repo": REPO, "commit": sha, "path": path}
+    return extract(data, section, chapter_title, source)
 
 
 # --------------------------------------------------------------------------- cli
@@ -359,19 +389,10 @@ def main(argv: list[str] | None = None) -> None:
     if not re.fullmatch(r"\d+\.\d+", args.section):
         ap.error('section must look like "12.2"')
 
-    if args.cnxml:
-        cnxml = args.cnxml.read_bytes()
-        chapter_title = None
-        source = {"repo": REPO, "commit": None, "path": str(args.cnxml)}
-    else:
-        sha = resolve_ref(args.ref)
-        mod = find_module(fetch(COLLECTION, sha), args.section)
-        path = f"modules/{mod['module_id']}/index.cnxml"
-        cnxml = fetch(path, sha)
-        chapter_title = mod["chapter_title"]
-        source = {"repo": REPO, "commit": sha, "path": path}
-
-    out = extract(cnxml, args.section, chapter_title, source)
+    try:
+        out = extract_section(args.section, args.ref, args.cnxml)
+    except ExtractError as e:
+        raise SystemExit(str(e)) from None
 
     repo_root = Path(__file__).resolve().parents[3]
     dest = args.out or repo_root / "content" / "extracted" / f"bio2e-{args.section.replace('.', '-')}.json"

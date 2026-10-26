@@ -1,0 +1,305 @@
+"""Pipeline stages with a fake Anthropic client: schemas, retries, the concept map, pack builders, and runs."""
+
+import copy
+import json
+from pathlib import Path
+from types import SimpleNamespace as NS
+
+import pytest
+
+from core.pipeline import BuildError, GenerationError, RequestError, Runner, StructuredLLM, api_schema, build_concept_map
+from core.pipeline.builders import get_builder
+from core.pipeline.extract import ExtractStageError, extract_section
+from core.schema import load_schema
+from games.builtins import open_library
+
+ROOT = Path(__file__).resolve().parents[2]
+GOLD_CONCEPTS = json.loads((ROOT / "packs/concepts/bio2e-12-2.concepts.json").read_text(encoding="utf-8"))
+GOLD_PACK = json.loads((ROOT / "packs/founders/bio2e-12-2.json").read_text(encoding="utf-8"))
+EXTRACT = extract_section("12.2", fetch=False)
+
+
+class Stream:
+    def __init__(self, message):
+        self.message = message
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def get_final_message(self):
+        return self.message
+
+
+class FakeClient:
+    """Stands in for anthropic.Anthropic. Each step is a document (dict or str), a prebuilt
+    response, or an exception. client.beta.messages.stream(**kwargs) returns the next one."""
+
+    def __init__(self, *steps):
+        self.steps = list(steps)
+        self.requests = []
+        self.beta = NS(messages=NS(stream=self.stream))
+
+    def stream(self, **kwargs):
+        self.requests.append({**kwargs, "messages": list(kwargs["messages"])})
+        step = self.steps.pop(0)
+        if isinstance(step, Exception):
+            raise step
+        if not hasattr(step, "content"):
+            step = reply(step)
+        return Stream(step)
+
+
+def reply(document, stop_reason="end_turn"):
+    text = document if isinstance(document, str) else json.dumps(document)
+    usage = NS(input_tokens=100, output_tokens=50, cache_read_input_tokens=80, cache_creation_input_tokens=0)
+    return NS(content=[NS(type="thinking", thinking=""), NS(type="text", text=text)], stop_reason=stop_reason, usage=usage)
+
+
+def llm(*steps):
+    client = FakeClient(*steps)
+    return StructuredLLM(client), client
+
+
+def request(**extra):
+    return {"schema_version": "0.1", "section": "12.2", "engine": {"existing": "founders"}, "game_id": "demo", "title": "Demo", **extra}
+
+
+# --------------------------------------------------------------------------- structured-output schemas
+
+
+def test_concept_schema_is_expressible_and_pack_schema_is_not():
+    reduced = api_schema(load_schema("concepts"))
+    assert reduced is not None
+    text = json.dumps(reduced)
+    for keyword in ('"minItems"', '"pattern"', '"minLength"', '"if"', '"$schema"'):
+        assert keyword not in text
+    assert api_schema(load_schema("founders-pack")) is None  # genes and phenotypes are maps
+
+
+def test_every_object_gets_additional_properties_false():
+    reduced = api_schema({"type": "object", "properties": {"a": {"type": "object", "properties": {"b": {"type": "string"}}}}})
+    assert reduced["additionalProperties"] is False and reduced["properties"]["a"]["additionalProperties"] is False
+    assert api_schema({"oneOf": [{"type": "string"}]}) == {"anyOf": [{"type": "string"}]}
+
+
+# --------------------------------------------------------------------------- generate
+
+
+SCHEMA = {"type": "object", "required": ["n"], "properties": {"n": {"type": "integer"}}}
+
+
+def positive(data):
+    return [] if data.get("n", 0) > 0 else ["n must be positive"]
+
+
+def test_generate_sends_structured_output_and_effort():
+    model, client = llm({"n": 1})
+    result = model.generate(system="sys", prompt="go", schema=SCHEMA, check=positive)
+    sent = client.requests[0]
+    assert result.data == {"n": 1} and result.structured and len(result.attempts) == 1
+    assert sent["model"] == "claude-opus-5-5" and sent["output_config"]["effort"] == "high"
+    assert sent["output_config"]["format"]["type"] == "json_schema"
+    assert sent["fallbacks"] == "default" and sent["betas"] == ["server-side-fallback-2026-07-01"]
+    assert sent["system"][-1]["cache_control"] == {"type": "ephemeral"}
+    assert result.usage["output_tokens"] == 50
+
+
+def test_generate_retries_with_the_problems():
+    model, client = llm({"n": -1}, "not json at all", {"n": 2})
+    result = model.generate(system="sys", prompt="go", schema=SCHEMA, check=positive)
+    assert result.data == {"n": 2} and [a.issues for a in result.attempts][:2] == [["n must be positive"], ["the response did not contain a JSON object"]]
+    feedback = client.requests[1]["messages"][-1]["content"]
+    assert "n must be positive" in feedback and client.requests[1]["messages"][-2]["role"] == "assistant"
+    assert len(client.requests[2]["messages"]) == 5  # prompt + two rounds of (answer, feedback)
+
+
+def test_generate_gives_up_after_the_last_retry():
+    model, _ = llm({"n": -1}, {"n": -2}, {"n": -3})
+    with pytest.raises(GenerationError, match="n must be positive") as err:
+        model.generate(system="sys", prompt="go", schema=SCHEMA, check=positive)
+    assert len(err.value.attempts) == 3
+
+
+def test_refusal_stops_at_once():
+    model, client = llm(reply({"n": 1}, stop_reason="refusal"), {"n": 1})
+    with pytest.raises(GenerationError, match="declined"):
+        model.generate(system="sys", prompt="go", schema=SCHEMA, check=positive)
+    assert len(client.requests) == 1
+
+
+def test_truncated_output_is_retried():
+    model, _ = llm(reply('{"n": 1', stop_reason="max_tokens"), {"n": 3})
+    result = model.generate(system="sys", prompt="go", schema=SCHEMA, check=positive)
+    assert "token limit" in result.attempts[0].issues[0] and result.data == {"n": 3}
+
+
+def test_unexpressible_schema_asks_for_json_in_text():
+    model, client = llm("```json\n{\"m\": {\"x\": 1}}\n```")
+    schema = {"type": "object", "properties": {"m": {"type": "object", "additionalProperties": {"type": "integer"}}}}
+    result = model.generate(system="sys", prompt="go", schema=schema, check=lambda d: [])
+    assert result.data == {"m": {"x": 1}} and not result.structured
+    assert "format" not in client.requests[0]["output_config"]
+    assert "only the JSON document" in client.requests[0]["system"][-1]["text"]
+
+
+# --------------------------------------------------------------------------- extract stage
+
+
+def test_cached_extract_needs_no_network():
+    assert EXTRACT["section"]["number"] == "12.2" and len(EXTRACT["passages"]) == 81
+    assert extract_section("12.2", ref=EXTRACT["source"]["commit"], fetch=False) == EXTRACT
+
+
+def test_extract_errors():
+    with pytest.raises(ExtractStageError, match="must look like"):
+        extract_section("twelve")
+    with pytest.raises(ExtractStageError, match="no cached extract"):
+        extract_section("12.2", ref="0" * 40, fetch=False)
+
+
+# --------------------------------------------------------------------------- concept map stage
+
+
+def test_concept_map_fills_extract_facts_and_validates():
+    from_model = copy.deepcopy(GOLD_CONCEPTS)
+    from_model["section"] = {"number": "99.9", "title": "wrong"}  # overwritten from the extract
+    model, client = llm(from_model)
+    result = build_concept_map(model, EXTRACT)
+    assert result.concepts["section"] == {"number": "12.2", "title": "Characteristics and Traits"}
+    assert result.concepts["source"] == {"extract": "extract.json", "commit": EXTRACT["source"]["commit"]}
+    assert result.concepts["license"] == GOLD_CONCEPTS["license"]
+    assert any("no adapter" in w for w in result.warnings)
+    prompt = client.requests[0]["messages"][0]["content"]
+    assert 'id="fs-id1871522"' in prompt and "monohybrid_cross" in client.requests[0]["system"][1]["text"]
+
+
+def test_concept_map_with_a_bad_passage_id_is_retried():
+    bad = copy.deepcopy(GOLD_CONCEPTS)
+    bad["concepts"][0]["passages"] = ["fs-made-up"]
+    model, client = llm(bad, GOLD_CONCEPTS)
+    result = build_concept_map(model, EXTRACT)
+    assert "fs-made-up" in " ".join(result.attempts[0].issues) and len(result.attempts) == 2
+    assert "fs-made-up" in client.requests[1]["messages"][-1]["content"]
+
+
+def test_concept_map_with_a_wrong_textbook_claim_fails():
+    wrong = copy.deepcopy(GOLD_CONCEPTS)
+    check = next(c for c in wrong["concepts"] if c.get("textbook_checks"))["textbook_checks"][0]
+    check["expect"] = {"genotypes": {"Y/y": "1/2"}}  # Y/Y x y/y gives all Y/y; the adapter reruns it
+    model, _ = llm(wrong, wrong, wrong)
+    with pytest.raises(GenerationError) as err:
+        build_concept_map(model, EXTRACT)
+    issues = " ".join(err.value.attempts[-1].issues)
+    assert "schema" not in issues and "textbook_checks" in issues
+
+
+# --------------------------------------------------------------------------- pack builders
+
+
+def concepts_for_run():
+    data = copy.deepcopy(GOLD_CONCEPTS)
+    data["source"]["extract"] = "extract.json"
+    return data
+
+
+def test_founders_builder_fills_bookkeeping_and_validates():
+    model, _ = llm(GOLD_PACK)
+    theme = {"species_name": "reefling", "species_description": "A fictional reef fish."}
+    built = get_builder("founders")(model, concepts_for_run(), EXTRACT, request(theme=theme))
+    pack = built.pack
+    assert pack["pack_id"] == "founders/demo" and pack["title"] == "Demo" and pack["concepts"] == "concepts.json"
+    assert pack["species"] == {"name": "reefling", "description": "A fictional reef fish."}
+    assert pack["concepts_not_used"] == [] and "this pack" in pack["license"]["attribution"]
+
+
+def test_founders_builder_rejects_unselected_habitat_concepts():
+    selected = ["monohybrid-cross", "incomplete-dominance", "codominance"]
+    model, client = llm(GOLD_PACK, GOLD_PACK, GOLD_PACK)
+    with pytest.raises(GenerationError) as err:
+        get_builder("founders")(model, concepts_for_run(), EXTRACT, request(concepts=selected))
+    assert any("was not selected" in i for i in err.value.attempts[0].issues)
+    assert str(selected) in client.requests[0]["messages"][0]["content"]
+
+
+def test_founders_builder_needs_computable_concepts():
+    model, client = llm()
+    with pytest.raises(BuildError, match="at least 2"):
+        get_builder("founders")(model, concepts_for_run(), EXTRACT, request(concepts=["pedigree-analysis", "monohybrid-cross"]))
+    with pytest.raises(BuildError, match="not in the concept map"):
+        get_builder("founders")(model, concepts_for_run(), EXTRACT, request(concepts=["nope"]))
+    assert client.requests == []  # no model call is wasted
+
+
+def test_unknown_engine_has_no_builder():
+    with pytest.raises(BuildError, match="no pack builder"):
+        get_builder("chess")
+
+
+# --------------------------------------------------------------------------- runner
+
+
+@pytest.fixture
+def make_runner(tmp_path):
+    def make(*steps):
+        library = open_library(tmp_path / "library", tmp_path / "db.sqlite")
+        model, client = llm(*steps)
+        runner = Runner(library, model, tmp_path / "runs", tmp_path / "db.sqlite", extract=lambda s, r=None: extract_section(s, r, fetch=False))
+        return runner, library, client
+
+    return make
+
+
+def test_run_saves_drafts_and_a_report(make_runner, tmp_path):
+    runner, library, _ = make_runner(GOLD_CONCEPTS, GOLD_PACK)
+    run = runner.submit(request())
+    assert run["status"] == "succeeded" and run["error"] is None
+    assert [s["name"] for s in run["report"]["stages"]] == ["extract", "concepts", "pack", "save"]
+    assert run["report"]["outputs"] == {"pack": {"id": "demo", "version": 1}, "game": {"id": "demo", "version": 1}}
+    assert library.get("games", "demo").status == "draft" and library.get("packs", "demo").status == "draft"
+    parts = library.resolve_game("demo")
+    assert parts["settings"].id == "default" and parts["engine"].id == "founders"
+    folder = tmp_path / "runs" / run["id"]
+    assert {p.name for p in folder.iterdir()} == {"request.json", "extract.json", "concepts.json", "pack.json", "report.json"}
+    assert runner.list()[0]["id"] == run["id"]
+
+
+def test_failed_run_reports_the_stage_and_issues(make_runner):
+    bad = copy.deepcopy(GOLD_CONCEPTS)
+    bad["concepts"][0]["passages"] = ["fs-made-up"]
+    runner, library, _ = make_runner(bad, bad, bad)
+    run = runner.submit(request())
+    assert run["status"] == "failed" and run["stage"] == "concepts" and "no valid document" in run["error"]
+    failed = run["report"]["stages"][-1]
+    assert failed["name"] == "concepts" and any("fs-made-up" in i for i in failed["issues"]) and len(failed["attempts"]) == 3
+    assert not library.exists("packs", "demo")
+
+
+def test_concept_map_is_cached_per_section(make_runner):
+    runner, _, client = make_runner(GOLD_CONCEPTS, GOLD_PACK, GOLD_PACK)
+    runner.submit(request())
+    assert runner.submit(request(game_id="demo-two"))["status"] == "succeeded"
+    assert len(client.requests) == 3  # one concept map, two packs
+
+
+def test_new_engine_is_not_available_yet(make_runner):
+    runner, _, _ = make_runner(GOLD_CONCEPTS)
+    run = runner.submit(request(engine={"new": {"name": "Gene Poker", "description": "Bet on offspring ratios."}}))
+    assert run["status"] == "failed" and run["stage"] == "pack" and "step 9" in run["error"]
+
+
+def test_bad_requests_create_no_run(make_runner):
+    runner, _, _ = make_runner()
+    with pytest.raises(RequestError):
+        runner.submit({"section": "12.2"})
+    with pytest.raises(RequestError):
+        runner.submit(request(game_id="Not A Slug"))
+    assert runner.list() == []
+
+
+def test_pairing_problems_fail_the_save_stage(make_runner):
+    runner, _, _ = make_runner(GOLD_CONCEPTS, GOLD_PACK)
+    run = runner.submit(request(settings={"id": "missing"}))
+    assert run["status"] == "failed" and run["stage"] == "save"

@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openstax-game-agent/schema/generation-request.schema.json",
+  "title": "Generation request",
+  "description": "What an instructor asks the pipeline to build: a section, which of its concepts to use, an engine (existing, or a new one to generate), the settings to pair with, and how to name the result. The pipeline saves the pack and game data as library drafts.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "section", "engine", "game_id", "title"],
+  "properties": {
+    "schema_version": { "const": "0.1" },
+    "section": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+$" },
+    "ref": { "type": "string", "minLength": 1, "description": "Commit sha or branch of the OpenStax bundle repo. Omit to use a cached extract or the latest." },
+    "concepts": {
+      "description": "Concept ids from the section's concept map to build habitats from. Empty or omitted means every concept an adapter can compute.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/id" }
+    },
+    "engine": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["existing"],
+          "properties": { "existing": { "$ref": "#/$defs/id" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["new"],
+          "properties": {
+            "new": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "description"],
+              "properties": {
+                "name": { "type": "string", "minLength": 1 },
+                "description": { "type": "string", "minLength": 1, "description": "The gameplay the new engine should have." }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "version": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "game_id": { "$ref": "#/$defs/id" },
+    "title": { "type": "string", "minLength": 1 },
+    "theme": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "species_name": { "type": "string", "minLength": 1, "description": "Fictional; never human." },
+        "species_description": { "type": "string" },
+        "setting": { "type": "string" }
+      }
+    },
+    "notes": { "type": "string", "description": "Anything else the instructor wants the builder to know." }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" }
+  }
+}
