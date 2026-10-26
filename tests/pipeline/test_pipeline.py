@@ -340,14 +340,18 @@ def test_failed_run_reports_the_stage_and_issues(make_runner):
     assert run["status"] == "failed" and run["stage"] == "concepts" and "no valid document" in run["error"]
     failed = run["report"]["stages"][-1]
     assert failed["name"] == "concepts" and any("fs-made-up" in i for i in failed["issues"]) and len(failed["attempts"]) == 3
+    assert failed["usage"]["output_tokens"] == 3 * 50  # failed attempts are billed, so they are counted
     assert not library.exists("packs", "demo")
 
 
 def test_concept_map_is_cached_per_section(make_runner):
     runner, _, client = make_runner(GOLD_CONCEPTS, GOLD_PACK, GOLD_PACK)
     runner.submit(request())
-    assert runner.submit(request(game_id="demo-two"))["status"] == "succeeded"
+    second = runner.submit(request(game_id="demo-two"))
+    assert second["status"] == "succeeded"
     assert len(client.requests) == 3  # one concept map, two packs
+    concepts = next(s for s in second["report"]["stages"] if s["name"] == "concepts")
+    assert concepts["attempts"] == [] and concepts["usage"] == {} and concepts["detail"]["reused"] is True  # counted once, in the first run
 
 
 def test_new_engine_that_never_passes_fails_at_the_engine_stage(make_runner):

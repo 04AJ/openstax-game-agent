@@ -1,0 +1,300 @@
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { api } from "../api";
+import type { ConceptPreview, GenerationRequest, LibraryEntry, PipelineStatus } from "../types";
+import { ProblemBanner, slugify, useAction } from "./common";
+
+type EngineChoice = "existing" | "new";
+
+/**
+ * /instructor/generate: preview a section's concepts, choose what to build, and start a pipeline run.
+ * /instructor/generate?from=<run id> starts from a copy of that run's request.
+ */
+export default function GeneratePage() {
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const [status, setStatus] = useState<PipelineStatus | null>(null);
+  const [engines, setEngines] = useState<LibraryEntry[]>([]);
+  const [presets, setPresets] = useState<LibraryEntry[]>([]);
+
+  const [section, setSection] = useState("12.2");
+  const [preview, setPreview] = useState<ConceptPreview | null>(null);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [engineChoice, setEngineChoice] = useState<EngineChoice>("existing");
+  const [engineId, setEngineId] = useState("founders");
+  const [newName, setNewName] = useState("");
+  const [newDescription, setNewDescription] = useState("");
+  const [settingsId, setSettingsId] = useState("default");
+  const [title, setTitle] = useState("");
+  const [gameId, setGameId] = useState("");
+  const [gameIdEdited, setGameIdEdited] = useState(false);
+  const [species, setSpecies] = useState("");
+  const [speciesDescription, setSpeciesDescription] = useState("");
+  const [notes, setNotes] = useState("");
+  const [fromRun, setFromRun] = useState<string | null>(null);
+
+  const [previewing, previewProblem, runPreview, clearPreviewProblem] = useAction();
+  const [submitting, submitProblem, runSubmit, clearSubmitProblem] = useAction();
+  const [, loadProblem, runLoad] = useAction();
+
+  useEffect(() => {
+    runLoad(async () => {
+      const [s, e, p] = await Promise.all([api.instructor.status(), api.library.list("engines"), api.library.list("settings")]);
+      setStatus(s);
+      setEngines(e);
+      setPresets(p);
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Start from a copy of an earlier run's request.
+  useEffect(() => {
+    const from = params.get("from");
+    if (!from) return;
+    runLoad(async () => {
+      const { request } = await api.instructor.duplicate(from);
+      setFromRun(from);
+      setSection(request.section);
+      setSelected(request.concepts ?? []);
+      if ("existing" in request.engine) {
+        setEngineChoice("existing");
+        setEngineId(request.engine.existing);
+      } else {
+        setEngineChoice("new");
+        setNewName(request.engine.new.name);
+        setNewDescription(request.engine.new.description);
+      }
+      setSettingsId(request.settings?.id ?? "default");
+      setTitle(request.title);
+      setGameId(request.game_id);
+      setGameIdEdited(true);
+      setSpecies(request.theme?.species_name ?? "");
+      setSpeciesDescription(request.theme?.species_description ?? "");
+      setNotes(request.notes ?? "");
+    });
+  }, [params]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!gameIdEdited) setGameId(slugify(title));
+  }, [title, gameIdEdited]);
+
+  const computed = useMemo(() => preview?.concepts.filter((c) => c.computed) ?? [], [preview]);
+
+  function loadPreview() {
+    runPreview(async () => {
+      const result = await api.instructor.preview(section.trim());
+      setPreview(result);
+      const ids = result.concepts.filter((c) => c.computed).map((c) => c.id);
+      setSelected((prev) => (prev.length ? prev.filter((id) => ids.includes(id)) : ids));
+    });
+  }
+
+  function toggle(id: string) {
+    setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
+
+  const engineReady = engineChoice === "existing" ? Boolean(engineId) : newName.trim() && newDescription.trim().length >= 20;
+  const missing = [
+    !preview && "preview the section's concepts",
+    preview && selected.length === 0 && "select at least one computed concept",
+    !engineReady && (engineChoice === "new" ? "name the new engine and describe its gameplay (20+ characters)" : "choose an engine"),
+    !title.trim() && "give the game a title",
+    !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(gameId) && "give the game an id (lowercase words joined by hyphens)",
+  ].filter(Boolean) as string[];
+
+  function submit() {
+    const body: GenerationRequest = {
+      schema_version: "0.1",
+      section: section.trim(),
+      concepts: selected,
+      engine: engineChoice === "existing" ? { existing: engineId } : { new: { name: newName.trim(), description: newDescription.trim() } },
+      settings: { id: settingsId },
+      game_id: gameId,
+      title: title.trim(),
+      ...(species.trim() && { theme: { species_name: species.trim(), species_description: speciesDescription.trim() } }),
+      ...(notes.trim() && { notes: notes.trim() }),
+    };
+    runSubmit(async () => {
+      const run = await api.instructor.startRun(body);
+      navigate(`/instructor/runs/${run.id}`);
+    });
+  }
+
+  return (
+    <div className="instructor-form">
+      <ProblemBanner problem={loadProblem} />
+      {status && !status.pipeline && (
+        <p className="banner warn-banner">
+          Generating needs Claude, and this server can't call it: {status.reason} You can still pair existing packs and settings on the{" "}
+          <Link to="/instructor/pair">Pair</Link> page.
+        </p>
+      )}
+      {fromRun && (
+        <p className="muted">
+          Starting from a copy of run <Link to={`/instructor/runs/${fromRun}`}>{fromRun}</Link>. Change anything, then start the run.
+        </p>
+      )}
+
+      <section className="panel">
+        <h2>1. Textbook section</h2>
+        <div className="row">
+          <label className="field narrow">
+            <span>Section</span>
+            <input value={section} onChange={(e) => setSection(e.target.value)} placeholder="12.2" />
+          </label>
+          <button onClick={loadPreview} disabled={previewing || !/^\d+\.\d+$/.test(section.trim()) || status?.pipeline === false}>
+            {previewing ? "Mapping the section…" : preview ? "Preview again" : "Preview concepts"}
+          </button>
+        </div>
+        {previewing && (
+          <p className="muted">The first preview of a section takes a few minutes while Claude maps it. After that it is instant.</p>
+        )}
+        <ProblemBanner problem={previewProblem} onDismiss={clearPreviewProblem} />
+        {preview && (
+          <>
+            <p>
+              <strong>
+                §{preview.section.number} {preview.section.title}
+              </strong>{" "}
+              · {preview.counts.computed} of {preview.counts.concepts} concepts can be computed
+            </p>
+            <ul className="concept-list">
+              {preview.concepts.map((c) => (
+                <li key={c.id} className={c.computed ? "" : "cited"}>
+                  <label>
+                    <input type="checkbox" disabled={!c.computed} checked={selected.includes(c.id)} onChange={() => toggle(c.id)} />
+                    <span>
+                      <strong>{c.name}</strong> <code>{c.id}</code>{" "}
+                      <span className={`tag ${c.computed ? "computed" : "cited"}`}>{c.computed ? `computed · ${c.adapter}` : "cited only"}</span>
+                      {c.summary && <span className="muted block">{c.summary}</span>}
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+            <p className="muted small-text">
+              Only computed concepts can be played: the game works out their answers with the genetics adapters. {selected.length} selected.
+              {computed.length > 0 && (
+                <>
+                  {" "}
+                  <button className="link" onClick={() => setSelected(computed.map((c) => c.id))}>
+                    Select all computed
+                  </button>
+                </>
+              )}
+            </p>
+            {preview.warnings.length > 0 && (
+              <details>
+                <summary>{preview.warnings.length} warning(s) from the concept map</summary>
+                <ul>
+                  {preview.warnings.map((w, i) => (
+                    <li key={i} className="small-text">
+                      {w}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </>
+        )}
+      </section>
+
+      <section className="panel">
+        <h2>2. Kind of game</h2>
+        <div className="choice-row">
+          <label>
+            <input type="radio" checked={engineChoice === "existing"} onChange={() => setEngineChoice("existing")} /> An existing engine
+          </label>
+          <label>
+            <input type="radio" checked={engineChoice === "new"} onChange={() => setEngineChoice("new")} /> A new kind of game
+          </label>
+        </div>
+        {engineChoice === "existing" ? (
+          <label className="field">
+            <span>Engine</span>
+            <select value={engineId} onChange={(e) => setEngineId(e.target.value)}>
+              {engines.map((e) => (
+                <option key={e.id} value={e.id}>
+                  {e.name} ({e.id}, v{e.version}, {e.status})
+                </option>
+              ))}
+            </select>
+            <span className="muted small-text">{String(engines.find((e) => e.id === engineId)?.summary?.description ?? "")}</span>
+          </label>
+        ) : (
+          <>
+            <label className="field">
+              <span>Name</span>
+              <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Breed Race" />
+            </label>
+            <label className="field">
+              <span>Gameplay</span>
+              <textarea
+                rows={5}
+                value={newDescription}
+                onChange={(e) => setNewDescription(e.target.value)}
+                placeholder="What the student does each turn, what the rival does, and how points are scored."
+              />
+            </label>
+            <p className="muted small-text">
+              Claude writes the rules and the screen; every answer is still computed by the genetics adapters. The new engine must pass automatic
+              checks (it runs, its pack is sound, and simulated games play to the end) before it is saved as a draft.
+            </p>
+          </>
+        )}
+      </section>
+
+      <section className="panel">
+        <h2>3. Settings and name</h2>
+        <div className="grid-2">
+          <label className="field">
+            <span>Settings preset</span>
+            <select value={settingsId} onChange={(e) => setSettingsId(e.target.value)}>
+              {presets.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} ({p.id}, v{p.version}, {p.status})
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span>Title</span>
+            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Snapdragon Island" />
+          </label>
+          <label className="field">
+            <span>Game id</span>
+            <input
+              value={gameId}
+              onChange={(e) => {
+                setGameId(e.target.value);
+                setGameIdEdited(true);
+              }}
+              placeholder="snapdragon-island"
+            />
+          </label>
+          <label className="field">
+            <span>Species (optional, fictional)</span>
+            <input value={species} onChange={(e) => setSpecies(e.target.value)} placeholder="reefling" />
+          </label>
+        </div>
+        {species.trim() && (
+          <label className="field">
+            <span>Species description</span>
+            <input value={speciesDescription} onChange={(e) => setSpeciesDescription(e.target.value)} placeholder="A fictional reef fish." />
+          </label>
+        )}
+        <label className="field">
+          <span>Notes for the builder (optional)</span>
+          <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
+        </label>
+      </section>
+
+      <div className="form-submit">
+        <ProblemBanner problem={submitProblem} onDismiss={clearSubmitProblem} />
+        {missing.length > 0 && <p className="muted">Before starting: {missing.join(", ")}.</p>}
+        <button className="big" disabled={missing.length > 0 || submitting || status?.pipeline === false} onClick={submit}>
+          {submitting ? "Starting…" : "Start the run"}
+        </button>
+      </div>
+    </div>
+  );
+}

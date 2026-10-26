@@ -2567,3 +2567,292 @@ a {
   color: var(--warn);
   font-weight: 700;
 }
+
+/* ------------------------------------------------------------------ instructor pages */
+
+.instructor-form {
+  display: grid;
+  gap: 14px;
+}
+
+.instructor-form > .panel h2,
+.instructor-form h2 {
+  margin: 0 0 6px;
+  font-size: 1.1rem;
+}
+
+.instructor-form h3 {
+  margin: 8px 0 0;
+  font-size: 0.95rem;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0;
+}
+
+.field > span:first-child {
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.field input,
+.field select,
+.field textarea,
+.rule-row input {
+  font: inherit;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--ink);
+  min-width: 0;
+}
+
+.field.narrow {
+  max-width: 140px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.grid-2,
+.grid-3 {
+  display: grid;
+  gap: 0 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 640px) {
+  .grid-2,
+  .grid-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.choice-row {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin: 4px 0 8px;
+}
+
+.concept-list {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.concept-list label {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.concept-list li.cited {
+  opacity: 0.7;
+}
+
+.tag {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.tag.computed {
+  background: var(--good-soft);
+  color: var(--good);
+}
+
+.tag.cited {
+  background: var(--panel-2);
+  color: var(--muted);
+}
+
+.block {
+  display: block;
+}
+
+button.link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button.link:hover:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+  text-decoration: underline;
+}
+
+.form-submit {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.warn-banner {
+  background: var(--warn-soft);
+  border-color: color-mix(in srgb, var(--warn) 40%, transparent);
+  color: var(--ink);
+}
+
+.problem {
+  align-items: flex-start;
+}
+
+.problem p {
+  margin: 0;
+}
+
+.stage-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.stage {
+  border-left: 3px solid var(--line);
+  padding: 4px 0 4px 12px;
+}
+
+.stage.ok {
+  border-left-color: var(--good);
+}
+
+.stage.failed {
+  border-left-color: var(--bad);
+}
+
+.stage.running {
+  border-left-color: var(--accent);
+}
+
+.stage-head {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.stage-icon {
+  font-weight: 900;
+  width: 1em;
+}
+
+.stage.running .stage-icon {
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.stage-issues {
+  color: var(--bad);
+  font-size: 0.85rem;
+}
+
+.stage-issues p {
+  margin: 4px 0 0;
+  font-weight: 700;
+}
+
+.stage-issues ul,
+.stage ul {
+  margin: 4px 0;
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+}
+
+.run-page {
+  display: grid;
+  gap: 14px;
+}
+
+.settings-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 14px;
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .settings-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.preset-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.preset-list li.on {
+  border-left: 3px solid var(--accent);
+  padding-left: 8px;
+}
+
+.rule-row input:first-child {
+  flex: 2;
+}
+
+.rule-row input:nth-child(2) {
+  flex: 1;
+}
+
+.history-row td {
+  background: var(--panel-2);
+}
+
+.version-list {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+
+.status.queued,
+.status.running {
+  background: var(--student-soft);
+  color: var(--accent);
+}
+
+.status.succeeded {
+  background: var(--good-soft);
+  color: var(--good);
+}
+
+.status.failed {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+
+.page-banner {
+  max-width: 1480px;
+  margin: 10px auto 0;
+}

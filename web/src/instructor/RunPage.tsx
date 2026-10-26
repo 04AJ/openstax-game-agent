@@ -1,0 +1,231 @@
+import { useCallback, useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { api } from "../api";
+import type { LibraryEntry, LibraryKind, Run, RunStage } from "../types";
+import { ProblemBanner, StatusBadge, estimatedCost, formatDate, useAction } from "./common";
+
+const STAGE_LABELS: Record<string, string> = {
+  extract: "Extract the section",
+  concepts: "Map its concepts",
+  engine: "Write and check the new engine",
+  pack: "Build the pack",
+  save: "Save drafts to the library",
+};
+
+/** /instructor/runs/:runId: one run, followed live, with its report, drafts, preview, and approval. */
+export default function RunPage() {
+  const { runId = "" } = useParams();
+  const [run, setRun] = useState<Run | null>(null);
+  const [parts, setParts] = useState<{ kind: LibraryKind; entry: LibraryEntry }[]>([]);
+  const [, loadProblem, load] = useAction();
+  const [approving, approveProblem, runApprove, clearApprove] = useAction();
+
+  const refresh = useCallback(async () => {
+    const next = await api.instructor.run(runId);
+    setRun(next);
+    const game = next.report.outputs.game;
+    if (next.status === "succeeded" && game) {
+      const detail = await api.library.version("games", game.id, game.version!);
+      const p = detail.parts!;
+      setParts([
+        { kind: "engines", entry: p.engine },
+        { kind: "packs", entry: p.pack },
+        { kind: "settings", entry: p.settings },
+        { kind: "games", entry: detail.entry },
+      ]);
+    }
+    return next;
+  }, [runId]);
+
+  useEffect(() => {
+    let timer = 0;
+    let stop = false;
+    async function poll() {
+      let next: Run | null = null;
+      await load(async () => {
+        next = await refresh();
+      });
+      if (!stop && next && ((next as Run).status === "queued" || (next as Run).status === "running")) timer = window.setTimeout(poll, 2000);
+    }
+    poll();
+    return () => {
+      stop = true;
+      window.clearTimeout(timer);
+    };
+  }, [refresh]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!run) {
+    return <section className="panel">{loadProblem ? <ProblemBanner problem={loadProblem} /> : <div className="spinner" />}</section>;
+  }
+
+  const request = run.request;
+  const done = run.status === "succeeded" || run.status === "failed";
+  const usage = run.report.stages.reduce<Record<string, number>>((sum, s) => {
+    for (const [k, v] of Object.entries(s.usage)) sum[k] = (sum[k] ?? 0) + v;
+    return sum;
+  }, {});
+  const drafts = parts.filter((p) => p.entry.status === "draft");
+  const planned = ["extract", "concepts", ...("new" in request.engine ? ["engine"] : []), "pack", "save"];
+
+  function approveAll() {
+    runApprove(async () => {
+      for (const p of drafts) await api.library.approve(p.kind, p.entry.id, p.entry.version); // engine, pack, settings, then game
+      await refresh();
+    });
+  }
+
+  return (
+    <div className="run-page">
+      <section className="panel">
+        <div className="panel-head">
+          <h2>{request.title}</h2>
+          <StatusBadge status={run.status} />
+        </div>
+        <p className="muted">
+          §{request.section} · {"existing" in request.engine ? `engine ${request.engine.existing}` : `new engine "${request.engine.new.name}"`} · settings{" "}
+          {request.settings?.id ?? "default"} · game id <code>{request.game_id}</code> · started {formatDate(run.created)} · run <code>{run.id}</code>
+        </p>
+        {run.error && <p className="error">{run.error}</p>}
+        {!done && <p className="muted">This page updates by itself. Claude's steps take a few minutes each.</p>}
+        <div className="row">
+          <Link to={`/instructor/generate?from=${run.id}`}>Duplicate and edit</Link>
+          {Object.keys(usage).length > 0 && (
+            <span className="muted small-text">
+              Tokens: {Object.entries(usage)
+                .map(([k, v]) => `${k.replace(/_/g, " ")} ${v.toLocaleString()}`)
+                .join(" · ")}{" "}
+              · about ${estimatedCost(usage).toFixed(2)}
+            </span>
+          )}
+        </div>
+      </section>
+
+      <section className="panel">
+        <h2>Stages</h2>
+        <ol className="stage-list">
+          {planned.map((name) => {
+            const stage = run.report.stages.find((s) => s.name === name);
+            const active = !done && run.stage === name && !stage;
+            return <StageRow key={name} name={name} stage={stage} active={active} />;
+          })}
+        </ol>
+      </section>
+
+      {run.status === "succeeded" && (
+        <section className="panel">
+          <div className="panel-head">
+            <h2>Drafts</h2>
+            {parts.find((p) => p.kind === "games") && (
+              <Link to={`/instructor/preview/${parts.find((p) => p.kind === "games")!.entry.id}`}>Preview the game</Link>
+            )}
+          </div>
+          <ProblemBanner problem={approveProblem} onDismiss={clearApprove} />
+          <div className="table-wrap">
+            <table className="table">
+              <tbody>
+                {parts.map((p) => (
+                  <tr key={p.kind}>
+                    <td>{p.kind === "games" ? "Game" : p.kind === "packs" ? "Pack" : p.kind === "engines" ? "Engine" : "Settings"}</td>
+                    <td>{p.entry.name}</td>
+                    <td>
+                      <code>
+                        {p.entry.id} v{p.entry.version}
+                      </code>
+                    </td>
+                    <td>
+                      <StatusBadge status={p.entry.status} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {drafts.length > 0 ? (
+            <div className="row">
+              <button onClick={approveAll} disabled={approving}>
+                {approving ? "Approving…" : `Approve ${drafts.length === 1 ? "it" : `all ${drafts.length}`}`}
+              </button>
+              <span className="muted small-text">Play the preview first. Approved games appear on the students' start page.</span>
+            </div>
+          ) : (
+            <p className="muted">Everything is approved. Students can find the game on the start page.</p>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}
+
+function StageRow({ name, stage, active }: { name: string; stage?: RunStage; active: boolean }) {
+  const state = stage ? stage.status : active ? "running" : "waiting";
+  const icon = state === "ok" ? "✓" : state === "failed" ? "✗" : state === "running" ? "…" : "·";
+  return (
+    <li className={`stage ${state}`}>
+      <div className="stage-head">
+        <span className="stage-icon" aria-hidden>
+          {icon}
+        </span>
+        <strong>{STAGE_LABELS[name] ?? name}</strong>
+        {stage && stage.attempts.length > 0 && (
+          <span className="muted small-text">
+            {stage.attempts.length} attempt{stage.attempts.length === 1 ? "" : "s"}
+          </span>
+        )}
+        {active && <span className="muted small-text">running</span>}
+      </div>
+      {stage?.detail && <StageDetail detail={stage.detail} />}
+      {stage && stage.issues.length > 0 && (
+        <div className="stage-issues">
+          <p>Problems{stage.attempts.length > 1 ? " in the last attempt" : ""}:</p>
+          <ul>
+            {stage.issues.map((issue, i) => (
+              <li key={i}>{issue}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {stage && stage.attempts.length > 1 && (
+        <details>
+          <summary>Earlier attempts</summary>
+          {stage.attempts.slice(0, -1).map((a) => (
+            <div key={a.number} className="small-text">
+              <p>Attempt {a.number}:</p>
+              <ul>
+                {a.issues.map((issue, i) => (
+                  <li key={i}>{issue}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </details>
+      )}
+      {stage && stage.warnings.length > 0 && (
+        <details>
+          <summary>{stage.warnings.length} warning(s)</summary>
+          <ul>
+            {stage.warnings.map((w, i) => (
+              <li key={i} className="small-text">
+                {w}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </li>
+  );
+}
+
+function StageDetail({ detail }: { detail: Record<string, unknown> }) {
+  const games = detail.simulated_games as { seed: number; actions: number; winner: string; explanations: number }[] | undefined;
+  const computed = detail.computed as string[] | undefined;
+  return (
+    <p className="muted small-text">
+      {typeof detail.passages === "number" && `${detail.passages} passages. `}
+      {detail.reused === true && "Reused the concept map made earlier for this section (no new cost). "}
+      {typeof detail.concepts === "number" && `${detail.concepts} concepts, ${computed?.length ?? 0} computed. `}
+      {typeof detail.from === "string" && `From ${detail.from}. `}
+      {games &&
+        `${games.length} simulated games played to the end (${games.map((g) => `${g.actions} moves, ${g.explanations} explanations`).join("; ")}).`}
+    </p>
+  );
+}

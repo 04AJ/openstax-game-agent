@@ -160,6 +160,7 @@ class Runner:
 
             stage = "concepts"
             self._update(run_id, stage=stage)
+            reused = (request["section"], commit) in self._concept_cache  # mapped by a preview or an earlier run
             _, mapped = self.concept_map(request["section"], commit)
             _write(folder / "concepts.json", mapped.concepts)
             computed = adapter_concepts(mapped.concepts)
@@ -167,8 +168,9 @@ class Runner:
             if len(computed) < LOW_COVERAGE:
                 warnings.insert(0, f"only {len(computed)} concept(s) in this section can be computed by an adapter")
             self._stage(
-                run_id, report, stage, "ok", warnings=warnings, attempts=mapped.attempts, usage=mapped.usage,
-                detail={"concepts": len(mapped.concepts["concepts"]), "computed": computed},
+                run_id, report, stage, "ok", warnings=warnings,
+                attempts=[] if reused else mapped.attempts, usage={} if reused else mapped.usage,  # its cost was counted where it was made
+                detail={"concepts": len(mapped.concepts["concepts"]), "computed": computed, **({"reused": True} if reused else {})},
             )
 
             engine = request["engine"]
@@ -214,7 +216,11 @@ class Runner:
         except (ExtractStageError, BuildError, LibraryError, GenerationError) as err:
             issues = getattr(err, "issues", []) or (err.attempts[-1].issues if isinstance(err, GenerationError) and err.attempts else [])
             attempts = err.attempts if isinstance(err, GenerationError) else []
-            self._stage(run_id, report, stage, "failed", issues=issues, attempts=attempts)
+            usage: dict[str, int] = {}
+            for attempt in attempts:  # failed attempts were billed too
+                for key, value in attempt.usage.items():
+                    usage[key] = usage.get(key, 0) + value
+            self._stage(run_id, report, stage, "failed", issues=issues, attempts=attempts, usage=usage)
             self._update(run_id, status="failed", error=str(err).split("\n")[0])
         except Exception as err:  # a bug, not a bad request: record it so the run never hangs in "running"
             self._stage(run_id, report, stage, "failed", issues=[f"{type(err).__name__}: {err}"])

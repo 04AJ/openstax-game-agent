@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet } from "react-router-dom";
 const NAV = [
   { to: "/instructor", label: "Library", end: true },
   { to: "/instructor/generate", label: "Generate" },
+  { to: "/instructor/runs", label: "Runs" },
   { to: "/instructor/settings", label: "Settings" },
   { to: "/instructor/pair", label: "Pair" },
 ];
@@ -29,15 +30,5 @@ export default function InstructorShell() {
       </nav>
       <Outlet />
     </main>
-  );
-}
-
-/** Placeholder for instructor pages that later steps build. */
-export function ComingSoon({ title, step }: { title: string; step: string }) {
-  return (
-    <section className="panel">
-      <h2>{title}</h2>
-      <p className="muted">This page arrives in {step} of the development plan.</p>
-    </section>
   );
 }

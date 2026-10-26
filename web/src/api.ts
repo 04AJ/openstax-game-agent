@@ -1,4 +1,19 @@
-import type { EngineGameView, GameView, LibraryEntry, LibraryKind, LibraryVersion, LibraryVersions, OpponentMode, Passage } from "./types";
+import type {
+  ConceptPreview,
+  EngineGameView,
+  GameView,
+  GenerationRequest,
+  LibraryEntry,
+  LibraryKind,
+  LibraryVersion,
+  LibraryVersions,
+  OpponentMode,
+  Passage,
+  PipelineStatus,
+  Ref,
+  Run,
+  SettingsPreset,
+} from "./types";
 
 /** An API error. Library errors also carry each validation or pairing problem in `issues`. */
 export class ApiError extends Error {
@@ -51,5 +66,20 @@ export const api = {
       request<LibraryVersion>(`/api/library/${kind}/${encodeURIComponent(id)}/v/${version}`),
     approve: (kind: LibraryKind, id: string, version: number) =>
       request<LibraryEntry>(`/api/library/${kind}/${encodeURIComponent(id)}/v/${version}/approve`, { method: "POST" }),
+    addSettings: (settings: SettingsPreset) =>
+      request<LibraryEntry>("/api/library/settings", { method: "POST", body: JSON.stringify(settings) }),
+    pair: (body: { game_id: string; title: string; engine: Ref; pack: Ref; settings: Ref }) =>
+      request<LibraryEntry>("/api/library/games", { method: "POST", body: JSON.stringify(body) }),
+  },
+
+  instructor: {
+    status: () => request<PipelineStatus>("/api/instructor/status"),
+    preview: (section: string) =>
+      request<ConceptPreview>("/api/instructor/preview-concepts", { method: "POST", body: JSON.stringify({ section }) }),
+    startRun: (body: GenerationRequest) => request<Run>("/api/instructor/runs", { method: "POST", body: JSON.stringify(body) }),
+    runs: () => request<Run[]>("/api/instructor/runs"),
+    run: (id: string) => request<Run>(`/api/instructor/runs/${encodeURIComponent(id)}`),
+    duplicate: (id: string) =>
+      request<{ request: GenerationRequest; from_run: string }>(`/api/instructor/runs/${encodeURIComponent(id)}/duplicate`, { method: "POST" }),
   },
 };

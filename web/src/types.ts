@@ -182,6 +182,81 @@ export interface LibraryEntry {
   status: LibraryStatus;
   created: string;
   parent_version: number | null;
+  /** Lists only: engines {builtin, description}; packs {game, section, species}; settings {description, rules, cer, misconception_focus}; games {engine, pack, settings}. */
+  summary?: Record<string, unknown>;
+}
+
+export interface Ref {
+  id: string;
+  version?: number;
+}
+
+export interface SettingsPreset {
+  schema_version: "0.1";
+  settings_id: string;
+  name: string;
+  description?: string;
+  rules?: Record<string, number | string>;
+  cer?: { mode: "off" | "optional" | "mandatory"; min_chars?: number; bonus?: number };
+  misconception_focus?: string[];
+}
+
+/** core/schema/generation-request.schema.json */
+export interface GenerationRequest {
+  schema_version: "0.1";
+  section: string;
+  ref?: string;
+  concepts?: string[];
+  engine: { existing: string } | { new: { name: string; description: string } };
+  settings?: Ref;
+  game_id: string;
+  title: string;
+  theme?: { species_name?: string; species_description?: string; setting?: string };
+  notes?: string;
+}
+
+export interface ConceptPreview {
+  section: { number: string; title: string };
+  commit: string | null;
+  learning_objectives: string[];
+  concepts: { id: string; name: string; adapter: string | null; computed: boolean; objectives: number[]; summary: string }[];
+  misconceptions: { id: string; concept: string; wrong_idea: string }[];
+  counts: { concepts: number; computed: number };
+  warnings: string[];
+}
+
+export interface RunAttempt {
+  number: number;
+  issues: string[];
+  stop_reason: string | null;
+  usage: Record<string, number>;
+}
+
+export interface RunStage {
+  name: string;
+  status: "ok" | "failed";
+  issues: string[];
+  warnings: string[];
+  attempts: RunAttempt[];
+  usage: Record<string, number>;
+  detail?: Record<string, unknown>;
+}
+
+export interface Run {
+  id: string;
+  status: "queued" | "running" | "succeeded" | "failed";
+  stage: string | null;
+  request: GenerationRequest;
+  report: { stages: RunStage[]; outputs: { engine?: Ref; pack?: Ref; game?: Ref } };
+  error: string | null;
+  created: string;
+  updated: string;
+}
+
+export interface PipelineStatus {
+  pipeline: boolean;
+  reason: string | null;
+  model: string | null;
 }
 
 export interface LibraryVersions {

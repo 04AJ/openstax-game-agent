@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ApiError, api } from "../api";
+import { api } from "../api";
 import type { LibraryEntry, LibraryKind } from "../types";
+import { ProblemBanner, StatusBadge, formatDate, useAction } from "./common";
 
 const KINDS: { kind: LibraryKind; label: string }[] = [
   { kind: "games", label: "Game data" },
@@ -10,27 +11,40 @@ const KINDS: { kind: LibraryKind; label: string }[] = [
   { kind: "engines", label: "Engines" },
 ];
 
-/** /instructor: the latest version of every library entry, with approve buttons for drafts. */
+/** /instructor: the latest version of every library entry; each opens its full version history. */
 export default function LibraryPage() {
   const [kind, setKind] = useState<LibraryKind>("games");
   const [entries, setEntries] = useState<LibraryEntry[] | null>(null);
-  const [error, setError] = useState<{ message: string; issues: string[] } | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const [history, setHistory] = useState<LibraryEntry[]>([]);
+  const [busy, problem, run, clear] = useAction();
 
   const load = useCallback(() => {
     setEntries(null);
-    api.library.list(kind).then(setEntries, (e) => setError({ message: String(e.message ?? e), issues: [] }));
-  }, [kind]);
+    run(async () => setEntries(await api.library.list(kind)));
+  }, [kind]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(load, [load]);
+  useEffect(() => {
+    setOpen(null);
+    load();
+  }, [load]);
 
-  async function approve(entry: LibraryEntry) {
-    setError(null);
-    try {
-      await api.library.approve(entry.kind, entry.id, entry.version);
-      load();
-    } catch (e) {
-      setError(e instanceof ApiError ? { message: e.message, issues: e.issues } : { message: String(e), issues: [] });
+  function toggle(entry: LibraryEntry) {
+    if (open === entry.id) {
+      setOpen(null);
+      return;
     }
+    setOpen(entry.id);
+    setHistory([]);
+    run(async () => setHistory((await api.library.versions(entry.kind, entry.id)).versions.slice().reverse()));
+  }
+
+  function approve(entry: LibraryEntry) {
+    run(async () => {
+      await api.library.approve(entry.kind, entry.id, entry.version);
+      setEntries(await api.library.list(kind));
+      if (open === entry.id) setHistory((await api.library.versions(entry.kind, entry.id)).versions.slice().reverse());
+    });
   }
 
   return (
@@ -45,22 +59,7 @@ export default function LibraryPage() {
           ))}
         </div>
       </div>
-
-      {error && (
-        <div className="error banner" role="alert">
-          <p>{error.message}</p>
-          {error.issues.length > 0 && (
-            <ul>
-              {error.issues.map((i) => (
-                <li key={i}>{i}</li>
-              ))}
-            </ul>
-          )}
-          <button className="small ghost" onClick={() => setError(null)}>
-            Dismiss
-          </button>
-        </div>
-      )}
+      <ProblemBanner problem={problem} onDismiss={clear} />
 
       {!entries ? (
         <div className="spinner" />
@@ -75,31 +74,62 @@ export default function LibraryPage() {
                 <th>Id</th>
                 <th>Latest</th>
                 <th>Status</th>
-                <th>Created</th>
+                <th>Details</th>
                 <th />
               </tr>
             </thead>
             <tbody>
               {entries.map((e) => (
-                <tr key={e.id}>
-                  <td>{e.name}</td>
-                  <td>
-                    <code>{e.id}</code>
-                  </td>
-                  <td>v{e.version}</td>
-                  <td>
-                    <span className={`status ${e.status}`}>{e.status}</span>
-                  </td>
-                  <td className="muted">{new Date(e.created).toLocaleString()}</td>
-                  <td className="row-actions">
-                    {e.kind === "games" && <Link to={`/play/${e.id}`}>Play</Link>}
-                    {e.status === "draft" && (
-                      <button className="small" onClick={() => approve(e)}>
-                        Approve
+                <Fragment key={e.id}>
+                  <tr>
+                    <td>{e.name}</td>
+                    <td>
+                      <code>{e.id}</code>
+                    </td>
+                    <td>v{e.version}</td>
+                    <td>
+                      <StatusBadge status={e.status} />
+                    </td>
+                    <td className="muted small-text">{summaryText(e)}</td>
+                    <td className="row-actions">
+                      {e.kind === "games" && (
+                        <Link to={e.status === "approved" ? `/play/${e.id}` : `/instructor/preview/${e.id}`}>{e.status === "approved" ? "Play" : "Preview"}</Link>
+                      )}
+                      {e.status === "draft" && (
+                        <button className="small" onClick={() => approve(e)} disabled={busy}>
+                          Approve
+                        </button>
+                      )}
+                      <button className="small ghost" onClick={() => toggle(e)} aria-expanded={open === e.id}>
+                        {open === e.id ? "Hide versions" : "Versions"}
                       </button>
-                    )}
-                  </td>
-                </tr>
+                    </td>
+                  </tr>
+                  {open === e.id && (
+                    <tr className="history-row">
+                      <td colSpan={6}>
+                        {history.length === 0 ? (
+                          <div className="spinner" />
+                        ) : (
+                          <ol className="version-list">
+                            {history.map((v) => (
+                              <li key={v.version}>
+                                <strong>v{v.version}</strong> <StatusBadge status={v.status} /> <span className="muted">{formatDate(v.created)}</span>
+                                {v.parent_version && <span className="muted small-text"> · after v{v.parent_version}</span>}
+                                <span className="muted small-text"> · {summaryText(v)}</span>
+                                {v.status === "draft" && (
+                                  <button className="small ghost" onClick={() => approve(v)} disabled={busy}>
+                                    Approve v{v.version}
+                                  </button>
+                                )}
+                              </li>
+                            ))}
+                          </ol>
+                        )}
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
               ))}
             </tbody>
           </table>
@@ -107,4 +137,24 @@ export default function LibraryPage() {
       )}
     </section>
   );
+}
+
+function summaryText(e: LibraryEntry): string {
+  const s = e.summary ?? {};
+  const ref = (r: unknown) => {
+    const x = r as { id?: string; version?: number } | undefined;
+    return x?.id ? `${x.id} v${x.version}` : "";
+  };
+  switch (e.kind) {
+    case "engines":
+      return s.builtin ? "built in" : String(s.description ?? "generated");
+    case "packs":
+      return `for ${String(s.game)} · §${String(s.section)}${s.species ? ` · ${String(s.species)}` : ""}`;
+    case "settings": {
+      const rules = Object.entries((s.rules as Record<string, unknown>) ?? {}).map(([k, v]) => `${k} ${v}`);
+      return `${rules.length ? rules.join(", ") : "default rules"} · CER ${String((s.cer as { mode?: string })?.mode ?? "optional")}`;
+    }
+    case "games":
+      return `engine ${ref(s.engine)} · pack ${ref(s.pack)} · settings ${ref(s.settings)}`;
+  }
 }

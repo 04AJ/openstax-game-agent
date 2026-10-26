@@ -1,6 +1,6 @@
 """Library API: browse engines, packs, settings, and game data; add settings; pair game data; approve.
 
-    GET  /api/library/{kind}                     latest version of each entry (?status=approved)
+    GET  /api/library/{kind}                     latest version of each entry (?status=approved), each with a summary
     GET  /api/library/{kind}/{id}                every version of one entry
     GET  /api/library/{kind}/{id}/v/{version}    one version and its content
     POST /api/library/settings                   a settings preset -> new version (draft)
@@ -49,16 +49,30 @@ def library_router(library: Library) -> APIRouter:
         except LibraryError as err:
             raise fail(err, 404) from None
 
+    def summarized(found) -> dict[str, Any]:
+        return {**found.to_dict(), "summary": summary(found)}
+
+    def summary(found) -> dict[str, Any]:
+        """What the instructor pages show in lists, without fetching every version's content."""
+        content = library.read(found)
+        if found.kind == "engines":
+            return {"builtin": bool(content.get("builtin")), "description": content.get("description", "")}
+        if found.kind == "packs":
+            return {"game": content.get("game"), "section": content.get("section"), "species": (content.get("species") or {}).get("name")}
+        if found.kind == "settings":
+            return {"description": content.get("description", ""), "rules": content.get("rules", {}), "cer": content.get("cer", {}), "misconception_focus": content.get("misconception_focus", [])}
+        return {k: content[k] for k in ("engine", "pack", "settings")}
+
     @router.get("/{kind}")
     def list_entries(kind: Kind, status: Status | None = None) -> list[dict[str, Any]]:
-        return [e.to_dict() for e in library.list(kind, status)]
+        return [summarized(e) for e in library.list(kind, status)]
 
     @router.get("/{kind}/{id}")
     def versions(kind: Kind, id: str) -> dict[str, Any]:
         found = library.versions(kind, id)
         if not found:
             raise HTTPException(404, {"message": f"no {kind} entry {id!r}", "issues": []})
-        return {"id": id, "kind": kind, "latest": found[-1].to_dict(), "versions": [e.to_dict() for e in found]}
+        return {"id": id, "kind": kind, "latest": summarized(found[-1]), "versions": [summarized(e) for e in found]}
 
     @router.get("/{kind}/{id}/v/{version}")
     def version(kind: Kind, id: str, version: int) -> dict[str, Any]:

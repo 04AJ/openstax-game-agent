@@ -38,6 +38,17 @@ def test_library_lists_the_seeded_builtins(client):
         assert entries[0]["version"] == 1 and entries[0]["status"] == "approved"
 
 
+def test_lists_carry_summaries(client):
+    pack = client.get("/api/library/packs").json()[0]["summary"]
+    assert pack == {"game": "founders", "section": "12.2", "species": "shorehopper"}
+    assert client.get("/api/library/engines").json()[0]["summary"]["builtin"] is True
+    game = client.get(f"/api/library/games/{DEFAULT_GAME_ID}").json()["latest"]["summary"]
+    assert game == {"engine": {"id": "founders", "version": 1}, "pack": {"id": DEFAULT_PACK_ID, "version": 1}, "settings": {"id": "default", "version": 1}}
+    client.post("/api/library/settings", json=settings(rules={"rounds": 5}, cer={"mode": "off"}))
+    short = next(s for s in client.get("/api/library/settings").json() if s["id"] == "short")["summary"]
+    assert short["rules"] == {"rounds": 5} and short["cer"] == {"mode": "off"}
+
+
 def test_unknown_kind_and_entry(client):
     assert client.get("/api/library/widgets").status_code == 422
     assert client.get("/api/library/settings/nope").status_code == 404

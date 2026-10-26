@@ -1,0 +1,79 @@
+import { useState } from "react";
+import { ApiError } from "../api";
+
+/** An error as the instructor pages show it: the message, plus each validation or pairing problem. */
+export interface Problem {
+  message: string;
+  issues: string[];
+}
+
+export function toProblem(e: unknown): Problem {
+  if (e instanceof ApiError) return { message: e.message, issues: e.issues };
+  return { message: e instanceof Error ? e.message : String(e), issues: [] };
+}
+
+export function ProblemBanner({ problem, onDismiss }: { problem: Problem | null; onDismiss?: () => void }) {
+  if (!problem) return null;
+  return (
+    <div className="error banner problem" role="alert">
+      <div>
+        <p>{problem.message}</p>
+        {problem.issues.length > 0 && (
+          <ul>
+            {problem.issues.map((issue, i) => (
+              <li key={i}>{issue}</li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {onDismiss && (
+        <button className="small ghost" onClick={onDismiss}>
+          Dismiss
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Wraps an async action with a busy flag and a problem banner. */
+export function useAction(): [boolean, Problem | null, (work: () => Promise<void>) => Promise<boolean>, () => void] {
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<Problem | null>(null);
+  async function run(work: () => Promise<void>): Promise<boolean> {
+    setBusy(true);
+    setProblem(null);
+    try {
+      await work();
+      return true;
+    } catch (e) {
+      setProblem(toProblem(e));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+  return [busy, problem, run, () => setProblem(null)];
+}
+
+export function StatusBadge({ status }: { status: string }) {
+  return <span className={`status ${status}`}>{status}</span>;
+}
+
+/** Lowercase words joined by hyphens, as library ids must be. */
+export function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+// claude-opus-5-5 list prices per million tokens (5-minute cache writes at 1.25x input).
+const PRICE: Record<string, number> = { input_tokens: 4, output_tokens: 20, cache_read_input_tokens: 0.2, cache_creation_input_tokens: 5 };
+
+export function estimatedCost(usage: Record<string, number>): number {
+  return Object.entries(usage).reduce((sum, [k, n]) => sum + ((PRICE[k] ?? 0) * n) / 1e6, 0);
+}
+
+export function formatDate(iso: string): string {
+  return new Date(iso).toLocaleString();
+}

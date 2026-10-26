@@ -39,7 +39,10 @@ export default function PlayPage({ preview = false }: { preview?: boolean }) {
     );
   }
   return engine === "founders" ? (
-    <FoundersGame key={gameDataId} gameDataId={gameDataId} />
+    <>
+      {preview && <p className="preview-banner page-banner">Preview of a draft game. Students can't see it until it's approved.</p>}
+      <FoundersGame key={gameDataId} gameDataId={gameDataId} />
+    </>
   ) : (
     <EngineGame key={gameDataId} gameDataId={gameDataId} preview={preview} />
   );
