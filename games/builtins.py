@@ -35,11 +35,13 @@ DEFAULT_SETTINGS = {
 DEFAULT_GAME_ID = "founders-bio2e-12-2"
 
 
-def open_library(root: str | Path, db_path: str | Path = ":memory:", seed: bool = True) -> Library:
+def open_library(
+    root: str | Path, db_path: str | Path = ":memory:", seed: bool = True, pack_path: str | Path = DEFAULT_PACK
+) -> Library:
     """A Library that knows each built-in engine's settings check, with the built-ins seeded."""
     library = Library(root, db_path, settings_checks={"founders": game_rules})
     if seed:
-        seed_builtins(library)
+        seed_builtins(library, pack_path=pack_path)
     return library
 
 
