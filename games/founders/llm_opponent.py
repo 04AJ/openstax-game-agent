@@ -26,7 +26,7 @@ from typing import TYPE_CHECKING, Any
 
 from core.genetics import ADAPTERS, GeneticsError, run
 
-from .engine import RULES, ActionError
+from .engine import ActionError
 from .grounding import check
 from .opponent import scripted_turn
 
@@ -297,7 +297,7 @@ class _Turn:
 
     def opening(self) -> str:
         game = self.game
-        lines = [f"Round {game.round} of {RULES['rounds']}."]
+        lines = [f"Round {game.round} of {game.rules['rounds']}."]
         if self.owed is None:
             lines.append("You owe no explanation this round.")
         else:
@@ -343,7 +343,7 @@ class _Turn:
         if name == "legal_moves":
             return {
                 "round": game.round,
-                "rounds": RULES["rounds"],
+                "rounds": game.rules["rounds"],
                 "supplies": game.supplies,
                 "scores": game.scores(),
                 "actions": game.opponent_moves(),

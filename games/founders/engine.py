@@ -36,7 +36,10 @@ from dataclasses import asdict, dataclass
 from fractions import Fraction
 from typing import Any
 
+from jsonschema import Draft202012Validator
+
 from core.genetics import CrossResult, Gene, GeneticsError, consistent_genotypes, cross, tester
+from core.schema import load_schema
 
 from . import explain
 from .grounding import ExplanationRequest, allowed_passages, check
@@ -59,11 +62,39 @@ RULES: dict[str, Any] = {
     "contest_reward": 2,
     "settlement_points": 2,
     "opponent_min_chance": Fraction(1, 4),
+    "cer_mode": "optional",  # off, optional, or mandatory (see game-settings.schema.json)
 }
+
+SETTINGS_SCHEMA = Draft202012Validator(load_schema("game-settings"))
 
 
 class ActionError(ValueError):
     """An illegal action; the game state is unchanged."""
+
+
+class SettingsError(ValueError):
+    """Game settings that this engine or pack cannot use."""
+
+
+def game_rules(settings: dict[str, Any] | None = None) -> dict[str, Any]:
+    """RULES with a settings preset's overrides applied. Raises SettingsError on bad settings."""
+    if not settings:
+        return dict(RULES)
+    problems = [e.message for e in SETTINGS_SCHEMA.iter_errors(settings)]
+    overrides = settings.get("rules", {})
+    problems += [f"unknown rule {key!r}" for key in overrides if key not in RULES or key == "cer_mode"]
+    if problems:
+        raise SettingsError("bad settings: " + "; ".join(problems))
+    rules = dict(RULES)
+    for key, value in overrides.items():
+        rules[key] = Fraction(value) if isinstance(RULES[key], Fraction) else value
+    cer = settings.get("cer", {})
+    rules["cer_mode"] = cer.get("mode", rules["cer_mode"])
+    rules["reasoning_min_chars"] = cer.get("min_chars", rules["reasoning_min_chars"])
+    rules["reasoning_bonus"] = cer.get("bonus", rules["reasoning_bonus"])
+    if rules["rounds"] < 1 or rules["trade_every"] < 1:
+        raise SettingsError("bad settings: rounds and trade_every must be at least 1")
+    return rules
 
 
 @dataclass
@@ -80,10 +111,22 @@ class Colony:
 
 
 class Game:
-    def __init__(self, pack: FoundersPack, seed: int | None = None, game_id: str | None = None, opponent: Any = None):
+    def __init__(
+        self,
+        pack: FoundersPack,
+        seed: int | None = None,
+        game_id: str | None = None,
+        opponent: Any = None,
+        settings: dict[str, Any] | None = None,
+    ):
         from .opponent import ScriptedOpponent  # the opponent module imports the engine
 
         self.pack = pack
+        self.rules = game_rules(settings)
+        self.focus = tuple((settings or {}).get("misconception_focus", ()))
+        unknown = [m for m in self.focus if m not in pack.misconceptions]
+        if unknown:
+            raise SettingsError(f"misconception_focus has ids this pack's concept map does not define: {unknown}")
         self.opponent = opponent or ScriptedOpponent()
         self.id = game_id or uuid.uuid4().hex[:12]
         self.seed = seed if seed is not None else random.randrange(2**31)
@@ -91,7 +134,7 @@ class Game:
         self.round = 1
         self.over = False
         self.colonies: dict[str, Colony] = {}
-        self.supplies = {side: RULES["starting_supplies"] for side in SIDES}
+        self.supplies = {side: self.rules["starting_supplies"] for side in SIDES}
         self.produced: dict[str, dict[str, int]] = {side: {} for side in SIDES}
         self.settlements = {side: 0 for side in SIDES}
         self.pending_trade: dict[str, Any] | None = None
@@ -104,7 +147,7 @@ class Game:
         for side in SIDES:
             for start in pack.data["starting_colonies"][side]:
                 self._add_colony(side, start["gene"], start["genotype"], None, "start")
-        self._log("system", "start", {"seed": self.seed, "rules": _jsonable(RULES)})
+        self._log("system", "start", {"seed": self.seed, "rules": _jsonable(self.rules)})
 
     # ----------------------------------------------------------------------- queries
 
@@ -173,9 +216,15 @@ class Game:
     def scores(self) -> dict[str, int]:
         return {
             side: self.supplies[side]
-            + RULES["settlement_points"] * sum(1 for c in self.colonies.values() if c.owner == side and self.producing(c))
+            + self.rules["settlement_points"] * sum(1 for c in self.colonies.values() if c.owner == side and self.producing(c))
             for side in SIDES
         }
+
+    def complete_reasoning(self, reasoning: dict[str, Any]) -> bool:
+        """The CER length check: claim, evidence, and reasoning each have at least reasoning_min_chars characters."""
+        return all(
+            len(str(reasoning.get(k, "")).strip()) >= self.rules["reasoning_min_chars"] for k in ("claim", "evidence", "reasoning")
+        )
 
     # ----------------------------------------------------------------------- student actions
 
@@ -206,6 +255,12 @@ class Game:
         habitat, gene, result = self._check_breed(a, b, hex_id, "student")
         evaluation = self._evaluate(gene, a, b, _require(action, "prediction"), result)
         reasoning = action.get("reasoning") or {}
+        if self.rules["cer_mode"] == "off":
+            reasoning = {}
+        elif self.rules["cer_mode"] == "mandatory" and not self.complete_reasoning(reasoning):
+            raise ActionError(
+                f"write a claim, evidence, and reasoning of at least {self.rules['reasoning_min_chars']} characters each before breeding"
+            )
 
         parents = tuple({"phenotype": self.visible_phenotype(c), "genotype": c.genotype} for c in (a, b))
         child = self._breed("student", a, b, hex_id, result)
@@ -213,13 +268,13 @@ class Game:
 
         bonus = 0
         if evaluation["correct"]:
-            bonus += RULES["prediction_bonus"]
+            bonus += self.rules["prediction_bonus"]
         else:
-            self.supplies["opponent"] += RULES["contest_reward"]
+            self.supplies["opponent"] += self.rules["contest_reward"]
             if child.hex:
-                child.contested_until = self.round + RULES["contest_rounds"]
-        if _complete_reasoning(reasoning):
-            bonus += RULES["reasoning_bonus"]
+                child.contested_until = self.round + self.rules["contest_rounds"]
+        if self.complete_reasoning(reasoning):
+            bonus += self.rules["reasoning_bonus"]
         self.supplies["student"] += bonus
 
         offspring = {"phenotype": self.visible_phenotype(child), "genotype": child.genotype}
@@ -322,9 +377,9 @@ class Game:
         entry = pool[index]
         if entry["tier"] > self.unlocked_tier():
             raise ActionError(f"pool animal {index} unlocks at tier {entry['tier']}")
-        if self.supplies[side] < RULES["recruit_cost"]:
-            raise ActionError(f"recruiting costs {RULES['recruit_cost']} supplies")
-        self.supplies[side] -= RULES["recruit_cost"]
+        if self.supplies[side] < self.rules["recruit_cost"]:
+            raise ActionError(f"recruiting costs {self.rules['recruit_cost']} supplies")
+        self.supplies[side] -= self.rules["recruit_cost"]
         colony = self._add_colony(side, entry["gene"], entry["genotype"], None, "pool", revealed=True)
         self._log(side, "recruit", {"colony": colony.id, "gene": colony.gene, "phenotype": self.visible_phenotype(colony)}, source=source)
 
@@ -337,13 +392,13 @@ class Game:
             raise ActionError("a male shows his only X-linked allele, so a test cross tells you nothing new")
         if self.known(colony):
             raise ActionError("you already know this colony's genotype")
-        if self.supplies["student"] < RULES["test_cross_cost"]:
-            raise ActionError(f"a test cross costs {RULES['test_cross_cost']} supply")
-        self.supplies["student"] -= RULES["test_cross_cost"]
+        if self.supplies["student"] < self.rules["test_cross_cost"]:
+            raise ActionError(f"a test cross costs {self.rules['test_cross_cost']} supply")
+        self.supplies["student"] -= self.rules["test_cross_cost"]
 
         partner = tester(gene)
         result = cross(gene, colony.genotype, partner)
-        observed = [gene.phenotypes[self._sample(result.genotypes)] for _ in range(RULES["test_cross_offspring"])]
+        observed = [gene.phenotypes[self._sample(result.genotypes)] for _ in range(self.rules["test_cross_offspring"])]
         phenotype = self.visible_phenotype(colony)
         before = self.candidates(colony)
         consistent = consistent_genotypes(gene, phenotype, observed)
@@ -491,12 +546,12 @@ class Game:
         if self.pending_trade and self.pending_trade["round"] < self.round:
             self.pending_trade = None
         self.round += 1
-        if self.round > RULES["rounds"]:
+        if self.round > self.rules["rounds"]:
             self.over = True
             scores = self.scores()
             winner = max(scores, key=scores.get) if scores["student"] != scores["opponent"] else "tie"
             self._log("system", "game_over", {"scores": scores, "winner": winner})
-        elif self.round % RULES["trade_every"] == 0:
+        elif self.round % self.rules["trade_every"] == 0:
             self._offer_trade()
 
     def _produce(self) -> None:
@@ -533,11 +588,16 @@ class Game:
                     self.log_explanation(request, template, "scripted")
 
     def _trade_options(self) -> list[int]:
+        """Trade offers still available. With a misconception focus, only offers targeting it
+        (unless the pack has none that do, in which case the focus cannot apply)."""
         tier = self.unlocked_tier()
+        offers = self.pack.data["trade_offers"]
+        focused = bool(self.focus) and any(o["misconception"] in self.focus for o in offers)
         return [
             index
-            for index, offer in enumerate(self.pack.data["trade_offers"])
+            for index, offer in enumerate(offers)
             if index not in self.trades_offered
+            and (not focused or offer["misconception"] in self.focus)
             and (habitat := self.pack.habitat_for_gene(offer["gene"])) is not None
             and habitat.tier <= tier
         ]
@@ -550,9 +610,9 @@ class Game:
         index = choice if choice in options else options[0]
         offer = self.pack.data["trade_offers"][index]
         self.trades_offered.append(index)
-        self.pending_trade = {**offer, "index": index, "price": RULES["trade_price"], "round": self.round}
+        self.pending_trade = {**offer, "index": index, "price": self.rules["trade_price"], "round": self.round}
         phenotype = self._phenotype_at_age(offer["gene"], offer["genotype"], 0)
-        self._log("opponent", "trade_offer", {"gene": offer["gene"], "phenotype": phenotype, "price": RULES["trade_price"], "text": explain.trade_pitch(phenotype, RULES["trade_price"])})
+        self._log("opponent", "trade_offer", {"gene": offer["gene"], "phenotype": phenotype, "price": self.rules["trade_price"], "text": explain.trade_pitch(phenotype, self.rules["trade_price"])})
 
     def _log(self, actor: str, kind: str, data: dict[str, Any], source: str | None = None) -> int:
         event = {"seq": len(self.events) + 1, "round": self.round, "actor": actor, "kind": kind, "data": data}
@@ -619,7 +679,7 @@ class Game:
                         "chance": str(result.probability(phenotype=habitat.required_phenotype)),
                     }
                 )
-        if self.supplies["opponent"] >= RULES["recruit_cost"]:
+        if self.supplies["opponent"] >= self.rules["recruit_cost"]:
             tier = self.unlocked_tier()
             for index, entry in enumerate(self.pack.data["parent_pool"]):
                 if entry["tier"] <= tier:
@@ -630,7 +690,7 @@ class Game:
                             "gene": entry["gene"],
                             "genotype": entry["genotype"],
                             "phenotype": self._phenotype_at_age(entry["gene"], entry["genotype"], 0),
-                            "cost": RULES["recruit_cost"],
+                            "cost": self.rules["recruit_cost"],
                         }
                     )
         moves.append({"id": "pass", "type": "pass"})
@@ -652,7 +712,7 @@ class Game:
     def trade_moves(self) -> list[dict[str, Any]]:
         """Trade offers the opponent may choose to make at the start of next round (empty unless one is due)."""
         upcoming = self.round + 1
-        if upcoming > RULES["rounds"] or upcoming % RULES["trade_every"]:
+        if upcoming > self.rules["rounds"] or upcoming % self.rules["trade_every"]:
             return []
         moves = []
         for index in self._trade_options():
@@ -666,7 +726,7 @@ class Game:
                     "looks_like": self._phenotype_at_age(offer["gene"], offer["genotype"], 0),
                     "hidden_genotype": offer["genotype"],
                     "targets_misconception": offer["misconception"],
-                    "price": RULES["trade_price"],
+                    "price": self.rules["trade_price"],
                 }
             )
         return moves
@@ -694,7 +754,7 @@ class Game:
             "by_habitat": habitats,
             "misconceptions_shown": dict(Counter(m for d in breeds for m in d["evaluation"]["misconceptions"])),
             "test_crosses": sum(1 for e in self.events if e["actor"] == "student" and e["kind"] == "test_cross"),
-            "complete_reasoning": sum(1 for d in breeds if _complete_reasoning(d["reasoning"])),
+            "complete_reasoning": sum(1 for d in breeds if self.complete_reasoning(d["reasoning"])),
             "trades": {
                 "accepted_targeting": [t["misconception"] for t in trades if t["accepted"]],
                 "declined": sum(1 for t in trades if not t["accepted"]),
@@ -722,9 +782,10 @@ class Game:
         return {
             "id": self.id,
             "round": self.round,
-            "rounds": RULES["rounds"],
+            "rounds": self.rules["rounds"],
             "over": self.over,
-            "rules": _jsonable(RULES),
+            "rules": _jsonable(self.rules),
+            "cer": {"mode": self.rules["cer_mode"], "min_chars": self.rules["reasoning_min_chars"], "bonus": self.rules["reasoning_bonus"]},
             "unlocked_tier": tier,
             "tiers": self.pack.tiers,
             "supplies": dict(self.supplies),
@@ -813,10 +874,6 @@ def _normalize(gene: Gene, counts: Any, label: str) -> dict[str, Fraction]:
     return {phenotype: Fraction(n, total) for phenotype, n in counts.items() if n}
 
 
-def _complete_reasoning(reasoning: dict[str, Any]) -> bool:
-    return all(len(str(reasoning.get(k, "")).strip()) >= RULES["reasoning_min_chars"] for k in ("claim", "evidence", "reasoning"))
-
-
 def _require(action: dict[str, Any], key: str) -> Any:
     if key not in action:
         raise ActionError(f"missing {key!r}")
@@ -838,4 +895,4 @@ def _jsonable(value: Any) -> Any:
     return value
 
 
-__all__ = ["RULES", "ActionError", "Colony", "Game"]
+__all__ = ["RULES", "ActionError", "Colony", "Game", "SettingsError", "game_rules"]

@@ -103,6 +103,7 @@ export interface GameView {
   rounds: number;
   over: boolean;
   rules: Record<string, number | string>;
+  cer: { mode: "off" | "optional" | "mandatory"; min_chars: number; bonus: number };
   unlocked_tier: number;
   tiers: { tier: number; unlock_after_settlements: number }[];
   supplies: Record<Side, number>;

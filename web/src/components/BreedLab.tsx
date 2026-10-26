@@ -43,7 +43,7 @@ export default function BreedLab({ view, parents, hex, targets, onHex, onBreed, 
     return combine(gene, top[c], side[r]);
   };
   const choices = gene.pattern === "recessive_lethal" ? [...gene.phenotypes, DIES] : gene.phenotypes;
-  const minChars = Number(view.rules.reasoning_min_chars);
+  const minChars = view.cer.min_chars;
   const cerDone = CER.every(({ key }) => cer[key].trim().length >= minChars);
 
   const sameSex = gene.x_linked && a.sex === b.sex;
@@ -52,6 +52,7 @@ export default function BreedLab({ view, parents, hex, targets, onHex, onBreed, 
     sameSex && "X-linked crosses need one female and one male",
     !ratioReady && (gene.x_linked ? "predict a ratio for both daughters and sons" : "predict the offspring ratio"),
     !hex && "choose a hex to settle",
+    view.cer.mode === "mandatory" && !cerDone && `explain your thinking (${minChars}+ characters in each box)`,
   ].filter(Boolean) as string[];
 
   useEffect(() => {
@@ -92,7 +93,7 @@ export default function BreedLab({ view, parents, hex, targets, onHex, onBreed, 
     const prediction: Record<string, unknown> = { assumed };
     if (gene.x_linked) prediction.by_sex = { female: clean(counts.female), male: clean(counts.male) };
     else prediction.phenotype_ratio = clean(counts.all);
-    onBreed({ type: "breed", parent1: a.id, parent2: b.id, hex, prediction, reasoning: cer });
+    onBreed({ type: "breed", parent1: a.id, parent2: b.id, hex, prediction, ...(view.cer.mode !== "off" && { reasoning: cer }) });
   }
 
   const habitatName = (hexId: string) => view.habitats.find((h) => h.id === view.map.hexes.find((x) => x.id === hexId)?.terrain)?.name ?? hexId;
@@ -238,11 +239,15 @@ export default function BreedLab({ view, parents, hex, targets, onHex, onBreed, 
           </div>
         </li>
 
+        {view.cer.mode !== "off" && (
         <li>
           <h3>
-            Explain your thinking <span className={`bonus-chip${cerDone ? " on" : ""}`}>+{view.rules.reasoning_bonus} supply</span>
+            Explain your thinking <span className={`bonus-chip${cerDone ? " on" : ""}`}>+{view.cer.bonus} supply</span>
           </h3>
-          <p className="muted">Optional. Write at least {minChars} characters in each box to earn the bonus.</p>
+          <p className="muted">
+            {view.cer.mode === "mandatory" ? "Required." : "Optional."} Write at least {minChars} characters in each box
+            {view.cer.mode === "mandatory" ? " to breed. You also earn the bonus." : " to earn the bonus."}
+          </p>
           <div className="cer">
             {CER.map(({ key, label, prompt }) => {
               const n = cer[key].trim().length;
@@ -260,6 +265,7 @@ export default function BreedLab({ view, parents, hex, targets, onHex, onBreed, 
             })}
           </div>
         </li>
+        )}
       </ol>
 
       <div className="lab-submit">

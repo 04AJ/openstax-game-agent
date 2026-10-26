@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openstax-game-agent/schema/game-settings.schema.json",
+  "title": "Game settings",
+  "description": "A reusable settings preset, independent of any pack: rule overrides, the CER length check, and which misconceptions the opponent's trades focus on. A game data entry pairs one settings version with an engine and a pack; misconception ids are checked against the pack when they are paired.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "settings_id", "name"],
+  "properties": {
+    "schema_version": { "const": "0.1" },
+    "settings_id": { "$ref": "#/$defs/id" },
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "rules": {
+      "description": "Overrides for the engine's RULES table. The engine rejects keys it does not know. Fractions are strings such as \"1/4\".",
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9_]*$" },
+      "additionalProperties": {
+        "oneOf": [
+          { "type": "integer", "minimum": 0 },
+          { "type": "string", "pattern": "^[0-9]+/[1-9][0-9]*$" }
+        ]
+      }
+    },
+    "cer": {
+      "description": "Claim, evidence, reasoning. Checked by length only: every part needs at least min_chars characters.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": {
+        "mode": {
+          "enum": ["off", "optional", "mandatory"],
+          "description": "off: not asked. optional: a complete CER earns the bonus. mandatory: a breed is refused without a complete CER, and still earns the bonus."
+        },
+        "min_chars": { "type": "integer", "minimum": 1 },
+        "bonus": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "misconception_focus": {
+      "description": "Misconception ids the opponent's trade offers should target. Empty means all.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/id" }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" }
+  }
+}

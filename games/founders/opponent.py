@@ -1,7 +1,7 @@
 """Scripted opponent: the fallback when the LLM opponent is unavailable.
 
 Each turn it breeds the pair of its colonies most likely to produce a habitat's
-required phenotype (if that chance is at least RULES["opponent_min_chance"]),
+required phenotype (if that chance is at least game.rules["opponent_min_chance"]),
 otherwise recruits a pool animal for a gene it lacks a breeding pair for, otherwise
 passes. It reads true genotypes; it plays the house, not the student. It explains the
 student's crosses with the templates in explain.py.
@@ -37,12 +37,11 @@ class ScriptedOpponent:
 
 
 def scripted_turn(game: Game, source: str = "scripted") -> None:
-    from .engine import RULES
 
     moves = game.opponent_moves()
     breeds = [m for m in moves if m["type"] == "breed"]
     best = max(breeds, key=lambda m: Fraction(m["chance"]), default=None)  # first of equals wins
-    if best is not None and Fraction(best["chance"]) >= RULES["opponent_min_chance"]:
+    if best is not None and Fraction(best["chance"]) >= game.rules["opponent_min_chance"]:
         game.apply_opponent_move(best["id"], source)
         return
 
