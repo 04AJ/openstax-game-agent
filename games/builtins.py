@@ -14,7 +14,8 @@ from typing import Any
 
 from core.library import Entry, Library
 
-from .founders import DEFAULT_PACK, game_rules
+from .founders import DEFAULT_PACK
+from .registry import settings_checks
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -39,7 +40,7 @@ def open_library(
     root: str | Path, db_path: str | Path = ":memory:", seed: bool = True, pack_path: str | Path = DEFAULT_PACK
 ) -> Library:
     """A Library that knows each built-in engine's settings check, with the built-ins seeded."""
-    library = Library(root, db_path, settings_checks={"founders": game_rules})
+    library = Library(root, db_path, settings_checks=settings_checks())
     if seed:
         seed_builtins(library, pack_path=pack_path)
     return library

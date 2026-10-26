@@ -621,6 +621,10 @@ class Game:
         self.events.append(event)
         return event["seq"]
 
+    def log_event(self, actor: str, kind: str, data: dict[str, Any], source: str | None = None) -> int:
+        """Append an event from outside the engine (e.g. the server's system events); returns its seq."""
+        return self._log(actor, kind, data, source)
+
     # ----------------------------------------------------------------------- opponent interface
 
     def log_explanation(

@@ -29,10 +29,11 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
+from core.game_interface import EngineSpec, GameProtocol, PackProtocol
 from core.library import Entry, LibraryError
 from games.builtins import DEFAULT_GAME_ID, open_library
-from games.founders import DEFAULT_PACK, ActionError, FoundersPack, Game, SettingsError, load_pack
-from games.founders.opponent import ScriptedOpponent
+from games.founders import DEFAULT_PACK
+from games.registry import EngineUnavailable, get_engine
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -55,8 +56,8 @@ class GameData:
     """A loaded library game data entry: what a Game is built from."""
 
     entry: Entry
-    engine: dict[str, Any]
-    pack: FoundersPack
+    engine: EngineSpec
+    pack: PackProtocol
     pack_key: tuple[str, int]  # library pack id and version
     settings: dict[str, Any]
     refs: dict[str, Any]  # game.json: the pinned engine, pack, and settings versions
@@ -74,8 +75,6 @@ def create_app(
 ) -> FastAPI:
     """`llm_opponent` is "auto" (build one per pack from the environment), None (no LLM), or an
     opponent object used for every game. `pack_path` is the pack seeded as the built-in game data."""
-    from games.founders.llm_opponent import create_llm_opponent, llm_unavailable_reason
-
     from .db import EventLog
     from .library import library_router
 
@@ -84,18 +83,12 @@ def create_app(
     log = EventLog(db_path)
     library = open_library(library_root, db_path, pack_path=pack_path)
 
-    llm_reason: str | None = None
-    llm_fixed: Any = None  # an opponent object passed in (tests)
-    if llm_opponent == "auto":
-        llm_reason = llm_unavailable_reason()
-    elif llm_opponent is None:
-        llm_reason = "The AI rival is not configured on this server."
-    else:
-        llm_fixed = llm_opponent
+    llm_disabled = llm_opponent is None
+    llm_fixed: Any = None if llm_opponent is None or llm_opponent == "auto" else llm_opponent  # passed in (tests)
     llm_by_pack: dict[tuple[str, int], Any] = {}  # built lazily: the system prompt holds the pack's passages
 
     loaded: dict[tuple[str, int], GameData] = {}  # versions are immutable, so this never goes stale
-    games: dict[str, Game] = {}
+    games: dict[str, GameProtocol] = {}
     game_data_of: dict[str, GameData] = {}
     saved: dict[str, int] = {}
     locks: defaultdict[str, threading.Lock] = defaultdict(threading.Lock)  # per game: LLM turns take seconds
@@ -110,14 +103,15 @@ def create_app(
         key = (parts["game"].id, parts["game"].version)
         with load_lock:
             if key not in loaded:
-                engine = library.read(parts["engine"])
-                if engine["engine_id"] != "founders":
-                    raise HTTPException(400, f"engine {engine['engine_id']!r} cannot be played on this server yet")
+                try:
+                    engine = get_engine(library.read(parts["engine"])["engine_id"])
+                except EngineUnavailable as err:
+                    raise HTTPException(400, str(err)) from None
                 pack_entry = parts["pack"]
                 loaded[key] = GameData(
                     entry=parts["game"],
                     engine=engine,
-                    pack=load_pack(pack_entry.file, root=pack_entry.path),
+                    pack=engine.load_pack(pack_entry.file, root=pack_entry.path),
                     pack_key=(pack_entry.id, pack_entry.version),
                     settings=library.read(parts["settings"]),
                     refs=library.read(parts["game"]),
@@ -126,46 +120,54 @@ def create_app(
 
     default_data = load_game_data(DEFAULT_GAME_ID)  # validates the built-in pack at startup
 
+    def llm_reason(data: GameData) -> str | None:
+        """Why this game data cannot offer the AI rival, or None if it can."""
+        if llm_fixed is not None:
+            return None
+        if llm_disabled:
+            return "The AI rival is not configured on this server."
+        return data.engine.llm_unavailable_reason()
+
     def llm_for(data: GameData) -> Any:
         if llm_fixed is not None:
             return llm_fixed
-        if llm_reason is not None:
+        if llm_reason(data) is not None or data.engine.create_llm_opponent is None:
             return None
         if data.pack_key not in llm_by_pack:
-            llm_by_pack[data.pack_key] = create_llm_opponent(data.pack)
+            llm_by_pack[data.pack_key] = data.engine.create_llm_opponent(data.pack)
         return llm_by_pack[data.pack_key]
 
     def modes(data: GameData) -> list[dict[str, Any]]:
-        available = llm_fixed is not None or llm_reason is None
-        llm = {"mode": "llm", "label": "AI rival (Claude)", "available": available, "reason": None if available else llm_reason}
-        if available:
-            llm["model"] = llm_for(data).model
+        reason = llm_reason(data)
+        llm = {"mode": "llm", "label": "AI rival (Claude)", "available": reason is None, "reason": reason}
+        if reason is None:
+            llm["model"] = getattr(llm_for(data), "model", None)
         return [{"mode": "scripted", "label": "Scripted rival", "available": True, "reason": None}, llm]
 
     def opponent_for(mode: str, data: GameData) -> Any:
         if mode == "scripted":
-            return ScriptedOpponent()
+            return data.engine.scripted_opponent()
         opponent = llm_for(data)
         if opponent is None:
-            raise HTTPException(400, llm_reason)
+            raise HTTPException(400, llm_reason(data))
         return opponent
 
-    def respond(game: Game) -> dict[str, Any]:
+    def respond(game: GameProtocol) -> dict[str, Any]:
         data = game_data_of[game.id]
         return {**game.view(), "game_data": data.describe(), "opponent_modes": modes(data)}
 
-    def flush(game: Game) -> None:
+    def flush(game: GameProtocol) -> None:
         new = game.events[saved.get(game.id, 0):]
         if new:
             log.add_events(game.id, new)
             saved[game.id] = len(game.events)
 
-    def find(game_id: str) -> Game:
+    def find(game_id: str) -> GameProtocol:
         if game_id not in games:
             raise HTTPException(404, f"no game {game_id}")
         return games[game_id]
 
-    def passage_from(pack: FoundersPack, passage_id: str) -> dict[str, Any]:
+    def passage_from(pack: PackProtocol, passage_id: str) -> dict[str, Any]:
         found = pack.passages.get(passage_id)
         if found is None:
             raise HTTPException(404, f"no passage {passage_id}")
@@ -179,16 +181,17 @@ def create_app(
     def new_game(body: NewGame | None = None) -> dict[str, Any]:
         body = body or NewGame()
         data = load_game_data(body.game_data_id, body.game_data_version)
+        opponent = opponent_for(body.opponent, data)
         try:
-            game = Game(data.pack, seed=body.seed, opponent=opponent_for(body.opponent, data), settings=data.settings)
-        except SettingsError as err:
+            game = data.engine.create_game(data.pack, seed=body.seed, opponent=opponent, settings=data.settings)
+        except ValueError as err:
             raise HTTPException(400, str(err)) from None
         with locks[game.id]:
             games[game.id] = game
             game_data_of[game.id] = data
             log.add_game(game.id, game.seed, data.pack.data["pack_id"])
-            game._log("system", "game_data", {**data.describe(), **{k: data.refs[k] for k in ("engine", "pack", "settings")}})
-            game._log("system", "opponent_mode", {"mode": body.opponent})
+            game.log_event("system", "game_data", {**data.describe(), **{k: data.refs[k] for k in ("engine", "pack", "settings")}})
+            game.log_event("system", "opponent_mode", {"mode": body.opponent})
             flush(game)
             return respond(game)
 
@@ -202,7 +205,7 @@ def create_app(
         with locks[game_id]:
             try:
                 game.act(action)
-            except ActionError as e:
+            except ValueError as e:  # engines raise ValueError (Founders: ActionError) for illegal actions
                 raise HTTPException(400, str(e)) from None
             flush(game)
             return respond(game)
@@ -213,7 +216,7 @@ def create_app(
         with locks[game_id]:
             if game.opponent.mode != body.mode:
                 game.opponent = opponent_for(body.mode, game_data_of[game_id])
-                game._log("system", "opponent_mode", {"mode": body.mode})
+                game.log_event("system", "opponent_mode", {"mode": body.mode})
                 flush(game)
             return respond(game)
 
