@@ -1,4 +1,4 @@
-"""JSON Schemas for concept maps, Founders packs, opponent explanations, and game settings."""
+"""JSON Schemas for concept maps, Founders packs, opponent explanations, game settings, and game data."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 SCHEMA_DIR = Path(__file__).parent
-SCHEMAS = ("concepts", "founders-pack", "explanation", "game-settings")
+SCHEMAS = ("concepts", "founders-pack", "explanation", "game-settings", "game-data")
 
 
 @cache
