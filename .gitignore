@@ -5,3 +5,5 @@ __pycache__/
 data/
 web/node_modules/
 web/dist/
+web/.engine-builds/
+games/examples/*/ui/dist/
