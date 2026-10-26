@@ -1,6 +1,6 @@
 """Runs one generated engine in its own process. Started by core.sandbox.process; not imported.
 
-    python -I worker.py <repo root> <engine dir>
+    python -I -B worker.py <repo root> <engine dir>
 
 Protocol: one JSON object per line on stdin, one reply per line on stdout.
 

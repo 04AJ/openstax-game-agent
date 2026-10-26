@@ -50,6 +50,7 @@ def build_founders_pack(
     concepts: dict[str, Any],
     extract: dict[str, Any],
     request: dict[str, Any],
+    engine_dir: Any = None,  # unused: Founders is built in
     max_retries: int = 2,
 ) -> BuildResult:
     """A validated Founders pack for the request's selected concepts (all computable ones if none selected)."""

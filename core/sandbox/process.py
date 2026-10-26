@@ -42,7 +42,7 @@ class SandboxProcess:
         env = {k: os.environ[k] for k in KEEP_ENV if k in os.environ}
         env.update(PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="1")
         self.proc = subprocess.Popen(
-            [sys.executable, "-I", str(WORKER), str(ROOT), str(self.engine_dir)],
+            [sys.executable, "-I", "-B", str(WORKER), str(ROOT), str(self.engine_dir)],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
