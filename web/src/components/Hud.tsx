@@ -91,7 +91,9 @@ export default function Hud({
         </span>
         <div>
           <h1>Founders</h1>
-          <span className="muted">Biology 2e §12.2 · Characteristics and Traits</span>
+          <span className="muted">
+            Biology 2e §{view.section.number} · {view.section.title}
+          </span>
         </div>
       </div>
 

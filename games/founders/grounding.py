@@ -8,7 +8,7 @@ it, whether the LLM opponent wrote it or it came from the scripted templates. It
     claims       every claim equals the adapter result for this turn
     text         every ratio, fraction, and percentage in the prose is in the adapter
                  result or in a cited passage
-    scope        no out-of-section terms (dihybrid, epistasis, linkage, ...)
+    scope        no out-of-section terms (the pack's concept map out_of_scope terms)
 
 The LLM opponent gets one retry; if the second attempt also fails, the game shows the
 request's template instead.
@@ -25,7 +25,7 @@ from typing import Any, Iterable, Iterator
 from jsonschema import Draft202012Validator
 
 from core.schema import load_schema
-from core.validation import OUT_OF_SCOPE, get_path, same_value
+from core.validation import get_path, same_value
 
 from .pack import FoundersPack, Habitat
 
@@ -95,9 +95,9 @@ def check(pack: FoundersPack, request: ExplanationRequest, explanation: Any) -> 
         problems.append(f"misconception {misconception!r} is not in the concept map")
 
     for where, text in _texts(explanation):
-        match = OUT_OF_SCOPE.search(text)
+        match = pack.scope.search(text)
         if match:
-            problems.append(f"{where} uses {match.group(0)!r}, which is out of scope for section 12.2")
+            problems.append(f"{where} uses {match.group(0)!r}, which is out of scope for section {pack.section['number']}")
 
     cited = " ".join(pack.passages[p]["text"] for p in explanation["citations"] if p in pack.passages)
     ratios = {_ratio_key(counts) for counts in _fact_ratios(request.facts)} | set(_text_ratios(cited))

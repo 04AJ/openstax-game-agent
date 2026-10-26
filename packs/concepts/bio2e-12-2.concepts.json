@@ -10,6 +10,10 @@
     "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
     "attribution": "Derived from Biology 2e by Mary Ann Clark, Matthew Douglas, and Jung Choi, OpenStax. Access for free at https://openstax.org/books/biology-2e. Licensed under CC BY-NC-SA 4.0; this concept map is non-commercial and shared under the same license."
   },
+  "out_of_scope": {
+    "topics": ["dihybrid crosses", "independent assortment", "epistasis", "gene linkage", "recombination", "pedigree charts"],
+    "terms": ["dihybrid", "epista*", "independent assortment", "recombina*", "crossing over", "linked genes", "gene linkage", "pedigree chart"]
+  },
   "learning_objectives": [
     "Explain the relationship between genotypes and phenotypes in dominant and recessive gene systems",
     "Develop a Punnett square to calculate the expected proportions of genotypes and phenotypes in a monohybrid cross",

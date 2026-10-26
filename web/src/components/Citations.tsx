@@ -14,7 +14,7 @@ function load(id: string): Promise<Passage> {
 }
 
 /** Citation chips; opening one shows the cited textbook passage word for word. */
-export default function Citations({ ids }: { ids: string[] }) {
+export default function Citations({ ids, section }: { ids: string[]; section: string }) {
   const [open, setOpen] = useState<string | null>(null);
   const [passage, setPassage] = useState<Passage | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +40,7 @@ export default function Citations({ ids }: { ids: string[] }) {
         <span className="muted small-text">📖 Textbook sources:</span>
         {ids.map((id, i) => (
           <button key={id} className={`cite${open === id ? " on" : ""}`} onClick={() => toggle(id)} title={id}>
-            §12.2 [{i + 1}]
+            §{section} [{i + 1}]
           </button>
         ))}
       </div>
@@ -53,7 +53,7 @@ export default function Citations({ ids }: { ids: string[] }) {
           ) : (
             <>
               <figcaption>
-                Biology 2e §12.2 › {passage.heading_path.join(" › ") || "Introduction"} <code>{passage.id}</code>
+                Biology 2e §{section} › {passage.heading_path.join(" › ") || "Introduction"} <code>{passage.id}</code>
               </figcaption>
               <blockquote>{passage.text}</blockquote>
               <p className="attribution">{passage.attribution}</p>

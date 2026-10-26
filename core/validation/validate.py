@@ -6,7 +6,8 @@ Checks, in order:
     answers      every textbook claim and misconception signature is rerun through core.genetics
     structure    ids, references, tiers, and the map are consistent
     solvability  the student can breed every habitat's required phenotype
-    scope        no out-of-section topics (dihybrid, epistasis, ...) appear in the text
+    scope        no out-of-section terms appear in the text (the concept map's out_of_scope
+                 terms, or OUT_OF_SCOPE when it has none)
 
 Errors make a file invalid; warnings flag things a reviewer should look at.
 """
@@ -26,9 +27,13 @@ from jsonschema import Draft202012Validator
 from core.genetics import ADAPTERS, TEXTBOOK_EXAMPLES, Gene, GeneticsError, cross, load_gene, run, tester
 from core.schema import load_schema
 
+# Fallback for concept maps without `out_of_scope`: section 12.2's neighbors (12.3, Ch. 13).
 OUT_OF_SCOPE = re.compile(
     r"\b(dihybrid|epista\w*|independent assortment|recombina\w*|crossing over|(?<!-)linked genes|gene linkage|pedigree chart)\b",
     re.IGNORECASE,
+)
+OUT_OF_SCOPE_TOPICS = (
+    "dihybrid crosses", "independent assortment", "epistasis", "gene linkage", "recombination", "pedigree charts",
 )
 PLACEHOLDERS = {"gene", "parent1", "parent2", "phenotype", "sex"}
 ASK_RULES = {
@@ -222,7 +227,7 @@ def _check_concepts(data: dict[str, Any], root: Path) -> list[Issue]:
     for pid in uncited:
         warn("concepts", f"body paragraph {pid} is not cited by any concept or misconception")
 
-    issues += _scope_issues(data)
+    issues += _scope_issues({k: v for k, v in data.items() if k != "out_of_scope"}, scope_pattern(data))
     return issues
 
 
@@ -400,7 +405,7 @@ def _check_pack(pack: dict[str, Any], concepts: dict[str, Any], root: Path) -> l
             err("concepts_not_used", f"{concept['id']!r} has an adapter but the pack neither uses it nor explains why not")
 
     issues += _map_issues(pack, set(habitat_ids))
-    issues += _scope_issues(pack)
+    issues += _scope_issues(pack, scope_pattern(concepts))
     return issues
 
 
@@ -474,11 +479,30 @@ def _schema_issues(data: Any, schema: str) -> list[Issue]:
     ]
 
 
-def _scope_issues(data: Any) -> list[Issue]:
+def scope_pattern(concepts: dict[str, Any]) -> re.Pattern[str]:
+    """The out-of-scope matcher for a concept map: its `out_of_scope.terms`, or OUT_OF_SCOPE.
+
+    A term matches as a whole phrase, case-insensitively, and not as the tail of a hyphenated
+    word (so "linked genes" does not match "X-linked genes"). A trailing * matches any word
+    ending ("epista*" matches epistasis and epistatic).
+    """
+    terms = (concepts.get("out_of_scope") or {}).get("terms")
+    if not terms:
+        return OUT_OF_SCOPE
+    alternatives = "|".join(re.escape(t[:-1]) + r"\w*" if t.endswith("*") else re.escape(t) for t in terms)
+    return re.compile(rf"(?<![\w-])(?:{alternatives})\b", re.IGNORECASE)
+
+
+def scope_topics(concepts: dict[str, Any]) -> tuple[str, ...]:
+    """Readable out-of-scope topics for prompts: `out_of_scope.topics`, or OUT_OF_SCOPE_TOPICS."""
+    return tuple((concepts.get("out_of_scope") or {}).get("topics") or OUT_OF_SCOPE_TOPICS)
+
+
+def _scope_issues(data: Any, pattern: re.Pattern[str]) -> list[Issue]:
     return [
         Issue("error", where, f"out of scope for this section: {match.group(0)!r}")
         for where, text in _strings(data, "")
-        for match in [OUT_OF_SCOPE.search(text)]
+        for match in [pattern.search(text)]
         if match
     ]
 

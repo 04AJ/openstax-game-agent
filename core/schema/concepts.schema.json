@@ -25,6 +25,21 @@
       "minItems": 1,
       "items": { "type": "string" }
     },
+    "out_of_scope": {
+      "description": "Topics this section does not teach, even if closely related. `terms` are matched in packs and opponent explanations (whole phrase, case-insensitive; a trailing * matches any word ending). `topics` is the readable list the opponent is told to avoid. Without this field, validation uses section 12.2's list.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["topics", "terms"],
+      "properties": {
+        "topics": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+        "terms": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-z0-9]+([ -][a-z0-9]+)*\\*?$" }
+        }
+      }
+    },
     "concepts": {
       "type": "array",
       "minItems": 1,

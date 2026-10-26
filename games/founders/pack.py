@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from core.genetics import Gene, load_gene
-from core.validation import errors, validate_file
+from core.validation import errors, scope_pattern, scope_topics, validate_file
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_PACK = ROOT / "packs/founders/bio2e-12-2.json"
@@ -42,6 +43,9 @@ class FoundersPack:
     concepts: dict[str, dict[str, Any]]
     misconceptions: dict[str, dict[str, Any]]
     passages: dict[str, dict[str, Any]]
+    section: dict[str, str]  # {"number", "title"} from the concept map
+    scope: re.Pattern[str]  # out-of-scope terms (core.validation.scope_pattern)
+    out_of_scope_topics: tuple[str, ...]
 
     @property
     def harbors(self) -> dict[str, str]:
@@ -100,4 +104,7 @@ def load_pack(path: str | Path = DEFAULT_PACK, root: str | Path = ROOT) -> Found
         concepts={c["id"]: c for c in concepts["concepts"]},
         misconceptions={m["id"]: m for m in concepts["misconceptions"]},
         passages={p["id"]: p for p in extract["passages"]},
+        section=dict(concepts["section"]),
+        scope=scope_pattern(concepts),
+        out_of_scope_topics=scope_topics(concepts),
     )

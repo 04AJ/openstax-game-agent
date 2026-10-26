@@ -8,7 +8,7 @@ Each round is one short tool-use conversation. The model has five tools:
     apply_move           applies one legal move by id; the model never edits game state
     submit_explanation   the structured explanation (core/schema/explanation.schema.json)
 
-Grounding (CLAUDE.md): the system prompt holds every section 12.2 passage tagged with
+Grounding (CLAUDE.md): the system prompt holds every passage of the pack's section, tagged with
 its id and is prompt-cached. Every submitted explanation runs through
 grounding.check before the student sees it. A rejected explanation gets one retry;
 after a second rejection the student sees the scripted template instead.
@@ -22,6 +22,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+from string import Template
 from typing import TYPE_CHECKING, Any
 
 from core.genetics import ADAPTERS, GeneticsError, run
@@ -104,7 +105,7 @@ TOOLS: list[dict[str, Any]] = [
             "Show the student your explanation of their cross or test cross. A deterministic checker verifies it "
             "first: citations must be allowed passage ids, every claim must equal the simulate_cross output, every "
             "ratio or probability in `text` must come from that output or a cited passage, and the text must stay "
-            "within section 12.2. If it is rejected you get one retry."
+            "within the textbook section. If it is rejected you get one retry."
         ),
         "input_schema": {
             "type": "object",
@@ -133,10 +134,10 @@ TOOLS: list[dict[str, Any]] = [
     },
 ]
 
-RULES_PROMPT = """\
+RULES_PROMPT = Template("""\
 You are the AI rival in Founders, an educational strategy game built on OpenStax Biology 2e, \
-section 12.2 (Characteristics and Traits). A student and you each settle a hex island with a \
-fictional species, the shorehopper. Each colony is tracked at one gene. A settled colony \
+section $section ($title). A student and you each settle a hex island with a \
+fictional species, the $species. Each colony is tracked at one gene. A settled colony \
 produces supplies only if it shows the phenotype its habitat requires. To settle, a player \
 breeds two colonies of the same gene; the student must first predict the offspring.
 
@@ -154,8 +155,7 @@ the round's message marks as required.
    - If the prediction was wrong, say whether the student inferred the parent genotypes wrongly, \
 applied the Punnett square wrongly, or both, and correct the diagnosed misconception; set \
 `misconception` to its id. If it was right, say so briefly and confirm why.
-   - Stay inside section 12.2. Do not mention dihybrid crosses, independent assortment, epistasis, \
-gene linkage, recombination, or pedigree charts.
+   - Stay inside section $section. Do not mention $topics.
    - Write at most 700 characters, in plain language. Speak as a friendly but competitive rival: \
 "I" for you, "you" for the student. When the student's prediction was wrong, you contest the \
 settlement, so say so.
@@ -169,7 +169,16 @@ hidden genotype to the student.
 
 You may call several tools in one response. Keep any text outside tool calls to a sentence; the \
 student never sees it.
-"""
+""")
+
+
+def rules_prompt(pack: FoundersPack) -> str:
+    """RULES_PROMPT filled in from the pack: its section, species, and out-of-scope topics."""
+    topics = list(pack.out_of_scope_topics)
+    listed = topics[0] if len(topics) == 1 else ", ".join(topics[:-1]) + ", or " + topics[-1]
+    return RULES_PROMPT.substitute(
+        section=pack.section["number"], title=pack.section["title"], species=pack.data["species"]["name"], topics=listed
+    )
 
 
 def system_blocks(pack: FoundersPack) -> list[dict[str, Any]]:
@@ -180,10 +189,10 @@ def system_blocks(pack: FoundersPack) -> list[dict[str, Any]]:
     )
     source = pack.data["license"]["attribution"]
     return [
-        {"type": "text", "text": RULES_PROMPT},
+        {"type": "text", "text": rules_prompt(pack)},
         {
             "type": "text",
-            "text": f"<textbook section=\"12.2\" source=\"{source}\">\n{passages}\n</textbook>",
+            "text": f"<textbook section=\"{pack.section['number']}\" source=\"{source}\">\n{passages}\n</textbook>",
             "cache_control": {"type": "ephemeral"},
         },
     ]

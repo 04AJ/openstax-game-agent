@@ -612,7 +612,7 @@ class Game:
         self.trades_offered.append(index)
         self.pending_trade = {**offer, "index": index, "price": self.rules["trade_price"], "round": self.round}
         phenotype = self._phenotype_at_age(offer["gene"], offer["genotype"], 0)
-        self._log("opponent", "trade_offer", {"gene": offer["gene"], "phenotype": phenotype, "price": self.rules["trade_price"], "text": explain.trade_pitch(phenotype, self.rules["trade_price"])})
+        self._log("opponent", "trade_offer", {"gene": offer["gene"], "phenotype": phenotype, "price": self.rules["trade_price"], "text": explain.trade_pitch(phenotype, self.rules["trade_price"], self.pack.data["species"]["name"])})
 
     def _log(self, actor: str, kind: str, data: dict[str, Any], source: str | None = None) -> int:
         event = {"seq": len(self.events) + 1, "round": self.round, "actor": actor, "kind": kind, "data": data}
@@ -785,6 +785,7 @@ class Game:
             "rounds": self.rules["rounds"],
             "over": self.over,
             "rules": _jsonable(self.rules),
+            "section": self.pack.section,
             "cer": {"mode": self.rules["cer_mode"], "min_chars": self.rules["reasoning_min_chars"], "bonus": self.rules["reasoning_bonus"]},
             "unlocked_tier": tier,
             "tiers": self.pack.tiers,

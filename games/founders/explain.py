@@ -224,5 +224,5 @@ def explain_onset(pack: FoundersPack, habitat: Habitat, genotype: str) -> dict[s
     }
 
 
-def trade_pitch(phenotype: str, price: int) -> str:
-    return f"I'll trade you one of my {phenotype} shorehoppers for {price} supplies. It looks just like yours."
+def trade_pitch(phenotype: str, price: int, species: str = "shorehopper") -> str:
+    return f"I'll trade you one of my {phenotype} {species}s for {price} supplies. It looks just like yours."
