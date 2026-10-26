@@ -121,6 +121,7 @@ export interface GameView {
   pending_trade: { gene: string; phenotype: string; sex: Sex; price: number } | null;
   opponent: { mode: OpponentMode; label: string; model?: string };
   opponent_modes: OpponentOption[];
+  game_data: { id: string; version: number; title: string; status: LibraryStatus };
   events: GameEvent[];
 }
 
@@ -130,4 +131,26 @@ export interface Passage {
   heading_path: string[];
   text: string;
   attribution: string;
+  section: { number: string; title: string };
+}
+
+export type LibraryKind = "engines" | "packs" | "settings" | "games";
+export type LibraryStatus = "draft" | "approved";
+
+/** One version of a library entry (core/library Entry.to_dict). */
+export interface LibraryEntry {
+  kind: LibraryKind;
+  id: string;
+  version: number;
+  name: string;
+  status: LibraryStatus;
+  created: string;
+  parent_version: number | null;
+}
+
+export interface LibraryVersions {
+  id: string;
+  kind: LibraryKind;
+  latest: LibraryEntry;
+  versions: LibraryEntry[];
 }

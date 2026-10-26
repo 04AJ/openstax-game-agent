@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { api } from "./api";
 import Actions, { TradeOffer } from "./components/Actions";
 import Board from "./components/Board";
@@ -12,7 +13,8 @@ import OpponentFeed from "./components/OpponentFeed";
 import ResultModal from "./components/ResultModal";
 import type { GameEvent, GameView, OpponentMode } from "./types";
 
-const GAME_KEY = "founders.game";
+/** The game in progress for one game data entry, so each entry resumes separately. */
+const gameKey = (gameDataId: string) => `founders.game.${gameDataId}`;
 const HOWTO_KEY = "founders.howto-seen";
 const OPPONENT_KEY = "founders.opponent";
 
@@ -21,8 +23,10 @@ function preferredOpponent(): OpponentMode {
 }
 
 /** Start a game against the preferred rival, or the scripted one if the AI rival is unavailable. */
-function startGame(mode: OpponentMode): Promise<GameView> {
-  return api.newGame(mode).catch((e) => (mode === "scripted" ? Promise.reject(e) : api.newGame("scripted")));
+function startGame(gameDataId: string, mode: OpponentMode): Promise<GameView> {
+  return api
+    .newGame(gameDataId, mode)
+    .catch((e) => (mode === "scripted" ? Promise.reject(e) : api.newGame(gameDataId, "scripted")));
 }
 
 function stored(key: string): string | null {
@@ -41,7 +45,8 @@ function store(key: string, value: string) {
   }
 }
 
-export default function App() {
+/** One Founders game, started from a library game data entry. */
+export default function FoundersGame({ gameDataId }: { gameDataId: string }) {
   const [view, setView] = useState<GameView | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [hex, setHex] = useState<string | null>(null);
@@ -58,7 +63,7 @@ export default function App() {
     try {
       const next = await work();
       setView(next);
-      store(GAME_KEY, next.id);
+      store(gameKey(gameDataId), next.id);
       return next;
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -66,12 +71,18 @@ export default function App() {
     } finally {
       setBusy(false);
     }
-  }, []);
+  }, [gameDataId]);
 
   useEffect(() => {
-    const saved = stored(GAME_KEY);
-    run(() => (saved ? api.getGame(saved).catch(() => startGame(preferredOpponent())) : startGame(preferredOpponent())));
-  }, [run]);
+    setView(null);
+    const saved = stored(gameKey(gameDataId));
+    const fresh = () => startGame(gameDataId, preferredOpponent());
+    run(() =>
+      saved
+        ? api.getGame(saved).then((g) => (g.game_data.id === gameDataId ? g : fresh()), fresh)
+        : fresh(),
+    );
+  }, [run, gameDataId]);
 
   const parents = useMemo(() => view?.colonies.filter((c) => selected.includes(c.id)) ?? [], [view, selected]);
   const breedable = parents.length === 2 && parents[0].gene === parents[1].gene;
@@ -117,8 +128,9 @@ export default function App() {
   if (!view) {
     return (
       <main className="loading">
-        <div className="spinner" />
+        {!error && <div className="spinner" />}
         <p>{error ?? "Loading the island…"}</p>
+        {error && <Link to="/">← Back to the games</Link>}
       </main>
     );
   }
@@ -148,7 +160,7 @@ export default function App() {
         view={view}
         busy={busy}
         onHelp={() => setHelp(true)}
-        onNewGame={() => run(() => startGame(view.opponent.mode))}
+        onNewGame={() => run(() => startGame(gameDataId, view.opponent.mode))}
         onOpponent={chooseOpponent}
       />
 

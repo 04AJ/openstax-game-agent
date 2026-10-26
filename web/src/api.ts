@@ -1,4 +1,11 @@
-import type { GameView, OpponentMode, Passage } from "./types";
+import type { GameView, LibraryEntry, LibraryKind, LibraryVersions, OpponentMode, Passage } from "./types";
+
+/** An API error. Library errors also carry each validation or pairing problem in `issues`. */
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number, readonly issues: string[] = []) {
+    super(message);
+  }
+}
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, {
@@ -7,18 +14,32 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(typeof body.detail === "string" ? body.detail : `request failed (${response.status})`);
+    const detail = body.detail;
+    if (typeof detail === "string") throw new ApiError(detail, response.status);
+    if (detail && typeof detail.message === "string") throw new ApiError(detail.message, response.status, detail.issues ?? []);
+    throw new ApiError(`request failed (${response.status})`, response.status);
   }
   return body as T;
 }
 
 export const api = {
-  newGame: (opponent: OpponentMode, seed?: number) =>
-    request<GameView>("/api/games", { method: "POST", body: JSON.stringify(seed === undefined ? { opponent } : { opponent, seed }) }),
+  newGame: (gameDataId: string, opponent: OpponentMode, seed?: number) =>
+    request<GameView>("/api/games", {
+      method: "POST",
+      body: JSON.stringify({ game_data_id: gameDataId, opponent, ...(seed !== undefined && { seed }) }),
+    }),
   getGame: (id: string) => request<GameView>(`/api/games/${id}`),
   act: (id: string, action: Record<string, unknown>) =>
     request<GameView>(`/api/games/${id}/actions`, { method: "POST", body: JSON.stringify(action) }),
   setOpponent: (id: string, mode: OpponentMode) =>
     request<GameView>(`/api/games/${id}/opponent`, { method: "POST", body: JSON.stringify({ mode }) }),
-  passage: (id: string) => request<Passage>(`/api/passages/${encodeURIComponent(id)}`),
+  passage: (gameId: string, id: string) => request<Passage>(`/api/games/${gameId}/passages/${encodeURIComponent(id)}`),
+
+  library: {
+    list: (kind: LibraryKind, status?: "draft" | "approved") =>
+      request<LibraryEntry[]>(`/api/library/${kind}${status ? `?status=${status}` : ""}`),
+    versions: (kind: LibraryKind, id: string) => request<LibraryVersions>(`/api/library/${kind}/${encodeURIComponent(id)}`),
+    approve: (kind: LibraryKind, id: string, version: number) =>
+      request<LibraryEntry>(`/api/library/${kind}/${encodeURIComponent(id)}/v/${version}/approve`, { method: "POST" }),
+  },
 };

@@ -4,17 +4,18 @@ import type { Passage } from "../types";
 
 const cache = new Map<string, Promise<Passage>>();
 
-function load(id: string): Promise<Passage> {
-  if (!cache.has(id)) {
-    const p = api.passage(id);
-    p.catch(() => cache.delete(id));
-    cache.set(id, p);
+function load(gameId: string, id: string): Promise<Passage> {
+  const key = `${gameId}/${id}`;
+  if (!cache.has(key)) {
+    const p = api.passage(gameId, id);
+    p.catch(() => cache.delete(key));
+    cache.set(key, p);
   }
-  return cache.get(id)!;
+  return cache.get(key)!;
 }
 
 /** Citation chips; opening one shows the cited textbook passage word for word. */
-export default function Citations({ ids, section }: { ids: string[]; section: string }) {
+export default function Citations({ gameId, ids, section }: { gameId: string; ids: string[]; section: string }) {
   const [open, setOpen] = useState<string | null>(null);
   const [passage, setPassage] = useState<Passage | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -28,7 +29,7 @@ export default function Citations({ ids, section }: { ids: string[]; section: st
     setPassage(null);
     setError(null);
     try {
-      setPassage(await load(id));
+      setPassage(await load(gameId, id));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }

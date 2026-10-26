@@ -44,7 +44,7 @@ export function ExplanationBubble({ view, explanation, source }: { view: GameVie
         <SourceBadge source={source} />
       </div>
       <p>{explanation.text}</p>
-      <Citations ids={explanation.citations} section={view.section.number} />
+      <Citations gameId={view.id} ids={explanation.citations} section={view.section.number} />
     </div>
   );
 }

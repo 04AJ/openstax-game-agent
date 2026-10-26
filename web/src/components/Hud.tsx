@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import type { GameView, OpponentMode, Side } from "../types";
 import { resourceIcon } from "../traits";
 import Critter from "./Critter";
@@ -92,7 +93,7 @@ export default function Hud({
         <div>
           <h1>Founders</h1>
           <span className="muted">
-            Biology 2e §{view.section.number} · {view.section.title}
+            Biology 2e §{view.section.number} · {view.section.title} · <Link to="/">All games</Link>
           </span>
         </div>
       </div>
