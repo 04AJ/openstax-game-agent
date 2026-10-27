@@ -16,6 +16,7 @@ from games.builtins import open_library
 ROOT = Path(__file__).resolve().parents[2]
 GOLD_CONCEPTS = json.loads((ROOT / "packs/concepts/bio2e-12-2.concepts.json").read_text(encoding="utf-8"))
 GOLD_PACK = json.loads((ROOT / "packs/founders/bio2e-12-2.json").read_text(encoding="utf-8"))
+GOLD_CELL_CYCLE = json.loads((ROOT / "packs/concepts/bio2e-10-2.concepts.json").read_text(encoding="utf-8"))
 EXTRACT = extract_section("12.2", fetch=False)
 
 
@@ -243,6 +244,19 @@ def test_concept_map_fills_extract_facts_and_validates():
     assert 'id="fs-id1871522"' in prompt and "monohybrid_cross" in client.requests[0]["system"][1]["text"]
 
 
+def test_concept_map_for_a_section_with_no_calculator():
+    """§10.2 (the cell cycle) maps through facts alone, with both golden maps as examples."""
+    extract = extract_section("10.2", fetch=False)
+    model, client = llm(GOLD_CELL_CYCLE)
+    result = build_concept_map(model, extract)
+    assert result.concepts["section"] == {"number": "10.2", "title": "The Cell Cycle"} and result.warnings == []
+    assert not any(c.get("adapter") for c in result.concepts["concepts"]) and len(result.concepts["facts"]) == 49
+    system = client.requests[0]["system"]
+    assert "The textbook is the ground truth" in system[0]["text"] and "ordering" in system[0]["text"]
+    assert '<example_concept_map section="10.2">' in system[1]["text"] and '<example_concept_map section="12.2">' in system[1]["text"]
+    assert "<calculators>" in system[1]["text"]
+
+
 def test_concept_map_with_a_bad_passage_id_is_retried():
     bad = copy.deepcopy(GOLD_CONCEPTS)
     bad["concepts"][0]["passages"] = ["fs-made-up"]
@@ -331,6 +345,8 @@ def test_run_saves_drafts_and_a_report(make_runner, tmp_path):
     folder = tmp_path / "runs" / run["id"]
     assert {p.name for p in folder.iterdir()} == {"request.json", "extract.json", "concepts.json", "pack.json", "report.json"}
     assert runner.list()[0]["id"] == run["id"]
+    concepts = run["report"]["stages"][1]["detail"]
+    assert concepts["facts"] == 40 and len(concepts["teachable"]) == 12 and len(concepts["computed"]) == 9
 
 
 def test_failed_run_reports_the_stage_and_issues(make_runner):

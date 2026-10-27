@@ -10,7 +10,8 @@ CNXML = b"""<document xmlns="http://cnx.rice.edu/cnxml" xmlns:md="http://cnx.ric
     <figure id="f1"><media id="m-1" alt="cells"><image src="a.jpg"/></media><caption>Phases.</caption></figure>
     <note id="n1" class="career "><label/><title>Oncologist</title><para id="p2">Doctors study the cycle.</para></note>
     <section id="s1"><para id="p3">A section with no title.</para></section>
-  </content></document>"""
+  </content>
+  <glossary><definition id="g1"><term>G<sub>0 </sub>phase</term><meaning>not preparing to divide</meaning></definition></glossary></document>"""
 
 
 def test_whole_book_markup():
@@ -21,3 +22,4 @@ def test_whole_book_markup():
     assert by_id["p2"]["note"]["title"] == "Oncologist"  # the empty <label/> is skipped
     assert out["headings"][0] == {"id": "s1", "title": "", "level": 1, "parent_id": None, "role": "body"}
     assert by_id["p3"]["heading_path"] == [""]
+    assert by_id["g1"]["text"] == "G₀ phase: not preparing to divide"  # subscripts (even with a stray space) stay in glossary terms

@@ -10,7 +10,8 @@ word for word, and its fields (what games ask about) must each appear in that qu
 
 `fact_issues` is the deterministic check: the passage exists and belongs to the fact's concept,
 the quote is in the passage, the fields fit the fact's kind, and every field value is in the
-quote (a string as a phrase, a number as digits or a word such as "four" or "first"). Nothing
+quote (a string as a phrase, a number as digits or a word such as "four" or "first"). An
+`ordering` fact lists a sequence's items, and the quote must name them in that order. Nothing
 here trusts the model: a game that asks "which stage comes first?" answers with a field that
 the textbook's own sentence contains.
 
@@ -27,6 +28,7 @@ from typing import Any
 KINDS: dict[str, dict[str, type]] = {
     "definition": {"term": str, "meaning": str},
     "sequence": {"sequence": str, "item": str, "position": int},
+    "ordering": {"sequence": str, "items": list},  # the quote names the items in this order
     "classification": {"item": str, "category": str},
     "property": {"subject": str, "property": str},
     "function": {"structure": str, "function": str},
@@ -58,20 +60,26 @@ def normalize(text: str) -> str:
 def quote_supports(quote: str, value: Any) -> bool:
     """Whether `value` appears in `quote`: a string as a whole phrase (a trailing s/es may differ),
     a number as digits, a number word, or an ordinal."""
+    return quote_position(quote, value) is not None
+
+
+def quote_position(quote: str, value: Any) -> int | None:
+    """Where `value` first appears in `quote` (see quote_supports), or None."""
     text = normalize(quote)
     if isinstance(value, bool):
-        return False
+        return None
     if isinstance(value, (int, float)):
         forms = {_number(value)}
         if float(value).is_integer() and 0 <= int(value) < len(NUMBER_WORDS):
             forms |= {NUMBER_WORDS[int(value)], ORDINALS[int(value)]}
             forms |= {f"{int(value)}{suffix}" for suffix in ("st", "nd", "rd", "th")}
-        return any(re.search(rf"(?<![\w.]){re.escape(f)}(?![\w])", text) for f in forms)
-    phrase = normalize(str(value))
-    if not phrase:
-        return False
-    stems = {phrase, re.sub(r"(es|s)$", "", phrase)}
-    return any(re.search(rf"(?<![\w]){re.escape(s)}(?:s|es)?(?![\w])", text) for s in stems if s)
+        patterns = [rf"(?<![\w.]){re.escape(f)}(?![\w])" for f in forms]
+    else:
+        phrase = normalize(str(value))
+        stems = {phrase, re.sub(r"(es|s)$", "", phrase)} - {""}
+        patterns = [rf"(?<![\w]){re.escape(s)}(?:s|es)?(?![\w])" for s in stems]
+    found = [m.start() for p in patterns if (m := re.search(p, text))]
+    return min(found) if found else None
 
 
 def fact_issues(
@@ -111,6 +119,18 @@ def fact_issues(
             if expected is None:
                 continue
             numeric = expected in (int, float)
+            if expected is list:
+                if not (isinstance(value, list) and len(value) >= 2 and all(isinstance(v, str) and v.strip() for v in value)):
+                    yield f"{where}.fields.{name}", "must list at least two items"
+                    continue
+                missing = [v for v in value if not quote_supports(fact["quote"], v)]
+                if missing:
+                    yield f"{where}.fields.{name}", f"{missing} not in the quote; every item must come from the textbook's own words"
+                    continue
+                positions = [quote_position(fact["quote"], v) for v in value]
+                if positions != sorted(positions) or len(set(positions)) < len(positions):
+                    yield f"{where}.fields.{name}", "the quote does not name these items in this order"
+                continue
             if numeric and (isinstance(value, bool) or not isinstance(value, (int, float)) or (expected is int and value != int(value))):
                 yield f"{where}.fields.{name}", f"must be {'a whole number' if expected is int else 'a number'}"
             elif not numeric and not (isinstance(value, str) and value.strip()):
@@ -154,6 +174,13 @@ class FactBook:
         """The sequence facts named `name`, in order."""
         steps = [f for f in self.of_kind("sequence") if normalize(f["fields"]["sequence"]) == normalize(name)]
         return sorted(steps, key=lambda f: f["fields"]["position"])
+
+    def order(self, name: str) -> list[str]:
+        """The items of sequence `name` in order: from its ordering fact, else its sequence facts."""
+        for f in self.of_kind("ordering"):
+            if normalize(f["fields"]["sequence"]) == normalize(name):
+                return list(f["fields"]["items"])
+        return [f["fields"]["item"] for f in self.sequence(name)]
 
 
 def _number(value: float) -> str:

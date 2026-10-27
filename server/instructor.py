@@ -72,12 +72,16 @@ def instructor_router(runner: Runner | None, library: Library, unavailable_reaso
             issues = err.attempts[-1].issues if err.attempts else []
             raise HTTPException(502, {"message": str(err).split("\n")[0], "issues": issues}) from None
         concepts = mapped.concepts
+        fact_counts: dict[str, int] = {}
+        for fact in concepts.get("facts", []):
+            fact_counts[fact["concept"]] = fact_counts.get(fact["concept"], 0) + 1
         listed = [
             {
                 "id": c["id"],
                 "name": c["name"],
                 "adapter": c.get("adapter"),
                 "computed": bool(c.get("adapter")),
+                "facts": fact_counts.get(c["id"], 0),
                 "objectives": c.get("objectives", []),
                 "summary": c.get("summary", ""),
             }
@@ -89,7 +93,12 @@ def instructor_router(runner: Runner | None, library: Library, unavailable_reaso
             "learning_objectives": concepts["learning_objectives"],
             "concepts": listed,
             "misconceptions": [{"id": m["id"], "concept": m["concept"], "wrong_idea": m.get("wrong_idea", "")} for m in concepts["misconceptions"]],
-            "counts": {"concepts": len(listed), "computed": sum(c["computed"] for c in listed)},
+            "counts": {
+                "concepts": len(listed),
+                "computed": sum(c["computed"] for c in listed),
+                "facts": sum(fact_counts.values()),
+                "teachable": sum(1 for c in listed if c["computed"] or c["facts"]),
+            },
             "warnings": mapped.warnings,
         }
 

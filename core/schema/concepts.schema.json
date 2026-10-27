@@ -187,8 +187,8 @@
         "id": { "$ref": "#/$defs/id" },
         "concept": { "$ref": "#/$defs/id" },
         "kind": {
-          "enum": ["definition", "sequence", "classification", "property", "function", "location", "cause_effect", "comparison", "quantity", "example"],
-          "description": "Fixes the fields (core/facts.py KINDS): definition {term, meaning}; sequence {sequence, item, position}; classification {item, category}; property {subject, property}; function {structure, function}; location {item, place}; cause_effect {cause, effect}; comparison {subject, other, difference}; quantity {subject, value, unit?}; example {example, of}."
+          "enum": ["definition", "sequence", "ordering", "classification", "property", "function", "location", "cause_effect", "comparison", "quantity", "example"],
+          "description": "Fixes the fields (core/facts.py KINDS): definition {term, meaning}; sequence {sequence, item, position}; ordering {sequence, items: [names in the order the quote gives them]}; classification {item, category}; property {subject, property}; function {structure, function}; location {item, place}; cause_effect {cause, effect}; comparison {subject, other, difference}; quantity {subject, value, unit?}; example {example, of}."
         },
         "statement": { "type": "string", "minLength": 10, "description": "The fact in one plain sentence, for students." },
         "passage": { "$ref": "#/$defs/passage_id" },
@@ -197,7 +197,7 @@
           "type": "object",
           "minProperties": 1,
           "description": "What games ask about. Every value must appear in the quote.",
-          "additionalProperties": { "type": ["string", "number"] }
+          "additionalProperties": { "anyOf": [{ "type": ["string", "number"] }, { "type": "array", "items": { "type": "string" } }] }
         }
       }
     }

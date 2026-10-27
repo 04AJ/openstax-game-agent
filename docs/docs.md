@@ -2,7 +2,7 @@
 
 This document describes how the framework is built, for people working on the code. For using the game and the instructor tools, see [user-guide.md](user-guide.md). For the project's goals and how to play Founders, see the [README](../README.md).
 
-It covers development plan steps 1–10, 12, and 13, and Step 14 parts 1–2 (textbook facts, the calculator registry). The rest of Step 14 (textbook-grounded games for any chapter) and Step 11 (the final documentation pass) are not done yet.
+It covers development plan steps 1–10, 12, and 13, and Step 14 parts 1–3 (textbook facts, the calculator registry, the concept mapper for any section). The rest of Step 14 (textbook-grounded games for any chapter) and Step 11 (the final documentation pass) are not done yet.
 
 ## Overview
 
@@ -48,9 +48,9 @@ Two rules hold everywhere:
 | `server/` | The FastAPI server: games, the library API, and the instructor API. |
 | `web/` | The React client: game picker, Founders game, generated engines' play page, instructor pages. `web/engine-host/` hosts generated engines' UIs. |
 | `skills/openstax-section-extractor/` | The CNXML extractor (command line and importable). |
-| `content/extracted/` | Extracts committed to the repository (§12.2). |
+| `content/extracted/` | Extracts committed to the repository (§12.2 and §10.2), so tests and those sections need no network. |
 | `content/bio2e-index.json` | An index of every section in the book, for engine suggestions. |
-| `packs/` | The hand-built golden concept map and Founders pack for §12.2. |
+| `packs/` | Hand-built golden files: concept maps for §12.2 (facts plus the genetics calculator) and §10.2 (facts only), and the Founders pack for §12.2. |
 | `tests/` | pytest suites, one folder per area. |
 | `data/` | Runtime state: SQLite, the library, and pipeline runs. Gitignored. |
 
@@ -140,17 +140,22 @@ Concept map schema v0.2 adds `facts`: the statements a section teaches, which ev
  "fields": {"term": "hemizygous", "meaning": "only one allele for any X-linked characteristic"}}
 ```
 
-- **Kinds and fields** (`core/facts.py` `KINDS`): `definition` {term, meaning}, `sequence` {sequence, item, position}, `classification` {item, category}, `property` {subject, property}, `function` {structure, function}, `location` {item, place}, `cause_effect` {cause, effect}, `comparison` {subject, other, difference}, `quantity` {subject, value, unit?}, `example` {example, of}.
+- **Kinds and fields** (`core/facts.py` `KINDS`): `definition` {term, meaning}, `sequence` {sequence, item, position}, `ordering` {sequence, items}, `classification` {item, category}, `property` {subject, property}, `function` {structure, function}, `location` {item, place}, `cause_effect` {cause, effect}, `comparison` {subject, other, difference}, `quantity` {subject, value, unit?}, `example` {example, of}.
 - **`fact_issues`** (deterministic, run by `validate_concepts`):
   - the passage exists and is one of the fact's concept's passages;
   - the quote is word for word in the passage (case, whitespace, curly quotes, and dashes normalized);
   - the fields are exactly its kind's;
+  - an `ordering` lists two or more items, and the quote names them in that order ("prophase, prometaphase, metaphase, anaphase, and telophase"). Use `sequence` only when the quote states a position ("the first stage");
   - **every field value is in the quote.** A string must appear as a whole phrase (a plural ending may differ). A number must appear as digits, a number word, or an ordinal ("first" is 1). So a game asking "which stage comes first?" answers with words the textbook's own sentence contains. `statement` is the student-facing paraphrase; games answer from `fields`.
 - **Coverage:** every learning objective needs a concept with at least one fact, or with a calculator (`adapter`). This replaces "a concept with an adapter", which made every non-genetics map invalid.
 - **Misconceptions** in v0.2 need `corrected_by` (facts of the same concept that show the idea is wrong) unless they have a calculator `signature`.
 - **Calculators:** `adapter` is optional in v0.2. When set, it names a calculator operation (see Calculators). The concept needs `textbook_checks`, which are rerun through the calculator, plus whatever the plugin requires (genetics: `example_gene` and `problem_templates`). A concept with neither facts nor an adapter is a warning ("nothing a game can ask about").
-- **v0.1** maps still validate (and can't hold facts or `corrected_by`). The §12.2 golden map is v0.2, with 40 hand-written facts. Its three concepts that no adapter computes (pedigrees, ZW sex linkage, haploid inheritance) are now covered by facts. The concept mapper writes v0.2.
-- **`FactBook(concept_map)`**: `get`, `value(id, field)`, `for_concept`, `of_kind`, and `sequence(name)` (sequence facts in order).
+- **v0.1** maps still validate (and can't hold facts or `corrected_by`).
+- **Golden maps:**
+  - **§12.2** is v0.2 with 40 hand-written facts. Its three concepts that no adapter computes (pedigrees, ZW sex linkage, haploid inheritance) are covered by facts.
+  - **§10.2 (The Cell Cycle)** is taught through facts alone: 7 concepts, 49 facts (definitions, the orders of the cell cycle, interphase, and mitosis, what happens in each stage, animal vs. plant cytokinesis, G₀), and 8 misconceptions, each corrected by facts. It validates with no warnings.
+- **`teachable_concepts(map)`** (`concept_map.py`) lists concepts with facts or a calculator. Run reports (`detail.facts`, `detail.teachable`) and the concept preview (`facts` per concept; `counts.facts`, `counts.teachable`) use it, and a run warns when fewer than 2 concepts are teachable.
+- **`FactBook(concept_map)`**: `get`, `value(id, field)`, `for_concept`, `of_kind`, `sequence(name)` (sequence facts in order), and `order(name)` (a sequence's items, from its ordering fact, else its sequence facts).
 
 ## Calculators (step 14, part 2)
 
@@ -310,7 +315,7 @@ The client uses `react-router-dom` 6.26.2. Routes are declared in `web/src/main.
 | Stage | Module | What happens |
 |---|---|---|
 | 1. Extract | `extract.py` | Reuses `content/extracted/bio2e-<section>.json` when its commit matches the request, so §12.2 needs no network. Otherwise fetches the section from the OpenStax bundle repository with `extract_section()`. |
-| 2. Concept map | `concept_map.py` | Claude reads every passage, the adapter list, and the §12.2 map as an example. The extract facts (section, source, license, learning objectives) are filled in by code. A map is accepted only if `validate_concepts` finds no errors. |
+| 2. Concept map | `concept_map.py` | Claude reads every passage, the calculators (`core/calculators` `describe()`), and two worked examples: §10.2 (facts only) and §12.2 (facts plus the genetics calculator). The prompt makes the textbook the ground truth: thorough facts quoted word for word, field values taken from the quote, `ordering` vs. `sequence`, misconceptions corrected by facts, and calculators only for content they compute. The fields that come from the extract (section, source, license, learning objectives) are filled in by code. A map is accepted only if `validate_concepts` finds no errors. |
 | 3. Engine (new engines only) | `engine_gen.py` | See Generated engines. |
 | 4. Pack | `builders/` | One builder per built-in engine (`get_builder`), and one shared by generated engines (`builders/generated.py`). The Founders builder needs at least 2 selected concepts that an adapter can compute, and refuses before calling Claude otherwise. Habitats may use only selected concepts. IDs, paths, license, theme, and `concepts_not_used` are filled in by code. `validate_pack`, including solvability, must pass. |
 | 5. Save | `runner.py` | The pack and its paired game data are saved to the library as drafts. |
@@ -466,7 +471,7 @@ Some embedded browsers refuse sandboxed iframes; regular browsers (Chrome, Edge,
 |---|---|
 | `tests/genetics/` | Adapters, and every ratio §12.2 states. |
 | `tests/validation/` | The golden files, deliberately broken copies, section scope, and facts (`test_facts.py`: quote support, each kind of unsupported fact, coverage by facts, misconception corrections, v0.1 and v0.2 rules). |
-| `tests/pipeline/test_extractor.py` | Markup found across the whole book (empty labels, untitled sections, cross-module and broken links). |
+| `tests/pipeline/test_extractor.py` | Markup found across the whole book (empty labels, untitled sections, cross-module and broken links, subscripts in glossary terms). |
 | `tests/founders/` | Game rules, settings and CER modes, the AI rival and grounding, the game API. |
 | `tests/library/` | Versions, validation on write, pairing, approval, seeding. |
 | `tests/server/` | Games from game data, the library API, the web client fallback. |

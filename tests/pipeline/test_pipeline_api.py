@@ -56,7 +56,7 @@ def test_preview_summarizes_the_concept_map_and_caches_it(tmp_path):
     client, fake = make_client(tmp_path, GOLD_CONCEPTS)
     preview = client.post("/api/instructor/preview-concepts", json={"section": "12.2"}).json()
     assert preview["section"] == {"number": "12.2", "title": "Characteristics and Traits"}
-    assert preview["counts"] == {"concepts": 12, "computed": 9}
+    assert preview["counts"] == {"concepts": 12, "computed": 9, "facts": 40, "teachable": 12}
     by_id = {c["id"]: c for c in preview["concepts"]}
     assert by_id["monohybrid-cross"]["computed"] and not by_id["pedigree-analysis"]["computed"]
     assert preview["misconceptions"] and preview["warnings"] == []

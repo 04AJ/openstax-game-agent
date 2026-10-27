@@ -1,7 +1,8 @@
 """Pipeline stage 2: the concept map for a section (what the concept-mapper skill does by hand).
 
-The model reads every passage of the extract plus the calculators core/calculators offers,
-and writes a concept map following core/schema/concepts.schema.json (v0.2). Fields that come
+The model reads every passage of the extract, the calculators core/calculators offers, and two
+worked examples (§10.2, taught through facts alone, and §12.2, facts plus the genetics
+calculator), and writes a concept map following core/schema/concepts.schema.json (v0.2). Fields that come
 straight from the extract (section, source, license, learning objectives) are filled in here,
 not by the model. The map is accepted only when core/validation finds no errors: every passage
 id exists, every fact's quote is word for word in its passage with its field values inside the
@@ -24,31 +25,51 @@ from core.validation import validate_concepts
 from .llm import Attempt, Generated, StructuredLLM
 
 ROOT = Path(__file__).resolve().parents[2]
-EXAMPLE = ROOT / "packs/concepts/bio2e-12-2.concepts.json"
+EXAMPLES = {  # two worked examples: facts alone, and facts plus a calculator
+    "10.2": ROOT / "packs/concepts/bio2e-10-2.concepts.json",
+    "12.2": ROOT / "packs/concepts/bio2e-12-2.concepts.json",
+}
 
 SYSTEM = """\
-You build concept maps for an educational game framework. A concept map says what one section \
-of OpenStax Biology 2e teaches, game-agnostically: its concepts, the facts the section states \
-about each one, the adapter that computes a concept when one exists, problem templates, numbers \
-the textbook itself states, and common misconceptions.
+You build concept maps for an educational game framework that turns any section of OpenStax \
+Biology 2e into games. A concept map says what one section teaches, game-agnostically: its \
+concepts, the facts the textbook states about each one, and common misconceptions. The textbook \
+is the ground truth: games answer only from these facts (or, for the few concepts a calculator \
+computes, from the calculator), so the facts must be the textbook's own words.
 
-Rules:
-- Use only the passages given. Every concept and misconception cites passage ids that appear in \
-the extract; never invent ids. Pick each concept's primary_passage from its own passages.
-- Facts are the ground truth games answer from. List what the section teaches in `facts`: each \
-fact names its concept and kind, copies `quote` word for word from one of that concept's \
-passages, and fills the `fields` its kind needs (see the schema). Every field value must appear \
-in the quote, so take field values from the textbook's own words. Every learning objective needs \
-a concept with at least one fact (or an adapter).
-- Set a concept's adapter to a name from the adapter list only when that adapter computes it; \
-otherwise set it to null. Never write answer keys: textbook_checks \
-record only ratios or outcomes the passages themselves state, with the passage id that states them, \
-in the adapter's input and output format. They are re-run through the adapter, so they must be exact.
-- Misconception signatures are the wrong answers a student holding that misconception would give \
-for a specific cross. They are re-run too and must really be wrong. A misconception without a \
-signature lists corrected_by: facts of its concept that show the idea is wrong.
-- Cover the section's learning objectives. List topics from other sections, even closely related \
-ones, in out_of_scope, and never use those terms anywhere else in the map.
+Facts:
+- List what the section teaches in `facts`, thoroughly: definitions, the order of stages or \
+steps, what happens in each, structures and their functions, causes and effects, comparisons, \
+classifications, quantities, and examples. Games are built from them, so a concept with few facts \
+gives a game little to ask.
+- Each fact names its concept and its kind, copies `quote` word for word from one of that \
+concept's passages (a sentence or a clause; keep the passage's symbols, such as G₁), and fills \
+exactly the `fields` its kind needs (see the schema's fact kinds). Every field value must appear \
+in the quote: take values from the textbook's words, never paraphrase them. A number may appear as \
+digits or a word ("three"; "first" is position 1).
+- Use `sequence` only when the quote states the position ("the first stage"). Use `ordering` when \
+the quote lists a sequence's items in order ("prophase, prometaphase, metaphase, anaphase, and \
+telophase"); the items must appear in the quote in that order.
+- `statement` restates the fact in one plain sentence for students.
+
+Concepts and misconceptions:
+- Use only the passages given; never invent passage ids. Cite every body paragraph in some \
+concept or misconception. Pick each concept's primary_passage from its own passages, and cite each \
+fact's passage in its concept's passages.
+- Every learning objective needs a concept that lists it and has at least one fact.
+- Each misconception lists corrected_by: facts of the same concept that show the idea is wrong.
+
+Calculators (only for content they compute):
+- Set a concept's adapter to a calculator operation from the list only when that operation \
+computes the concept (for example, a genetics cross). Otherwise leave adapter null and teach the \
+concept through facts. For a calculator concept, textbook_checks record results the passages \
+themselves state, with the passage id, in the calculator's input and output format; they are re-run, \
+so they must be exact. A misconception on such a concept may give a signature instead of \
+corrected_by: the wrong answer for a specific input, which is re-run and must really be wrong.
+
+Scope:
+- List topics from other sections, even closely related ones, in out_of_scope (topics, and the \
+terms that would reveal them), and never use those terms anywhere else in the map.
 - Keep text fields short and plain."""
 
 
@@ -110,16 +131,25 @@ def _names(authors: list[str]) -> str:
 
 
 def adapter_concepts(concepts: dict[str, Any]) -> list[str]:
+    """Concepts a calculator computes."""
     return [c["id"] for c in concepts["concepts"] if c.get("adapter")]
 
 
+def teachable_concepts(concepts: dict[str, Any]) -> list[str]:
+    """Concepts a game can ask about: they have facts or a calculator."""
+    with_facts = {f["concept"] for f in concepts.get("facts", [])}
+    return [c["id"] for c in concepts["concepts"] if c.get("adapter") or c["id"] in with_facts]
+
+
 def _reference_block() -> str:
-    """Stable reference material (cached across sections): the calculators and a worked example.
-    A concept's `adapter` names a calculator operation from this list."""
-    return (
-        "<adapters>\n" + json.dumps(calculators.describe(), indent=1) + "\n</adapters>\n\n"
-        "<example_concept_map section=\"12.2\">\n" + EXAMPLE.read_text(encoding="utf-8") + "\n</example_concept_map>"
+    """Stable reference material (cached across sections): the calculators and two worked examples,
+    §10.2 (facts only) and §12.2 (facts plus the genetics calculator). A concept's `adapter` names
+    a calculator operation from the list."""
+    examples = "\n\n".join(
+        f'<example_concept_map section="{number}">\n' + path.read_text(encoding="utf-8") + "\n</example_concept_map>"
+        for number, path in EXAMPLES.items()
     )
+    return "<calculators>\n" + json.dumps(calculators.describe(), indent=1) + "\n</calculators>\n\n" + examples
 
 
 def _prompt(extract: dict[str, Any], fixed: dict[str, Any]) -> str:
@@ -136,4 +166,4 @@ def _prompt(extract: dict[str, Any], fixed: dict[str, Any]) -> str:
     )
 
 
-__all__ = ["ConceptMapResult", "adapter_concepts", "build_concept_map", "deterministic_fields"]
+__all__ = ["ConceptMapResult", "adapter_concepts", "build_concept_map", "deterministic_fields", "teachable_concepts"]

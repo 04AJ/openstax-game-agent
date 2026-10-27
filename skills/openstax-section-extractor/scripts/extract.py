@@ -123,7 +123,8 @@ def inline_text(el, refs: list[str], skip=frozenset()) -> str:
             pass
         elif tag == "sub":
             s = inline_text(child, refs)
-            parts.append(s.translate(SUBSCRIPT_DIGITS) if s.isdigit() else f"_{{{s}}}")
+            core = s.strip()  # some subscripts carry a space: <sub>0 </sub>
+            parts.append(s.replace(core, core.translate(SUBSCRIPT_DIGITS)) if core.isdigit() else f"_{{{s}}}")
         elif tag == "sup":
             s = inline_text(child, refs)
             parts.append(f"^{s}" if len(s) == 1 else f"^{{{s}}}")
@@ -324,7 +325,7 @@ def extract(cnxml: bytes, section: str, chapter_title: str | None, source: dict)
     glossary = []
     for d in doc.iterfind("c:glossary/c:definition", NS):
         meaning = d.find("c:meaning", NS)
-        glossary.append({"id": d.get("id"), "term": norm(d.findtext("c:term", namespaces=NS)),
+        glossary.append({"id": d.get("id"), "term": norm(inline_text(d.find("c:term", NS), [])),  # keeps subscripts (G₀)
                          "definition": norm(inline_text(meaning, []))})
     for g in glossary:
         ex.passages.append({"id": g["id"], "kind": "glossary", "section_id": None,

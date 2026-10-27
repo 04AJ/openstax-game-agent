@@ -11,6 +11,7 @@ from core.validation import errors, validate_concepts
 
 ROOT = Path(__file__).resolve().parents[2]
 GOLDEN = json.loads((ROOT / "packs/concepts/bio2e-12-2.concepts.json").read_text(encoding="utf-8"))
+CELL_CYCLE = json.loads((ROOT / "packs/concepts/bio2e-10-2.concepts.json").read_text(encoding="utf-8"))
 EXTRACT = json.loads((ROOT / "content/extracted/bio2e-12-2.json").read_text(encoding="utf-8"))
 PASSAGES = {p["id"]: p for p in EXTRACT["passages"]}
 CONCEPT_PASSAGES = {c["id"]: c["passages"] for c in GOLDEN["concepts"]}
@@ -171,6 +172,31 @@ def test_fact_book_lookups():
         book.get("nope")
     with pytest.raises(KeyError, match="no field"):
         book.value("four-rabbit-alleles", "unit")
+
+
+def test_the_cell_cycle_map_needs_no_calculator():
+    """§10.2 is taught through facts alone, and validates with no errors or warnings."""
+    assert validate_concepts(CELL_CYCLE, ROOT) == []
+    assert not any(c.get("adapter") for c in CELL_CYCLE["concepts"])
+    book = FactBook(CELL_CYCLE)
+    assert book.order("mitosis") == ["prophase", "prometaphase", "metaphase", "anaphase", "telophase"]
+    assert book.order("interphase") == ["G₁", "S", "G₂"]
+    assert [f["fields"]["item"] for f in book.sequence("interphase")] == ["G₁ phase", "S phase", "G₂ phase"]
+
+
+def test_orderings_must_follow_the_quote():
+    extract = json.loads((ROOT / "content/extracted/bio2e-10-2.json").read_text(encoding="utf-8"))
+    passages = {p["id"]: p for p in extract["passages"]}
+    concept_passages = {c["id"]: c["passages"] for c in CELL_CYCLE["concepts"]}
+    good = next(f for f in CELL_CYCLE["facts"] if f["id"] == "mitosis-order")
+
+    def check(items):
+        return [m for _, m in fact_issues([{**good, "fields": {**good["fields"], "items": items}}], passages, concept_passages)]
+
+    assert check(good["fields"]["items"]) == []
+    assert "not name these items in this order" in check(["metaphase", "prophase"])[0]
+    assert "not in the quote" in check(["prophase", "cytokinesis"])[0]
+    assert "at least two items" in check(["prophase"])[0]
 
 
 def test_sequences_come_back_in_order():

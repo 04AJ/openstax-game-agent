@@ -31,12 +31,12 @@ from core.schema import load_schema
 
 from .builders import BuildError, get_builder
 from .engine_gen import generate_engine, slugify
-from .concept_map import ConceptMapResult, adapter_concepts, build_concept_map
+from .concept_map import ConceptMapResult, adapter_concepts, build_concept_map, teachable_concepts
 from .extract import ExtractStageError, extract_section
 from .llm import GenerationError, StructuredLLM
 
 STAGES = ("extract", "concepts", "engine", "pack", "save")
-LOW_COVERAGE = 2  # fewer computable concepts than this gets a warning in the report
+LOW_COVERAGE = 2  # fewer concepts with facts or a calculator than this gets a warning in the report
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS runs (
@@ -164,13 +164,17 @@ class Runner:
             _, mapped = self.concept_map(request["section"], commit)
             _write(folder / "concepts.json", mapped.concepts)
             computed = adapter_concepts(mapped.concepts)
+            teachable = teachable_concepts(mapped.concepts)
             warnings = list(mapped.warnings)
-            if len(computed) < LOW_COVERAGE:
-                warnings.insert(0, f"only {len(computed)} concept(s) in this section can be computed by an adapter")
+            if len(teachable) < LOW_COVERAGE:
+                warnings.insert(0, f"only {len(teachable)} concept(s) in this section have facts or a calculator")
             self._stage(
                 run_id, report, stage, "ok", warnings=warnings,
                 attempts=[] if reused else mapped.attempts, usage={} if reused else mapped.usage,  # its cost was counted where it was made
-                detail={"concepts": len(mapped.concepts["concepts"]), "computed": computed, **({"reused": True} if reused else {})},
+                detail={
+                    "concepts": len(mapped.concepts["concepts"]), "facts": len(mapped.concepts.get("facts", [])),
+                    "teachable": teachable, "computed": computed, **({"reused": True} if reused else {}),
+                },
             )
 
             engine = request["engine"]
