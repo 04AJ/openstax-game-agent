@@ -2,7 +2,7 @@
 
 This guide is for the people who use the games: **students**, who play them, and **instructors**, who build them from the textbook and decide which ones students see. For how the code works, see [docs.md](docs.md).
 
-It covers what is built so far (development plan steps 1–9). Some instructor tasks have a page in the app; the rest are done through the server's API for now, and this guide shows how. The instructor pages for generating games, editing settings, and pairing arrive in step 10.
+It covers what is built so far (development plan steps 1–10). Every instructor task has a page in the app; the [appendix](#appendix-the-api) lists the API calls behind them for scripting.
 
 ## Starting the server
 
@@ -17,7 +17,7 @@ Open http://127.0.0.1:8000.
 To use Claude, give the server Anthropic credentials before starting it: set `ANTHROPIC_API_KEY`, or run `ant auth login`. Claude powers two things:
 
 - the **AI rival** in games (without credentials, students play the scripted rival);
-- the **pipeline** that builds new games from a textbook section (without credentials, instructors can still manage the library, but not generate).
+- the **pipeline** that builds new games from a textbook section (without credentials, instructors can still manage the library, edit settings, and pair games, but not generate).
 
 Everything the server stores is in the `data/` folder: the event log, the library of games, and pipeline runs.
 
@@ -48,36 +48,146 @@ Your instructor can also create new kinds of games, each with its own rules and 
 
 ## For instructors
 
-### The instructor pages
+Open http://127.0.0.1:8000/instructor, or click **Instructor** on the start page. The tabs across the top are the five instructor pages:
 
-Open http://127.0.0.1:8000/instructor, or click **Instructor** on the start page. The **Library** tab shows everything the server has, in four lists:
-
-| List | What it is |
+| Tab | What you do there |
 |---|---|
-| **Game data** | Playable games. Each one combines an engine, a pack, and a settings preset. Students see the approved ones. |
-| **Packs** | Game content built from one textbook section: for Founders, the species, its traits, habitats, map, and trades. |
-| **Settings** | Presets for game length, supplies, the claim-evidence-reasoning check, and misconception focus. |
-| **Engines** | The kinds of game the server can play. Founders is built in. |
+| **Library** | See everything the server has, every version of it, and approve drafts. |
+| **Generate** | Build a new game from a textbook section with Claude. |
+| **Runs** | Follow generation runs, check their results, preview and approve them. |
+| **Settings** | Create settings presets (game length, supplies, the claim-evidence-reasoning check, misconception focus). |
+| **Pair** | Combine an engine, a pack, and a settings preset into a game, without Claude. |
 
-Each row shows the latest version and whether it is a **draft** or **approved**. **Play** opens a game (drafts too, so you can try a game before students see it). **Approve** publishes a draft.
+**Student view** at the top right goes back to the start page.
+
+### How the library works
+
+A playable game (**game data**) combines three parts:
+
+| Part | What it is |
+|---|---|
+| **Engine** | A kind of game: its rules and screen. Founders is built in; Claude can write new ones. |
+| **Pack** | Game content built from one textbook section: for Founders, the species, its traits, habitats, map, and trades. |
+| **Settings** | A preset for game length, supplies, the claim-evidence-reasoning check, and misconception focus. |
+
+Everything starts as a **draft**. Students see a game only once it and all three of its parts are **approved**.
 
 Nothing in the library is ever overwritten. Changing something creates a new version, and a game always plays the exact versions it was created with. So publishing a new settings version never changes a game students are already playing.
 
-**Generate**, **Settings**, and **Pair** are placeholders for now. Until those pages exist, use the API as described below.
-
-### Using the API
-
-The server has a built-in page for calling its API: open http://127.0.0.1:8000/docs. Expand an endpoint, click **Try it out**, edit the example, and click **Execute**. The steps below name the endpoint to use. Each also shows a `curl` command (on Windows, run it in Git Bash, or adapt the quoting for PowerShell).
-
-When a request is refused, the response explains why, with one line per problem under `issues`.
-
-### What comes with the server
-
 The server always has a built-in, approved Founders game for §12.2 (Characteristics and Traits): the `founders` engine, the `founders-bio2e-12-2` pack, the `default` settings, and the `founders-bio2e-12-2` game data.
 
-### Creating a settings preset
+### Library
 
-`POST /api/library/settings` with a preset like this:
+The **Library** tab has four lists: **Game data**, **Packs**, **Settings**, and **Engines**. Each row shows the newest version, whether it is a draft or approved, and a short summary (for a game, which engine, pack, and settings versions it pins).
+
+- **Play** opens an approved game; **Preview** opens a draft one, so you can try it before students see it.
+- **Approve** publishes the newest version if it is a draft.
+- **Versions** lists every version, newest first, with its date and which version it was made from. Older drafts can be approved from there too.
+
+A game can only be approved after its engine, pack, and settings versions are approved; if one isn't, the error names it.
+
+### Generating a game from a textbook section
+
+This needs Claude credentials on the server. If the server has none, the **Generate** page says why and points you to **Pair** instead.
+
+The page has three parts:
+
+**1. Textbook section.** Type a section number (for example `12.2`) and click **Preview concepts**. The first preview of a section takes a few minutes while Claude maps it; after that it is instant. The page then lists the section's concepts:
+
+- **computed** concepts have a genetics adapter, so the game can work out their answers. Only these can be selected; all of them start selected.
+- **cited only** concepts are kept in the concept map for reference but can't be played.
+
+The count above the list says how many can be computed (for §12.2, 9 of 12). Untick the concepts you don't want; Founders needs at least two. Any warnings from the concept map are listed under the concepts.
+
+**2. Kind of game.** Choose **An existing engine** (Founders, or an engine Claude wrote earlier), or **A new kind of game** (see [below](#creating-a-new-kind-of-game)).
+
+**3. Settings and name.**
+
+- **Settings preset:** the preset the game uses (`default` unless you made others on the **Settings** page).
+- **Title:** what students see on the start page. The **Game id** fills itself in from the title; change it if you like (lowercase words joined by hyphens).
+- **Species** (optional): a fictional species for the game, with a short description. Never a human.
+- **Notes for the builder** (optional): anything else for Claude, such as "Keep habitat descriptions to one sentence."
+
+The page lists anything still missing above the **Start the run** button. Click it, and the run's page opens.
+
+### Following a run
+
+A run's page updates by itself while the run works. Each step takes a few minutes. It shows:
+
+- **The stages:** extract the section, map its concepts, write and check the new engine (new kinds of game only), build the pack, and save drafts to the library. Each stage shows how many attempts Claude needed and the problems its checks found. If the concept map was made earlier for this section, the page says it was reused at no new cost.
+- **Tokens and cost:** the tokens Claude used so far and an estimated cost in dollars.
+
+When the run **succeeds**, a **Drafts** table lists what it saved (the pack and game, plus the engine for a new kind of game). Click **Preview the game** and play it through. When you're happy, click **Approve all**: it approves the engine, pack, settings, and game in that order, and the game appears on the students' start page.
+
+When the run **fails**, the error at the top says what went wrong, and the failed stage lists every problem from Claude's last attempt (earlier attempts are under **Earlier attempts**). Common causes are a section with too few computed concepts, or content that kept failing the textbook checks.
+
+**Duplicate and edit** opens the Generate page filled in with the run's choices and a new title and game id. Change what you need and start again.
+
+The **Runs** tab lists every run with its game, section, engine, status, and start time. Click one to open its page.
+
+Every pack the pipeline builds passes the same checks as the hand-built §12.2 pack: every citation is a real textbook passage, every answer is computed by the adapters, the section's off-limits topics never appear, and every habitat can actually be reached in play. Generated games still deserve a playthrough before you approve them.
+
+### Creating a new kind of game
+
+Instead of building another Founders island, a run can ask Claude to write a new kind of game (a new **engine**) from your description of the gameplay. On the Generate page, choose **A new kind of game**, give it a **Name**, and describe the **Gameplay** in plain terms: what the student does each turn, what the rival does, and how points are scored. For example:
+
+> Each round, three crosses are on the table. The student picks one and predicts how likely a phenotype is; the rival then claims one of the remaining crosses.
+
+The run gets an extra stage before the pack. Claude writes the game's rules, its screen, and a pack for the section. Before anything is saved, the new engine must pass automatic checks:
+
+- **It runs:** the code loads and follows the framework's game interface.
+- **Its pack is sound:** every citation is a real textbook passage, it uses only the concepts you selected, and it avoids the section's off-limits topics.
+- **It plays:** four simulated games, with a student picking random legal moves, all reach the end without crashing or getting stuck. Unknown moves are refused, and every explanation the rival gives passes the textbook check.
+- **Its screen builds**, if the server has Node.js.
+
+If a check fails, the problems go back to Claude for another try (up to two). The run page shows each attempt's problems, and the simulated games once they pass.
+
+**What you get:** a draft engine, a draft pack, and a draft game. Preview the game from the run page and play it through before clicking **Approve all**.
+
+**How it plays:** the engine's own screen appears in the middle of the page, and the rival's explanations, with clickable textbook citations, appear beside it. If the screen couldn't be built, the page lists the legal moves as buttons instead, so the game is still playable. Generated games play the scripted rival; the AI rival is for Founders.
+
+**Reusing an engine:** once an engine exists, it appears under **An existing engine** on the Generate page. Pick it to build a new pack for it (another section, or another title). The new pack goes through the same checks.
+
+Every answer in a generated game is still computed by the genetics adapters; Claude only writes the rules and the screen.
+
+### Settings presets
+
+The **Settings** tab lists the presets on the left. Click **New preset** to make one, or click a preset's name to make a new version of it (the id stays the same).
+
+- **Name and id:** the id fills itself in from the name for a new preset.
+- **Rules:** override any of the engine's numbers. Type a rule name (the box suggests Founders' rules) and a value; leave a value empty to keep the engine's default. **Add a rule** adds a row, and ✕ removes one. Founders' rules are `rounds` (default 16), `starting_supplies` (4), `recruit_cost` (2), `test_cross_cost` (1), `test_cross_offspring` (4), `trade_price` (2), `trade_every` (3), `prediction_bonus` (2), `contest_rounds` (2), `contest_reward` (2), `settlement_points` (2), and `opponent_min_chance` ("1/4", how likely a cross must be before the scripted rival tries it). A generated engine has its own rules, checked when the preset is paired with it.
+- **Claim, evidence, reasoning:** the **Mode** is **Off** (not asked), **Optional** (earns a bonus; the default), or **Mandatory** (required to predict). **Minimum characters per part** (default 15) and **Bonus** (default 1) set the check. It is a length check only; it does not grade what students write.
+- **Misconception focus** (optional): misconception ids, separated by commas. The rival's trades then target only those. The ids are in the concept map; they are checked when the preset is paired into a game.
+
+**Save preset** (or **Save a new version**) always creates a new draft version; **Approve it** publishes it. Approve a preset before using it in a game you want to publish.
+
+### Pairing a game by hand
+
+The **Pair** tab makes a game from parts already in the library, with no Claude call. Use it to give an existing pack different settings, for example a short version of a game with mandatory reasoning.
+
+1. Pick the **Engine**. The **Pack** list shows only packs built for that engine.
+2. Pick the **Pack** and the **Settings** preset. The newest version of each is used.
+3. Give it a **Title**; the **Game id** fills itself in.
+4. Click **Create the game**. Then **Preview it**, and **Approve** it when it's ready.
+
+The game is refused if the settings focus on misconceptions the pack doesn't have, or if a rule isn't valid for the engine; the page lists each problem.
+
+## Appendix: the API
+
+Everything the instructor pages do goes through the server's API, which is useful for scripting. The server has a built-in page for trying it: open http://127.0.0.1:8000/docs, expand an endpoint, click **Try it out**, and **Execute**. When a request is refused, the response explains why, with one line per problem under `issues`. [docs.md](docs.md) describes every endpoint.
+
+| Task | Endpoint |
+|---|---|
+| List the library, or one entry's versions | `GET /api/library/{kind}`, `GET /api/library/{kind}/{id}` (`kind` is `engines`, `packs`, `settings`, or `games`) |
+| Approve a version | `POST /api/library/{kind}/{id}/v/{version}/approve` |
+| Save a settings preset | `POST /api/library/settings` |
+| Pair a game | `POST /api/library/games` |
+| Check whether generating is available | `GET /api/instructor/status` |
+| Preview a section's concepts | `POST /api/instructor/preview-concepts` `{"section": "12.2"}` |
+| Start, list, and follow runs | `POST /api/instructor/runs`, `GET /api/instructor/runs`, `GET /api/instructor/runs/{id}` |
+| Copy a run's request to edit | `POST /api/instructor/runs/{id}/duplicate` |
+
+A settings preset:
 
 ```json
 {
@@ -90,20 +200,7 @@ The server always has a built-in, approved Founders game for §12.2 (Characteris
 }
 ```
 
-```bash
-curl -X POST http://127.0.0.1:8000/api/library/settings -H "Content-Type: application/json" -d '{"schema_version":"0.1","settings_id":"short-cer-required","name":"Short game, CER required","rules":{"rounds":8,"starting_supplies":6},"cer":{"mode":"mandatory","min_chars":20,"bonus":1}}'
-```
-
-- **`settings_id`**: lowercase words joined by hyphens. Posting the same ID again creates its next version.
-- **`rules`**: any of `rounds` (default 16), `starting_supplies` (4), `recruit_cost` (2), `test_cross_cost` (1), `test_cross_offspring` (4), `trade_price` (2), `trade_every` (3), `prediction_bonus` (2), `contest_rounds` (2), `contest_reward` (2), `settlement_points` (2), and `opponent_min_chance` ("1/4", how likely a cross must be before the scripted rival tries it).
-- **`cer`**: `mode` is `off`, `optional` (the default), or `mandatory`. `min_chars` is the length each part needs (default 15), and `bonus` is the reward (default 1). It is a length check only; it does not grade what students write.
-- **`misconception_focus`** (optional): misconception IDs from the pack's concept map. The rival's trades then target only those. You can find the IDs in a pack's concept map (`GET /api/library/packs/{id}/v/{n}`) or in a concept preview.
-
-New presets are drafts. Approve one before pairing it into a game you want to publish.
-
-### Combining a pack and settings into a game
-
-`POST /api/library/games`:
+A pairing (leaving out a part's `version` uses the newest):
 
 ```json
 {
@@ -115,29 +212,7 @@ New presets are drafts. Approve one before pairing it into a game you want to pu
 }
 ```
 
-```bash
-curl -X POST http://127.0.0.1:8000/api/library/games -H "Content-Type: application/json" -d '{"game_id":"traits-short","title":"Characteristics and Traits (short)","engine":{"id":"founders"},"pack":{"id":"founders-bio2e-12-2"},"settings":{"id":"short-cer-required"}}'
-```
-
-Leaving out a `version` uses the latest one. The game is refused if the pack is for another engine, if the settings focus on misconceptions the pack doesn't have, or if a rule isn't valid.
-
-### Approving
-
-Click **Approve** on the Library page, or call `POST /api/library/{kind}/{id}/v/{version}/approve`. A game can only be approved after its engine, pack, and settings versions are approved; if one isn't, the error names it. Approved games appear on the students' start page.
-
-### Generating a game from a textbook section
-
-This needs Claude credentials on the server. `GET /api/instructor/status` tells you whether the pipeline is available, and why not if it isn't.
-
-**1. Preview the section's concepts.** `POST /api/instructor/preview-concepts` with `{"section": "12.2"}`.
-
-```bash
-curl -X POST http://127.0.0.1:8000/api/instructor/preview-concepts -H "Content-Type: application/json" -d '{"section":"12.2"}'
-```
-
-The first preview of a section takes a few minutes while Claude maps it; after that it is instant. The response lists the section's concepts. Concepts marked `computed` have a genetics adapter, so the game can compute their answers; only those can become Founders habitats. The others are kept for reference. `counts` summarizes this (for §12.2, 9 of 12 are computed), and `warnings` flags anything a reviewer should look at.
-
-**2. Start a run.** `POST /api/instructor/runs`:
+A generation run (`engine` can instead be `{"new": {"name": "...", "description": "..."}}`; leaving out `concepts` uses every computed concept):
 
 ```json
 {
@@ -157,69 +232,19 @@ The first preview of a section takes a few minutes while Claude maps it; after t
 curl -X POST http://127.0.0.1:8000/api/instructor/runs -H "Content-Type: application/json" -d '{"schema_version":"0.1","section":"12.2","engine":{"existing":"founders"},"game_id":"snapdragon-island","title":"Snapdragon Island"}'
 ```
 
-- **`concepts`**: which concepts to build habitats from. Leave it out to use every computed concept. Founders needs at least two computed concepts.
-- **`settings`**: the preset to pair with (default `default`).
-- **`theme`** (optional): the species must be fictional, never human.
-- **`notes`** (optional): anything else for the builder.
-
-The response gives the run's `id`. The run continues in the background.
-
-**3. Follow the run.** `GET /api/instructor/runs/{id}` shows its `status` (`queued`, `running`, `succeeded`, or `failed`), the current `stage` (extract, concepts, pack, save), and a `report` for each stage.
-
-- **Succeeded:** the new pack and game are in the library as drafts (`report.outputs` names them). Play the game from the Library page to check it, then approve the pack, the settings if needed, and the game.
-- **Failed:** `error` says what went wrong, and the failed stage in `report` lists every problem Claude's last attempt had. Common causes are a section with too few computed concepts, or content that kept failing the textbook checks.
-
-**4. Try again with changes.** `POST /api/instructor/runs/{id}/duplicate` returns the run's request with a new game ID and title. Edit it and send it to `POST /api/instructor/runs`.
-
-Every pack the pipeline builds passes the same checks as the hand-built §12.2 pack: every citation is a real textbook passage, every answer is computed by the adapters, the section's off-limits topics never appear, and every habitat can actually be reached in play. Generated games still deserve a playthrough before you approve them.
-
-### Creating a new kind of game
-
-Instead of building another Founders island, a run can ask Claude to write a new kind of game (a new **engine**) from your description of the gameplay. Start a run as above, with `engine` describing the game:
-
-```json
-{
-  "schema_version": "0.1",
-  "section": "12.2",
-  "concepts": ["monohybrid-cross", "incomplete-dominance", "codominance"],
-  "engine": {
-    "new": {
-      "name": "Cross Duel",
-      "description": "Each round, three crosses are on the table. The student picks one and predicts how likely a phenotype is; the rival then claims one of the remaining crosses."
-    }
-  },
-  "game_id": "cross-duel-traits",
-  "title": "Cross Duel: Characteristics and Traits"
-}
-```
-
-The run gets an extra **engine** stage before the pack. Claude writes the game's rules, its screen, and a pack for the section. Before anything is saved, the new engine must pass automatic checks:
-
-- **It runs:** the code loads and follows the framework's game interface.
-- **Its pack is sound:** every citation is a real textbook passage, it uses only the concepts you selected, and it avoids the section's off-limits topics.
-- **It plays:** four simulated games, with a student picking random legal moves, all reach the end without crashing or getting stuck. Unknown moves are refused, and every explanation the rival gives passes the textbook check.
-- **Its screen builds**, if the server has Node.js.
-
-If a check fails, the problems go back to Claude for another try (up to two). A run that still fails reports every problem from the last try.
-
-**What you get:** a draft engine, a draft pack, and a draft game, all named in the run's `report.outputs`. Open the game from the Library page (or `/instructor/preview/<game id>`) and play it through before approving. Approve the engine, the pack, and the game; students then see it on the start page.
-
-**How it plays:** the engine's own screen appears in the middle of the page, and the rival's explanations, with clickable textbook citations, appear beside it. If the screen couldn't be built, the page lists the legal moves as buttons instead, so the game is still playable. Generated games play the scripted rival; the AI rival is for Founders.
-
-**Reusing an engine:** once an engine exists, start another run with `"engine": {"existing": "cross-duel"}` to build a new pack for it (another section, or another title). The new pack goes through the same checks.
-
-Write the description in plain terms: what the student does each turn, what the rival does, and how points are scored. Every answer in a generated game is still computed by the genetics adapters; Claude only writes the rules and the screen.
+(On Windows, run `curl` in Git Bash, or adapt the quoting for PowerShell.)
 
 ## Troubleshooting
 
 | What you see | What to do |
 |---|---|
 | The AI rival toggle is greyed out | The server has no Anthropic credentials, or `FOUNDERS_LLM=0` is set. Hover over the toggle for the reason. |
-| Instructor API calls return 503 | The pipeline has no Anthropic credentials, or `FOUNDERS_PIPELINE=0` is set. `GET /api/instructor/status` gives the reason. |
-| A game isn't on the start page | It is still a draft. Approve it and its parts on the Library page. |
+| The Generate page says it can't call Claude | The server has no Anthropic credentials, or `FOUNDERS_PIPELINE=0` is set. The banner gives the reason. Pairing and settings still work. |
+| A game isn't on the start page | It, or one of its parts, is still a draft. Click **Approve all** on its run page, or approve each part on the Library page. |
 | "approve these before game ..." | Approve the listed engine, pack, or settings version first. |
-| A run shows "the process running it stopped before it finished" | The server (or script) running it was stopped. Start it again with **duplicate**. |
+| A run shows "the process running it stopped before it finished" | The server (or script) running it was stopped. Click **Duplicate and edit** and start it again. |
+| The Pack list on the Pair page is empty | No pack exists for that engine yet. Build one on the Generate page. |
 | "no games entry ..." when opening a game | The link points at a game that doesn't exist on this server. Go back to the game list. |
-| A new engine's run failed at the **engine** stage | Read the failed stage's issues. Common causes: the description asks for something the genetics adapters can't compute, or the game never ends. Rephrase the description and start again with **duplicate**. |
+| A new engine's run failed at the engine stage | Read the stage's problems. Common causes: the description asks for something the genetics adapters can't compute, or the game never ends. Rephrase the gameplay and start again with **Duplicate and edit**. |
 | A generated game's screen is blank | Open the game in a regular browser (Chrome, Edge, Firefox, Safari); some embedded browsers block the sandboxed frame the screen runs in. |
 | A generated game shows a list of moves instead of a screen | The server had no Node.js when the engine was made, so its screen wasn't built. The game still plays. |

@@ -2,7 +2,7 @@
 
 This document describes how the framework is built, for people working on the code. For using the game and the instructor tools, see [user-guide.md](user-guide.md). For the project's goals and how to play Founders, see the [README](../README.md).
 
-It covers development plan steps 1–9. Steps 10–12 (the full instructor pages, the final documentation pass, and a home button on every game page) are not built yet.
+It covers development plan steps 1–10. Steps 11–13 (the final documentation pass, a home button on every game page, and engine suggestions for a section) are not built yet.
 
 ## Overview
 
@@ -213,20 +213,33 @@ Errors return `{"detail": {"message": ..., "issues": [...]}}`, with one line per
 
 Any path outside `/api` that isn't a real file in `web/dist` returns `index.html`, so client routes load directly. Files outside `web/dist` can't be reached, and unknown `/api` paths return 404.
 
-## Web client (step 5)
+## Web client (steps 5 and 10)
 
-The client uses `react-router-dom` 6.26.2.
+The client uses `react-router-dom` 6.26.2. Routes are declared in `web/src/main.tsx`.
 
 | Route | Component | Purpose |
 |---|---|---|
 | `/` | `pages/GamePicker.tsx` | Approved game data, each linking to its game. |
 | `/play/:gameDataId` | `pages/PlayPage.tsx` → `FoundersGame.tsx` or `pages/EngineGame.tsx` | One game, on whichever engine its game data pins. The game in progress is saved in localStorage per game data entry. |
 | `/instructor/preview/:gameDataId` | `pages/PlayPage.tsx` | The same, with a banner for draft games. |
-| `/instructor` | `instructor/InstructorShell.tsx` + `LibraryPage.tsx` | Library tables with Play and Approve buttons. |
-| `/instructor/generate`, `/settings`, `/pair` | `ComingSoon` | Placeholders until step 10. |
+| `/instructor` | `instructor/InstructorShell.tsx` + `LibraryPage.tsx` | The shell (tabs and an outlet) around the library: the latest version of each entry in four lists, a summary per row, Play or Preview, Approve, and a version history per entry. |
+| `/instructor/generate` | `instructor/GeneratePage.tsx` | Section → concept preview (checkboxes; only computed concepts can be selected) → existing or new engine → settings, title, game id, theme, notes → start a run. `?from=<run id>` fills the form from `POST /runs/{id}/duplicate`. |
+| `/instructor/runs` | `instructor/RunsPage.tsx` | Every run, newest first. |
+| `/instructor/runs/:runId` | `instructor/RunPage.tsx` | One run: stages, attempts, issues, warnings, token usage and an estimated cost, the drafts it saved, Preview, and Approve all. |
+| `/instructor/settings` | `instructor/SettingsPage.tsx` | Settings presets: a form that saves a new version (rule overrides, CER mode, misconception focus), and approval. |
+| `/instructor/pair` | `instructor/PairPage.tsx` | Engine → its packs (filtered by the pack summary's `game`) → settings → title → game data, then preview and approve. |
 | anything else | `pages/NotFound.tsx` | |
 
 `web/src/api.ts` wraps every endpoint. `ApiError` carries `issues` from library and instructor errors. Citations fetch passages through the game, so each game shows its own pack's text.
+
+### Instructor pages
+
+- **`instructor/common.tsx`** holds what the pages share: `useAction()` (returns `[busy, problem, run, clear]`; `run(fn)` sets busy and turns any thrown error into a problem), `ProblemBanner` (a message plus the `issues` list from an `ApiError`), `StatusBadge`, `slugify` (titles and names to ids), `formatDate`, and `estimatedCost(usage)` (dollars from token counts at Opus 5.5 prices, cache reads and writes included).
+- **Data:** pages read the library through `GET /api/library/{kind}`, whose rows include a `summary` (an engine's description, a pack's engine and section, a preset's rules and CER mode, the versions a game pins). Pairing sends exact versions, so the game pins what the instructor saw.
+- **Generate** reads `GET /api/instructor/status` and disables generation, with the reason, when the pipeline can't call Claude. Concept preview is `POST /api/instructor/preview-concepts`; starting a run posts a generation request and navigates to its page. The game id follows the title until the instructor edits it.
+- **Run page polling:** `RunPage` fetches `GET /api/instructor/runs/{id}` every 2 seconds while the run is `queued` or `running`, and stops when it ends or the page unmounts. Planned stages (with `engine` only for `{new: ...}` requests) are shown with the report's stages filled in as they finish. Token usage is summed over every stage, including failed ones. A reused concept map reports `reused: true` with no attempts or usage, so it adds no cost. Once the run succeeds, the page loads the game data version from `report.outputs.game` with its parts.
+- **Approve all** approves the drafts among the engine, pack, settings, and game in that order, since a game can't be approved before its parts.
+- **Settings:** the rule-name box suggests Founders' `RULES` keys. Whole numbers are sent as numbers, anything else (such as `1/4`) as a string. The library checks rules against the engine when the preset is paired, not when it is saved.
 
 ## Engines (step 6)
 
