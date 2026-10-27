@@ -2,7 +2,7 @@
 
 This document describes how the framework is built, for people working on the code. For using the game and the instructor tools, see [user-guide.md](user-guide.md). For the project's goals and how to play Founders, see the [README](../README.md).
 
-It covers development plan steps 1–10, 12, and 13. Step 11 (the final documentation pass) is not done yet.
+It covers development plan steps 1–10, 12, and 13, and Step 14 part 1 (textbook facts). The rest of Step 14 (textbook-grounded games for any chapter) and Step 11 (the final documentation pass) are not done yet.
 
 ## Overview
 
@@ -22,16 +22,17 @@ textbook section ──pipeline──▶ concept map ──builder──▶ pack
 
 Two rules hold everywhere:
 
-- **The LLM never writes answers.** Every phenotype, ratio, and probability comes from the genetics adapters in `core/genetics`.
+- **The textbook is the ground truth; the LLM never writes answers.** Every answer is a textbook fact, quoted word for word and checked against its passage (`core/facts.py`), or the result of a calculator that is itself checked against what the textbook states. The genetics adapters in `core/genetics` are the first calculator; Founders uses them. (Step 14 extends engines, grounding, and the pipeline to facts; until then, generated engines still compute their answers with the genetics adapters.)
 - **Everything cites the textbook.** Concepts, habitats, misconceptions, and explanations cite passage IDs that exist in the section's extract, and validation checks every one.
 
 ## Repository layout
 
 | Path | What it holds |
 |---|---|
-| `core/genetics/` | Genetics adapters (Punnett squares, test crosses, lethal alleles, X-linked traits). The only source of answers. |
+| `core/facts.py` | Textbook facts: the fact kinds, the checks that tie each fact to its passage, and `FactBook` lookups. |
+| `core/genetics/` | Genetics adapters (Punnett squares, test crosses, lethal alleles, X-linked traits): the calculator Founders uses. |
 | `core/schema/` | JSON Schemas: concept map, Founders pack, explanation, game settings, game data, generation request. |
-| `core/validation/` | `validate-pack` and the checks behind it: schema, provenance, recomputed answers, solvability, scope. |
+| `core/validation/` | `validate-pack` and the checks behind it: schema, provenance, facts, recomputed answers, objective coverage, solvability, scope. |
 | `core/library/` | The versioned library of engines, packs, settings, and game data. |
 | `core/pipeline/` | The content pipeline: extract, concept map, pack builders, and the runner. |
 | `core/game_interface.py` | The contract between the server and any engine. |
@@ -122,9 +123,33 @@ Each concept map can list what its section does not teach:
 
 - **`terms`** are matched case-insensitively as whole phrases. A trailing `*` matches any word ending. A term never matches the end of a hyphenated word, so `linked genes` does not match "X-linked genes".
 - **`topics`** are the readable names the rival's prompt tells it to avoid.
-- Concept maps without the field fall back to the §12.2 list (`OUT_OF_SCOPE` and `OUT_OF_SCOPE_TOPICS` in `core/validation/validate.py`).
+- Concept maps v0.2 must have the field. There is no fallback list: a v0.1 map without it gets no scope check (`scope_pattern` returns `NO_SCOPE`, which matches nothing), and validation warns.
 
 `scope_pattern(concepts)` and `scope_topics(concepts)` build these. Validation checks concept maps (except the term list itself) and packs against them. A loaded `FoundersPack` carries `section`, `scope`, and `out_of_scope_topics`. The grounding check and the rival's prompt (`rules_prompt(pack)` in `llm_opponent.py`) use them, so nothing says "12.2" unless the pack is §12.2.
+
+## Textbook facts (step 14, part 1)
+
+Concept map schema v0.2 adds `facts`: the statements a section teaches, which every game answers from. The concept mapper writes them, once per section, for every engine to share.
+
+```json
+{"id": "hemizygous-definition", "concept": "x-linked", "kind": "definition",
+ "statement": "Males are hemizygous: they have only one allele for each X-linked characteristic.",
+ "passage": "fs-id1837277",
+ "quote": "Males are said to be hemizygous, because they have only one allele for any X-linked characteristic",
+ "fields": {"term": "hemizygous", "meaning": "only one allele for any X-linked characteristic"}}
+```
+
+- **Kinds and fields** (`core/facts.py` `KINDS`): `definition` {term, meaning}, `sequence` {sequence, item, position}, `classification` {item, category}, `property` {subject, property}, `function` {structure, function}, `location` {item, place}, `cause_effect` {cause, effect}, `comparison` {subject, other, difference}, `quantity` {subject, value, unit?}, `example` {example, of}.
+- **`fact_issues`** (deterministic, run by `validate_concepts`):
+  - the passage exists and is one of the fact's concept's passages;
+  - the quote is word for word in the passage (case, whitespace, curly quotes, and dashes normalized);
+  - the fields are exactly its kind's;
+  - **every field value is in the quote.** A string must appear as a whole phrase (a plural ending may differ). A number must appear as digits, a number word, or an ordinal ("first" is 1). So a game asking "which stage comes first?" answers with words the textbook's own sentence contains. `statement` is the student-facing paraphrase; games answer from `fields`.
+- **Coverage:** every learning objective needs a concept with at least one fact, or with a calculator (`adapter`). This replaces "a concept with an adapter", which made every non-genetics map invalid.
+- **Misconceptions** in v0.2 need `corrected_by` (facts of the same concept that show the idea is wrong) unless they have a calculator `signature`.
+- **Calculators:** `adapter` is optional in v0.2. When set, the concept still needs `example_gene`, `problem_templates`, and `textbook_checks`, which are rerun as before. A concept with neither facts nor an adapter is a warning ("nothing a game can ask about").
+- **v0.1** maps still validate (and can't hold facts or `corrected_by`). The §12.2 golden map is v0.2, with 40 hand-written facts. Its three concepts that no adapter computes (pedigrees, ZW sex linkage, haploid inheritance) are now covered by facts. The concept mapper writes v0.2.
+- **`FactBook(concept_map)`**: `get`, `value(id, field)`, `for_concept`, `of_kind`, and `sequence(name)` (sequence facts in order).
 
 ## Library (step 3)
 
@@ -420,7 +445,8 @@ Some embedded browsers refuse sandboxed iframes; regular browsers (Chrome, Edge,
 | Folder | Covers |
 |---|---|
 | `tests/genetics/` | Adapters, and every ratio §12.2 states. |
-| `tests/validation/` | The golden files, deliberately broken copies, and section scope. |
+| `tests/validation/` | The golden files, deliberately broken copies, section scope, and facts (`test_facts.py`: quote support, each kind of unsupported fact, coverage by facts, misconception corrections, v0.1 and v0.2 rules). |
+| `tests/pipeline/test_extractor.py` | Markup found across the whole book (empty labels, untitled sections, cross-module and broken links). |
 | `tests/founders/` | Game rules, settings and CER modes, the AI rival and grounding, the game API. |
 | `tests/library/` | Versions, validation on write, pairing, approval, seeding. |
 | `tests/server/` | Games from game data, the library API, the web client fallback. |

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from core.validation import OUT_OF_SCOPE, OUT_OF_SCOPE_TOPICS, errors, scope_pattern, scope_topics, validate_concepts, validate_pack
+from core.validation import NO_SCOPE, errors, scope_pattern, scope_topics, validate_concepts, validate_pack
 from games.founders import load_pack
 from games.founders.llm_opponent import rules_prompt, system_blocks
 
@@ -40,16 +40,11 @@ def test_golden_terms_leave_section_topics_alone(text):
     assert not scope_pattern(CONCEPTS).search(text)
 
 
-def test_golden_terms_match_the_fallback_on_the_golden_topics():
-    samples = ["dihybrid", "epistasis", "independent assortment", "recombination", "crossing over", "linked genes", "gene linkage", "pedigree chart", "X-linked genes"]
-    for text in samples:
-        assert bool(scope_pattern(CONCEPTS).search(text)) == bool(OUT_OF_SCOPE.search(text)), text
-
-
-def test_maps_without_out_of_scope_fall_back_to_section_12_2():
+def test_there_is_no_genetics_fallback():
+    """Scope comes only from the concept map: without out_of_scope nothing is flagged (and a v0.1 map is warned)."""
     data = {k: v for k, v in CONCEPTS.items() if k != "out_of_scope"}
-    assert scope_pattern(data) is OUT_OF_SCOPE
-    assert scope_topics(data) == OUT_OF_SCOPE_TOPICS
+    assert scope_pattern(data) is NO_SCOPE and not NO_SCOPE.search("a dihybrid cross")
+    assert scope_topics(data) == ()
 
 
 # --------------------------------------------------------------------------- validation

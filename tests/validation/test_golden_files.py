@@ -46,14 +46,19 @@ def test_golden_file_is_valid(path):
     assert not errors(validate_file(path)), messages(validate_file(path))
 
 
-def test_unsupported_concepts_are_flagged_not_failed(concepts):
+def test_concepts_without_facts_or_adapter_are_flagged_not_failed(concepts):
+    """In the golden map, the concepts no adapter computes are taught through facts; without them they're flagged."""
+    assert not [i for i in validate_concepts(concepts, ROOT) if i.level == "warning"]
+    for unsupported in ("pedigree-analysis", "zw-sex-linkage", "haploid-inheritance"):
+        concepts["facts"] = [f for f in concepts["facts"] if f["concept"] != unsupported]
     issues = validate_concepts(concepts, ROOT)
-    flagged = {i.where for i in issues if i.level == "warning" and "no adapter" in i.message}
+    flagged = {i.where for i in issues if i.level == "warning" and "nothing a game can ask about" in i.message}
     assert flagged == {
         "concepts[9](pedigree-analysis)",
         "concepts[10](zw-sex-linkage)",
         "concepts[11](haploid-inheritance)",
     }
+    assert not errors(issues)
 
 
 def test_every_learning_objective_has_a_computable_concept(concepts):

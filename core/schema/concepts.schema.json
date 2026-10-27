@@ -2,12 +2,12 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://openstax-game-agent/schema/concepts.schema.json",
   "title": "Concept map",
-  "description": "Game-agnostic map of what one textbook section teaches: concepts, the adapter that computes each, problem templates, textbook claims the adapters must reproduce, and misconceptions. Contains no answer keys.",
+  "description": "Game-agnostic map of what one textbook section teaches: concepts, the textbook facts each is built from (v0.2), the calculator (adapter) that computes a concept when one exists, problem templates, textbook claims the calculators must reproduce, and misconceptions. Contains no answer keys: every answer is a quoted textbook fact or a calculator result checked against the textbook.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "section", "source", "license", "learning_objectives", "concepts", "misconceptions"],
   "properties": {
-    "schema_version": { "const": "0.1" },
+    "schema_version": { "enum": ["0.1", "0.2"] },
     "section": {
       "type": "object",
       "additionalProperties": false,
@@ -26,7 +26,7 @@
       "items": { "type": "string" }
     },
     "out_of_scope": {
-      "description": "Topics this section does not teach, even if closely related. `terms` are matched in packs and opponent explanations (whole phrase, case-insensitive; a trailing * matches any word ending). `topics` is the readable list the opponent is told to avoid. Without this field, validation uses section 12.2's list.",
+      "description": "Topics this section does not teach, even if closely related. `terms` are matched in packs and opponent explanations (whole phrase, case-insensitive; a trailing * matches any word ending). `topics` is the readable list the opponent is told to avoid. Required from v0.2; a v0.1 map without it gets no scope check (and a warning).",
       "type": "object",
       "additionalProperties": false,
       "required": ["topics", "terms"],
@@ -48,8 +48,26 @@
     "misconceptions": {
       "type": "array",
       "items": { "$ref": "#/$defs/misconception" }
+    },
+    "facts": {
+      "description": "v0.2: the statements this section teaches, each quoted word for word from a passage. Games answer only from these (or from a calculator).",
+      "type": "array",
+      "items": { "$ref": "#/$defs/fact" }
     }
   },
+  "allOf": [
+    {
+      "if": { "properties": { "schema_version": { "const": "0.2" } } },
+      "then": { "required": ["facts", "out_of_scope"] },
+      "else": {
+        "properties": {
+          "facts": false,
+          "concepts": { "items": { "required": ["adapter"] } },
+          "misconceptions": { "items": { "properties": { "corrected_by": false } } }
+        }
+      }
+    }
+  ],
   "$defs": {
     "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
     "passage_id": { "type": "string", "minLength": 1 },
@@ -125,7 +143,7 @@
     "concept": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "name", "summary", "objectives", "passages", "primary_passage", "adapter"],
+      "required": ["id", "name", "summary", "objectives", "passages", "primary_passage"],
       "properties": {
         "id": { "$ref": "#/$defs/id" },
         "name": { "type": "string" },
@@ -135,7 +153,7 @@
         "primary_passage": { "$ref": "#/$defs/passage_id" },
         "prerequisites": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true },
         "adapter": {
-          "description": "Name in core.genetics.ADAPTERS, or null if nothing can compute this concept yet.",
+          "description": "The calculator that computes this concept (a name in core.genetics.ADAPTERS), or null/absent when the concept is taught through facts alone.",
           "type": ["string", "null"]
         },
         "unsupported_reason": { "type": "string" },
@@ -143,12 +161,13 @@
         "problem_templates": { "type": "array", "items": { "$ref": "#/$defs/problem_template" } },
         "textbook_checks": { "type": "array", "items": { "$ref": "#/$defs/textbook_check" } }
       },
-      "if": { "properties": { "adapter": { "type": "null" } } },
-      "then": {
-        "required": ["unsupported_reason"],
-        "properties": { "problem_templates": { "maxItems": 0 }, "textbook_checks": { "maxItems": 0 } }
-      },
-      "else": { "required": ["example_gene", "problem_templates", "textbook_checks"] }
+      "allOf": [
+        {
+          "if": { "required": ["adapter"], "properties": { "adapter": { "type": "string" } } },
+          "then": { "required": ["example_gene", "problem_templates", "textbook_checks"] },
+          "else": { "properties": { "example_gene": false, "problem_templates": { "maxItems": 0 }, "textbook_checks": { "maxItems": 0 } } }
+        }
+      ]
     },
     "signature": {
       "description": "The answer a student holding this misconception would give. Validation confirms it differs from the adapter's answer.",
@@ -171,7 +190,36 @@
         "wrong_idea": { "type": "string" },
         "correction": { "type": "string" },
         "passages": { "$ref": "#/$defs/passages" },
-        "signature": { "$ref": "#/$defs/signature" }
+        "signature": { "$ref": "#/$defs/signature" },
+        "corrected_by": {
+          "description": "v0.2: facts of the same concept that show the idea is wrong. Required unless a signature (checked by the calculator) is given.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/id" }
+        }
+      }
+    },
+    "fact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "concept", "kind", "statement", "passage", "quote", "fields"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "concept": { "$ref": "#/$defs/id" },
+        "kind": {
+          "enum": ["definition", "sequence", "classification", "property", "function", "location", "cause_effect", "comparison", "quantity", "example"],
+          "description": "Fixes the fields (core/facts.py KINDS): definition {term, meaning}; sequence {sequence, item, position}; classification {item, category}; property {subject, property}; function {structure, function}; location {item, place}; cause_effect {cause, effect}; comparison {subject, other, difference}; quantity {subject, value, unit?}; example {example, of}."
+        },
+        "statement": { "type": "string", "minLength": 10, "description": "The fact in one plain sentence, for students." },
+        "passage": { "$ref": "#/$defs/passage_id" },
+        "quote": { "type": "string", "minLength": 12, "description": "Words copied exactly from the passage that state the fact." },
+        "fields": {
+          "type": "object",
+          "minProperties": 1,
+          "description": "What games ask about. Every value must appear in the quote.",
+          "additionalProperties": { "type": ["string", "number"] }
+        }
       }
     }
   }

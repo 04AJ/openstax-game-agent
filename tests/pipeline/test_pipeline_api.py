@@ -59,7 +59,7 @@ def test_preview_summarizes_the_concept_map_and_caches_it(tmp_path):
     assert preview["counts"] == {"concepts": 12, "computed": 9}
     by_id = {c["id"]: c for c in preview["concepts"]}
     assert by_id["monohybrid-cross"]["computed"] and not by_id["pedigree-analysis"]["computed"]
-    assert preview["misconceptions"] and any("no adapter" in w for w in preview["warnings"])
+    assert preview["misconceptions"] and preview["warnings"] == []
     again = client.post("/api/instructor/preview-concepts", json={"section": "12.2"}).json()
     assert again == preview and len(fake.requests) == 1
 

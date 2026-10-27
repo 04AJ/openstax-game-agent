@@ -1,12 +1,12 @@
 """Pipeline stage 2: the concept map for a section (what the concept-mapper skill does by hand).
 
 The model reads every passage of the extract plus the list of adapters core.genetics offers,
-and writes a concept map following core/schema/concepts.schema.json. Fields that are facts
-about the extract (section, source, license, learning objectives) are filled in here, not by
-the model. The map is accepted only when core/validation finds no errors: every passage id
-exists, every textbook claim and misconception signature reruns correctly through the
-adapters, and the section's scope holds. Concepts nothing can compute are kept with
-adapter null (validation reports them as warnings).
+and writes a concept map following core/schema/concepts.schema.json (v0.2). Fields that come
+straight from the extract (section, source, license, learning objectives) are filled in here,
+not by the model. The map is accepted only when core/validation finds no errors: every passage
+id exists, every fact's quote is word for word in its passage with its field values inside the
+quote, every textbook claim and misconception signature reruns correctly through the adapters,
+every learning objective has a concept with a fact or an adapter, and the section's scope holds.
 """
 
 from __future__ import annotations
@@ -28,18 +28,25 @@ EXAMPLE = ROOT / "packs/concepts/bio2e-12-2.concepts.json"
 
 SYSTEM = """\
 You build concept maps for an educational game framework. A concept map says what one section \
-of OpenStax Biology 2e teaches, game-agnostically: its concepts, the adapter that computes each \
-one, problem templates, numbers the textbook itself states, and common misconceptions.
+of OpenStax Biology 2e teaches, game-agnostically: its concepts, the facts the section states \
+about each one, the adapter that computes a concept when one exists, problem templates, numbers \
+the textbook itself states, and common misconceptions.
 
 Rules:
 - Use only the passages given. Every concept and misconception cites passage ids that appear in \
 the extract; never invent ids. Pick each concept's primary_passage from its own passages.
-- Adapters are the only source of answers. Set each concept's adapter to a name from the adapter \
-list, or null when nothing in the list can compute it. Never write answer keys: textbook_checks \
+- Facts are the ground truth games answer from. List what the section teaches in `facts`: each \
+fact names its concept and kind, copies `quote` word for word from one of that concept's \
+passages, and fills the `fields` its kind needs (see the schema). Every field value must appear \
+in the quote, so take field values from the textbook's own words. Every learning objective needs \
+a concept with at least one fact (or an adapter).
+- Set a concept's adapter to a name from the adapter list only when that adapter computes it; \
+otherwise set it to null. Never write answer keys: textbook_checks \
 record only ratios or outcomes the passages themselves state, with the passage id that states them, \
 in the adapter's input and output format. They are re-run through the adapter, so they must be exact.
 - Misconception signatures are the wrong answers a student holding that misconception would give \
-for a specific cross. They are re-run too and must really be wrong.
+for a specific cross. They are re-run too and must really be wrong. A misconception without a \
+signature lists corrected_by: facts of its concept that show the idea is wrong.
 - Cover the section's learning objectives. List topics from other sections, even closely related \
 ones, in out_of_scope, and never use those terms anywhere else in the map.
 - Keep text fields short and plain."""
@@ -57,7 +64,7 @@ def deterministic_fields(extract: dict[str, Any]) -> dict[str, Any]:
     """The concept map fields that come straight from the extract (paths relative to a run or pack dir)."""
     source = extract["source"]
     return {
-        "schema_version": "0.1",
+        "schema_version": "0.2",
         "section": {"number": extract["section"]["number"], "title": extract["section"]["title"]},
         "source": {"extract": "extract.json", "commit": source.get("commit")},
         "license": {

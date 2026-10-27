@@ -1,8 +1,7 @@
 """Validation for concept maps and game packs: schema, provenance, answers, and solvability."""
 
 from .validate import (
-    OUT_OF_SCOPE,
-    OUT_OF_SCOPE_TOPICS,
+    NO_SCOPE,
     Issue,
     errors,
     get_path,
@@ -16,8 +15,7 @@ from .validate import (
 )
 
 __all__ = [
-    "OUT_OF_SCOPE",
-    "OUT_OF_SCOPE_TOPICS",
+    "NO_SCOPE",
     "Issue",
     "errors",
     "get_path",

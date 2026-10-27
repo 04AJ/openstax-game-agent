@@ -237,7 +237,8 @@ def test_concept_map_fills_extract_facts_and_validates():
     assert result.concepts["section"] == {"number": "12.2", "title": "Characteristics and Traits"}
     assert result.concepts["source"] == {"extract": "extract.json", "commit": EXTRACT["source"]["commit"]}
     assert result.concepts["license"] == GOLD_CONCEPTS["license"]
-    assert any("no adapter" in w for w in result.warnings)
+    assert result.concepts["schema_version"] == "0.2" and len(result.concepts["facts"]) == len(GOLD_CONCEPTS["facts"])
+    assert result.warnings == []  # every concept has a fact or an adapter, every body paragraph is cited
     prompt = client.requests[0]["messages"][0]["content"]
     assert 'id="fs-id1871522"' in prompt and "monohybrid_cross" in client.requests[0]["system"][1]["text"]
 

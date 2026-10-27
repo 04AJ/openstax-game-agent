@@ -1,5 +1,5 @@
 {
-  "schema_version": "0.1",
+  "schema_version": "0.2",
   "section": { "number": "12.2", "title": "Characteristics and Traits" },
   "source": {
     "extract": "content/extracted/bio2e-12-2.json",
@@ -28,7 +28,8 @@
       "objectives": [0],
       "passages": [
         "fs-id2315387", "fs-id1386877", "fs-id1983358", "fs-id2121321", "fs-id1432196", "tab-ch12-02-01", "fs-id2891392",
-        "fs-id2570415", "fs-id1433200", "fs-id1418594", "fs-id1266118", "fs-id2024502", "fs-id1451758", "fs-id2186982"
+        "fs-id2570415", "fs-id1433200", "fs-id1418594", "fs-id1266118", "fs-id2024502", "fs-id1451758", "fs-id2186982",
+        "fs-id1708092"
       ],
       "primary_passage": "fs-id1432196",
       "prerequisites": [],
@@ -488,7 +489,8 @@
       "concept": "genotype-phenotype",
       "wrong_idea": "A dominant allele is the most common allele in a population.",
       "correction": "Dominance describes how alleles interact in a heterozygote, not how common they are; the most common form is the wild type, and a variant can be dominant or recessive to it.",
-      "passages": ["fs-id1708092", "eip-575"]
+      "passages": ["fs-id1708092", "eip-575"],
+      "corrected_by": ["wild-type-definition", "variant-recessive-or-dominant"]
     },
     {
       "id": "heterozygote-counted-once",
@@ -509,21 +511,24 @@
       "concept": "monohybrid-cross",
       "wrong_idea": "A 3:1 ratio means exactly three of every four offspring will show the dominant trait.",
       "correction": "Punnett ratios are probabilities; Mendel saw approximately 3:1 only with large sample sizes, and small samples can differ.",
-      "passages": ["fs-id1780695", "fs-id2306577"]
+      "passages": ["fs-id1780695", "fs-id2306577"],
+      "corrected_by": ["ratio-needs-large-samples", "fertilization-is-random"]
     },
     {
       "id": "all-dominant-proves-homozygous",
       "concept": "test-cross",
       "wrong_idea": "If a test cross produces only dominant-phenotype offspring, the parent is definitely homozygous.",
       "correction": "A heterozygote produces recessive offspring half the time, so a few dominant offspring cannot rule it out; only a recessive offspring is decisive.",
-      "passages": ["fs-id2306577", "fs-id1404094"]
+      "passages": ["fs-id2306577", "fs-id1404094"],
+      "corrected_by": ["test-cross-heterozygote-result"]
     },
     {
       "id": "test-cross-with-dominant-partner",
       "concept": "test-cross",
       "wrong_idea": "Crossing the unknown with a homozygous dominant partner works just as well as a test cross.",
       "correction": "A homozygous dominant partner masks the unknown parent's alleles, so every offspring shows the dominant trait; the homozygous recessive partner lets each allele from the unknown parent show.",
-      "passages": ["fs-id1404094", "eip-849"]
+      "passages": ["fs-id1404094", "eip-849"],
+      "corrected_by": ["test-cross-partner"]
     },
     {
       "id": "heterozygote-blends-permanently",
@@ -544,21 +549,24 @@
       "concept": "codominance",
       "wrong_idea": "Codominance and incomplete dominance are the same thing: the heterozygote is in between.",
       "correction": "In incomplete dominance the heterozygote is intermediate; in codominance both alleles are fully expressed at once, such as both M and N antigens.",
-      "passages": ["fs-id1684660", "fs-id846953", "fs-id1634454"]
+      "passages": ["fs-id1684660", "fs-id846953", "fs-id1634454"],
+      "corrected_by": ["codominance-definition", "mn-heterozygotes-express-both"]
     },
     {
       "id": "individual-carries-many-alleles",
       "concept": "multiple-alleles",
       "wrong_idea": "When a gene has several alleles, one individual can carry three or more of them.",
       "correction": "Multiple alleles exist at the population level; each diploid individual carries only two.",
-      "passages": ["fs-id1708092", "fs-id889146"]
+      "passages": ["fs-id1708092", "fs-id889146"],
+      "corrected_by": ["two-alleles-per-individual", "multiple-alleles-in-populations"]
     },
     {
       "id": "wild-type-always-dominant",
       "concept": "multiple-alleles",
       "wrong_idea": "The wild-type allele is always dominant over mutant alleles.",
       "correction": "Wild type is often dominant, but a mutant allele can be dominant over all others, as with Antennapedia in Drosophila.",
-      "passages": ["fs-id1407578", "fs-id1708092"]
+      "passages": ["fs-id1407578", "fs-id1708092"],
+      "corrected_by": ["mutant-can-dominate"]
     },
     {
       "id": "sons-inherit-x-from-father",
@@ -593,7 +601,8 @@
       "concept": "x-linked",
       "wrong_idea": "A male can be an unaffected carrier of an X-linked recessive allele.",
       "correction": "Males are hemizygous: with only one X-linked allele, whatever they carry is expressed. Carriers are heterozygous females.",
-      "passages": ["fs-id1837277", "fs-id1341900", "fs-id1805225"]
+      "passages": ["fs-id1837277", "fs-id1341900", "fs-id1805225"],
+      "corrected_by": ["hemizygous-definition"]
     },
     {
       "id": "lethal-ignored-in-ratio",
@@ -622,6 +631,368 @@
         "field": "phenotypes.Huntington disease (late onset)",
         "wrong_answer": "0"
       }
+    }
+  ],
+  "facts": [
+    {
+      "id": "phenotype-definition",
+      "concept": "genotype-phenotype",
+      "kind": "definition",
+      "statement": "An organism's phenotype is the observable traits it expresses.",
+      "passage": "fs-id1983358",
+      "quote": "The observable traits expressed by an organism are referred to as its phenotype",
+      "fields": {"term": "phenotype", "meaning": "observable traits expressed by an organism"}
+    },
+    {
+      "id": "genotype-definition",
+      "concept": "genotype-phenotype",
+      "kind": "definition",
+      "statement": "An organism's genotype is its underlying genetic makeup, including alleles that are not expressed.",
+      "passage": "fs-id1983358",
+      "quote": "An organism’s underlying genetic makeup, consisting of both physically visible and non-expressed alleles, is called its genotype",
+      "fields": {"term": "genotype", "meaning": "underlying genetic makeup"}
+    },
+    {
+      "id": "allele-definition",
+      "concept": "genotype-phenotype",
+      "kind": "definition",
+      "statement": "Alleles are gene variants at the same location on homologous chromosomes.",
+      "passage": "fs-id1386877",
+      "quote": "Gene variants that arise by mutation and exist at the same relative locations on homologous chromosomes are called alleles",
+      "fields": {"term": "allele", "meaning": "gene variants"}
+    },
+    {
+      "id": "homozygous-definition",
+      "concept": "genotype-phenotype",
+      "kind": "definition",
+      "statement": "A homozygous organism has two identical alleles for a gene.",
+      "passage": "fs-id2121321",
+      "quote": "Diploid organisms that are homozygous at a given gene, or locus, have two identical alleles for that gene on their homologous chromosomes",
+      "fields": {"term": "homozygous", "meaning": "two identical alleles"}
+    },
+    {
+      "id": "heterozygous-definition",
+      "concept": "genotype-phenotype",
+      "kind": "definition",
+      "statement": "A heterozygous organism has two different alleles for a gene.",
+      "passage": "fs-id2121321",
+      "quote": "all of the offspring were heterozygous for the contrasting trait, meaning that their genotype reflected that they had different alleles for the gene being examined",
+      "fields": {"term": "heterozygous", "meaning": "different alleles for the gene"}
+    },
+    {
+      "id": "dominant-and-heterozygous-look-alike",
+      "concept": "genotype-phenotype",
+      "kind": "property",
+      "statement": "Homozygous dominant and heterozygous organisms look the same: different genotypes, same phenotype.",
+      "passage": "fs-id1432196",
+      "quote": "homozygous dominant and heterozygous organisms will look identical (that is, they will have different genotypes but the same phenotype)",
+      "fields": {"subject": "homozygous dominant and heterozygous organisms", "property": "different genotypes but the same phenotype"}
+    },
+    {
+      "id": "recessive-seen-only-in-homozygotes",
+      "concept": "genotype-phenotype",
+      "kind": "property",
+      "statement": "A recessive trait shows only in homozygous recessive individuals.",
+      "passage": "fs-id1432196",
+      "quote": "The traits of the recessive allele will only be observed in homozygous recessive individuals",
+      "fields": {"subject": "traits of the recessive allele", "property": "only be observed in homozygous recessive individuals"}
+    },
+    {
+      "id": "wild-type-definition",
+      "concept": "genotype-phenotype",
+      "kind": "definition",
+      "statement": "The wild type is the most common phenotype or genotype among wild animals.",
+      "passage": "fs-id1708092",
+      "quote": "the convention is to denote the most common phenotype or genotype among wild animals as the wild type",
+      "fields": {"term": "wild type", "meaning": "most common phenotype or genotype among wild animals"}
+    },
+    {
+      "id": "variant-recessive-or-dominant",
+      "concept": "genotype-phenotype",
+      "kind": "property",
+      "statement": "A variant can be either recessive or dominant to the wild-type allele.",
+      "passage": "fs-id1708092",
+      "quote": "The variant may be recessive or dominant to the wild-type allele",
+      "fields": {"subject": "variant", "property": "recessive or dominant to the wild-type allele"}
+    },
+    {
+      "id": "monohybrid-cross-definition",
+      "concept": "monohybrid-cross",
+      "kind": "definition",
+      "statement": "A monohybrid cross is between two true-breeding parents that differ in one characteristic.",
+      "passage": "fs-id2491691",
+      "quote": "When fertilization occurs between two true-breeding parents that differ in only one characteristic, the process is called a monohybrid cross",
+      "fields": {"term": "monohybrid cross", "meaning": "two true-breeding parents that differ in only one characteristic"}
+    },
+    {
+      "id": "punnett-square-purpose",
+      "concept": "monohybrid-cross",
+      "kind": "function",
+      "statement": "A Punnett square applies probability to predict the outcomes of a cross and how often each occurs.",
+      "passage": "fs-id1552731",
+      "quote": "A Punnett square, devised by the British geneticist Reginald Punnett, can be drawn that applies the rules of probability to predict the possible outcomes of a genetic cross or mating and their expected frequencies",
+      "fields": {"structure": "Punnett square", "function": "predict the possible outcomes of a genetic cross"}
+    },
+    {
+      "id": "four-allele-combinations",
+      "concept": "monohybrid-cross",
+      "kind": "quantity",
+      "statement": "A self-cross of a heterozygote gives four possible allele combinations.",
+      "passage": "fs-id1780695",
+      "quote": "the offspring can potentially have one of four allele combinations",
+      "fields": {"subject": "allele combinations", "value": 4}
+    },
+    {
+      "id": "ratio-needs-large-samples",
+      "concept": "monohybrid-cross",
+      "kind": "property",
+      "statement": "Mendel saw the expected ratio only approximately, and only with large samples.",
+      "passage": "fs-id1780695",
+      "quote": "working with large sample sizes, Mendel observed approximately this ratio",
+      "fields": {"subject": "Mendel", "property": "large sample sizes"}
+    },
+    {
+      "id": "fertilization-is-random",
+      "concept": "monohybrid-cross",
+      "kind": "cause_effect",
+      "statement": "Fertilization is random, so each combination of alleles is equally likely.",
+      "passage": "fs-id1780695",
+      "quote": "Because fertilization is a random event, we expect each combination to be equally likely",
+      "fields": {"cause": "fertilization is a random event", "effect": "each combination to be equally likely"}
+    },
+    {
+      "id": "test-cross-definition",
+      "concept": "test-cross",
+      "kind": "definition",
+      "statement": "A test cross crosses a dominant-expressing individual of unknown genotype with a homozygous recessive individual.",
+      "passage": "fs-id1375603",
+      "quote": "test cross: cross between a dominant expressing individual with an unknown genotype and a homozygous recessive individual",
+      "fields": {"term": "test cross", "meaning": "cross between a dominant expressing individual with an unknown genotype and a homozygous recessive individual"}
+    },
+    {
+      "id": "test-cross-partner",
+      "concept": "test-cross",
+      "kind": "property",
+      "statement": "In a test cross, the partner is always homozygous recessive.",
+      "passage": "fs-id1404094",
+      "quote": "In a test cross, the dominant-expressing organism is crossed with an organism that is homozygous recessive for the same characteristic",
+      "fields": {"subject": "dominant-expressing organism", "property": "crossed with an organism that is homozygous recessive"}
+    },
+    {
+      "id": "test-cross-homozygote-result",
+      "concept": "test-cross",
+      "kind": "cause_effect",
+      "statement": "If the unknown parent is homozygous, every offspring shows the dominant trait.",
+      "passage": "fs-id1404094",
+      "quote": "If the dominant-expressing organism is a homozygote, then all F₁ offspring will be heterozygotes expressing the dominant trait",
+      "fields": {"cause": "the dominant-expressing organism is a homozygote", "effect": "all F₁ offspring will be heterozygotes expressing the dominant trait"}
+    },
+    {
+      "id": "test-cross-heterozygote-result",
+      "concept": "test-cross",
+      "kind": "cause_effect",
+      "statement": "If the unknown parent is heterozygous, half the offspring are recessive homozygotes.",
+      "passage": "fs-id1404094",
+      "quote": "if the dominant expressing organism is a heterozygote, the F₁ offspring will exhibit a 1:1 ratio of heterozygotes and recessive homozygotes",
+      "fields": {"cause": "the dominant expressing organism is a heterozygote", "effect": "1:1 ratio of heterozygotes and recessive homozygotes"}
+    },
+    {
+      "id": "incomplete-dominance-definition",
+      "concept": "incomplete-dominance",
+      "kind": "definition",
+      "statement": "In incomplete dominance, the heterozygote shows an intermediate phenotype.",
+      "passage": "fs-id1634454",
+      "quote": "incomplete dominance: in a heterozygote, expression of two contrasting alleles such that the individual displays an intermediate phenotype",
+      "fields": {"term": "incomplete dominance", "meaning": "intermediate phenotype"}
+    },
+    {
+      "id": "snapdragon-pink",
+      "concept": "incomplete-dominance",
+      "kind": "cause_effect",
+      "statement": "Crossing white and red snapdragons gives pink-flowered offspring.",
+      "passage": "fs-id1871522",
+      "quote": "a cross between a homozygous parent with white flowers (C^WC^W) and a homozygous parent with red flowers (C^RC^R) will produce offspring with pink flowers",
+      "fields": {"cause": "a homozygous parent with white flowers", "effect": "offspring with pink flowers"}
+    },
+    {
+      "id": "codominance-definition",
+      "concept": "codominance",
+      "kind": "definition",
+      "statement": "In codominance, a heterozygote fully expresses both alleles at once.",
+      "passage": "fs-id846953",
+      "quote": "codominance: in a heterozygote, complete and simultaneous expression of both alleles for the same characteristic",
+      "fields": {"term": "codominance", "meaning": "complete and simultaneous expression of both alleles"}
+    },
+    {
+      "id": "mn-blood-groups",
+      "concept": "codominance",
+      "kind": "example",
+      "statement": "Human MN blood groups are an example of codominance.",
+      "passage": "fs-id1684660",
+      "quote": "An example of codominance is the MN blood groups of humans",
+      "fields": {"example": "MN blood groups", "of": "codominance"}
+    },
+    {
+      "id": "mn-heterozygotes-express-both",
+      "concept": "codominance",
+      "kind": "property",
+      "statement": "MN heterozygotes express both alleles equally.",
+      "passage": "fs-id1684660",
+      "quote": "heterozygotes (L^ML^N) express both alleles equally",
+      "fields": {"subject": "heterozygotes", "property": "express both alleles equally"}
+    },
+    {
+      "id": "two-alleles-per-individual",
+      "concept": "multiple-alleles",
+      "kind": "quantity",
+      "statement": "A diploid individual has only two alleles for a gene.",
+      "passage": "fs-id1708092",
+      "quote": "individual humans (and all diploid organisms) can only have two alleles for a given gene",
+      "fields": {"subject": "alleles for a given gene", "value": 2}
+    },
+    {
+      "id": "multiple-alleles-in-populations",
+      "concept": "multiple-alleles",
+      "kind": "location",
+      "statement": "Multiple alleles exist across a population, not within one individual.",
+      "passage": "fs-id1708092",
+      "quote": "multiple alleles may exist at the population level",
+      "fields": {"item": "multiple alleles", "place": "population level"}
+    },
+    {
+      "id": "rabbit-coat-color",
+      "concept": "multiple-alleles",
+      "kind": "example",
+      "statement": "Rabbit coat color is an example of multiple alleles.",
+      "passage": "fs-id1788534",
+      "quote": "An example of multiple alleles is coat color in rabbits",
+      "fields": {"example": "coat color in rabbits", "of": "multiple alleles"}
+    },
+    {
+      "id": "four-rabbit-alleles",
+      "concept": "multiple-alleles",
+      "kind": "quantity",
+      "statement": "The rabbit c gene has four alleles.",
+      "passage": "fs-id1788534",
+      "quote": "four alleles exist for the c gene",
+      "fields": {"subject": "c gene", "value": 4}
+    },
+    {
+      "id": "mutant-can-dominate",
+      "concept": "multiple-alleles",
+      "kind": "property",
+      "statement": "A mutant allele can be dominant over every other allele, wild type included.",
+      "passage": "fs-id1407578",
+      "quote": "one mutant allele can be dominant over all other phenotypes, including the wild type",
+      "fields": {"subject": "one mutant allele", "property": "dominant over all other phenotypes"}
+    },
+    {
+      "id": "hemizygous-definition",
+      "concept": "x-linked",
+      "kind": "definition",
+      "statement": "Males are hemizygous: they have only one allele for each X-linked characteristic.",
+      "passage": "fs-id1837277",
+      "quote": "Males are said to be hemizygous, because they have only one allele for any X-linked characteristic",
+      "fields": {"term": "hemizygous", "meaning": "only one allele for any X-linked characteristic"}
+    },
+    {
+      "id": "reciprocal-crosses-differ",
+      "concept": "x-linked",
+      "kind": "cause_effect",
+      "statement": "For an X-linked gene, reciprocal crosses give different offspring ratios.",
+      "passage": "fs-id1837277",
+      "quote": "Because of the location of the eye-color gene, reciprocal crosses do not produce the same offspring ratios",
+      "fields": {"cause": "location of the eye-color gene", "effect": "reciprocal crosses do not produce the same offspring ratios"}
+    },
+    {
+      "id": "human-sex-chromosomes",
+      "concept": "x-linked",
+      "kind": "comparison",
+      "statement": "Human females have two X chromosomes; males have an X and a Y.",
+      "passage": "fs-id2626283",
+      "quote": "human females have a homologous pair of X chromosomes, whereas human males have an XY chromosome pair",
+      "fields": {"subject": "human females", "other": "human males", "difference": "homologous pair of X chromosomes"}
+    },
+    {
+      "id": "recessive-lethal-definition",
+      "concept": "recessive-lethal",
+      "kind": "definition",
+      "statement": "A recessive lethal allele is lethal only when homozygous.",
+      "passage": "fs-id1456791",
+      "quote": "recessive lethal: inheritance pattern in which an allele is only lethal in the homozygous form",
+      "fields": {"term": "recessive lethal", "meaning": "only lethal in the homozygous form"}
+    },
+    {
+      "id": "recessive-lethal-ratio",
+      "concept": "recessive-lethal",
+      "kind": "property",
+      "statement": "Among survivors of a cross between carriers of a recessive lethal, the genotypic ratio is 2:1.",
+      "passage": "fs-id1381737",
+      "quote": "The genotypic ratio would therefore be 2:1",
+      "fields": {"subject": "genotypic ratio", "property": "2:1"}
+    },
+    {
+      "id": "dominant-lethal-definition",
+      "concept": "dominant-lethal",
+      "kind": "definition",
+      "statement": "A dominant lethal allele is lethal in both homozygotes and heterozygotes.",
+      "passage": "fs-id1386248",
+      "quote": "dominant lethal: inheritance pattern in which an allele is lethal both in the homozygote and the heterozygote",
+      "fields": {"term": "dominant lethal", "meaning": "lethal both in the homozygote and the heterozygote"}
+    },
+    {
+      "id": "dominant-lethal-late-onset",
+      "concept": "dominant-lethal",
+      "kind": "cause_effect",
+      "statement": "A dominant lethal allele is passed on only if it kills after reproductive age.",
+      "passage": "fs-id1442169",
+      "quote": "this allele can only be transmitted if the lethality phenotype occurs after reproductive age",
+      "fields": {"cause": "lethality phenotype occurs after reproductive age", "effect": "this allele can only be transmitted"}
+    },
+    {
+      "id": "pedigree-analysis-purpose",
+      "concept": "pedigree-analysis",
+      "kind": "function",
+      "statement": "Pedigree analysis is used to study how human genetic diseases are inherited.",
+      "passage": "fs-id2072227",
+      "quote": "geneticists use pedigree analysis to study the inheritance pattern of human genetic diseases",
+      "fields": {"structure": "pedigree analysis", "function": "study the inheritance pattern of human genetic diseases"}
+    },
+    {
+      "id": "no-test-cross-in-humans",
+      "concept": "pedigree-analysis",
+      "kind": "property",
+      "statement": "Test crosses in humans are unethical and impractical.",
+      "passage": "fs-id2072227",
+      "quote": "doing a test cross in humans is unethical and impractical",
+      "fields": {"subject": "test cross in humans", "property": "unethical and impractical"}
+    },
+    {
+      "id": "birds-female-heterogametic",
+      "concept": "zw-sex-linkage",
+      "kind": "example",
+      "statement": "In birds, the female is the sex with non-homologous sex chromosomes.",
+      "passage": "fs-id1967538",
+      "quote": "the sex with the non-homologous sex chromosomes is the female rather than the male. This is the case for all birds",
+      "fields": {"example": "birds", "of": "non-homologous sex chromosomes"}
+    },
+    {
+      "id": "bird-sex-linked-in-females",
+      "concept": "zw-sex-linkage",
+      "kind": "cause_effect",
+      "statement": "In such groups, sex-linked traits appear more often in females, which are hemizygous.",
+      "passage": "fs-id1967538",
+      "quote": "sex-linked traits will be more likely to appear in the female, in which they are hemizygous",
+      "fields": {"cause": "hemizygous", "effect": "sex-linked traits will be more likely to appear in the female"}
+    },
+    {
+      "id": "haploid-one-allele",
+      "concept": "haploid-inheritance",
+      "kind": "quantity",
+      "statement": "Because it is haploid, P. falciparum needs only one drug-resistant allele to be resistant.",
+      "passage": "fs-id1568867",
+      "quote": "Being haploid, P. falciparum needs only one drug-resistant allele to express this trait",
+      "fields": {"subject": "drug-resistant allele", "value": 1}
     }
   ]
 }

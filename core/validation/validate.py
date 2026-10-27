@@ -3,11 +3,14 @@
 Checks, in order:
     schema       the file matches core/schema
     provenance   every cited passage ID exists in the extract the file names
-    answers      every textbook claim and misconception signature is rerun through core.genetics
+    facts        (concept map v0.2) every fact's quote is word for word in its passage and every
+                 field value is in the quote (core/facts.py)
+    answers      every textbook claim and misconception signature is rerun through the concept's
+                 calculator (core.genetics for the genetics concepts Founders uses)
+    coverage     every learning objective has a concept with a fact or a calculator
     structure    ids, references, tiers, and the map are consistent
     solvability  the student can breed every habitat's required phenotype
-    scope        no out-of-section terms appear in the text (the concept map's out_of_scope
-                 terms, or OUT_OF_SCOPE when it has none)
+    scope        no out-of-section terms appear in the text (the concept map's out_of_scope)
 
 Errors make a file invalid; warnings flag things a reviewer should look at.
 """
@@ -24,17 +27,11 @@ from typing import Any, Iterable, Iterator
 
 from jsonschema import Draft202012Validator
 
+from core.facts import FactBook, fact_issues
 from core.genetics import ADAPTERS, TEXTBOOK_EXAMPLES, Gene, GeneticsError, cross, load_gene, run, tester
 from core.schema import load_schema
 
-# Fallback for concept maps without `out_of_scope`: section 12.2's neighbors (12.3, Ch. 13).
-OUT_OF_SCOPE = re.compile(
-    r"\b(dihybrid|epista\w*|independent assortment|recombina\w*|crossing over|(?<!-)linked genes|gene linkage|pedigree chart)\b",
-    re.IGNORECASE,
-)
-OUT_OF_SCOPE_TOPICS = (
-    "dihybrid crosses", "independent assortment", "epistasis", "gene linkage", "recombination", "pedigree charts",
-)
+NO_SCOPE = re.compile(r"(?!x)x")  # matches nothing: a concept map without out_of_scope has no scope terms
 PLACEHOLDERS = {"gene", "parent1", "parent2", "phenotype", "sex"}
 ASK_RULES = {
     # ask -> predicate on the adapter that must hold
@@ -125,6 +122,7 @@ def _check_concepts(data: dict[str, Any], root: Path) -> list[Issue]:
     concepts = data["concepts"]
     concept_ids = [c["id"] for c in concepts]
     _duplicates(concept_ids, "concepts", err)
+    facts = FactBook(data)
     by_id = {c["id"]: c for c in concepts}
     covered_objectives: set[int] = set()
     cited: set[str] = set()
@@ -147,8 +145,12 @@ def _check_concepts(data: dict[str, Any], root: Path) -> list[Issue]:
             elif pre == concept["id"]:
                 err(f"{where}.prerequisites", "a concept cannot be its own prerequisite")
 
-        if concept["adapter"] is None:
-            warn(where, f"no adapter, so no game can use it: {concept['unsupported_reason']}")
+        if not concept.get("adapter"):
+            if data["schema_version"] == "0.1" and "unsupported_reason" not in concept:
+                err(where, "a concept with adapter null needs unsupported_reason")
+            if not facts.for_concept(concept["id"]):
+                reason = concept.get("unsupported_reason") or "it has no facts and no calculator"
+                warn(where, f"nothing a game can ask about: {reason}")
             continue
         if concept["adapter"] not in ADAPTERS:
             err(f"{where}.adapter", f"unknown adapter {concept['adapter']!r}; adapters are {sorted(ADAPTERS)}")
@@ -185,9 +187,15 @@ def _check_concepts(data: dict[str, Any], root: Path) -> list[Issue]:
                 elif not same_value(actual, expected):
                     err(f"{cwhere}.expect.{field}", f"textbook says {expected!r}, adapter computes {actual!r}")
 
+    for where, message in fact_issues(data.get("facts", []), passages, {c["id"]: c["passages"] for c in concepts}):
+        err(where, message)
+    for fact in facts.facts:
+        concept = by_id.get(fact["concept"])
+        if concept is not None:
+            covered_objectives.update(concept["objectives"])
     for n, objective in enumerate(data["learning_objectives"]):
         if n not in covered_objectives:
-            err("learning_objectives", f"objective {n} has no concept with an adapter: {objective!r}")
+            err("learning_objectives", f"objective {n} has no concept with a fact or a calculator: {objective!r}")
 
     for cycle_start in _prerequisite_cycles(by_id):
         err(f"concepts({cycle_start})", "prerequisites form a cycle")
@@ -204,10 +212,18 @@ def _check_concepts(data: dict[str, Any], root: Path) -> list[Issue]:
         if concept is None:
             err(f"{where}.concept", f"unknown concept {misconception['concept']!r}")
             continue
+        for fact_id in misconception.get("corrected_by", []):
+            fact = facts.by_id.get(fact_id)
+            if fact is None:
+                err(f"{where}.corrected_by", f"unknown fact {fact_id!r}")
+            elif fact["concept"] != concept["id"]:
+                err(f"{where}.corrected_by", f"fact {fact_id!r} belongs to {fact['concept']!r}, not {concept['id']!r}")
         signature = misconception.get("signature")
+        if data["schema_version"] != "0.1" and signature is None and not misconception.get("corrected_by"):
+            err(where, "needs corrected_by (facts that show the idea is wrong) or a calculator signature")
         if signature is None:
             continue
-        if concept["adapter"] is None:
+        if not concept.get("adapter"):
             err(f"{where}.signature", "the concept has no adapter to check the signature against")
             continue
         output = _run_check(concept["adapter"], signature, f"{where}.signature", err)
@@ -227,6 +243,8 @@ def _check_concepts(data: dict[str, Any], root: Path) -> list[Issue]:
     for pid in uncited:
         warn("concepts", f"body paragraph {pid} is not cited by any concept or misconception")
 
+    if not data.get("out_of_scope"):
+        warn("out_of_scope", "no out-of-scope topics, so nothing checks that games stay inside this section")
     issues += _scope_issues({k: v for k, v in data.items() if k != "out_of_scope"}, scope_pattern(data))
     return issues
 
@@ -333,7 +351,7 @@ def _check_pack(pack: dict[str, Any], concepts: dict[str, Any], root: Path) -> l
             err(f"{where}.concept", f"unknown concept {habitat['concept']!r}")
             continue
         used_concepts.add(concept["id"])
-        if concept["adapter"] is None:
+        if not concept.get("adapter"):
             err(f"{where}.concept", f"{concept['id']!r} has no adapter, so it cannot be a habitat")
             continue
         for pid in habitat["passages"]:
@@ -377,7 +395,7 @@ def _check_pack(pack: dict[str, Any], concepts: dict[str, Any], root: Path) -> l
     # Test-cross action
     if "test_cross" in pack:
         concept = concept_by_id.get(pack["test_cross"]["concept"])
-        if concept is None or concept["adapter"] != "test_cross":
+        if concept is None or concept.get("adapter") != "test_cross":
             err("test_cross.concept", "must be a concept whose adapter is 'test_cross'")
         else:
             used_concepts.add(concept["id"])
@@ -401,7 +419,7 @@ def _check_pack(pack: dict[str, Any], concepts: dict[str, Any], root: Path) -> l
         elif concept_id in used_concepts:
             err("concepts_not_used", f"{concept_id!r} is listed as unused but the pack uses it")
     for concept in concepts["concepts"]:
-        if concept["adapter"] and concept["id"] not in used_concepts | left_out:
+        if concept.get("adapter") and concept["id"] not in used_concepts | left_out:
             err("concepts_not_used", f"{concept['id']!r} has an adapter but the pack neither uses it nor explains why not")
 
     issues += _map_issues(pack, set(habitat_ids))
@@ -480,7 +498,7 @@ def _schema_issues(data: Any, schema: str) -> list[Issue]:
 
 
 def scope_pattern(concepts: dict[str, Any]) -> re.Pattern[str]:
-    """The out-of-scope matcher for a concept map: its `out_of_scope.terms`, or OUT_OF_SCOPE.
+    """The out-of-scope matcher for a concept map: its `out_of_scope.terms` (nothing matches without them).
 
     A term matches as a whole phrase, case-insensitively, and not as the tail of a hyphenated
     word (so "linked genes" does not match "X-linked genes"). A trailing * matches any word
@@ -488,14 +506,14 @@ def scope_pattern(concepts: dict[str, Any]) -> re.Pattern[str]:
     """
     terms = (concepts.get("out_of_scope") or {}).get("terms")
     if not terms:
-        return OUT_OF_SCOPE
+        return NO_SCOPE
     alternatives = "|".join(re.escape(t[:-1]) + r"\w*" if t.endswith("*") else re.escape(t) for t in terms)
     return re.compile(rf"(?<![\w-])(?:{alternatives})\b", re.IGNORECASE)
 
 
 def scope_topics(concepts: dict[str, Any]) -> tuple[str, ...]:
-    """Readable out-of-scope topics for prompts: `out_of_scope.topics`, or OUT_OF_SCOPE_TOPICS."""
-    return tuple((concepts.get("out_of_scope") or {}).get("topics") or OUT_OF_SCOPE_TOPICS)
+    """Readable out-of-scope topics for prompts: `out_of_scope.topics` (empty without them)."""
+    return tuple((concepts.get("out_of_scope") or {}).get("topics") or ())
 
 
 def _scope_issues(data: Any, pattern: re.Pattern[str]) -> list[Issue]:
