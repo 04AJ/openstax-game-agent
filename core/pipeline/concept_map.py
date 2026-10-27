@@ -1,6 +1,6 @@
 """Pipeline stage 2: the concept map for a section (what the concept-mapper skill does by hand).
 
-The model reads every passage of the extract plus the list of adapters core.genetics offers,
+The model reads every passage of the extract plus the calculators core/calculators offers,
 and writes a concept map following core/schema/concepts.schema.json (v0.2). Fields that come
 straight from the extract (section, source, license, learning objectives) are filled in here,
 not by the model. The map is accepted only when core/validation finds no errors: every passage
@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from core.genetics import list_adapters
+from core import calculators
 from core.schema import load_schema
 from core.validation import validate_concepts
 
@@ -114,9 +114,10 @@ def adapter_concepts(concepts: dict[str, Any]) -> list[str]:
 
 
 def _reference_block() -> str:
-    """Stable reference material (cached across sections): the adapters and a worked example."""
+    """Stable reference material (cached across sections): the calculators and a worked example.
+    A concept's `adapter` names a calculator operation from this list."""
     return (
-        "<adapters>\n" + json.dumps(list_adapters(), indent=1) + "\n</adapters>\n\n"
+        "<adapters>\n" + json.dumps(calculators.describe(), indent=1) + "\n</adapters>\n\n"
         "<example_concept_map section=\"12.2\">\n" + EXAMPLE.read_text(encoding="utf-8") + "\n</example_concept_map>"
     )
 

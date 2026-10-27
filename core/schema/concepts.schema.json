@@ -96,23 +96,10 @@
         "attribution": { "type": "string" }
       }
     },
-    "cross_inputs": {
-      "description": "Inputs for one adapter run: two parents for a cross adapter, or the unknown parent's phenotype for test_cross.",
-      "type": "object",
-      "properties": {
-        "gene": { "type": "string", "description": "Key in core.genetics.TEXTBOOK_EXAMPLES." },
-        "parent1": { "type": "string" },
-        "parent2": { "type": "string" },
-        "phenotype": { "type": "string" }
-      },
-      "required": ["gene"]
-    },
     "textbook_check": {
-      "description": "A result the textbook states. Validation reruns the concept's adapter and compares each dotted path in `expect` against the adapter output.",
-      "allOf": [{ "$ref": "#/$defs/cross_inputs" }],
+      "description": "A result the textbook states. Every other key is an input to the concept's calculator operation (for genetics: gene, a key in core.genetics.TEXTBOOK_EXAMPLES, plus parent1 and parent2, or phenotype for test_cross). Validation reruns the calculator and compares each dotted path in `expect` against its output.",
       "type": "object",
-      "unevaluatedProperties": false,
-      "required": ["passage", "gene", "expect"],
+      "required": ["passage", "expect"],
       "properties": {
         "passage": { "$ref": "#/$defs/passage_id" },
         "expect": { "type": "object", "minProperties": 1 }
@@ -125,18 +112,12 @@
       "properties": {
         "id": { "$ref": "#/$defs/id" },
         "ask": {
-          "enum": [
-            "genotype_ratio",
-            "phenotype_ratio",
-            "phenotype_probability",
-            "phenotype_ratio_by_sex",
-            "test_cross_inference",
-            "lethal_fraction"
-          ]
+          "type": "string",
+          "description": "What the question asks; the calculator lists the kinds it can answer (genetics: genotype_ratio, phenotype_ratio, phenotype_probability, phenotype_ratio_by_sex, test_cross_inference, lethal_fraction)."
         },
         "prompt": {
           "type": "string",
-          "description": "Student-facing text. Placeholders: {gene} {parent1} {parent2} {phenotype} {sex}."
+          "description": "Student-facing text with the calculator's placeholders (genetics: {gene} {parent1} {parent2} {phenotype} {sex})."
         }
       }
     },
@@ -153,30 +134,28 @@
         "primary_passage": { "$ref": "#/$defs/passage_id" },
         "prerequisites": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true },
         "adapter": {
-          "description": "The calculator that computes this concept (a name in core.genetics.ADAPTERS), or null/absent when the concept is taught through facts alone.",
+          "description": "The calculator operation that computes this concept (a name in core/calculators, e.g. genetics' monohybrid_cross), or null/absent when the concept is taught through facts alone.",
           "type": ["string", "null"]
         },
         "unsupported_reason": { "type": "string" },
-        "example_gene": { "type": "string", "description": "Key in core.genetics.TEXTBOOK_EXAMPLES." },
+        "example_gene": { "type": "string", "description": "Genetics calculator: key in core.genetics.TEXTBOOK_EXAMPLES." },
         "problem_templates": { "type": "array", "items": { "$ref": "#/$defs/problem_template" } },
         "textbook_checks": { "type": "array", "items": { "$ref": "#/$defs/textbook_check" } }
       },
       "allOf": [
         {
           "if": { "required": ["adapter"], "properties": { "adapter": { "type": "string" } } },
-          "then": { "required": ["example_gene", "problem_templates", "textbook_checks"] },
+          "then": { "required": ["textbook_checks"] },
           "else": { "properties": { "example_gene": false, "problem_templates": { "maxItems": 0 }, "textbook_checks": { "maxItems": 0 } } }
         }
       ]
     },
     "signature": {
-      "description": "The answer a student holding this misconception would give. Validation confirms it differs from the adapter's answer.",
-      "allOf": [{ "$ref": "#/$defs/cross_inputs" }],
+      "description": "The answer a student holding this misconception would give. Every other key is a calculator input, as in a textbook check. Validation confirms it differs from the calculator's answer.",
       "type": "object",
-      "unevaluatedProperties": false,
-      "required": ["gene", "field", "wrong_answer"],
+      "required": ["field", "wrong_answer"],
       "properties": {
-        "field": { "type": "string", "description": "Dotted path into the adapter output." },
+        "field": { "type": "string", "description": "Dotted path into the calculator output." },
         "wrong_answer": {}
       }
     },

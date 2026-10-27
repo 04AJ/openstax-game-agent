@@ -23,23 +23,14 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-from core.genetics import ADAPTERS
+from core import calculators
 from core.library import Library
 
 from .builders.base import used_concepts
 from .llm import StructuredLLM
 
-# How an instructor would name each adapter's pattern.
-PATTERN_LABELS: dict[str, str] = {
-    "monohybrid_cross": "dominant and recessive alleles (monohybrid crosses)",
-    "test_cross": "test crosses",
-    "incomplete_dominance": "incomplete dominance",
-    "codominance": "codominance",
-    "multiple_alleles": "multiple alleles",
-    "x_linked": "X-linked traits",
-    "recessive_lethal": "recessive lethal alleles",
-    "dominant_lethal": "dominant lethal alleles",
-}
+# How an instructor would name what each calculator operation computes (declared by the plugins).
+PATTERN_LABELS: dict[str, str] = calculators.labels()
 
 COVERAGE_POINTS = 85  # for playing every pattern the scope needs
 BUILT_POINTS = 15  # for already having a pack for a section in the scope
@@ -136,7 +127,7 @@ def fill_needs(scope: Scope, library: Library) -> Scope:
             weights = {a: 1.0 for a in mapped[s["number"]]}
             source = "concept map"
         else:
-            weights = {a: section_weight(n) for a, n in s.get("signals", {}).items() if a in ADAPTERS}
+            weights = {a: section_weight(n) for a, n in s.get("signals", {}).items() if a in calculators.operations()}
             source = "text"
         scope.section_patterns[s["number"]] = {"patterns": sorted(weights, key=lambda a: -weights[a]), "source": source}
         for a, w in weights.items():

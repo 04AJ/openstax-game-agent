@@ -21,7 +21,7 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
-from core.genetics import ADAPTERS
+from core import calculators
 
 from .engine_fit import PATTERN_LABELS, Scope
 from .llm import Attempt, StructuredLLM
@@ -122,11 +122,12 @@ def research_new_game(llm: StructuredLLM, scope: Scope, ranking: dict[str, Any],
         if problems:
             return problems
         seen = {u.rstrip("/") for u in searched}
+        known = set(calculators.operations())
         for i, p in enumerate(data["proposals"], start=1):
-            unknown = sorted(set(p["patterns"]) - set(ADAPTERS))
+            unknown = sorted(set(p["patterns"]) - known)
             if unknown:
-                problems.append(f"design {i} uses unknown adapters {unknown}; use only {sorted(ADAPTERS)}")
-            outside = sorted(set(p["patterns"]) & set(ADAPTERS) - needs)
+                problems.append(f"design {i} uses unknown adapters {unknown}; use only {sorted(known)}")
+            outside = sorted(set(p["patterns"]) & known - needs)
             if outside:
                 problems.append(f"design {i} uses patterns this part of the book doesn't teach: {outside}; it teaches {sorted(needs)}")
             invented = [s["url"] for s in p["sources"] if s["url"].rstrip("/") not in seen]

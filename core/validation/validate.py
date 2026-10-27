@@ -6,7 +6,7 @@ Checks, in order:
     facts        (concept map v0.2) every fact's quote is word for word in its passage and every
                  field value is in the quote (core/facts.py)
     answers      every textbook claim and misconception signature is rerun through the concept's
-                 calculator (core.genetics for the genetics concepts Founders uses)
+                 calculator (core/calculators; genetics is the plugin Founders uses)
     coverage     every learning objective has a concept with a fact or a calculator
     structure    ids, references, tiers, and the map are consistent
     solvability  the student can breed every habitat's required phenotype
@@ -27,21 +27,13 @@ from typing import Any, Iterable, Iterator
 
 from jsonschema import Draft202012Validator
 
+from core import calculators
+from core.calculators import CalculatorError
 from core.facts import FactBook, fact_issues
-from core.genetics import ADAPTERS, TEXTBOOK_EXAMPLES, Gene, GeneticsError, cross, load_gene, run, tester
+from core.genetics import ADAPTERS, Gene, GeneticsError, cross, load_gene, tester  # Founders packs only
 from core.schema import load_schema
 
 NO_SCOPE = re.compile(r"(?!x)x")  # matches nothing: a concept map without out_of_scope has no scope terms
-PLACEHOLDERS = {"gene", "parent1", "parent2", "phenotype", "sex"}
-ASK_RULES = {
-    # ask -> predicate on the adapter that must hold
-    "genotype_ratio": lambda a: a.operation == "cross",
-    "phenotype_ratio": lambda a: a.operation == "cross",
-    "phenotype_probability": lambda a: a.operation == "cross",
-    "phenotype_ratio_by_sex": lambda a: a.name == "x_linked",
-    "test_cross_inference": lambda a: a.operation == "test_cross",
-    "lethal_fraction": lambda a: a.name in ("recessive_lethal", "dominant_lethal"),
-}
 NON_HABITAT_TERRAIN = {"harbor", "landing"}
 
 
@@ -152,32 +144,21 @@ def _check_concepts(data: dict[str, Any], root: Path) -> list[Issue]:
                 reason = concept.get("unsupported_reason") or "it has no facts and no calculator"
                 warn(where, f"nothing a game can ask about: {reason}")
             continue
-        if concept["adapter"] not in ADAPTERS:
-            err(f"{where}.adapter", f"unknown adapter {concept['adapter']!r}; adapters are {sorted(ADAPTERS)}")
+        try:
+            calculator, op = calculators.operation(concept["adapter"])
+        except CalculatorError:
+            err(f"{where}.adapter", f"unknown adapter {concept['adapter']!r}; adapters are {sorted(calculators.operations())}")
             continue
-        adapter = ADAPTERS[concept["adapter"]]
         covered_objectives.update(concept["objectives"])
-
-        example = TEXTBOOK_EXAMPLES.get(concept["example_gene"])
-        if example is None:
-            err(f"{where}.example_gene", f"unknown textbook example {concept['example_gene']!r}")
-        elif example.pattern not in adapter.patterns:
-            err(f"{where}.example_gene", f"{example.pattern} gene does not fit adapter {adapter.name!r}")
-
-        _duplicates([t["id"] for t in concept["problem_templates"]], f"{where}.problem_templates", err)
-        for j, template in enumerate(concept["problem_templates"]):
-            twhere = f"{where}.problem_templates[{j}]"
-            if not ASK_RULES[template["ask"]](adapter):
-                err(f"{twhere}.ask", f"{template['ask']!r} cannot be answered by adapter {adapter.name!r}")
-            unknown = set(re.findall(r"\{(\w+)\}", template["prompt"])) - PLACEHOLDERS
-            if unknown:
-                err(f"{twhere}.prompt", f"unknown placeholders {sorted(unknown)}")
+        for field, message in calculator.concept_issues(op.name, concept):
+            err(f"{where}.{field}", message)
+        _duplicates([t["id"] for t in concept.get("problem_templates", [])], f"{where}.problem_templates", err)
 
         for j, check in enumerate(concept["textbook_checks"]):
             cwhere = f"{where}.textbook_checks[{j}]"
             if check["passage"] not in concept["passages"]:
                 err(f"{cwhere}.passage", f"{check['passage']!r} is not one of the concept's passages")
-            output = _run_check(adapter.name, check, cwhere, err)
+            output = _run_check(op.name, check, cwhere, err)
             if output is None:
                 continue
             for field, expected in check["expect"].items():
@@ -249,21 +230,12 @@ def _check_concepts(data: dict[str, Any], root: Path) -> list[Issue]:
     return issues
 
 
-def _run_check(adapter: str, inputs: dict[str, Any], where: str, err) -> dict[str, Any] | None:
-    gene = TEXTBOOK_EXAMPLES.get(inputs["gene"])
-    if gene is None:
-        err(f"{where}.gene", f"unknown textbook example {inputs['gene']!r}")
-        return None
+def _run_check(operation: str, inputs: dict[str, Any], where: str, err) -> dict[str, Any] | None:
+    """The calculator's result for a textbook check or a misconception signature (None, with an error, if it fails)."""
     try:
-        return run(
-            adapter,
-            gene,
-            parent1=inputs.get("parent1"),
-            parent2=inputs.get("parent2"),
-            phenotype=inputs.get("phenotype"),
-        )
-    except GeneticsError as e:
-        err(where, f"adapter {adapter!r} failed: {e}")
+        return calculators.run(operation, {k: v for k, v in inputs.items() if k not in ("passage", "expect", "field", "wrong_answer")})
+    except CalculatorError as e:
+        err(where, str(e))
         return None
 
 

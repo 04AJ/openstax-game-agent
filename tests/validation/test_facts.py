@@ -153,7 +153,9 @@ def test_a_calculator_concept_needs_its_checks_and_a_fact_concept_cannot_have_th
     assert "schema" in messages(validate_concepts(concepts, ROOT))
     c.pop("textbook_checks")
     c["adapter"] = "test_cross"
-    assert "'example_gene' is a required property" in messages(validate_concepts(concepts, ROOT))
+    assert "'textbook_checks' is a required property" in messages(validate_concepts(concepts, ROOT))
+    c["textbook_checks"] = []
+    assert "a genetics concept needs example_gene" in messages(validate_concepts(concepts, ROOT))  # the plugin's own rules
 
 
 # --------------------------------------------------------------------------- lookups

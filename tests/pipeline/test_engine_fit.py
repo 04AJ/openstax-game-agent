@@ -11,7 +11,8 @@ from fastapi.testclient import TestClient
 from core.genetics import ADAPTERS
 from core.library import Library
 from core.pipeline import GenerationError, StructuredLLM
-from core.pipeline.book_index import ADAPTER_SIGNALS, index_section, load_index, outline, signals
+from core import calculators
+from core.pipeline.book_index import index_section, load_index, outline, signals
 from core.pipeline.engine_fit import FIT_SCORE, PATTERN_LABELS, ScopeError, claude_ranking, rank_engines, resolve_scope
 from core.pipeline.game_research import research_new_game, searched_urls
 from games.builtins import seed_builtins
@@ -62,7 +63,7 @@ def library(tmp_path):
 
 
 def test_signals_cover_every_adapter_and_ignore_other_words():
-    assert set(ADAPTER_SIGNALS) == set(ADAPTERS) == set(PATTERN_LABELS)
+    assert set(calculators.signals()) == set(ADAPTERS) == set(PATTERN_LABELS)
     assert signals("A test cross and a testcross; codominance, codominant. Photosynthesis.") == {"test_cross": 2, "codominance": 2}
 
 

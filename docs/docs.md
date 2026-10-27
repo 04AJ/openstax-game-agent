@@ -2,7 +2,7 @@
 
 This document describes how the framework is built, for people working on the code. For using the game and the instructor tools, see [user-guide.md](user-guide.md). For the project's goals and how to play Founders, see the [README](../README.md).
 
-It covers development plan steps 1–10, 12, and 13, and Step 14 part 1 (textbook facts). The rest of Step 14 (textbook-grounded games for any chapter) and Step 11 (the final documentation pass) are not done yet.
+It covers development plan steps 1–10, 12, and 13, and Step 14 parts 1–2 (textbook facts, the calculator registry). The rest of Step 14 (textbook-grounded games for any chapter) and Step 11 (the final documentation pass) are not done yet.
 
 ## Overview
 
@@ -30,7 +30,8 @@ Two rules hold everywhere:
 | Path | What it holds |
 |---|---|
 | `core/facts.py` | Textbook facts: the fact kinds, the checks that tie each fact to its passage, and `FactBook` lookups. |
-| `core/genetics/` | Genetics adapters (Punnett squares, test crosses, lethal alleles, X-linked traits): the calculator Founders uses. |
+| `core/calculators/` | The calculator registry: optional plugins that compute answers, each checked against what the textbook states. `genetics.py` is the first plugin. |
+| `core/genetics/` | Genetics adapters (Punnett squares, test crosses, lethal alleles, X-linked traits), wrapped by the genetics calculator. Founders uses them directly. |
 | `core/schema/` | JSON Schemas: concept map, Founders pack, explanation, game settings, game data, generation request. |
 | `core/validation/` | `validate-pack` and the checks behind it: schema, provenance, facts, recomputed answers, objective coverage, solvability, scope. |
 | `core/library/` | The versioned library of engines, packs, settings, and game data. |
@@ -147,9 +148,28 @@ Concept map schema v0.2 adds `facts`: the statements a section teaches, which ev
   - **every field value is in the quote.** A string must appear as a whole phrase (a plural ending may differ). A number must appear as digits, a number word, or an ordinal ("first" is 1). So a game asking "which stage comes first?" answers with words the textbook's own sentence contains. `statement` is the student-facing paraphrase; games answer from `fields`.
 - **Coverage:** every learning objective needs a concept with at least one fact, or with a calculator (`adapter`). This replaces "a concept with an adapter", which made every non-genetics map invalid.
 - **Misconceptions** in v0.2 need `corrected_by` (facts of the same concept that show the idea is wrong) unless they have a calculator `signature`.
-- **Calculators:** `adapter` is optional in v0.2. When set, the concept still needs `example_gene`, `problem_templates`, and `textbook_checks`, which are rerun as before. A concept with neither facts nor an adapter is a warning ("nothing a game can ask about").
+- **Calculators:** `adapter` is optional in v0.2. When set, it names a calculator operation (see Calculators). The concept needs `textbook_checks`, which are rerun through the calculator, plus whatever the plugin requires (genetics: `example_gene` and `problem_templates`). A concept with neither facts nor an adapter is a warning ("nothing a game can ask about").
 - **v0.1** maps still validate (and can't hold facts or `corrected_by`). The §12.2 golden map is v0.2, with 40 hand-written facts. Its three concepts that no adapter computes (pedigrees, ZW sex linkage, haploid inheritance) are now covered by facts. The concept mapper writes v0.2.
 - **`FactBook(concept_map)`**: `get`, `value(id, field)`, `for_concept`, `of_kind`, and `sequence(name)` (sequence facts in order).
+
+## Calculators (step 14, part 2)
+
+Some content is better computed than quoted, like every outcome of a Punnett cross. `core/calculators` is a registry of optional plugins for that. A concept names an operation as its `adapter`. Validation trusts a calculator only because it reruns the concept's `textbook_checks` (results the textbook states, with the passage that states them) and confirms each misconception `signature` really is wrong.
+
+- **A plugin** has a `name`, a `description`, and `operations`. Each `Operation` has a `label` (how an instructor would name it), a `description` (for prompts), and a `signal` (a regular expression for phrases showing a section teaches it). A plugin also implements:
+  - `run(operation, inputs)`, returning a JSON-ready result or raising `CalculatorError`;
+  - `concept_issues(operation, concept)`, the plugin's own rules for a concept that names it;
+  - `describe()`, every operation for prompts.
+- **Registry functions:** `register(plugin)` (operation names must be unique across plugins), `operation(name)` (bare `codominance` or qualified `genetics.codominance`), `run(name, inputs)`, `operations()`, `labels()`, `signals()`, `describe()`.
+- **Genetics** (`core/calculators/genetics.py`) wraps `core/genetics`. Its operations are the eight adapters. Its inputs are `gene` (a `TEXTBOOK_EXAMPLES` key) plus `parent1`/`parent2`, or `phenotype` for `test_cross`. It requires `example_gene` and `problem_templates` and checks that they fit the operation. The schema no longer encodes any of this: textbook checks and signatures hold `passage`/`expect` (or `field`/`wrong_answer`) plus free calculator inputs, and a template's `ask` is a string the plugin checks.
+- **Callers:**
+  - concept-map validation;
+  - the book index's `signals`;
+  - ranking's labels (`engine_fit.PATTERN_LABELS`);
+  - research's pattern checks;
+  - the concept-mapper and engine-generation prompts (`describe()`).
+
+  Founders and Punnett Duel import `core/genetics` directly, since they are genetics games.
 
 ## Library (step 3)
 
@@ -345,7 +365,7 @@ The Generate page can rank the existing engines for part of the book, so an inst
 
 ### The book index (`core/pipeline/book_index.py`)
 
-`content/bio2e-index.json` lists all 208 sections of Biology 2e at the extract's pinned commit: number, module id, title, chapter, unit, learning objectives, glossary terms, and `signals`, how many times the section's text names each adapter's pattern (`ADAPTER_SIGNALS`, one regular expression per adapter in `core.genetics.ADAPTERS`). It reads raw CNXML text instead of running the extractor, which only accepts the block types the pipeline's sections use. Rebuild it after changing the signals or the pinned commit:
+`content/bio2e-index.json` lists all 208 sections of Biology 2e at the extract's pinned commit: number, module id, title, chapter, unit, learning objectives, glossary terms, and `signals`, how many times the section's text names what each calculator operation computes (each operation's `signal` from `core/calculators`). It reads raw CNXML text instead of running the extractor, which only accepts the block types the pipeline's sections use. Rebuild it after changing the signals or the pinned commit:
 
 ```bash
 .venv/Scripts/python -m core.pipeline.book_index --ref 89c14e6d065606fdbe1e696ce2e8d9612a080147
@@ -451,6 +471,7 @@ Some embedded browsers refuse sandboxed iframes; regular browsers (Chrome, Edge,
 | `tests/library/` | Versions, validation on write, pairing, approval, seeding. |
 | `tests/server/` | Games from game data, the library API, the web client fallback. |
 | `tests/test_game_interface.py` | Conformance, the registry, the generic opponent. |
+| `tests/test_calculators.py` | The calculator registry: lookups, genetics through the registry, clashes, and a toy plugin that validation and the book index pick up with no genetics involved. |
 | `tests/pipeline/` | Structured-output schemas, retries, each stage, runs, the instructor API, and engine suggestions (`test_engine_fit.py`: the committed index, scopes, ranking, Claude's reordering and its checks, `pause_turn` resumption, research and its source and pattern checks, the endpoints). |
 | `tests/sandbox/` | The sandbox, the gates (against deliberately broken copies of the example engine), engine generation, UI builds (skipped without Node.js), and a new engine end to end through the server. |
 

@@ -3,7 +3,8 @@
     python -m core.pipeline.book_index --ref <commit-sha>   # writes content/bio2e-index.json
 
 For every section: its number, title, chapter, unit, learning objectives, glossary terms, and
-`signals`, how often its text names each genetics adapter's inheritance pattern. The index is
+`signals`, how often its text names what each calculator operation computes (each plugin in
+core/calculators declares its own phrases). The index is
 built once from the OpenStax bundle repo (the same source and extractor as the pipeline) and
 committed, so searching needs no network and no Claude.
 
@@ -25,26 +26,15 @@ from typing import Any
 
 from lxml import etree
 
+from core import calculators
+
 from .extract import ROOT, _extractor
 
 INDEX_PATH = ROOT / "content/bio2e-index.json"
 
-# Phrases that show a section teaches an adapter's pattern. Keys are core.genetics adapter names.
-ADAPTER_SIGNALS: dict[str, str] = {
-    "monohybrid_cross": r"monohybrid|punnett square|heterozygo|homozygo",
-    "test_cross": r"test ?cross",
-    "incomplete_dominance": r"incomplete dominance|incompletely dominant",
-    "codominance": r"codominan",
-    "multiple_alleles": r"multiple alleles|ABO blood",
-    "x_linked": r"x-linked|sex-linked|hemizygous",
-    "recessive_lethal": r"recessive lethal|lethal alleles?\b",
-    "dominant_lethal": r"dominant lethal",
-}
-
-
 def signals(text: str) -> dict[str, int]:
-    """How often `text` names each adapter's pattern (adapters it never names are left out)."""
-    counts = {name: len(re.findall(pattern, text, re.IGNORECASE)) for name, pattern in ADAPTER_SIGNALS.items()}
+    """How often `text` names what each calculator operation computes (operations it never names are left out)."""
+    counts = {name: len(re.findall(pattern, text, re.IGNORECASE)) for name, pattern in calculators.signals().items()}
     return {name: n for name, n in counts.items() if n}
 
 

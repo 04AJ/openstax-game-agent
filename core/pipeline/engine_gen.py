@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
-from core.genetics import list_adapters
+from core import calculators
 from core.sandbox.gates import GateReport, run_gates
 
 from .builders.base import pack_envelope, selection_problems
@@ -203,7 +203,7 @@ def _write(folder: Path, files: dict[str, bytes]) -> None:
 
 def _reference_block() -> str:
     """Stable reference material (cached): the contracts, the adapters, and the reference engine."""
-    parts = ["<adapters>\n" + json.dumps(list_adapters(), indent=1) + "\n</adapters>"]
+    parts = ["<adapters>\n" + json.dumps(calculators.describe(), indent=1) + "\n</adapters>"]
     for rel in CONTRACTS:
         parts.append(f'<contract file="{rel}">\n' + (ROOT / rel).read_text(encoding="utf-8") + "\n</contract>")
     for rel in ("engine.py", "pack.schema.json", "example-pack.json", "ui/Game.tsx"):
