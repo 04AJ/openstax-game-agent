@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
 import { api } from "./api";
 import Actions, { TradeOffer } from "./components/Actions";
 import Board from "./components/Board";
@@ -8,6 +7,7 @@ import Colonies from "./components/Colonies";
 import HabitatGuide from "./components/HabitatGuide";
 import HexDetail from "./components/HexDetail";
 import HowToPlay from "./components/HowToPlay";
+import HomeButton from "./components/HomeButton";
 import Hud from "./components/Hud";
 import OpponentFeed from "./components/OpponentFeed";
 import ResultModal from "./components/ResultModal";
@@ -130,7 +130,7 @@ export default function FoundersGame({ gameDataId }: { gameDataId: string }) {
       <main className="loading">
         {!error && <div className="spinner" />}
         <p>{error ?? "Loading the island…"}</p>
-        {error && <Link to="/">← Back to the games</Link>}
+        <HomeButton />
       </main>
     );
   }

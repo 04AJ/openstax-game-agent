@@ -116,7 +116,9 @@ export default function RunPage() {
           <div className="panel-head">
             <h2>Drafts</h2>
             {parts.find((p) => p.kind === "games") && (
-              <Link to={`/instructor/preview/${parts.find((p) => p.kind === "games")!.entry.id}`}>Preview the game</Link>
+              <Link to={`/instructor/preview/${parts.find((p) => p.kind === "games")!.entry.id}`} state={{ from: `/instructor/runs/${run.id}` }}>
+                Preview the game
+              </Link>
             )}
           </div>
           <ProblemBanner problem={approveProblem} onDismiss={clearApprove} />

@@ -93,7 +93,7 @@ export default function LibraryPage() {
                     <td className="muted small-text">{summaryText(e)}</td>
                     <td className="row-actions">
                       {e.kind === "games" && (
-                        <Link to={e.status === "approved" ? `/play/${e.id}` : `/instructor/preview/${e.id}`}>{e.status === "approved" ? "Play" : "Preview"}</Link>
+                        <Link to={e.status === "approved" ? `/play/${e.id}` : `/instructor/preview/${e.id}`} state={{ from: "/instructor" }}>{e.status === "approved" ? "Play" : "Preview"}</Link>
                       )}
                       {e.status === "draft" && (
                         <button className="small" onClick={() => approve(e)} disabled={busy}>

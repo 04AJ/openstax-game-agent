@@ -2,7 +2,7 @@
 
 This document describes how the framework is built, for people working on the code. For using the game and the instructor tools, see [user-guide.md](user-guide.md). For the project's goals and how to play Founders, see the [README](../README.md).
 
-It covers development plan steps 1–10 and 13. Steps 11 and 12 (the final documentation pass and a home button on every game page) are not built yet.
+It covers development plan steps 1–10, 12, and 13. Step 11 (the final documentation pass) is not done yet.
 
 ## Overview
 
@@ -230,6 +230,8 @@ The client uses `react-router-dom` 6.26.2. Routes are declared in `web/src/main.
 | `/instructor/settings` | `instructor/SettingsPage.tsx` | Settings presets: a form that saves a new version (rule overrides, CER mode, misconception focus), and approval. |
 | `/instructor/pair` | `instructor/PairPage.tsx` | Engine → its packs (filtered by the pack summary's `game`) → settings → title → game data, then preview and approve. |
 | anything else | `pages/NotFound.tsx` | |
+
+**The play-page layout:** every page where a game is played shows `components/HomeButton.tsx`: in the Founders top bar (`Hud.tsx`), in the generated-engine page's header beside **New game** (outside the engine's iframe, so generated UIs never need their own), and in the loading and error states of `FoundersGame`, `EngineGame`, and `PlayPage`. On `/play/...` it links to `/`. On `/instructor/preview/...` it reads **Back to instructor** and links to the router state's `from` (the Library, Pair, and run pages pass their own path as `state={{ from }}` on their Preview links), or `/instructor` without one. Leaving never ends a game: the game id stays in localStorage per game data entry, so coming back resumes it.
 
 `web/src/api.ts` wraps every endpoint. `ApiError` carries `issues` from library and instructor errors. Citations fetch passages through the game, so each game shows its own pack's text.
 

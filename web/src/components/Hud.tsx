@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import HomeButton from "./HomeButton";
 import type { GameView, OpponentMode, Side } from "../types";
 import { resourceIcon } from "../traits";
 import Critter from "./Critter";
@@ -93,7 +93,7 @@ export default function Hud({
         <div>
           <h1>Founders</h1>
           <span className="muted">
-            Biology 2e §{view.section.number} · {view.section.title} · <Link to="/">All games</Link>
+            Biology 2e §{view.section.number} · {view.section.title}
           </span>
         </div>
       </div>
@@ -127,6 +127,7 @@ export default function Hud({
       </div>
 
       <div className="hud-buttons">
+        <HomeButton />
         <OpponentToggle view={view} busy={busy} onChange={onOpponent} />
         <button className="ghost" onClick={onHelp}>
           ❓ How to play

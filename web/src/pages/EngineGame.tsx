@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import HomeButton from "../components/HomeButton";
 import { ApiError, api } from "../api";
 import Citations from "../components/Citations";
 import { SourceBadge } from "../components/OpponentFeed";
@@ -100,7 +100,7 @@ export default function EngineGame({ gameDataId, preview = false }: { gameDataId
       <main className="loading">
         {!error && <div className="spinner" />}
         <p>{error ?? "Starting the game…"}</p>
-        {error && <Link to="/">← Back to the games</Link>}
+        <HomeButton />
       </main>
     );
   }
@@ -118,7 +118,7 @@ export default function EngineGame({ gameDataId, preview = false }: { gameDataId
         <div>
           <h1>{view.game_data.title}</h1>
           <p className="muted">
-            {view.engine_info.name} · Biology 2e §{view.section.number} · {view.section.title} · <Link to="/">All games</Link>
+            {view.engine_info.name} · Biology 2e §{view.section.number} · {view.section.title}
           </p>
         </div>
         <div className="engine-score">
@@ -128,9 +128,12 @@ export default function EngineGame({ gameDataId, preview = false }: { gameDataId
           <strong>
             You {view.scores.student} · Rival {view.scores.opponent}
           </strong>
-          <button className="ghost small" disabled={busy} onClick={() => run(() => api.newEngineGame(gameDataId))}>
-            New game
-          </button>
+          <div className="engine-buttons">
+            <HomeButton />
+            <button className="ghost" disabled={busy} onClick={() => run(() => api.newEngineGame(gameDataId))}>
+              ↻ New game
+            </button>
+          </div>
         </div>
       </header>
 

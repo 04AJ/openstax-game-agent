@@ -2,7 +2,7 @@
 
 This guide is for the people who use the games: **students**, who play them, and **instructors**, who build them from the textbook and decide which ones students see. For how the code works, see [docs.md](docs.md).
 
-It covers what is built so far (development plan steps 1–10 and 13). Every instructor task has a page in the app; the [appendix](#appendix-the-api) lists the API calls behind them for scripting.
+It covers what is built so far (development plan steps 1–10, 12, and 13). Every instructor task has a page in the app; the [appendix](#appendix-the-api) lists the API calls behind them for scripting.
 
 ## Starting the server
 
@@ -27,7 +27,7 @@ Everything the server stores is in the `data/` folder: the event log, the librar
 
 The start page lists every game your instructor has approved. Each one covers one textbook section. Click **Play** on a game to open it.
 
-Your game is saved in the browser: if you close the tab and come back to the same game, you continue where you left off. Each game is saved separately. To start over, press **New game** in the top bar. **All games** in the top bar takes you back to the list.
+Your game is saved in the browser: if you close the tab and come back to the same game, you continue where you left off. Each game is saved separately. To start over, press **New game** in the top bar. **🏠 Home**, at the top of every game (and on its loading screen), takes you back to the list of games; your game stays saved, so you can come back to it.
 
 ### Playing Founders
 
@@ -166,7 +166,7 @@ The run gets an extra stage before the pack. Claude writes the game's rules, its
 
 If a check fails, the problems go back to Claude for another try (up to two). The run page shows each attempt's problems, and the simulated games once they pass.
 
-**What you get:** a draft engine, a draft pack, and a draft game. Preview the game from the run page and play it through before clicking **Approve all**.
+**What you get:** a draft engine, a draft pack, and a draft game. Preview the game from the run page and play it through before clicking **Approve all**. In a preview, **🏠 Back to instructor** at the top returns to the page you opened it from (the run, the Library, or Pair).
 
 **How it plays:** the engine's own screen appears in the middle of the page, and the rival's explanations, with clickable textbook citations, appear beside it. If the screen couldn't be built, the page lists the legal moves as buttons instead, so the game is still playable. Generated games play the scripted rival; the AI rival is for Founders.
 

@@ -119,7 +119,9 @@ export default function PairPage() {
       <ProblemBanner problem={problem} onDismiss={clear} />
       {created && (
         <p className="good-text">
-          Created {created.id} v{created.version} <StatusBadge status={created.status} />. <Link to={`/instructor/preview/${created.id}`}>Preview it</Link>
+          Created {created.id} v{created.version} <StatusBadge status={created.status} />. <Link to={`/instructor/preview/${created.id}`} state={{ from: "/instructor/pair" }}>
+            Preview it
+          </Link>
           {created.status === "draft" && (
             <>
               {" "}

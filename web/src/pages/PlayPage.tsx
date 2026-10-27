@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { api } from "../api";
 import FoundersGame from "../FoundersGame";
+import HomeButton from "../components/HomeButton";
 import EngineGame from "./EngineGame";
 
 /**
@@ -27,7 +28,7 @@ export default function PlayPage({ preview = false }: { preview?: boolean }) {
     return (
       <main className="loading">
         <p>{error}</p>
-        <Link to="/">← Back to the games</Link>
+        <HomeButton />
       </main>
     );
   }
@@ -35,6 +36,7 @@ export default function PlayPage({ preview = false }: { preview?: boolean }) {
     return (
       <main className="loading">
         <div className="spinner" />
+        <HomeButton />
       </main>
     );
   }
