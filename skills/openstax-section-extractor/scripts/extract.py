@@ -130,6 +130,8 @@ def inline_text(el, refs: list[str], skip=frozenset()) -> str:
         elif tag == "link":
             label = inline_text(child, refs)
             target = child.get("target-id") or child.get("url") or child.get("document")
+            if child.get("document") and child.get("target-id"):  # an element in another module
+                target = f"{child.get('document')}#{child.get('target-id')}"
             if target and target not in refs:
                 refs.append(target)
             parts.append(label if label.strip() else f"[{target}]")
@@ -215,7 +217,8 @@ class Extractor:
                 self.block(child, ctx)
 
     def do_section(self, el, ctx: dict) -> None:
-        title = norm(inline_text(el.find("c:title", NS), []))
+        title_el = el.find("c:title", NS)
+        title = norm(inline_text(title_el, [])) if title_el is not None else ""
         role = ROLE_BY_CLASS.get((el.get("class") or "").strip(), ctx["role"])
         self.headings.append(
             {"id": el.get("id"), "title": title, "level": len(ctx["heading_path"]) + 1,
@@ -263,6 +266,11 @@ class Extractor:
             title = rows.pop(0)[0]
         lines = ([title] if title else []) + [" | ".join(r) for r in rows]
         self.add(el, "table", ctx, "\n".join(lines), refs, title=title, rows=rows)
+
+    def do_label(self, el, ctx: dict) -> None:
+        """Notes start with an empty <label/> (a rendering hint); there is no text to keep."""
+        if norm("".join(el.itertext())):
+            raise ValueError(f"unhandled <label> with text at line {el.sourceline}")
 
     def do_note(self, el, ctx: dict) -> None:
         title_el = el.find("c:title", NS)
@@ -333,8 +341,25 @@ def extract(cnxml: bytes, section: str, chapter_title: str | None, source: dict)
         "headings": ex.headings,
         "passages": ex.passages,
     }
+    dangling = prune_dangling_refs(out)
+    if dangling:
+        out["dangling_refs"] = dangling
     check(out)
     return out
+
+
+def prune_dangling_refs(out: dict) -> list[dict]:
+    """Drop links to ids that exist nowhere (broken links in the source) and report them."""
+    known = {p["id"] for p in out["passages"]} | {h["id"] for h in out["headings"]}
+    dangling = []
+    for p in out["passages"]:
+        bad = [r for r in p.get("refs", []) if r not in known and not r.startswith("http") and not re.match(r"m\d+(#|$)", r)]
+        if bad:
+            dangling += [{"passage": p["id"], "ref": r} for r in bad]
+            p["refs"] = [r for r in p["refs"] if r not in bad]
+            if not p["refs"]:
+                del p["refs"]
+    return dangling
 
 
 def check(out: dict) -> None:
@@ -346,7 +371,7 @@ def check(out: dict) -> None:
     known = set(ids)
     for p in out["passages"]:
         for r in p.get("refs", []):
-            if r not in known and not r.startswith("http"):
+            if r not in known and not r.startswith("http") and not re.match(r"m\d+(#|$)", r):  # other modules are external
                 raise ExtractError(f"{p['id']} references unknown id {r}")
 
 
