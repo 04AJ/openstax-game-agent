@@ -145,10 +145,10 @@ BAD = {
     "citation outside the habitat": ({**GOOD, "citations": None}, "not one of this habitat's passages"),
     "wrong ratio claim": (
         {**GOOD, "claims": [{"field": "phenotype_ratio", "value": [["long tail", 1], ["short tail", 1]]}]},
-        "but the adapter gives",
+        "but the calculator gives",
     ),
     "wrong ratio in the text": ({**GOOD, "text": GOOD["text"].replace("3 long tail : 1", "1 long tail : 1")}, "states the ratio"),
-    "wrong probability in the text": ({**GOOD, "text": GOOD["text"] + " That is a 1/3 chance."}, "not a probability"),
+    "wrong probability in the text": ({**GOOD, "text": GOOD["text"] + " That is a 1/3 chance."}, "not in the calculator result or a cited passage"),
     "out-of-scope term": ({**GOOD, "text": GOOD["text"] + " It works like a dihybrid cross."}, "out of scope"),
     "missing ratio claim": ({**GOOD, "claims": [GOOD["claims"][0]]}, "missing a claim"),
     "uncited prose": ({**GOOD, "citations": []}, "schema"),

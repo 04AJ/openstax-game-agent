@@ -5,8 +5,10 @@ it, whether the LLM opponent wrote it or it came from the scripted templates. It
 
     schema       the explanation matches core/schema/explanation.schema.json
     citations    every cited id exists in the extract and is one this turn may cite
-    claims       every claim equals the adapter result for this turn
-    text         every ratio, fraction, and percentage in the prose is in the adapter
+    claims       a textbook-fact claim names one of this turn's facts, its field value (if
+                 given) equals the fact's, and the fact's passage is cited; a calculator
+                 claim equals the calculator result for this turn
+    text         every ratio, fraction, and percentage in the prose is in the calculator
                  result or in a cited passage
     scope        no out-of-section terms (the pack's concept map out_of_scope terms)
 
@@ -14,9 +16,12 @@ The LLM opponent gets one retry; if the second attempt also fails, the game show
 request's template instead.
 
 Engine-independent: any engine's pack works if it has `passages`, `misconceptions`,
-`scope`, and `section` (Founders packs and generated engines' packs both do). An
-explanation is about one game element, `request.habitat` (anything with an `id`); the
-explanation's "habitat" field must name it. games/founders/grounding.py re-exports this.
+`scope`, `section`, and `facts` (a core.facts.FactBook; Founders packs and generated engines'
+packs both do). An explanation is about one game element, `request.habitat` (anything with an
+`id`); the explanation's "habitat" field must name it. games/founders/grounding.py re-exports this.
+
+`fact_request` builds the request for a turn whose answer is a textbook fact: its template
+quotes the textbook word for word, so the scripted explanation is grounded by construction.
 """
 
 from __future__ import annotations
@@ -29,6 +34,7 @@ from typing import Any, Iterable, Iterator
 
 from jsonschema import Draft202012Validator
 
+from core.facts import FactBook, normalize
 from core.schema import load_schema
 from core.validation import get_path, same_value
 
@@ -45,13 +51,15 @@ PERCENT = re.compile(r"(?<![\w.])(\d+(?:\.\d+)?)\s?%")
 class ExplanationRequest:
     """One explanation the opponent owes the student, plus everything needed to check it."""
 
-    kind: str  # "breed", "test_cross", or "onset"
+    kind: str  # what happened, e.g. "breed", "test_cross", "onset", "answer"
     habitat: Any  # the game element the explanation is about; must have an `id`
-    facts: dict[str, Any]  # adapter output for this turn; claim fields are dotted paths into it
+    facts: dict[str, Any]  # calculator output for this turn ({} if none); claim fields are dotted paths into it
     allowed: frozenset[str]  # passage ids this explanation may cite
     template: dict[str, Any]  # the scripted explanation, shown if the LLM's fails twice
     brief: dict[str, Any] = field(default_factory=dict)  # what the LLM opponent is told
-    required_claims: tuple[str, ...] = ()  # claim fields the explanation must include
+    required_claims: tuple[str, ...] = ()  # calculator claim fields the explanation must include
+    textbook_facts: frozenset[str] = frozenset()  # fact ids this explanation may claim
+    required_facts: tuple[str, ...] = ()  # fact ids it must claim
 
 
 def check(pack: Any, request: ExplanationRequest, explanation: Any) -> list[str]:
@@ -69,17 +77,25 @@ def check(pack: Any, request: ExplanationRequest, explanation: Any) -> list[str]
         elif passage_id not in request.allowed:
             problems.append(f"citation {passage_id!r} is not one of this habitat's passages: {sorted(request.allowed)}")
 
-    claimed = set()
+    book: FactBook = getattr(pack, "facts", None) or FactBook({})
+    claimed, claimed_facts = set(), set()
     for claim in explanation["claims"]:
+        if "fact" in claim:
+            problems += _fact_claim_problems(book, request, explanation, claim)
+            claimed_facts.add(claim["fact"])
+            continue
         claimed.add(claim["field"])
         found, actual = get_path(request.facts, claim["field"])
         if not found:
-            problems.append(f"claim field {claim['field']!r} is not in the adapter result")
+            problems.append(f"claim field {claim['field']!r} is not in the calculator result")
         elif not same_value(actual, claim["value"]):
-            problems.append(f"claim {claim['field']} = {claim['value']!r}, but the adapter gives {actual!r}")
+            problems.append(f"claim {claim['field']} = {claim['value']!r}, but the calculator gives {actual!r}")
     for required in request.required_claims:
         if required not in claimed:
             problems.append(f"missing a claim for {required!r}")
+    for required in request.required_facts:
+        if required not in claimed_facts:
+            problems.append(f"missing a claim for fact {required!r}")
 
     misconception = explanation.get("misconception")
     if misconception is not None and misconception not in pack.misconceptions:
@@ -94,12 +110,100 @@ def check(pack: Any, request: ExplanationRequest, explanation: Any) -> list[str]
     ratios = {_ratio_key(counts) for counts in _fact_ratios(request.facts)} | set(_text_ratios(cited))
     for match in RATIO.finditer(explanation["text"]):
         if _ratio_key(_numbers(match.group(0))) not in ratios:
-            problems.append(f"the text states the ratio {match.group(0)!r}, which is not in the adapter result")
+            problems.append(f"the text states the ratio {match.group(0)!r}, which is not in the calculator result or a cited passage")
     fractions = set(_fact_fractions(request.facts)) | set(_text_fractions(cited))
     for match, value in _text_fraction_matches(explanation["text"]):
         if value not in fractions:
-            problems.append(f"the text states {match!r}, which is not a probability in the adapter result")
+            problems.append(f"the text states {match!r}, which is not in the calculator result or a cited passage")
     return problems
+
+
+def _fact_claim_problems(book: FactBook, request: ExplanationRequest, explanation: dict[str, Any], claim: dict[str, Any]) -> list[str]:
+    fact_id = claim["fact"]
+    if fact_id not in book:
+        return [f"claim names fact {fact_id!r}, which is not in the concept map"]
+    if fact_id not in request.textbook_facts:
+        return [f"fact {fact_id!r} is not one of this turn's facts: {sorted(request.textbook_facts)}"]
+    fact = book.get(fact_id)
+    problems = []
+    if fact["passage"] not in explanation["citations"]:
+        problems.append(f"a claim of fact {fact_id!r} must cite its passage {fact['passage']!r}")
+    if "field" in claim:
+        if "value" not in claim:
+            problems.append(f"the claim of fact {fact_id!r} names field {claim['field']!r} but no value")
+        elif claim["field"] not in fact["fields"]:
+            problems.append(f"fact {fact_id!r} has no field {claim['field']!r}; it has {sorted(fact['fields'])}")
+        elif not _same_fact_value(fact["fields"][claim["field"]], claim["value"]):
+            problems.append(f"claim {fact_id}.{claim['field']} = {claim['value']!r}, but the textbook says {fact['fields'][claim['field']]!r}")
+    return problems
+
+
+def _same_fact_value(expected: Any, given: Any) -> bool:
+    if isinstance(expected, list):
+        return isinstance(given, list) and [normalize(str(v)) for v in given] == [normalize(str(v)) for v in expected]
+    if isinstance(expected, (int, float)) and not isinstance(expected, bool):
+        return isinstance(given, (int, float)) and not isinstance(given, bool) and float(given) == float(expected)
+    return isinstance(given, str) and normalize(given) == normalize(str(expected))
+
+
+@dataclass(frozen=True)
+class Element:
+    """A game element named only by its id (for fact_request callers without one of their own)."""
+
+    id: str
+
+
+def fact_request(
+    pack: Any,
+    element: Any,
+    fact_ids: Iterable[str],
+    *,
+    kind: str = "answer",
+    lead: str = "",
+    misconception: str | None = None,
+    brief: dict[str, Any] | None = None,
+) -> ExplanationRequest:
+    """The explanation owed for a turn whose answer is these textbook facts.
+
+    `element` is the game element it is about (anything with an `id`, or the id itself). The
+    template opens with `lead` (the engine's own words about what happened; keep numbers out of
+    it unless the quotes contain them) and then quotes each fact word for word, claims each one,
+    and cites each fact's passage. With `misconception`, the template also quotes the facts that
+    correct it. The explanation may cite the facts' concepts' passages and the misconception's.
+    """
+    if isinstance(element, str):
+        element = Element(element)
+    book: FactBook = pack.facts
+    ids = list(dict.fromkeys(fact_ids))
+    if misconception is not None:
+        ids += [f for f in pack.misconceptions[misconception].get("corrected_by", []) if f not in ids]
+    if not ids:
+        raise ValueError("fact_request needs at least one fact")
+    facts = [book.get(f) for f in ids]
+    allowed = {f["passage"] for f in facts}
+    for f in facts:
+        allowed.update(pack.concepts[f["concept"]]["passages"])
+    if misconception is not None:
+        allowed.update(pack.misconceptions[misconception]["passages"])
+    quotes = " ".join(f"The textbook says: \u201c{f['quote'].rstrip('.')}.\u201d" for f in facts)
+    template: dict[str, Any] = {
+        "habitat": element.id,
+        "text": f"{lead.strip()} {quotes}".strip(),
+        "citations": list(dict.fromkeys(f["passage"] for f in facts)),
+        "claims": [{"fact": f["id"]} for f in facts],
+    }
+    if misconception is not None:
+        template["misconception"] = misconception
+    return ExplanationRequest(
+        kind=kind,
+        habitat=element,
+        facts={},
+        allowed=frozenset(allowed),
+        template=template,
+        brief=brief or {"facts": [{"id": f["id"], "statement": f["statement"], "quote": f["quote"], "passage": f["passage"]} for f in facts]},
+        textbook_facts=frozenset(ids),
+        required_facts=tuple(ids[: len(list(dict.fromkeys(fact_ids)))]),
+    )
 
 
 # --------------------------------------------------------------------------- number extraction
@@ -108,7 +212,7 @@ def check(pack: Any, request: ExplanationRequest, explanation: Any) -> list[str]
 def _texts(explanation: dict[str, Any]) -> Iterator[tuple[str, str]]:
     yield "text", explanation["text"]
     for i, claim in enumerate(explanation["claims"]):
-        if isinstance(claim["value"], str):
+        if isinstance(claim.get("value"), str):
             yield f"claims[{i}]", claim["value"]
 
 

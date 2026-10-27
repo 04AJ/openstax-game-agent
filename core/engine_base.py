@@ -19,8 +19,11 @@ The subclass provides:
     scores()            {"student": n, "opponent": n}
     view_state()        the engine's own part of the student's view (JSON-serializable)
 
-Answers must come from core.genetics (core.genetics.run), and every explanation goes
-through log_explanation, which runs core.grounding.check and logs the result.
+Answers come from the textbook: the pack's facts (self.pack.facts, a core.facts.FactBook, whose
+values are checked against the passages they quote), or a calculator (core.calculators, e.g.
+genetics) for content it computes. Every explanation goes through log_explanation, which runs
+core.grounding.check and logs the result; core.grounding.fact_request builds the explanation
+for a fact-based turn, with a template that quotes the textbook.
 """
 
 from __future__ import annotations

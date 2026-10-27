@@ -2,12 +2,12 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://openstax-game-agent/schema/explanation.schema.json",
   "title": "Opponent explanation",
-  "description": "Structured output the LLM opponent returns after a turn. The Grounding post-check verifies every citation and claim against the extract, the concept map, and the adapter result before the student sees it.",
+  "description": "An explanation shown to the student after a turn (from the LLM opponent or a template). The Grounding post-check verifies every citation and claim against the extract, the concept map's facts, and the calculator result before the student sees it.",
   "type": "object",
   "additionalProperties": false,
   "required": ["habitat", "text", "citations", "claims"],
   "properties": {
-    "habitat": { "type": "string", "description": "Habitat id the turn's cross belongs to." },
+    "habitat": { "type": "string", "description": "Id of the game element the explanation is about (a Founders habitat, a challenge, a card)." },
     "text": { "type": "string", "minLength": 1, "maxLength": 1200 },
     "citations": {
       "type": "array",
@@ -16,13 +16,14 @@
       "items": { "type": "string", "description": "Passage id from content/extracted/." }
     },
     "claims": {
-      "description": "Every checkable statement in `text`. Each `field` is a dotted path into the adapter output for this turn's cross; `value` must equal it.",
+      "description": "Every checkable statement in `text`. A textbook-fact claim names a fact of this turn ({fact}), optionally one of its fields and that field's value ({fact, field, value}); the fact's passage must be cited. A calculator claim's `field` is a dotted path into this turn's calculator result; `value` must equal it.",
       "type": "array",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["field", "value"],
+        "anyOf": [{ "required": ["fact"] }, { "required": ["field", "value"] }],
         "properties": {
+          "fact": { "type": "string", "description": "A fact id from the concept map." },
           "field": { "type": "string" },
           "value": {}
         }

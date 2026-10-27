@@ -21,12 +21,13 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable, Iterator
 
 from jsonschema import Draft202012Validator
 
+from core.facts import FactBook
 from core.validation import scope_pattern, scope_topics
 
 ENVELOPE = {
@@ -57,6 +58,7 @@ class EnginePack:
     scope: re.Pattern[str]  # out-of-scope terms
     out_of_scope_topics: tuple[str, ...]
     root: Path | None = None  # the pack directory it was loaded from
+    facts: FactBook = field(default_factory=lambda: FactBook({}))  # the concept map's textbook facts
 
     def allowed_passages(self, concepts: Iterable[str] = (), misconceptions: Iterable[str] = (), passages: Iterable[str] = ()) -> frozenset[str]:
         """Passage ids an explanation may cite: these concepts' and misconceptions' passages, plus any given."""
@@ -83,6 +85,7 @@ def load_engine_pack(pack_dir: str | Path) -> EnginePack:
         scope=scope_pattern(concepts),
         out_of_scope_topics=scope_topics(concepts),
         root=folder.resolve(),
+        facts=FactBook(concepts),
     )
 
 

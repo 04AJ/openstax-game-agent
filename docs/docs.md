@@ -2,7 +2,7 @@
 
 This document describes how the framework is built, for people working on the code. For using the game and the instructor tools, see [user-guide.md](user-guide.md). For the project's goals and how to play Founders, see the [README](../README.md).
 
-It covers development plan steps 1–10, 12, and 13, and Step 14 parts 1–3 (textbook facts, the calculator registry, the concept mapper for any section). The rest of Step 14 (textbook-grounded games for any chapter) and Step 11 (the final documentation pass) are not done yet.
+It covers development plan steps 1–10, 12, and 13, and Step 14 parts 1–4 (textbook facts, the calculator registry, the concept mapper for any section, grounding with facts). The rest of Step 14 (textbook-grounded games for any chapter) and Step 11 (the final documentation pass) are not done yet.
 
 ## Overview
 
@@ -38,7 +38,7 @@ Two rules hold everywhere:
 | `core/pipeline/` | The content pipeline: extract, concept map, pack builders, and the runner. |
 | `core/game_interface.py` | The contract between the server and any engine. |
 | `core/engine_base.py`, `core/engine_pack.py` | `BaseGame` and `EnginePack`: the shared half of every generated engine. |
-| `core/grounding.py` | The grounding check every explanation passes. |
+| `core/grounding.py` | The grounding check every explanation passes, and `fact_request` for fact-based turns. |
 | `core/sandbox/` | Runs generated engines in their own process, checks them (gates), and builds their UIs. |
 | `games/founders/` | The Founders engine, its scripted and LLM opponents, explanations, and the grounding check. |
 | `games/registry.py` | Engines the server can play. |
@@ -156,6 +156,22 @@ Concept map schema v0.2 adds `facts`: the statements a section teaches, which ev
   - **§10.2 (The Cell Cycle)** is taught through facts alone: 7 concepts, 49 facts (definitions, the orders of the cell cycle, interphase, and mitosis, what happens in each stage, animal vs. plant cytokinesis, G₀), and 8 misconceptions, each corrected by facts. It validates with no warnings.
 - **`teachable_concepts(map)`** (`concept_map.py`) lists concepts with facts or a calculator. Run reports (`detail.facts`, `detail.teachable`) and the concept preview (`facts` per concept; `counts.facts`, `counts.teachable`) use it, and a run warns when fewer than 2 concepts are teachable.
 - **`FactBook(concept_map)`**: `get`, `value(id, field)`, `for_concept`, `of_kind`, `sequence(name)` (sequence facts in order), and `order(name)` (a sequence's items, from its ordering fact, else its sequence facts).
+
+## Grounding with facts (step 14, part 4)
+
+Every explanation a student sees still passes `core.grounding.check`. Its claims can now be textbook facts as well as calculator results:
+
+- **Fact claims:** `{"fact": id}`, or `{"fact": id, "field": f, "value": v}`. The check confirms:
+  - the fact is in the concept map and is one of this turn's facts (`request.textbook_facts`);
+  - the explanation cites the fact's passage;
+  - a given field exists and its value equals the textbook's (strings compared normalized, numbers numerically, orderings item by item, in order).
+
+  `request.required_facts` must all be claimed.
+- **Calculator claims** (`{"field", "value"}`) work as before against `request.facts`, the calculator result (`{}` for a fact-based turn).
+- **Text:** every ratio, fraction, and percentage must be in the calculator result or a cited passage. A fact-based explanation therefore can't state "1/2 of mitosis" unless the textbook does. Citations must be allowed for this turn, and out-of-scope terms are refused.
+- **`fact_request(pack, element, fact_ids, kind=, lead=, misconception=)`** builds the `ExplanationRequest` for a turn whose answer is textbook facts. Its template opens with the engine's `lead` and then quotes each fact word for word ("The textbook says: …"). It claims each fact and cites each fact's passage, so the template passes the check by construction. A `misconception` adds the facts that correct it and sets the explanation's `misconception`. The request may cite the facts' concepts' passages and the misconception's, and its `brief` lists the facts for an LLM rival. `element` can be an id string.
+- **Packs** expose `facts` (a `FactBook`): `EnginePack` and `FoundersPack` both load it from their concept map. `BaseGame`'s contract now says answers come from the pack's facts or a calculator, and the generic scripted rival shows each request's template, so a fact-based engine needs nothing else.
+- The explanation schema allows both claim forms, and its wording is no longer about habitats and crosses only.
 
 ## Calculators (step 14, part 2)
 
@@ -419,7 +435,7 @@ The pipeline can write a new engine from an instructor's description of the game
 
 - **`core/engine_base.py` `BaseGame`** implements `GameProtocol` around an engine's own rules. It handles ids and seeds, rounds and game over, settings (`engine_rules` applies rule overrides, the CER length check, and misconception focus), the event log, the grounding check on every explanation, and the student's view. The engine writes `RULES` (with `"rounds"`) and the hooks `setup`, `student_moves` (every legal action, each a complete action dict), `apply_student` (raise `ValueError` for anything illegal; return an `ExplanationRequest` when the action has an answer), `opponent_moves` (each with an `id` and a score field), `apply_opponent_move`, `end_round`, `scores`, and `view_state`. `reasoning_bonus(action)` applies the CER check.
 - **`core/engine_pack.py`** loads a pack folder into an `EnginePack` (`data`, `concepts`, `misconceptions`, `passages`, `section`, `scope`, `root`, and `allowed_passages(...)`), so engines never parse files. `generic_pack_issues` runs the checks every pack gets: the common envelope, the engine's schema, provenance (every `passage`, `passages`, and `citations` value is a real passage id; every `concept` and `misconception` exists), and section scope.
-- **`core/grounding.py`** holds the grounding check (moved from Founders, which re-exports it). Any pack with `passages`, `misconceptions`, `scope`, and `section` works with it.
+- **`core/grounding.py`** holds the grounding check (moved from Founders, which re-exports it). Any pack with `passages`, `misconceptions`, `scope`, `section`, and `facts` works with it. See Grounding with facts.
 - Answers come from `core.genetics` (`run`, `ADAPTERS`).
 
 ### The sandbox (`core/sandbox`)
@@ -476,6 +492,7 @@ Some embedded browsers refuse sandboxed iframes; regular browsers (Chrome, Edge,
 | `tests/library/` | Versions, validation on write, pairing, approval, seeding. |
 | `tests/server/` | Games from game data, the library API, the web client fallback. |
 | `tests/test_game_interface.py` | Conformance, the registry, the generic opponent. |
+| `tests/test_fact_grounding.py` | Fact claims (each kind of wrong one), `fact_request` templates and misconceptions, and a tiny fact-based engine on §10.2 played to the end by the scripted rival with every explanation grounded. |
 | `tests/test_calculators.py` | The calculator registry: lookups, genetics through the registry, clashes, and a toy plugin that validation and the book index pick up with no genetics involved. |
 | `tests/pipeline/` | Structured-output schemas, retries, each stage, runs, the instructor API, and engine suggestions (`test_engine_fit.py`: the committed index, scopes, ranking, Claude's reordering and its checks, `pause_turn` resumption, research and its source and pattern checks, the endpoints). |
 | `tests/sandbox/` | The sandbox, the gates (against deliberately broken copies of the example engine), engine generation, UI builds (skipped without Node.js), and a new engine end to end through the server. |

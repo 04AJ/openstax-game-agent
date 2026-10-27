@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from core.facts import FactBook
 from core.genetics import Gene, load_gene
 from core.validation import errors, scope_pattern, scope_topics, validate_file
 
@@ -46,6 +47,7 @@ class FoundersPack:
     section: dict[str, str]  # {"number", "title"} from the concept map
     scope: re.Pattern[str]  # out-of-scope terms (core.validation.scope_pattern)
     out_of_scope_topics: tuple[str, ...]
+    facts: FactBook = field(default_factory=lambda: FactBook({}))  # the concept map's textbook facts
 
     @property
     def harbors(self) -> dict[str, str]:
@@ -107,4 +109,5 @@ def load_pack(path: str | Path = DEFAULT_PACK, root: str | Path = ROOT) -> Found
         section=dict(concepts["section"]),
         scope=scope_pattern(concepts),
         out_of_scope_topics=scope_topics(concepts),
+        facts=FactBook(concepts),
     )
