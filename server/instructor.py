@@ -7,6 +7,7 @@
     GET  /api/instructor/runs/{id}              one run: status, stage, report, outputs
     POST /api/instructor/runs/{id}/duplicate    a copy of the run's request to edit and resubmit
     POST /api/instructor/suggest-engines        {query, claude?} -> engines ranked by fit for a section, chapter, or unit
+    POST /api/instructor/research-game          {query} -> new game designs researched on the web (when no engine fits)
 
 A run that succeeds leaves its pack and game data as library drafts; approve them through
 the library API. Previews and runs share the runner's concept map cache, so previewing a
@@ -25,6 +26,7 @@ from core.library import Library
 from core.pipeline import ExtractStageError, GenerationError, RequestError, Runner
 from core.pipeline.book_index import load_index
 from core.pipeline.engine_fit import ScopeError, claude_ranking, rank_engines, resolve_scope
+from core.pipeline.game_research import research_new_game
 
 
 class Preview(BaseModel):
@@ -35,6 +37,10 @@ class Preview(BaseModel):
 class Suggest(BaseModel):
     query: str
     claude: bool = False
+
+
+class Research(BaseModel):
+    query: str
 
 
 def instructor_router(runner: Runner | None, library: Library, unavailable_reason: str | None, model: str | None) -> APIRouter:
@@ -103,6 +109,25 @@ def instructor_router(runner: Runner | None, library: Library, unavailable_reaso
                 issues = err.attempts[-1].issues if err.attempts else []
                 raise HTTPException(502, {"message": str(err).split("\n")[0], "issues": issues}) from None
         return result
+
+    @router.post("/research-game")
+    def research(body: Research) -> dict[str, Any]:
+        """Two or three designs for a new kind of game for this part of the book, researched by
+        Claude with web search (a minute or two). Approving one starts a new-engine run."""
+        runner_ = need_runner()
+        try:
+            scope = resolve_scope(body.query, load_index())
+        except ScopeError as err:
+            raise HTTPException(400, {"message": str(err), "issues": []}) from None
+        ranking = rank_engines(scope, library)
+        if ranking["note"]:
+            raise HTTPException(400, {"message": ranking["note"], "issues": []})
+        try:
+            found = research_new_game(runner_.llm, scope, ranking)
+        except GenerationError as err:
+            issues = err.attempts[-1].issues if err.attempts else []
+            raise HTTPException(502, {"message": str(err).split("\n")[0], "issues": issues}) from None
+        return {"scope": ranking["scope"], **found.to_dict()}
 
     @router.post("/runs")
     def start(request: dict[str, Any]) -> dict[str, Any]:

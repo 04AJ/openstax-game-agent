@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../api";
-import type { ConceptPreview, GenerationRequest, LibraryEntry, PipelineStatus } from "../types";
+import type { ConceptPreview, EngineSuggestions as Suggestions, GameProposal, GenerationRequest, LibraryEntry, PipelineStatus } from "../types";
 import { ProblemBanner, slugify, useAction } from "./common";
 import EngineSuggestions from "./EngineSuggestions";
 
@@ -94,6 +94,41 @@ export default function GeneratePage() {
     setSection(number);
     setPreview(null);
     setSelected([]);
+  }
+
+  /** The instructor approved a researched design: start a new-engine run with it, using this form's settings. */
+  async function approveDesign(proposal: GameProposal, target: Suggestions["scope"]["sections"][number]) {
+    const gameTitle = title.trim() || `${proposal.name}: ${target.title}`;
+    const sameSection = preview?.section.number === target.number && selected.length > 0;
+    const design = [
+      `Design approved by the instructor from web research. Genre: ${proposal.genre}.`,
+      `Why it fits: ${proposal.why}`,
+      proposal.inspirations.length ? `Inspired by: ${proposal.inspirations.join(", ")}.` : "",
+      `Patterns to use: ${proposal.patterns.join(", ")}.`,
+    ]
+      .filter(Boolean)
+      .join(" ");
+    const body: GenerationRequest = {
+      schema_version: "0.1",
+      section: target.number,
+      ...(sameSection && { concepts: selected }),
+      engine: { new: { name: proposal.name, description: proposal.description } },
+      settings: { id: settingsId },
+      game_id: gameIdEdited && gameId ? gameId : slugify(gameTitle),
+      title: gameTitle,
+      ...(species.trim() && { theme: { species_name: species.trim(), species_description: speciesDescription.trim() } }),
+      notes: [design, notes.trim()].filter(Boolean).join("\n\n"),
+    };
+    const started = await api.instructor.startRun(body);
+    navigate(`/instructor/runs/${started.id}`);
+  }
+
+  function editDesign(proposal: GameProposal, target: Suggestions["scope"]["sections"][number]) {
+    pickSection(target.number);
+    setEngineChoice("new");
+    setNewName(proposal.name);
+    setNewDescription(proposal.description);
+    setNotes((prev) => prev || `Genre: ${proposal.genre}. Why it fits: ${proposal.why}`);
   }
 
   function toggle(id: string) {
@@ -218,6 +253,8 @@ export default function GeneratePage() {
               setEngineChoice("existing");
               setEngineId(id);
             }}
+            onApprove={approveDesign}
+            onEdit={editDesign}
             onNew={(idea) => {
               setEngineChoice("new");
               if (idea) {

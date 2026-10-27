@@ -1,11 +1,15 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
-import type { EngineSuggestions as Suggestions } from "../types";
+import type { GameProposal, GameResearch as Research, EngineSuggestions as Suggestions } from "../types";
 import { ProblemBanner, StatusBadge, estimatedCost, useAction } from "./common";
+import GameResearch from "./GameResearch";
+
+type Section = Suggestions["scope"]["sections"][number];
 
 /**
  * On the Generate page: rank existing engines by how well they fit a section, chapter, unit, or
- * topic (instant, from the book index), optionally with Claude's reasons and a new-game idea.
+ * topic (instant, from the book index), optionally with Claude's reasons. When no engine fits,
+ * Claude can research a new kind of game on the web; approving a design starts a new-engine run.
  */
 export default function EngineSuggestions({
   section,
@@ -13,18 +17,25 @@ export default function EngineSuggestions({
   onUse,
   onNew,
   onSection,
+  onApprove,
+  onEdit,
 }: {
   section: string;
   claudeAvailable: boolean;
   onUse: (engineId: string) => void;
   onNew: (idea?: { name: string; description: string }) => void;
   onSection: (number: string) => void;
+  onApprove: (proposal: GameProposal, section: Section) => Promise<void>;
+  onEdit: (proposal: GameProposal, section: Section) => void;
 }) {
   const [query, setQuery] = useState(section);
   const [edited, setEdited] = useState(false);
   const [askClaude, setAskClaude] = useState(false);
   const [result, setResult] = useState<Suggestions | null>(null);
   const [busy, problem, run, clear] = useAction();
+  const [research, setResearch] = useState<Research | null>(null);
+  const [researching, researchProblem, runResearch, clearResearch] = useAction();
+  const [approving, approveProblem, runApprove, clearApprove] = useAction();
 
   useEffect(() => {
     if (!edited) setQuery(section);
@@ -32,12 +43,26 @@ export default function EngineSuggestions({
 
   function search() {
     setResult(null);
+    setResearch(null);
+    clearResearch();
     run(async () => setResult(await api.instructor.suggestEngines(query.trim(), askClaude && claudeAvailable)));
   }
 
   const idea = result?.claude?.new_game ?? undefined;
   const usage = result?.claude?.usage;
   const covered = result?.scope.sections.filter((s) => s.patterns.length > 0) ?? [];
+
+  function startResearch() {
+    setResearch(null);
+    clear();
+    runResearch(async () => setResearch(await api.instructor.researchGame(query.trim())));
+  }
+
+  const researchButton = (label: string, primary: boolean) => (
+    <button className={primary ? "small" : "small ghost"} onClick={startResearch} disabled={researching || !claudeAvailable} title={claudeAvailable ? undefined : "Needs Claude on the server"}>
+      {researching ? "Researching on the web…" : label}
+    </button>
+  );
 
   return (
     <div className="suggest">
@@ -95,6 +120,17 @@ export default function EngineSuggestions({
             </p>
           )}
           {result.note && <p className="banner warn-banner">{result.note}</p>}
+          {!result.note && !result.fits && (
+            <div className="banner warn-banner no-fit">
+              <p>
+                <strong>No existing engine fits this well.</strong> The best scores {result.engines[0]?.score ?? 0}; an engine fits at {result.fit_score} or more.
+                Claude can search the web for game genres and gameplay that suit these sections and propose 2 or 3 designs for a new kind of game. It takes a minute
+                or two; the cost is shown afterwards.
+              </p>
+              {researchButton("Research a new kind of game", true)}
+              {!claudeAvailable && <span className="small-text"> Needs Claude credentials on the server.</span>}
+            </div>
+          )}
 
           {!result.note && (
             <ol className="suggest-list">
@@ -102,7 +138,7 @@ export default function EngineSuggestions({
                 <li key={e.id} className={i === 0 ? "best" : ""}>
                   <div className="suggest-head">
                     <strong>{e.name}</strong> <StatusBadge status={e.status} />
-                    {i === 0 && <span className="tag computed">best fit</span>}
+                    {i === 0 && e.fits && <span className="tag computed">best fit</span>}
                     <span className="fit" aria-label={`fit ${e.score} out of 100`}>
                       <span className="fit-bar">
                         <span style={{ width: `${e.score}%` }} />
@@ -129,8 +165,21 @@ export default function EngineSuggestions({
               <button className="small ghost" onClick={() => onNew(idea)}>
                 {idea ? `Describe a new kind of game instead (start from Claude's idea, "${idea.name}")` : "Describe a new kind of game instead"}
               </button>
+              {result.fits && researchButton("Research a new kind of game anyway", false)}
               {usage && Object.keys(usage).length > 0 && <span className="muted small-text">Claude's ranking cost about ${estimatedCost(usage).toFixed(2)}</span>}
             </div>
+          )}
+
+          {researching && <p className="muted small-text">Claude is searching for game genres and designs that fit {result.scope.label}…</p>}
+          <ProblemBanner problem={researchProblem} onDismiss={clearResearch} />
+          <ProblemBanner problem={approveProblem} onDismiss={clearApprove} />
+          {research && (
+            <GameResearch
+              research={research}
+              busy={approving}
+              onApprove={(proposal, s) => runApprove(() => onApprove(proposal, s))}
+              onEdit={onEdit}
+            />
           )}
         </div>
       )}

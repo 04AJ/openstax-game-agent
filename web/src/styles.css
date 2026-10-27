@@ -3017,3 +3017,31 @@ a.home-button:focus-visible {
     justify-content: space-between;
   }
 }
+
+.no-fit {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.no-fit p {
+  margin: 0;
+}
+
+.research {
+  display: grid;
+  gap: 6px;
+}
+
+.research .suggest-list p {
+  overflow-wrap: anywhere;
+}
+
+.approve-row {
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.build-for {
+  flex: 1 1 240px;
+}

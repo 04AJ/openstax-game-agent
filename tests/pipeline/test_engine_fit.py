@@ -1,6 +1,9 @@
-"""Engine suggestions for a section, chapter, or unit: the book index, scopes, ranking, Claude's reasons, the API."""
+"""Engine suggestions for a section, chapter, or unit: the book index, scopes, ranking, Claude's reasons,
+web research for a new kind of game when nothing fits, and the API."""
 
 import copy
+import json
+from types import SimpleNamespace as NS
 
 import pytest
 from fastapi.testclient import TestClient
@@ -9,7 +12,8 @@ from core.genetics import ADAPTERS
 from core.library import Library
 from core.pipeline import GenerationError, StructuredLLM
 from core.pipeline.book_index import ADAPTER_SIGNALS, index_section, load_index, outline, signals
-from core.pipeline.engine_fit import PATTERN_LABELS, ScopeError, claude_ranking, rank_engines, resolve_scope
+from core.pipeline.engine_fit import FIT_SCORE, PATTERN_LABELS, ScopeError, claude_ranking, rank_engines, resolve_scope
+from core.pipeline.game_research import research_new_game, searched_urls
 from games.builtins import seed_builtins
 from server.app import create_app
 
@@ -211,3 +215,97 @@ def test_suggest_with_claude_and_bad_queries(tmp_path):
     assert none["note"] and none["claude"] is None and len(fake.requests) == 1  # nothing to rank: Claude isn't asked
     bad = client.post("/api/instructor/suggest-engines", json={"query": "quantum"})
     assert bad.status_code == 400 and "quantum" in bad.json()["detail"]["message"]
+
+
+# --------------------------------------------------------------------------- research when nothing fits
+
+
+FOUND = ["https://example.edu/genetics-games-study", "https://example.org/deckbuilders"]
+
+
+def searching(document, urls=FOUND, stop="end_turn", searches=2):
+    """A response that ran web searches (returning `urls`) and then wrote `document`."""
+    text = document if isinstance(document, str) else json.dumps(document)
+    results = NS(type="web_search_tool_result", tool_use_id="s1", content=[NS(type="web_search_result", url=u, title="t") for u in urls])
+    usage = NS(input_tokens=1000, output_tokens=500, cache_read_input_tokens=0, cache_creation_input_tokens=0, server_tool_use=NS(web_search_requests=searches))
+    blocks = [NS(type="server_tool_use", id="s1", name="web_search", input={"query": "genetics games"}), results]
+    if text:
+        blocks.append(NS(type="text", text=text, citations=None))
+    return NS(content=blocks, stop_reason=stop, usage=usage)
+
+
+def design(genre="deck-building card game", patterns=("codominance",), sources=(FOUND[0],), **extra):
+    return {
+        "genre": genre,
+        "name": f"{genre.title()} Genes",
+        "description": "Each round the student draws three cross cards and must predict the phenotype ratio of one cross before playing it; "
+        "correct predictions add the offspring cards to their deck. The rival buys the crosses the student mispredicts and explains them. "
+        "Points come from completed habitats; after 10 rounds the higher score wins.",
+        "patterns": list(patterns),
+        "why": "Deck-building rewards repeated prediction, which practices Punnett squares.",
+        "inspirations": ["Dominion"],
+        "sources": [{"title": "Study", "url": u} for u in sources],
+        **extra,
+    }
+
+
+def test_scores_say_whether_any_engine_fits(library):
+    blood = rank_engines(resolve_scope("2", TINY), library)
+    assert blood["fits"] and blood["fit_score"] == FIT_SCORE and [e["fits"] for e in blood["engines"]] == [True, False]
+    bare = Library(library.root.parent / "bare", library.root.parent / "bare.sqlite")
+    bare.put_engine({"engine_id": "lonely", "name": "Lonely"})
+    assert rank_engines(resolve_scope("2", TINY), bare)["fits"] is False
+
+
+def test_paused_turns_are_resumed_and_searches_counted():
+    model, client = llm(searching("", stop="pause_turn"), searching({"proposals": [design()]}))
+    collected = []
+    done = model.generate(system="s", prompt="p", schema={"type": "object"}, check=lambda d: [], tools=[{"type": "web_search_20260209", "name": "web_search"}], structured=False, on_response=collected.append)
+    assert done.data["proposals"][0]["genre"] == "deck-building card game" and len(collected) == 2
+    assert done.usage["web_search_requests"] == 4 and done.usage["input_tokens"] == 2000
+    second = client.requests[1]
+    assert second["tools"][0]["type"] == "web_search_20260209" and "output_config" in second and "format" not in second["output_config"]
+    assert second["messages"][-1]["role"] == "assistant" and len(second["messages"]) == 2  # resumed as is, no "continue" message
+
+
+def test_research_returns_checked_designs(library):
+    scope = resolve_scope("2", TINY)
+    ranking = rank_engines(scope, library)
+    good = {"proposals": [design(), design("worker-placement board game", ("x_linked", "multiple_alleles"), (FOUND[1],))]}
+    model, client = llm(searching(good))
+    found = research_new_game(model, scope, ranking)
+    assert [p["genre"] for p in found.proposals] == ["deck-building card game", "worker-placement board game"]
+    assert found.to_dict()["searches"] == 2 and set(found.searched) == set(FOUND)
+    request = client.requests[0]
+    assert request["tools"] == [{"type": "web_search_20260209", "name": "web_search", "max_uses": 8}]
+    assert "Chapter 2: Heredity" in request["messages"][0]["content"] and "Claim crosses before the rival does." in request["messages"][0]["content"]
+    system = request["system"][0]["text"]
+    assert "x_linked" in system and "test_cross" not in system  # only the scope's patterns are offered
+
+
+def test_research_rejects_invented_sources_and_unteachable_designs(library):
+    scope = resolve_scope("2", TINY)
+    ranking = rank_engines(scope, library)
+    bad = {"proposals": [design(sources=("https://made-up.example/paper",)), design(patterns=("test_cross", "epistasis"))]}
+    model, client = llm(searching(bad), searching({"proposals": [design()]}))
+    assert len(research_new_game(model, scope, ranking).proposals) == 1
+    feedback = client.requests[1]["messages"][-1]["content"]
+    assert "made-up.example" in feedback and "epistasis" in feedback and "doesn't teach: ['test_cross']" in feedback and "different genre" in feedback
+    model, _ = llm(searching(bad), searching(bad))
+    with pytest.raises(GenerationError):
+        research_new_game(model, scope, ranking)
+
+
+def test_searched_urls_ignore_the_models_own_text():
+    response = NS(content=[NS(type="text", text="see https://invented.example", citations=[NS(type="web_search_result_location", url="https://cited.example", title="c")]),
+                           NS(type="code_execution_tool_result", content=NS(stdout="1. https://filtered.example/page, 2."))])
+    assert searched_urls(response) == ["https://cited.example", "https://filtered.example/page"]
+
+
+def test_research_endpoint(tmp_path):
+    client, fake = make_client(tmp_path, searching({"proposals": [design("tile-laying puzzle game", ("monohybrid_cross",))]}))
+    body = client.post("/api/instructor/research-game", json={"query": "12.3"}).json()
+    assert body["scope"]["label"].startswith("§12.3") and body["proposals"][0]["genre"] == "tile-laying puzzle game" and body["searches"] == 2
+    assert client.post("/api/instructor/research-game", json={"query": "8"}).status_code == 400  # nothing computable to research
+    offline, _ = make_client(tmp_path / "off", pipeline=False)
+    assert offline.post("/api/instructor/research-game", json={"query": "12.3"}).status_code == 503

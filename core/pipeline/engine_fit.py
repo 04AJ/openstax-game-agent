@@ -11,7 +11,8 @@ behind the concepts its packs actually use. The score is the share of the scope'
 engine has shown it can play, plus a little for already having a pack in the scope.
 
 Claude never changes the scores, the patterns, or which engines exist; it only orders the
-engines and explains, and may sketch a new kind of game when none fits.
+engines and explains, and may sketch a new kind of game when none fits. An engine scoring
+FIT_SCORE or more fits; when none does, game_research.py researches a new kind of game.
 """
 
 from __future__ import annotations
@@ -42,6 +43,7 @@ PATTERN_LABELS: dict[str, str] = {
 
 COVERAGE_POINTS = 85  # for playing every pattern the scope needs
 BUILT_POINTS = 15  # for already having a pack for a section in the scope
+FIT_SCORE = 60  # an engine at or above this fits; when none does, research a new kind of game (game_research.py)
 
 
 class ScopeError(ValueError):
@@ -192,6 +194,7 @@ def rank_engines(scope: Scope, library: Library) -> dict[str, Any]:
             {
                 **e,
                 "score": score,
+                "fits": score >= FIT_SCORE,
                 "covers": [a for a in _by_need(scope) if a in plays],
                 "missing": [a for a in _by_need(scope) if a not in plays],
                 "built_for": built_for,
@@ -205,7 +208,8 @@ def rank_engines(scope: Scope, library: Library) -> dict[str, Any]:
             "Nothing in this scope names an inheritance pattern the genetics adapters can compute, "
             "so it can't become a game yet: every answer in a game must come from an adapter."
         )
-    return {"scope": scope.to_dict(), "engines": ranked, "note": note, "claude": None}
+    fits = bool(total) and any(r["fits"] for r in ranked)
+    return {"scope": scope.to_dict(), "engines": ranked, "note": note, "fits": fits, "fit_score": FIT_SCORE, "claude": None}
 
 
 def _by_need(scope: Scope) -> list[str]:

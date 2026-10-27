@@ -1,0 +1,122 @@
+import { useMemo, useState } from "react";
+import type { EngineSuggestions, GameProposal, GameResearch as Research } from "../types";
+import { estimatedCost } from "./common";
+
+type Section = EngineSuggestions["scope"]["sections"][number];
+
+/**
+ * Researched designs for a new kind of game, each with its sources. Approving one starts a
+ * new-engine run for the chosen section with that gameplay as the design.
+ */
+export default function GameResearch({
+  research,
+  busy,
+  onApprove,
+  onEdit,
+}: {
+  research: Research;
+  busy: boolean;
+  onApprove: (proposal: GameProposal, section: Section) => void;
+  onEdit: (proposal: GameProposal, section: Section) => void;
+}) {
+  const labels = useMemo(() => Object.fromEntries(research.scope.patterns.map((p) => [p.adapter, p.label])), [research]);
+  const sections = research.scope.sections.filter((s) => s.patterns.length > 0);
+
+  return (
+    <div className="research">
+      <p className="small-text muted">
+        Claude ran {research.searches} web search{research.searches === 1 ? "" : "es"} and proposes {research.proposals.length} design
+        {research.proposals.length === 1 ? "" : "s"}, best first · about ${estimatedCost(research.usage).toFixed(2)}
+      </p>
+      <ol className="suggest-list">
+        {research.proposals.map((p, i) => (
+          <Proposal key={p.name} proposal={p} best={i === 0} sections={sections} labels={labels} busy={busy} onApprove={onApprove} onEdit={onEdit} />
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+function Proposal({
+  proposal,
+  best,
+  sections,
+  labels,
+  busy,
+  onApprove,
+  onEdit,
+}: {
+  proposal: GameProposal;
+  best: boolean;
+  sections: Section[];
+  labels: Record<string, string>;
+  busy: boolean;
+  onApprove: (proposal: GameProposal, section: Section) => void;
+  onEdit: (proposal: GameProposal, section: Section) => void;
+}) {
+  // Default to the section that teaches the most of the patterns this design uses (then the most patterns overall).
+  const ranked = [...sections].sort((a, b) => overlap(b, proposal) - overlap(a, proposal) || b.patterns.length - a.patterns.length);
+  const [number, setNumber] = useState(ranked[0]?.number ?? "");
+  const section = sections.find((s) => s.number === number) ?? ranked[0];
+
+  return (
+    <li className={best ? "best" : ""}>
+      <div className="suggest-head">
+        <strong>{proposal.name}</strong>
+        <span className="tag cited">{proposal.genre}</span>
+        {best && <span className="tag computed">recommended</span>}
+      </div>
+      <p>{proposal.description}</p>
+      <p className="claude-reason small-text">{proposal.why}</p>
+      <p className="small-text">
+        Patterns:{" "}
+        {proposal.patterns.map((a) => (
+          <span key={a} className="tag computed pattern-tag">
+            {labels[a] ?? a}
+          </span>
+        ))}
+      </p>
+      {proposal.inspirations.length > 0 && <p className="small-text muted">Inspired by {proposal.inspirations.join(", ")}</p>}
+      <details className="small-text">
+        <summary>
+          {proposal.sources.length} source{proposal.sources.length === 1 ? "" : "s"}
+        </summary>
+        <ul>
+          {proposal.sources.map((s) => (
+            <li key={s.url}>
+              <a href={s.url} target="_blank" rel="noopener noreferrer">
+                {s.title || s.url}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </details>
+      {section && (
+        <div className="row approve-row">
+          {sections.length > 1 && (
+            <label className="field build-for">
+              <span>Build it for</span>
+              <select value={section.number} onChange={(e) => setNumber(e.target.value)}>
+                {sections.map((s) => (
+                  <option key={s.number} value={s.number}>
+                    §{s.number} {s.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <button className="small" disabled={busy} onClick={() => onApprove(proposal, section)}>
+            {busy ? "Starting…" : `Approve and generate for §${section.number}`}
+          </button>
+          <button className="small ghost" disabled={busy} onClick={() => onEdit(proposal, section)}>
+            Edit it in the form first
+          </button>
+        </div>
+      )}
+    </li>
+  );
+}
+
+function overlap(section: Section, proposal: GameProposal): number {
+  return proposal.patterns.filter((a) => section.patterns.includes(a)).length;
+}

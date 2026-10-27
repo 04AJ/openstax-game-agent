@@ -254,9 +254,33 @@ export interface EngineSuggestions {
     built_for: string[];
     reason: string;
     claude_reason?: string;
+    fits: boolean;
   }[];
   note: string | null;
+  /** Whether any engine scores at least fit_score. When none does, offer research. */
+  fits: boolean;
+  fit_score: number;
   claude: { new_game: { name: string; description: string } | null; usage: Record<string, number> } | null;
+}
+
+/** One researched design for a new kind of game (core/pipeline/game_research.py). */
+export interface GameProposal {
+  genre: string;
+  name: string;
+  description: string;
+  patterns: string[];
+  why: string;
+  inspirations: string[];
+  sources: { title: string; url: string }[];
+}
+
+/** POST /api/instructor/research-game */
+export interface GameResearch {
+  scope: EngineSuggestions["scope"];
+  proposals: GameProposal[];
+  usage: Record<string, number>;
+  attempts: number;
+  searches: number;
 }
 
 export interface RunAttempt {

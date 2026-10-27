@@ -277,6 +277,7 @@ The client uses `react-router-dom` 6.26.2. Routes are declared in `web/src/main.
 - **Requests:** `claude-opus-5-5` at effort `high`, streamed, with server-side refusal fallbacks. The system prompt is cached, so retries reuse it.
 - **Structured output:** used only when `api_schema(schema)` can express the schema in the subset the API accepts: a `$ref` must stand alone, and free-form values (`{}`), free-form objects, and maps are not allowed. Neither real schema qualifies (concept maps hold free-form adapter outputs in textbook checks and signatures; Founders packs use maps), so both ask Claude for JSON in text. Correctness never depends on this: every document is checked against the full schema and core/validation.
 - **Retries:** every problem from `check` goes back to Claude, up to 2 retries. Output cut off at the token limit is retried. A refusal stops immediately with `GenerationError`.
+- **Server tools:** `generate(..., tools=[...], structured=False, on_response=...)` offers server tools such as web search. A response that stops with `pause_turn` is sent back as is (up to 5 times per attempt) so the server resumes it, and retries keep the whole turn. `structured=False` asks for JSON in the text, since search results come back with citations. `on_response` sees each raw response before `check`. Usage includes `web_search_requests`.
 
 ### Runs
 
@@ -309,6 +310,7 @@ A generation request (`core/schema/generation-request.schema.json`):
 | `GET /api/instructor/runs`, `GET /api/instructor/runs/{id}` | Follow runs. |
 | `POST /api/instructor/runs/{id}/duplicate` | The run's request with a free game ID and title, ready to edit and resubmit. |
 | `POST /api/instructor/suggest-engines` `{query, claude?}` | Engines ranked by fit for a section, chapter, unit, or topic (see Engine suggestions). |
+| `POST /api/instructor/research-game` `{query}` | 2–3 designs for a new kind of game, researched with web search (see Engine suggestions). 400 for a scope with nothing computable. |
 
 Without Claude credentials, every instructor endpoint except `status` and `suggest-engines` (without `claude`) returns 503 with the reason.
 
@@ -331,12 +333,22 @@ It takes about 10 seconds (one fetch per module). Signals are a keyword count, n
 - **`resolve_scope(query, index)`:** `12.2` (or `§12.2`) is a section, `12` or `chapter 12` a chapter, `unit 3` a unit. Other text matches unit titles, then chapter titles (when exactly one matches), then section titles and glossary terms. Unknown queries raise `ScopeError` (the API answers 400).
 - **Needs:** each section's weight for a pattern grows with how often it names it (`section_weight`: one mention ≈ 0.29, about ten or more = 1). A section that already has a pack in the library uses its concept map instead (weight 1 for each computed adapter; `source: "concept map"`). The scope's needs are the sums.
 - **Engine profiles:** every engine's latest version, with the adapters behind the concepts its packs actually use (`builders/base.py` `used_concepts`) and the sections it has packs for. An engine with no packs has no record, so it scores 0.
-- **Score (0–100):** 85 × the share of the scope's needs the engine plays, plus 15 if it already has a pack for a section in the scope. Ties go to approved, then built-in engines. Each engine also gets `covers`, `missing`, `built_for`, and a one-line `reason`. A scope that names no computable pattern gets a `note` (it can't become a game, since every answer must come from an adapter), and every score is 0.
+- **Score (0–100):** 85 × the share of the scope's needs the engine plays, plus 15 if it already has a pack for a section in the scope. An engine with `FIT_SCORE` (60) or more `fits`; the result's `fits` says whether any does. Ties go to approved, then built-in engines. Each engine also gets `covers`, `missing`, `built_for`, and a one-line `reason`. A scope that names no computable pattern gets a `note` (it can't become a game, since every answer must come from an adapter), and every score is 0.
 - **`claude_ranking(llm, scope, result)`** (optional): Claude gets the scope's sections (with learning objectives and patterns) and every engine (description, patterns played, score), and returns `{ranking: [{engine_id, reason}], new_game?: {name, description}}`. The check requires every known engine exactly once with a non-empty reason (one retry with the problems). Claude only reorders and explains: scores, patterns, and engines come from the deterministic ranking. `claude.usage` reports the tokens. The server skips Claude when the scope has a `note`.
+
+### Research when nothing fits (`core/pipeline/game_research.py`)
+
+`research_new_game(llm, scope, ranking)` is a research agent: one `StructuredLLM.generate` call with the server-side web search tool (`web_search_20260209`, at most 8 searches per attempt, one retry). The prompt gives the scope's sections, learning objectives, and patterns, the existing engines (so it proposes something different), and the framework's limits (turn-based, student against a rival, one section, 6–16 rounds, fictional species, answers only from the scope's adapters). It returns `{proposals: [{genre, name, description, patterns, why, inspirations, sources}]}`, 1–3 designs, best first. The check refuses:
+
+- a design that uses an adapter the scope doesn't teach, or one that doesn't exist;
+- a source URL that the agent's own searches didn't return (`searched_urls` collects URLs from search result blocks, dynamic filtering's code output, and text citations, never from the model's own text);
+- two designs of the same genre, and anything outside the schema (e.g. a description under 200 characters).
+
+Nothing is generated until the instructor approves a design. Approval is an ordinary run: `{"engine": {"new": {"name", "description"}}}` with the design's gameplay as the description, and its genre, reasons, inspirations, and patterns in `notes`, which engine generation reads.
 
 ### Client
 
-`instructor/EngineSuggestions.tsx` sits in a collapsible box in the Generate page's "Kind of game" panel. Its query follows the section field until edited. Results show the scope, its patterns, a fit bar per engine, Claude's reasons when asked for, and buttons that fill the form: **Use this engine**, a link for each section that teaches a computable pattern (a run covers one section), and **Describe a new kind of game instead** (pre-filled with Claude's `new_game` idea, if any).
+`instructor/EngineSuggestions.tsx` sits in a collapsible box in the Generate page's "Kind of game" panel. Its query follows the section field until edited. Results show the scope, its patterns, a fit bar per engine, Claude's reasons when asked for, and buttons that fill the form: **Use this engine**, a link for each section that teaches a computable pattern (a run covers one section), and **Describe a new kind of game instead** (pre-filled with Claude's `new_game` idea, if any). When no engine fits, a banner offers **Research a new kind of game** (and **Research a new kind of game anyway** when one does). `instructor/GameResearch.tsx` shows the designs with their sources and a section picker (defaulting to the section that teaches most of the design's patterns). **Approve and generate** calls `GeneratePage`'s `approveDesign`, which starts the run with the form's settings, theme, title (or "<name>: <section title>"), and selected concepts when the form previewed that section, then opens the run page. **Edit it in the form first** fills the form instead.
 
 ## Generated engines (step 9)
 
@@ -413,7 +425,7 @@ Some embedded browsers refuse sandboxed iframes; regular browsers (Chrome, Edge,
 | `tests/library/` | Versions, validation on write, pairing, approval, seeding. |
 | `tests/server/` | Games from game data, the library API, the web client fallback. |
 | `tests/test_game_interface.py` | Conformance, the registry, the generic opponent. |
-| `tests/pipeline/` | Structured-output schemas, retries, each stage, runs, the instructor API, and engine suggestions (`test_engine_fit.py`: the committed index, scopes, ranking, Claude's reordering and its checks, the endpoint). |
+| `tests/pipeline/` | Structured-output schemas, retries, each stage, runs, the instructor API, and engine suggestions (`test_engine_fit.py`: the committed index, scopes, ranking, Claude's reordering and its checks, `pause_turn` resumption, research and its source and pattern checks, the endpoints). |
 | `tests/sandbox/` | The sandbox, the gates (against deliberately broken copies of the example engine), engine generation, UI builds (skipped without Node.js), and a new engine end to end through the server. |
 
 Tests that need helpers from another test module import it by name (for example, `from test_pipeline import FakeClient`). pytest puts each test file's folder on the import path, so this works within a folder.

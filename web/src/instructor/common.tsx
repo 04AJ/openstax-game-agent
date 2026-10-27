@@ -67,8 +67,9 @@ export function slugify(text: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-// claude-opus-5-5 list prices per million tokens (5-minute cache writes at 1.25x input).
-const PRICE: Record<string, number> = { input_tokens: 4, output_tokens: 20, cache_read_input_tokens: 0.2, cache_creation_input_tokens: 5 };
+// claude-opus-5-5 list prices per million tokens (5-minute cache writes at 1.25x input),
+// and web searches at $10 per 1,000 (per million: 10,000).
+const PRICE: Record<string, number> = { input_tokens: 4, output_tokens: 20, cache_read_input_tokens: 0.2, cache_creation_input_tokens: 5, web_search_requests: 10_000 };
 
 export function estimatedCost(usage: Record<string, number>): number {
   return Object.entries(usage).reduce((sum, [k, n]) => sum + ((PRICE[k] ?? 0) * n) / 1e6, 0);

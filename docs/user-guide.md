@@ -124,7 +124,21 @@ The box starts with the section from part 1. The answer is instant and free. It 
 - **The patterns this part of the book teaches**, most emphasized first. These are the inheritance patterns the game can compute answers for (dominant and recessive alleles, test crosses, incomplete dominance, codominance, multiple alleles, X-linked traits, and lethal alleles). A section that already has a pack is judged by its concept map; other sections by how often their text names each pattern.
 - **Every engine, best fit first**, with a fit score out of 100: how much of what the scope teaches the engine has already played in its packs, plus a bonus if it already has a pack for a section in the scope. Each engine lists the patterns it hasn't played yet. An engine with no packs yet scores 0, because there's no record of what it can play.
 
-Then:
+**When no engine fits** (none scores 60 or more), the page says so and offers **Research a new kind of game**. Claude searches the web for game genres and gameplay that suit these sections (game-based learning studies, genetics games used in classrooms, well-known turn-based games) and proposes 2 or 3 designs, best first. It takes a minute or two and needs Claude credentials; the page shows what it cost. Each design shows:
+
+- its genre and a name;
+- the gameplay: what the student does each turn, what the rival does, how points are scored, and how it ends;
+- why it fits these sections, the patterns it uses, and the games it borrows from;
+- its sources, as links (only pages Claude's searches actually found).
+
+Pick the section to **Build it for** (a game covers one section; it starts on the best match), then:
+
+- **Approve and generate** starts a run for a new kind of game with that design, using the settings, title, and species in the form (the title defaults to the design's name and the section). The run page opens, and the run goes through the usual checks for new engines. Nothing is built until you approve.
+- **Edit it in the form first** copies the design into "A new kind of game" so you can change it before starting the run yourself.
+
+If an engine does fit, you can still click **Research a new kind of game anyway**.
+
+Then, for the ranked engines:
 
 - **Use this engine** picks it in the form.
 - For a chapter or unit, click a section (for example **§12.3**) to use it: a game covers one section. You'll need to preview its concepts again.
@@ -211,6 +225,7 @@ Everything the instructor pages do goes through the server's API, which is usefu
 | Start, list, and follow runs | `POST /api/instructor/runs`, `GET /api/instructor/runs`, `GET /api/instructor/runs/{id}` |
 | Copy a run's request to edit | `POST /api/instructor/runs/{id}/duplicate` |
 | Rank engines for part of the book | `POST /api/instructor/suggest-engines` `{"query": "chapter 12", "claude": false}` |
+| Research designs for a new kind of game | `POST /api/instructor/research-game` `{"query": "chapter 12"}` |
 
 A settings preset:
 
