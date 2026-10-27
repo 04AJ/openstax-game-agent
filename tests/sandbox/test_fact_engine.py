@@ -6,6 +6,7 @@ import shutil
 from pathlib import Path
 
 import pytest
+from jsonschema import Draft202012Validator
 
 from core.engine_pack import generic_pack_issues
 from core.pipeline import GenerationError, StructuredLLM
@@ -15,6 +16,7 @@ from core.pipeline.engine_gen import _static_problems, generate_engine
 from core.sandbox.gates import check_pack, run_gates, write_pack_dir
 from core.sandbox.process import SandboxGame
 from core.sandbox.ui_build import build_ui, ui_build_unavailable_reason
+from core.schema import load_schema
 
 from test_engine_gen import UI, fake_client  # tests/sandbox is on sys.path (rootdir-relative)
 
@@ -115,6 +117,45 @@ def test_a_section_without_a_calculator_gets_a_fact_based_engine():
     system, prompt = client.requests[0]["system"][1]["text"], client.requests[0]["messages"][0]["content"]
     assert '<reference_engine name="cycle-sprint" file="engine.py">' in system and '<reference_engine name="punnett-duel" file="engine.py">' in system
     assert '<contract file="core/facts.py">' in system and "No selected concept has a calculator" in prompt
+
+
+BRIEF = {
+    "genre": "multiple-choice card race",
+    "content": {"fact_kinds": ["classification", "definition", "ordering"], "calculators": []},
+    "answers": "Each card names a fact; the answer is a position in an ordering, a term, or a category, and the choices are its siblings.",
+    "objectives": ["Describe the three stages of interphase", "Define the quiescent G0 phase"],
+    "ui": "Three cards on the table; the chosen card's choices as buttons.",
+    "why": "Retrieval practice on the stage order.",
+    "inspirations": ["Trivial Pursuit"],
+    "sources": [{"title": "Study", "url": "https://example.edu/study"}],
+}
+
+
+def test_generation_builds_to_an_approved_brief():
+    client = fake_client(document())
+    req = request()
+    req["engine"]["new"]["brief"] = BRIEF
+    assert list(Draft202012Validator(load_schema("generation-request")).iter_errors(req)) == []
+    result = generate_engine(StructuredLLM(client), req, CONCEPTS, EXTRACT, "cycle-quiz")
+    prompt = client.requests[0]["messages"][0]["content"]
+    assert "approved this design brief" in prompt and "- Genre: multiple-choice card race" in prompt
+    assert "Define the quiescent G0 phase" in prompt and "- The screen: Three cards" in prompt and "classification, definition, ordering" in prompt
+    manifest = result.manifest
+    assert manifest["genre"] == "multiple-choice card race" and manifest["brief"] == BRIEF
+    assert manifest["content"] == {"fact_kinds": ["classification", "definition", "ordering"], "min_facts": 6, "calculators": []}
+
+
+def test_the_example_pack_uses_only_the_briefs_fact_kinds():
+    req = request()
+    req["engine"]["new"]["brief"] = {**BRIEF, "content": {"fact_kinds": ["definition"], "calculators": []}}
+    with pytest.raises(GenerationError) as err:
+        generate_engine(StructuredLLM(fake_client(document(), document(), document())), req, CONCEPTS, EXTRACT, "cycle-quiz")
+    assert any("the approved brief's content is ['definition'] facts, but the pack also uses ['classification', 'ordering']" in i for i in err.value.attempts[0].issues)
+
+
+def test_a_generated_engine_without_a_brief_still_gets_a_content_manifest():
+    result = generate_engine(StructuredLLM(fake_client(document())), request(), CONCEPTS, EXTRACT, "cycle-quiz")
+    assert "brief" not in result.manifest and "genre" not in result.manifest and result.manifest["content"]["fact_kinds"] == ["classification", "definition", "ordering"]
 
 
 def test_engines_must_take_answers_from_facts_or_a_calculator():

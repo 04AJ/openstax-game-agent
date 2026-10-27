@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from core.genetics import ADAPTERS
 from core.library import Entry, Library
 
 from .founders import DEFAULT_PACK
@@ -23,6 +24,8 @@ FOUNDERS_ENGINE = {
     "engine_id": "founders",
     "name": "Founders",
     "description": "Settle a hex island by predicting Punnett-square crosses against a rival.",
+    "genre": "hex-map settlement strategy",
+    "content": {"fact_kinds": [], "min_facts": 0, "calculators": sorted(ADAPTERS)},  # every habitat is a computed cross
     "builtin": True,
     "module": "games.founders",
 }

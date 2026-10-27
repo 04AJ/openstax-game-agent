@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../api";
-import type { ConceptPreview, EngineSuggestions as Suggestions, GameProposal, GenerationRequest, LibraryEntry, PipelineStatus } from "../types";
+import type { ConceptPreview, EngineSuggestions as Suggestions, EngineBrief, GameProposal, GenerationRequest, LibraryEntry, PipelineStatus } from "../types";
 import { ProblemBanner, slugify, useAction } from "./common";
 import EngineSuggestions from "./EngineSuggestions";
 
@@ -104,7 +104,6 @@ export default function GeneratePage() {
       `Design approved by the instructor from web research. Genre: ${proposal.genre}.`,
       `Why it fits: ${proposal.why}`,
       proposal.inspirations.length ? `Inspired by: ${proposal.inspirations.join(", ")}.` : "",
-      `Patterns to use: ${proposal.patterns.join(", ")}.`,
     ]
       .filter(Boolean)
       .join(" ");
@@ -112,7 +111,7 @@ export default function GeneratePage() {
       schema_version: "0.1",
       section: target.number,
       ...(sameSection && { concepts: selected }),
-      engine: { new: { name: proposal.name, description: proposal.description } },
+      engine: { new: { name: proposal.name, description: proposal.description, brief: briefOf(proposal) } },
       settings: { id: settingsId },
       game_id: gameIdEdited && gameId ? gameId : slugify(gameTitle),
       title: gameTitle,
@@ -361,4 +360,9 @@ export default function GeneratePage() {
       </div>
     </div>
   );
+}
+
+/** The brief part of a research proposal (everything but its name and gameplay description). */
+function briefOf({ name: _name, description: _description, ...brief }: GameProposal): EngineBrief {
+  return brief;
 }

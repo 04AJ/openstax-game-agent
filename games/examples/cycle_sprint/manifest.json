@@ -2,6 +2,16 @@
   "engine_id": "cycle-sprint",
   "name": "Cycle Sprint",
   "description": "Pick a question card from the table and answer it from the choices: the order of stages, what a term means, or where a structure is found. Every answer is a textbook fact; the rival claims cards too and quotes the textbook after each answer.",
+  "genre": "multiple-choice card race",
+  "content": {
+    "fact_kinds": [
+      "classification",
+      "definition",
+      "ordering"
+    ],
+    "min_facts": 6,
+    "calculators": []
+  },
   "builtin": false,
   "entry": "engine.py",
   "pack_schema": "pack.schema.json",

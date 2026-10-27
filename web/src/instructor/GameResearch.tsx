@@ -20,7 +20,7 @@ export default function GameResearch({
   onEdit: (proposal: GameProposal, section: Section) => void;
 }) {
   const labels = useMemo(() => Object.fromEntries(research.scope.patterns.map((p) => [p.adapter, p.label])), [research]);
-  const sections = research.scope.sections.filter((s) => s.patterns.length > 0);
+  const sections = research.scope.sections.filter((s) => s.facts > 0 || s.patterns.length > 0);
 
   return (
     <div className="research">
@@ -54,8 +54,8 @@ function Proposal({
   onApprove: (proposal: GameProposal, section: Section) => void;
   onEdit: (proposal: GameProposal, section: Section) => void;
 }) {
-  // Default to the section that teaches the most of the patterns this design uses (then the most patterns overall).
-  const ranked = [...sections].sort((a, b) => overlap(b, proposal) - overlap(a, proposal) || b.patterns.length - a.patterns.length);
+  // Default to the section that states the most of this design's objectives and content (then the most facts).
+  const ranked = [...sections].sort((a, b) => overlap(b, proposal) - overlap(a, proposal) || b.facts - a.facts);
   const [number, setNumber] = useState(ranked[0]?.number ?? "");
   const section = sections.find((s) => s.number === number) ?? ranked[0];
 
@@ -69,8 +69,13 @@ function Proposal({
       <p>{proposal.description}</p>
       <p className="claude-reason small-text">{proposal.why}</p>
       <p className="small-text">
-        Patterns:{" "}
-        {proposal.patterns.map((a) => (
+        Content:{" "}
+        {proposal.content.fact_kinds.map((k) => (
+          <span key={k} className="tag cited pattern-tag">
+            {k.replace("_", " ")} facts
+          </span>
+        ))}
+        {proposal.content.calculators.map((a) => (
           <span key={a} className="tag computed pattern-tag">
             {labels[a] ?? a}
           </span>
@@ -118,5 +123,8 @@ function Proposal({
 }
 
 function overlap(section: Section, proposal: GameProposal): number {
-  return proposal.patterns.filter((a) => section.patterns.includes(a)).length;
+  const objectives = proposal.objectives.filter((o) => section.learning_objectives.includes(o)).length;
+  const kinds = proposal.content.fact_kinds.filter((k) => (section.kinds[k] ?? 0) > 0).length;
+  const calculators = proposal.content.calculators.filter((a) => section.patterns.includes(a)).length;
+  return 10 * objectives + kinds + calculators;
 }

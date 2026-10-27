@@ -207,7 +207,7 @@ export interface GenerationRequest {
   section: string;
   ref?: string;
   concepts?: string[];
-  engine: { existing: string } | { new: { name: string; description: string } };
+  engine: { existing: string } | { new: { name: string; description: string; brief?: EngineBrief } };
   settings?: Ref;
   game_id: string;
   title: string;
@@ -236,8 +236,17 @@ export interface EngineSuggestions {
   scope: {
     kind: "section" | "chapter" | "unit" | "search";
     label: string;
-    sections: { number: string; title: string; patterns: string[]; source: "concept map" | "text" }[];
+    sections: {
+      number: string;
+      title: string;
+      learning_objectives: string[];
+      patterns: string[];
+      kinds: Record<string, number>;
+      facts: number;
+      source: "concept map" | "text";
+    }[];
     patterns: EnginePattern[];
+    kinds: { kind: string; label: string; count: number }[];
   };
   engines: {
     id: string;
@@ -264,14 +273,21 @@ export interface EngineSuggestions {
 }
 
 /** One researched design for a new kind of game (core/pipeline/game_research.py). */
-export interface GameProposal {
+/** An engine brief from game research; an approved one rides along in engine.new.brief. */
+export interface EngineBrief {
   genre: string;
-  name: string;
-  description: string;
-  patterns: string[];
+  content: { fact_kinds: string[]; calculators: string[] };
+  answers: string;
+  objectives: string[];
+  ui: string;
   why: string;
   inspirations: string[];
   sources: { title: string; url: string }[];
+}
+
+export interface GameProposal extends EngineBrief {
+  name: string;
+  description: string;
 }
 
 /** POST /api/instructor/research-game */

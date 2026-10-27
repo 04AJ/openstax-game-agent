@@ -2,6 +2,20 @@
   "engine_id": "punnett-duel",
   "name": "Punnett Duel",
   "description": "Pick a cross from the table and predict how likely a phenotype is; the rival claims crosses too and explains every one.",
+  "genre": "prediction card race",
+  "content": {
+    "fact_kinds": [],
+    "min_facts": 0,
+    "calculators": [
+      "codominance",
+      "dominant_lethal",
+      "incomplete_dominance",
+      "monohybrid_cross",
+      "multiple_alleles",
+      "recessive_lethal",
+      "x_linked"
+    ]
+  },
   "builtin": false,
   "entry": "engine.py",
   "pack_schema": "pack.schema.json",

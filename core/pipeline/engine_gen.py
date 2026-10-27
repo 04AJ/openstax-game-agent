@@ -13,6 +13,12 @@ Claude follows two complete reference engines written the same way: games/exampl
 genetics calculator), plus the BaseGame, EnginePack, facts, and grounding contracts. An engine
 takes its answers from the pack's facts, from a calculator, or both; the concept map shows which
 the section offers.
+
+When the request carries an engine brief from game research (`engine.new.brief`), Claude builds
+to it: its genre, content model, answer derivation, learning objectives, and UI. The example
+pack may use only the fact kinds the brief names. The engine's manifest records the genre, the
+brief, and the content manifest its example pack demonstrates (engine_content.pack_content),
+which is how engine ranking later knows what the engine can play.
 """
 
 from __future__ import annotations
@@ -28,8 +34,9 @@ from typing import Any, Callable
 from core import calculators
 from core.sandbox.gates import GateReport, run_gates
 
-from .builders.base import pack_envelope, selection_problems
+from .builders.base import pack_envelope, selection_problems, used_facts
 from .concept_map import teachable_concepts
+from .engine_content import pack_content
 from .llm import Attempt, StructuredLLM
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -135,6 +142,11 @@ def generate_engine(
         "score_field": "score",
         "ui": "ui",
     }
+    brief = spec.get("brief") or {}
+    if brief.get("genre"):
+        manifest["genre"] = brief["genre"]
+    if brief:
+        manifest["brief"] = brief
     envelope = pack_envelope(concepts, request, engine_id)
     work = Path(tempfile.mkdtemp(prefix="engine-gen-"))
     passed: dict[str, Any] = {}
@@ -151,6 +163,7 @@ def generate_engine(
         _write(engine_dir, files)
         problems = _static_problems(doc["engine_py"])
         problems += [f"example pack: {p}" for p in selection_problems(doc["example_pack"], selected, concepts)]
+        problems += brief_problems(doc["example_pack"], concepts, brief)
         if problems:
             return problems
         report = run_gates(engine_dir, doc["example_pack"], concepts, extract)
@@ -160,7 +173,9 @@ def generate_engine(
             ui_problems = ui_builder(engine_dir)
             if ui_problems:
                 return [f"ui/Game.tsx: {p}" for p in ui_problems]
-        passed.update(dir=engine_dir, report=report, manifest=manifest | {"score_field": doc["score_field"]})
+        content = pack_content(doc["example_pack"], concepts, uses_calculator=bool(CALCULATOR_IMPORT.search(doc["engine_py"])))
+        final = manifest | {"score_field": doc["score_field"], "content": content}
+        passed.update(dir=engine_dir, report=report, manifest=final)
         return []
 
     try:
@@ -184,10 +199,23 @@ def _doc_problems(doc: dict[str, Any]) -> list[str]:
     return [f"document: {'/'.join(map(str, e.absolute_path)) or '(root)'}: {e.message}" for e in Draft202012Validator(DOCUMENT_SCHEMA).iter_errors(doc)]
 
 
+CALCULATOR_IMPORT = re.compile(r"^\s*(from core\.(calculators|genetics)\b|import core\.(calculators|genetics)\b)", re.MULTILINE)
+
+
+def brief_problems(pack: dict[str, Any], concepts: dict[str, Any], brief: dict[str, Any]) -> list[str]:
+    """The example pack must be made of the content the approved brief names."""
+    kinds = (brief.get("content") or {}).get("fact_kinds")
+    if not kinds:
+        return []
+    kind_of = {f["id"]: f["kind"] for f in concepts.get("facts", [])}
+    other = sorted({kind_of[f] for f in used_facts(pack) if f in kind_of} - set(kinds))
+    return [f"example pack: the approved brief's content is {sorted(kinds)} facts, but the pack also uses {other} facts"] if other else []
+
+
 def _static_problems(source: str) -> list[str]:
     problems = []
     uses_facts = re.search(r"\bpack\.facts\b|^\s*from core\.grounding import[^\n]*\bfact_request\b", source, re.MULTILINE)
-    uses_calculator = re.search(r"^\s*(from core\.(calculators|genetics)\b|import core\.(calculators|genetics)\b)", source, re.MULTILINE)
+    uses_calculator = CALCULATOR_IMPORT.search(source)
     if not (uses_facts or uses_calculator):
         problems.append(
             "engine.py must take its answers from the textbook: the pack's facts (self.pack.facts, explained with "
@@ -248,6 +276,8 @@ def _prompt(request: dict[str, Any], concepts: dict[str, Any], extract: dict[str
     ]
     if theme.get("species_name"):
         lines.append(f"If the game has an organism, it is the {theme['species_name']}: {theme.get('species_description', '')}")
+    if spec.get("brief"):
+        lines += ["", "The instructor approved this design brief from game research. Build to it:", *brief_lines(spec["brief"]), ""]
     if request.get("notes"):
         lines.append(f"Instructor notes: {request['notes']}")
     with_adapter = [c["id"] for c in concepts["concepts"] if c["id"] in selected and c.get("adapter")]
@@ -267,3 +297,26 @@ def _prompt(request: dict[str, Any], concepts: dict[str, Any], extract: dict[str
         f"<passages section=\"{concepts['section']['number']}\">\n{passages}\n</passages>",
     ]
     return "\n".join(lines)
+
+
+def brief_lines(brief: dict[str, Any]) -> list[str]:
+    """An engine brief as prompt lines."""
+    content = brief.get("content") or {}
+    lines = []
+    if brief.get("genre"):
+        lines.append(f"- Genre: {brief['genre']}")
+    if content.get("fact_kinds"):
+        lines.append(f"- Content: each pack is made of these kinds of textbook facts: {', '.join(content['fact_kinds'])}. The example pack uses only these kinds.")
+    if content.get("calculators"):
+        lines.append(f"- Calculators for computed questions: {', '.join(content['calculators'])}")
+    if brief.get("answers"):
+        lines.append(f"- How answers are derived: {brief['answers']}")
+    if brief.get("objectives"):
+        lines.append("- Learning objectives it teaches: " + "; ".join(brief["objectives"]))
+    if brief.get("ui"):
+        lines.append(f"- The screen: {brief['ui']}")
+    if brief.get("why"):
+        lines.append(f"- Why it fits: {brief['why']}")
+    if brief.get("inspirations"):
+        lines.append(f"- Inspired by: {', '.join(brief['inspirations'])}")
+    return lines

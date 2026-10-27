@@ -121,19 +121,23 @@ On the Generate page, open **Find the best-fitting kind of game** (under "2. Kin
 
 The box starts with the section from part 1. The answer is instant and free. It shows:
 
-- **The patterns this part of the book teaches**, most emphasized first. These are the inheritance patterns the game can compute answers for (dominant and recessive alleles, test crosses, incomplete dominance, codominance, multiple alleles, X-linked traits, and lethal alleles). A section that already has a pack is judged by its concept map; other sections by how often their text names each pattern.
-- **Every engine, best fit first**, with a fit score out of 100: how much of what the scope teaches the engine has already played in its packs, plus a bonus if it already has a pack for a section in the scope. Each engine lists the patterns it hasn't played yet. An engine with no packs yet scores 0, because there's no record of what it can play.
+- **What this part of the book offers a game.** Every answer in a game comes from the textbook: facts it states (definitions, stage orders, categories, functions, causes and effects, and so on), and, for a few topics such as inheritance, a calculator that computes outcomes. A section that already has a pack is judged by its concept map; other sections are estimated from their glossary terms and learning objectives.
+- **Every engine, best fit first**, with a fit score out of 100: how much of a pack each section here could supply for the engine (the kinds of facts or the calculator its games are made of), plus a bonus when the engine was built for similar topics and another when it already has a pack for a section here.
 
-**When no engine fits** (none scores 60 or more), the page says so and offers **Research a new kind of game**. Claude searches the web for game genres and gameplay that suit these sections (game-based learning studies, genetics games used in classrooms, well-known turn-based games) and proposes 2 or 3 designs, best first. It takes a minute or two and needs Claude credentials; the page shows what it cost. Each design shows:
+When the server has Claude credentials, Claude also judges the ranking (the **Ask Claude** box is ticked by default): it reorders the engines by how well their gameplay suits the sections' learning objectives, says for each whether it fits, gives a reason, and, if nothing fits well, suggests a new kind of game. This takes about a minute and costs a few cents (the page shows the estimate). Untick the box for the instant, free score alone. Claude can't change the scores, and it can't call an engine a fit when the section can't supply its content.
+
+**When no engine fits** (Claude says none does, or, without Claude, none scores 60 or more), the page says so and offers **Research a new kind of game**. Claude searches the web for game genres and gameplay that suit these sections (game-based learning studies, classroom games for the topic, well-known turn-based games) and proposes 2 or 3 designs, best first. It takes a minute or two and needs Claude credentials; the page shows what it cost. Each design is a brief for the new engine:
 
 - its genre and a name;
 - the gameplay: what the student does each turn, what the rival does, how points are scored, and how it ends;
-- why it fits these sections, the patterns it uses, and the games it borrows from;
+- its content: the kinds of textbook facts (and any calculator) its games are made of, and how each answer comes from them;
+- the learning objectives it teaches, in the book's words, and what the screen shows;
+- why it fits these sections and the games it borrows from;
 - its sources, as links (only pages Claude's searches actually found).
 
 Pick the section to **Build it for** (a game covers one section; it starts on the best match), then:
 
-- **Approve and generate** starts a run for a new kind of game with that design, using the settings, title, and species in the form (the title defaults to the design's name and the section). The run page opens, and the run goes through the usual checks for new engines. Nothing is built until you approve.
+- **Approve and generate** starts a run for a new kind of game built to that brief, using the settings, title, and species in the form (the title defaults to the design's name and the section). The run page opens, and the run goes through the usual checks for new engines, plus one more: the example game may use only the kinds of facts the brief names. Nothing is built until you approve.
 - **Edit it in the form first** copies the design into "A new kind of game" so you can change it before starting the run yourself.
 
 If an engine does fit, you can still click **Research a new kind of game anyway**.
@@ -144,9 +148,9 @@ Then, for the ranked engines:
 - For a chapter or unit, click a section (for example **§12.3**) to use it: a game covers one section. You'll need to preview its concepts again.
 - **Describe a new kind of game instead** switches the form to a new kind of game.
 
-Tick **Ask Claude to explain the ranking** for Claude's opinion too: it reorders the engines by how well their gameplay suits the sections' learning objectives, gives a reason for each, and, if nothing fits well, suggests a new kind of game. **Describe a new kind of game instead** then starts from that idea, which you can edit. This takes about a minute, costs a few cents (the page shows the estimate), and needs Claude credentials on the server. The fit scores stay the same either way.
+If Claude suggested a new kind of game, **Describe a new kind of game instead** starts from that idea, which you can edit.
 
-If nothing in that part of the book names a pattern the game can compute (for example `photosynthesis`), the page says it can't become a game yet: every answer in a game must come from a genetics adapter, and new kinds of game use the same adapters.
+Any part of the book can become a game, since every section states facts. Only a part with no glossary terms, learning objectives, or concept map at all gets a note saying there's nothing to build from.
 
 ### Following a run
 
@@ -224,8 +228,8 @@ Everything the instructor pages do goes through the server's API, which is usefu
 | Preview a section's concepts | `POST /api/instructor/preview-concepts` `{"section": "12.2"}` |
 | Start, list, and follow runs | `POST /api/instructor/runs`, `GET /api/instructor/runs`, `GET /api/instructor/runs/{id}` |
 | Copy a run's request to edit | `POST /api/instructor/runs/{id}/duplicate` |
-| Rank engines for part of the book | `POST /api/instructor/suggest-engines` `{"query": "chapter 12", "claude": false}` |
-| Research designs for a new kind of game | `POST /api/instructor/research-game` `{"query": "chapter 12"}` |
+| Rank engines for part of the book | `POST /api/instructor/suggest-engines` `{"query": "chapter 10"}` (add `"claude": false` for the free score alone) |
+| Research designs for a new kind of game | `POST /api/instructor/research-game` `{"query": "chapter 10"}` |
 
 A settings preset:
 

@@ -1,40 +1,48 @@
 """Which existing engine best fits a section, chapter, or unit?
 
-    scope = resolve_scope("chapter 12", index)      # or "12.2", "unit 3", "inheritance"
-    result = rank_engines(scope, library)           # deterministic, instant, free
-    result = claude_ranking(llm, scope, result)     # optional: Claude reorders, with a reason each
+    scope = resolve_scope("chapter 10", index)      # or "10.2", "unit 3", "mitosis"
+    result = rank_engines(scope, library)           # deterministic pre-score: instant, free
+    result = claude_ranking(llm, scope, result)     # Claude judges fit and orders, with a reason each
 
-A scope's needs come from the book index (content/bio2e-index.json): how strongly each section
-names each genetics adapter's inheritance pattern. A section that already has a pack in the
-library uses its concept map instead, which is exact. An engine's abilities are the adapters
-behind the concepts its packs actually use. The score is the share of the scope's needs the
-engine has shown it can play, plus a little for already having a pack in the scope.
+Each section's content (engine_content.py) is the textbook facts it states, by kind, and the
+calculators its concepts need: exact from its concept map when the library has a pack for it,
+estimated from the book index (content/bio2e-index.json) otherwise. Each engine's content
+manifest says which fact kinds and calculators its packs use and how many facts a pack needs.
 
-Claude never changes the scores, the patterns, or which engines exist; it only orders the
-engines and explains, and may sketch a new kind of game when none fits. An engine scoring
-FIT_SCORE or more fits; when none does, game_research.py researches a new kind of game.
+The pre-score (0-100) is mostly how much of a pack each section in scope could supply for the
+engine, averaged over the sections, plus how close the scope's glossary terms are to the
+sections the engine has been built for, plus a little for already having a pack in the scope.
+
+Claude never changes the scores, the content, or which engines exist; it orders the engines,
+explains, and judges which fit (only engines the scope can supply content for may), and may
+sketch a new kind of game. Without Claude an engine scoring FIT_SCORE or more fits; when none
+fits, game_research.py researches a new kind of game.
 """
 
 from __future__ import annotations
 
 import json
-import math
 import re
 from dataclasses import dataclass, field
 from typing import Any
 
 from core import calculators
+from core.facts import KINDS
 from core.library import Library
 
-from .builders.base import used_concepts
+from .engine_content import estimate_section, mapped_section, merge, pack_content, playable
+from .engine_content import section_weight as section_weight  # re-exported
 from .llm import StructuredLLM
 
 # How an instructor would name what each calculator operation computes (declared by the plugins).
 PATTERN_LABELS: dict[str, str] = calculators.labels()
+KIND_LABELS: dict[str, str] = {k: k.replace("_", " ") for k in KINDS} | {"cause_effect": "cause and effect"}
 
-COVERAGE_POINTS = 85  # for playing every pattern the scope needs
+CONTENT_POINTS = 70  # for every section in scope supplying a full pack of the engine's content
+TOPIC_POINTS = 15  # for the scope's glossary terms all appearing in sections the engine was built for
 BUILT_POINTS = 15  # for already having a pack for a section in the scope
 FIT_SCORE = 60  # an engine at or above this fits; when none does, research a new kind of game (game_research.py)
+PLAYABLE = 0.5  # a section that can supply at least half a pack counts as playable
 
 
 class ScopeError(ValueError):
@@ -46,21 +54,33 @@ class Scope:
     kind: str  # section | chapter | unit | search
     label: str
     sections: list[dict[str, Any]]  # index entries
-    needs: dict[str, float] = field(default_factory=dict)  # adapter -> weight
-    section_patterns: dict[str, dict[str, Any]] = field(default_factory=dict)  # number -> {adapters, source}
+    book_terms: dict[str, set[str]] = field(default_factory=dict)  # every section in the book -> its glossary terms
+    content: dict[str, dict[str, Any]] = field(default_factory=dict)  # number -> {kinds, calculators, source}
+    needs: dict[str, float] = field(default_factory=dict)  # calculator -> weight, summed over the sections
+    kinds: dict[str, int] = field(default_factory=dict)  # fact kind -> count, summed over the sections
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "kind": self.kind,
             "label": self.label,
-            "sections": [
-                {"number": s["number"], "title": s["title"], **self.section_patterns.get(s["number"], {"patterns": [], "source": "text"})}
-                for s in self.sections
-            ],
+            "sections": [self._section(s) for s in self.sections],
             "patterns": [
                 {"adapter": a, "label": PATTERN_LABELS.get(a, a), "weight": round(w, 2)}
                 for a, w in sorted(self.needs.items(), key=lambda kv: (-kv[1], kv[0]))
             ],
+            "kinds": [{"kind": k, "label": KIND_LABELS[k], "count": n} for k, n in sorted(self.kinds.items(), key=lambda kv: (-kv[1], kv[0]))],
+        }
+
+    def _section(self, s: dict[str, Any]) -> dict[str, Any]:
+        c = self.content.get(s["number"], {"kinds": {}, "calculators": {}, "source": "text"})
+        return {
+            "number": s["number"],
+            "title": s["title"],
+            "learning_objectives": s.get("learning_objectives", []),
+            "patterns": sorted(c["calculators"], key=lambda a: -c["calculators"][a]),
+            "kinds": dict(sorted(c["kinds"].items(), key=lambda kv: -kv[1])),
+            "facts": sum(c["kinds"].values()),
+            "source": c["source"],
         }
 
 
@@ -70,6 +90,12 @@ class Scope:
 def resolve_scope(query: str, index: dict[str, Any]) -> Scope:
     """"12.2" is a section, "12" or "chapter 12" a chapter, "unit 3" a unit; any other text is
     matched against unit, chapter, and section titles and glossary terms."""
+    scope = _resolve(query, index)
+    scope.book_terms = {s["number"]: {t.lower() for t in s.get("terms", [])} for s in index["sections"]}
+    return scope
+
+
+def _resolve(query: str, index: dict[str, Any]) -> Scope:
     q = query.strip()
     sections = index["sections"]
     if not q:
@@ -103,36 +129,26 @@ def resolve_scope(query: str, index: dict[str, Any]) -> Scope:
     return Scope("search", f'Sections about "{q}"', found)
 
 
-def section_weight(count: int) -> float:
-    """How much a section needs a pattern it names `count` times: one passing mention counts a
-    little, and the weight stops growing at about ten mentions."""
-    return min(1.0, math.log2(1 + count) / math.log2(11)) if count > 0 else 0.0
-
-
-def mapped_sections(library: Library) -> dict[str, set[str]]:
-    """Sections with a pack in the library -> the adapters their concept maps compute."""
-    out: dict[str, set[str]] = {}
+def mapped_sections(library: Library) -> dict[str, dict[str, Any]]:
+    """Sections with a pack in the library -> their content from its concept map."""
+    out: dict[str, dict[str, Any]] = {}
     for entry in library.list("packs"):
         concepts = library.read(entry, "concepts.json")
-        number = concepts["section"]["number"]
-        out.setdefault(number, set()).update(c["adapter"] for c in concepts["concepts"] if c.get("adapter"))
+        out[concepts["section"]["number"]] = mapped_section(concepts)
     return out
 
 
 def fill_needs(scope: Scope, library: Library) -> Scope:
+    """Each section's content, and the scope's calculator needs and fact kinds in total."""
     mapped = mapped_sections(library)
-    needs: dict[str, float] = {}
+    scope.content, scope.needs, scope.kinds = {}, {}, {}
     for s in scope.sections:
-        if s["number"] in mapped:
-            weights = {a: 1.0 for a in mapped[s["number"]]}
-            source = "concept map"
-        else:
-            weights = {a: section_weight(n) for a, n in s.get("signals", {}).items() if a in calculators.operations()}
-            source = "text"
-        scope.section_patterns[s["number"]] = {"patterns": sorted(weights, key=lambda a: -weights[a]), "source": source}
-        for a, w in weights.items():
-            needs[a] = needs.get(a, 0.0) + w
-    scope.needs = needs
+        content = mapped.get(s["number"]) or estimate_section(s)
+        scope.content[s["number"]] = content
+        for a, w in content["calculators"].items():
+            scope.needs[a] = scope.needs.get(a, 0.0) + w
+        for k, n in content["kinds"].items():
+            scope.kinds[k] = scope.kinds.get(k, 0) + n
     return scope
 
 
@@ -140,19 +156,21 @@ def fill_needs(scope: Scope, library: Library) -> Scope:
 
 
 def engine_profiles(library: Library) -> list[dict[str, Any]]:
-    """Every engine (latest version): what it is, and the adapters and sections its packs use."""
-    plays: dict[str, set[str]] = {}
+    """Every engine (latest version): what it is, its content (declared in its manifest, plus
+    whatever its packs have used), and the sections it has packs for."""
+    played: dict[str, list[dict[str, Any]]] = {}
     built: dict[str, set[str]] = {}
     for entry in library.list("packs"):
         pack = library.read(entry)
-        concepts = library.read(entry, "concepts.json")
-        adapters = {c["id"]: c.get("adapter") for c in concepts["concepts"]}
-        engine = pack["game"]
-        plays.setdefault(engine, set()).update(a for c in used_concepts(pack) if (a := adapters.get(c)))
-        built.setdefault(engine, set()).add(pack["section"])
+        played.setdefault(pack["game"], []).append(pack_content(pack, library.read(entry, "concepts.json")))
+        built.setdefault(pack["game"], set()).add(pack["section"])
     profiles = []
     for entry in library.list("engines"):
         manifest = library.read(entry)
+        declared = manifest.get("content")
+        content = merge(*([declared] if declared else []), *played.get(entry.id, []))
+        if declared and declared.get("fact_kinds"):
+            content["min_facts"] = declared.get("min_facts", content["min_facts"])  # the engine knows its own minimum
         profiles.append(
             {
                 "id": entry.id,
@@ -161,62 +179,83 @@ def engine_profiles(library: Library) -> list[dict[str, Any]]:
                 "status": entry.status,
                 "builtin": bool(manifest.get("builtin")),
                 "description": manifest.get("description", ""),
-                "adapters": sorted(plays.get(entry.id, set())),
+                "genre": manifest.get("genre"),
+                "content": content,
+                "declared": bool(declared),
+                "adapters": content["calculators"],
                 "sections": sorted(built.get(entry.id, set())),
             }
         )
     return profiles
 
 
+def topic_overlap(scope: Scope, sections: list[str]) -> float:
+    """The share of the scope's glossary terms (or the engine's, if fewer) that also appear in
+    the sections the engine was built for."""
+    mine = set().union(*(scope.book_terms.get(s["number"], set()) for s in scope.sections))
+    theirs = set().union(*(scope.book_terms.get(n, set()) for n in sections))
+    return len(mine & theirs) / min(len(mine), len(theirs)) if mine and theirs else 0.0
+
+
 def rank_engines(scope: Scope, library: Library) -> dict[str, Any]:
-    """Every engine, best fit first, with its score (0-100), the scope's patterns it plays and
-    misses, the scope's sections it already has packs for, and a one-line reason."""
+    """Every engine, best fit first, with its pre-score (0-100), how much of a pack the scope's
+    sections can supply for it, the scope's calculators and fact kinds it plays and misses,
+    the scope's sections it already has packs for, and a one-line reason."""
     fill_needs(scope, library)
-    total = sum(scope.needs.values())
     in_scope = {s["number"] for s in scope.sections}
     ranked = []
     for e in engine_profiles(library):
-        plays = set(e["adapters"])
-        covered = sum(w for a, w in scope.needs.items() if a in plays)
-        coverage = covered / total if total else 0.0
+        per_section = {n: playable(e["content"], c) for n, c in scope.content.items()}
+        content_fit = sum(per_section.values()) / len(per_section) if per_section else 0.0
         built_for = sorted(set(e["sections"]) & in_scope)
-        score = round(COVERAGE_POINTS * coverage + (BUILT_POINTS if built_for and total else 0))
+        score = 0
+        if content_fit:
+            score = round(CONTENT_POINTS * content_fit + TOPIC_POINTS * topic_overlap(scope, e["sections"]) + (BUILT_POINTS if built_for else 0))
+        plays = set(e["adapters"])
         ranked.append(
             {
                 **e,
                 "score": score,
                 "fits": score >= FIT_SCORE,
+                "content_fit": round(content_fit, 2),
+                "playable_sections": [n for n, v in per_section.items() if v >= PLAYABLE],
                 "covers": [a for a in _by_need(scope) if a in plays],
                 "missing": [a for a in _by_need(scope) if a not in plays],
+                "kinds": [k for k in _kinds_by_count(scope) if k in e["content"]["fact_kinds"]],
                 "built_for": built_for,
-                "reason": _reason(scope, e, plays, built_for),
+                "reason": _reason(scope, e, per_section, built_for),
             }
         )
     ranked.sort(key=lambda r: (-r["score"], r["status"] != "approved", not r["builtin"], r["name"].lower()))
-    note = None
-    if not total:
-        note = (
-            "Nothing in this scope names an inheritance pattern the genetics adapters can compute, "
-            "so it can't become a game yet: every answer in a game must come from an adapter."
-        )
-    fits = bool(total) and any(r["fits"] for r in ranked)
-    return {"scope": scope.to_dict(), "engines": ranked, "note": note, "fits": fits, "fit_score": FIT_SCORE, "claude": None}
+    has_content = any(c["kinds"] or c["calculators"] for c in scope.content.values())
+    note = None if has_content else "No section here has glossary terms, learning objectives, or a concept map to build a game from."
+    return {"scope": scope.to_dict(), "engines": ranked, "note": note, "fits": any(r["fits"] for r in ranked), "fit_score": FIT_SCORE, "claude": None}
 
 
 def _by_need(scope: Scope) -> list[str]:
     return [a for a, _ in sorted(scope.needs.items(), key=lambda kv: (-kv[1], kv[0]))]
 
 
-def _reason(scope: Scope, engine: dict[str, Any], plays: set[str], built_for: list[str]) -> str:
+def _kinds_by_count(scope: Scope) -> list[str]:
+    return [k for k, _ in sorted(scope.kinds.items(), key=lambda kv: (-kv[1], kv[0]))]
+
+
+def _reason(scope: Scope, engine: dict[str, Any], per_section: dict[str, float], built_for: list[str]) -> str:
+    content = engine["content"]
+    if not content["fact_kinds"] and not content["calculators"]:
+        return "Declares no content and has no packs yet, so there is no record of what it can play."
+    what = []
+    if content["fact_kinds"]:
+        what.append(f"{', '.join(KIND_LABELS[k] for k in content['fact_kinds'])} facts")
+    if content["calculators"]:
+        what.append("calculator patterns")
+    playable_n = sum(1 for v in per_section.values() if v >= PLAYABLE)
+    parts = [f"Plays {' and '.join(what)}; {playable_n} of the {len(per_section)} sections here could supply a pack"]
     needed = _by_need(scope)
-    if not needed:
-        return "This scope has no computable patterns."
-    if not engine["adapters"]:
-        return "Has no packs yet, so there is no record of which patterns it can play."
-    covered = [a for a in needed if a in plays]
-    parts = [f"Plays {len(covered)} of the {len(needed)} patterns this scope teaches"]
-    if covered:
-        parts[0] += f" ({', '.join(PATTERN_LABELS.get(a, a) for a in covered[:3])}{', …' if len(covered) > 3 else ''})"
+    if needed and content["calculators"]:
+        covered = [a for a in needed if a in content["calculators"]]
+        labels = f" ({', '.join(PATTERN_LABELS.get(a, a) for a in covered[:3])}{', …' if len(covered) > 3 else ''})" if covered else ""
+        parts.append(f"computes {len(covered)} of the {len(needed)} patterns this scope names{labels}")
     if built_for:
         parts.append(f"already has a pack for §{', §'.join(built_for)}")
     return "; ".join(parts) + "."
@@ -226,13 +265,15 @@ def _reason(scope: Scope, engine: dict[str, Any], plays: set[str], built_for: li
 
 SYSTEM = """You help a biology instructor choose a kind of game (an engine) for part of OpenStax Biology 2e.
 
-You get the part of the book (its sections, learning objectives, and which inheritance patterns each section teaches), and every engine with its gameplay description, the patterns it has played, and a computed fit score.
+Every answer in every game comes from the textbook: facts the textbook states (definitions, sequences and orderings, classifications, properties, functions, locations, causes and effects, comparisons, quantities, examples), each checked against a word-for-word quote, or, for the few topics that have one, a calculator that computes outcomes (for example Punnett-square crosses).
 
-Rank every engine from best to worst fit for teaching this part of the book, and give each a reason of one or two sentences an instructor can act on. Weigh how well the gameplay suits what the sections teach (their learning objectives), not only the score. Never claim an engine plays a pattern it hasn't played.
+You get the part of the book (each section's learning objectives, the kinds of facts it states with rough counts, and any calculators it needs) and every engine: its gameplay, the content its packs are made of (fact kinds, the facts one pack needs, calculators), the sections it was built for, and a computed pre-score (0-100) for how much content this part of the book can supply for it.
 
-Every answer in a game is computed by genetics adapters for these patterns only: """ + ", ".join(
-    PATTERN_LABELS.values()
-) + """. If no engine suits the material well, also suggest a new kind of game in `new_game`: a short name and a description of what the student does each turn, what the rival does, and how points are scored, using only those patterns. Otherwise leave `new_game` out.
+Rank every engine from best to worst fit for teaching this part of the book, and for each give:
+- reason: one or two sentences an instructor can act on, about how well the gameplay suits what the sections teach (their learning objectives), not only the score;
+- fits: true only if a game with this engine would teach this part of the book well. An engine with a pre-score of 0 can't be supplied with content here and never fits. Never claim an engine plays content it doesn't list.
+
+If no engine suits the material well, also suggest a new kind of game in `new_game`: a short name and a description of what the student does each turn, what the rival does, and how points are scored, built on the kinds of facts these sections state. Otherwise leave `new_game` out.
 
 Answer with one JSON object."""
 
@@ -246,8 +287,8 @@ SCHEMA: dict[str, Any] = {
             "items": {
                 "type": "object",
                 "additionalProperties": False,
-                "required": ["engine_id", "reason"],
-                "properties": {"engine_id": {"type": "string"}, "reason": {"type": "string"}},
+                "required": ["engine_id", "reason", "fits"],
+                "properties": {"engine_id": {"type": "string"}, "reason": {"type": "string"}, "fits": {"type": "boolean"}},
             },
         },
         "new_game": {
@@ -261,54 +302,76 @@ SCHEMA: dict[str, Any] = {
 
 
 def claude_ranking(llm: StructuredLLM, scope: Scope, result: dict[str, Any], max_retries: int = 1) -> dict[str, Any]:
-    """`result` (from rank_engines) reordered by Claude, each engine with `claude_reason`, plus
-    `claude: {new_game, usage}`. Raises GenerationError if Claude doesn't produce a valid ranking."""
+    """`result` (from rank_engines) reordered by Claude, each engine with `claude_reason` and
+    `claude_fits`, with `fits` set by Claude's judgment, plus `claude: {new_game, usage}`.
+    Raises GenerationError if Claude doesn't produce a valid ranking."""
     engines = result["engines"]
     known = {e["id"] for e in engines}
+    unplayable = {e["id"] for e in engines if not e["score"]}
 
     def check(data: dict[str, Any]) -> list[str]:
-        ids = [r.get("engine_id") for r in data.get("ranking", [])]
+        ranking = data.get("ranking", [])
+        ids = [r.get("engine_id") for r in ranking]
         problems = [f"unknown engine id {i!r}; the engines are {sorted(known)}" for i in ids if i not in known]
         problems += [f"engine {i!r} is ranked more than once" for i in sorted({i for i in ids if ids.count(i) > 1})]
         problems += [f"rank every engine; missing {sorted(known - set(ids))}"] if known - set(ids) else []
-        problems += [f"the reason for {r.get('engine_id')!r} is empty" for r in data.get("ranking", []) if not str(r.get("reason", "")).strip()]
+        problems += [f"the reason for {r.get('engine_id')!r} is empty" for r in ranking if not str(r.get("reason", "")).strip()]
+        problems += [
+            f"engine {r['engine_id']!r} has a pre-score of 0 (this part of the book can't supply its content), so it can't fit"
+            for r in ranking
+            if r.get("fits") and r.get("engine_id") in unplayable
+        ]
         return problems
 
     generated = llm.generate(system=SYSTEM, prompt=_prompt(scope, engines), schema=SCHEMA, check=check, max_retries=max_retries)
-    reasons = {r["engine_id"]: r["reason"].strip() for r in generated.data["ranking"]}
-    order = [r["engine_id"] for r in generated.data["ranking"]]
+    judged = {r["engine_id"]: r for r in generated.data["ranking"]}
     by_id = {e["id"]: e for e in engines}
+    ranked = [{**by_id[i], "claude_reason": r["reason"].strip(), "claude_fits": bool(r["fits"])} for i, r in judged.items()]
     return {
         **result,
-        "engines": [{**by_id[i], "claude_reason": reasons[i]} for i in order],
+        "engines": ranked,
+        "fits": any(e["claude_fits"] for e in ranked),
         "claude": {"new_game": generated.data.get("new_game"), "usage": generated.usage},
     }
 
 
+def scope_sections(scope: Scope, limit: int = 40) -> list[dict[str, Any]]:
+    """The scope's sections as Claude reads them: objectives, fact kinds, calculators."""
+    out = []
+    for s in scope.sections[:limit]:
+        c = scope.content.get(s["number"]) or estimate_section(s)
+        out.append(
+            {
+                "section": s["number"],
+                "title": s["title"],
+                "learning_objectives": s["learning_objectives"],
+                "fact_kinds": c["kinds"],
+                "counts": "exact (concept map)" if c["source"] == "concept map" else "estimated from the glossary and objectives",
+                **({"calculators": sorted(c["calculators"])} if c["calculators"] else {}),
+            }
+        )
+    return out
+
+
 def _prompt(scope: Scope, engines: list[dict[str, Any]]) -> str:
-    sections = [
-        {
-            "section": s["number"],
-            "title": s["title"],
-            "learning_objectives": s["learning_objectives"],
-            "patterns": [PATTERN_LABELS.get(a, a) for a in scope.section_patterns.get(s["number"], {}).get("patterns", [])],
-        }
-        for s in scope.sections
-        if scope.section_patterns.get(s["number"], {}).get("patterns")
-    ][:40]
+    sections = scope_sections(scope)
     listed = [
         {
             "engine_id": e["id"],
             "name": e["name"],
+            **({"genre": e["genre"]} if e.get("genre") else {}),
             "gameplay": e["description"],
-            "patterns_played": [PATTERN_LABELS.get(a, a) for a in e["adapters"]],
+            "fact_kinds": e["content"]["fact_kinds"],
+            "facts_per_pack": e["content"]["min_facts"],
+            "calculators": [PATTERN_LABELS.get(a, a) for a in e["content"]["calculators"]],
             "sections_built": e["sections"],
-            "fit_score": e["score"],
+            "pre_score": e["score"],
         }
         for e in engines
     ]
+    shown = f"the first {len(sections)} are below" if len(scope.sections) > len(sections) else "all are below"
     return (
-        f"Part of the book: {scope.label} ({len(scope.sections)} sections; the {len(sections)} below teach computable patterns).\n\n"
+        f"Part of the book: {scope.label} ({len(scope.sections)} sections; {shown}).\n\n"
         f"Sections:\n{json.dumps(sections, ensure_ascii=False, indent=1)}\n\n"
         f"Engines:\n{json.dumps(listed, ensure_ascii=False, indent=1)}"
     )

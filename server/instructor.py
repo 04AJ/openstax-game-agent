@@ -6,8 +6,8 @@
     GET  /api/instructor/runs                   every run, newest first
     GET  /api/instructor/runs/{id}              one run: status, stage, report, outputs
     POST /api/instructor/runs/{id}/duplicate    a copy of the run's request to edit and resubmit
-    POST /api/instructor/suggest-engines        {query, claude?} -> engines ranked by fit for a section, chapter, or unit
-    POST /api/instructor/research-game          {query} -> new game designs researched on the web (when no engine fits)
+    POST /api/instructor/suggest-engines        {query, claude?} -> engines ranked by fit for a section, chapter, unit, or topic
+    POST /api/instructor/research-game          {query} -> engine briefs for a new kind of game, researched on the web (when no engine fits)
 
 A run that succeeds leaves its pack and game data as library drafts; approve them through
 the library API. Previews and runs share the runner's concept map cache, so previewing a
@@ -36,7 +36,7 @@ class Preview(BaseModel):
 
 class Suggest(BaseModel):
     query: str
-    claude: bool = False
+    claude: bool | None = None  # None: ask Claude whenever the server has credentials
 
 
 class Research(BaseModel):
@@ -105,13 +105,16 @@ def instructor_router(runner: Runner | None, library: Library, unavailable_reaso
     @router.post("/suggest-engines")
     def suggest(body: Suggest) -> dict[str, Any]:
         """Engines ranked by how well they fit a section ("12.2"), chapter ("12"), unit ("unit 3"),
-        or topic. Instant and free; `claude: true` also has Claude reorder them with reasons."""
+        or topic. The pre-score is instant and free; Claude then judges which fit and orders them
+        with reasons, by default whenever the server has credentials (`claude: false` skips it,
+        `claude: true` requires it)."""
         try:
             scope = resolve_scope(body.query, load_index())
         except ScopeError as err:
             raise HTTPException(400, {"message": str(err), "issues": []}) from None
         result = rank_engines(scope, library)
-        if body.claude and result["engines"] and result["note"] is None:
+        ask = body.claude if body.claude is not None else runner is not None
+        if ask and result["engines"] and result["note"] is None:
             try:
                 result = claude_ranking(need_runner().llm, scope, result)
             except GenerationError as err:
@@ -121,8 +124,9 @@ def instructor_router(runner: Runner | None, library: Library, unavailable_reaso
 
     @router.post("/research-game")
     def research(body: Research) -> dict[str, Any]:
-        """Two or three designs for a new kind of game for this part of the book, researched by
-        Claude with web search (a minute or two). Approving one starts a new-engine run."""
+        """Two or three engine briefs for a new kind of game for this part of the book, researched
+        by Claude with web search (a minute or two). Approving one starts a new-engine run that
+        carries the brief."""
         runner_ = need_runner()
         try:
             scope = resolve_scope(body.query, load_index())

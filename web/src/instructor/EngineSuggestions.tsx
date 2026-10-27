@@ -30,7 +30,7 @@ export default function EngineSuggestions({
 }) {
   const [query, setQuery] = useState(section);
   const [edited, setEdited] = useState(false);
-  const [askClaude, setAskClaude] = useState(false);
+  const [askClaude, setAskClaude] = useState(true);
   const [result, setResult] = useState<Suggestions | null>(null);
   const [busy, problem, run, clear] = useAction();
   const [research, setResearch] = useState<Research | null>(null);

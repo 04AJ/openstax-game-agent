@@ -2,7 +2,7 @@
 
 This document describes how the framework is built, for people working on the code. For using the game and the instructor tools, see [user-guide.md](user-guide.md). For the project's goals and how to play Founders, see the [README](../README.md).
 
-It covers development plan steps 1–10, 12, and 13, and Step 14 parts 1–5 (textbook facts, the calculator registry, the concept mapper for any section, grounding with facts, fact-based engines). The rest of Step 14 (textbook-grounded games for any chapter) and Step 11 (the final documentation pass) are not done yet.
+It covers development plan steps 1–10, 12, and 13, and Step 14 parts 1–6 (textbook facts, the calculator registry, the concept mapper for any section, grounding with facts, fact-based engines, ranking and research for any scope). The rest of Step 14 (textbook-grounded games for any chapter) and Step 11 (the final documentation pass) are not done yet.
 
 ## Overview
 
@@ -376,14 +376,14 @@ A generation request (`core/schema/generation-request.schema.json`):
 | `POST /api/instructor/runs` | Start a run in the background. Invalid requests return 422 with issues. |
 | `GET /api/instructor/runs`, `GET /api/instructor/runs/{id}` | Follow runs. |
 | `POST /api/instructor/runs/{id}/duplicate` | The run's request with a free game ID and title, ready to edit and resubmit. |
-| `POST /api/instructor/suggest-engines` `{query, claude?}` | Engines ranked by fit for a section, chapter, unit, or topic (see Engine suggestions). |
-| `POST /api/instructor/research-game` `{query}` | 2–3 designs for a new kind of game, researched with web search (see Engine suggestions). 400 for a scope with nothing computable. |
+| `POST /api/instructor/suggest-engines` `{query, claude?}` | Engines ranked by fit for a section, chapter, unit, or topic (see Engine suggestions). Claude judges fit by default when the server has credentials; `claude: false` skips it, `claude: true` requires it. |
+| `POST /api/instructor/research-game` `{query}` | 2–3 engine briefs for a new kind of game, researched with web search (see Engine suggestions). 400 for a scope with no content at all. |
 
-Without Claude credentials, every instructor endpoint except `status` and `suggest-engines` (without `claude`) returns 503 with the reason.
+Without Claude credentials, every instructor endpoint except `status` and `suggest-engines` returns 503 with the reason (`suggest-engines` then returns the pre-score alone, unless `claude: true`).
 
 ## Engine suggestions (step 13)
 
-The Generate page can rank the existing engines for part of the book, so an instructor can see which kind of game suits it before starting a run.
+The Generate page can rank the existing engines for any part of the book, so an instructor can see which kind of game suits it before starting a run. Nothing here assumes genetics: a section's content is the textbook facts it states, plus calculators only where a plugin computes something.
 
 ### The book index (`core/pipeline/book_index.py`)
 
@@ -395,27 +395,50 @@ The Generate page can rank the existing engines for part of the book, so an inst
 
 It takes about 10 seconds (one fetch per module). Signals are a keyword count, not a concept map: 11 sections name a computable pattern, led by §12.2 (all 8) and §12.3.
 
+### Content manifests (`core/pipeline/engine_content.py`)
+
+An engine's manifest has a `content` key saying what its packs are made of: `{"fact_kinds": [...], "min_facts": n, "calculators": [...]}`. Founders declares every genetics operation; Cycle Sprint declares `classification`, `definition`, and `ordering` facts with `min_facts: 6`; Punnett Duel declares the cross operations. Engine generation derives it from the example pack (`pack_content`: the fact kinds the pack uses, half its distinct facts as `min_facts`, and the calculators of its concepts when the engine imports one). An engine without `content` (older generated engines) is judged by what its packs have used; ranking always adds what the packs used to the declared content.
+
+A section's content is `{kinds: {kind: count}, calculators: {op: weight}, source}`:
+
+- **`mapped_section(concepts)`:** exact, from a concept map in the library (`source: "concept map"`).
+- **`estimate_section(entry)`:** from the book index (`source: "text"`). Each glossary term counts as one definition. `KIND_CUES` are words in the title and learning objectives that suggest the other kinds ("stages", "phases" → ordering and sequence; "compare", "distinguish" → comparison; "explain how", "mechanism" → cause and effect; and so on), each worth a few facts. Calculators come from the signals (`section_weight`: one mention ≈ 0.29, about ten or more = 1). The estimate only ranks engines; a pack is always built from the real concept map.
+
+`playable(engine_content, section_content)` is how much of a pack the section can supply, 0 to 1: the share of the section's calculator weight the engine computes, or the engine's fact kinds the section states divided by `min_facts` (capped at 1), whichever is higher.
+
 ### Ranking (`core/pipeline/engine_fit.py`)
 
 - **`resolve_scope(query, index)`:** `12.2` (or `§12.2`) is a section, `12` or `chapter 12` a chapter, `unit 3` a unit. Other text matches unit titles, then chapter titles (when exactly one matches), then section titles and glossary terms. Unknown queries raise `ScopeError` (the API answers 400).
-- **Needs:** each section's weight for a pattern grows with how often it names it (`section_weight`: one mention ≈ 0.29, about ten or more = 1). A section that already has a pack in the library uses its concept map instead (weight 1 for each computed adapter; `source: "concept map"`). The scope's needs are the sums.
-- **Engine profiles:** every engine's latest version, with the adapters behind the concepts its packs actually use (`builders/base.py` `used_concepts`) and the sections it has packs for. An engine with no packs has no record, so it scores 0.
-- **Score (0–100):** 85 × the share of the scope's needs the engine plays, plus 15 if it already has a pack for a section in the scope. An engine with `FIT_SCORE` (60) or more `fits`; the result's `fits` says whether any does. Ties go to approved, then built-in engines. Each engine also gets `covers`, `missing`, `built_for`, and a one-line `reason`. A scope that names no computable pattern gets a `note` (it can't become a game, since every answer must come from an adapter), and every score is 0.
-- **`claude_ranking(llm, scope, result)`** (optional): Claude gets the scope's sections (with learning objectives and patterns) and every engine (description, patterns played, score), and returns `{ranking: [{engine_id, reason}], new_game?: {name, description}}`. The check requires every known engine exactly once with a non-empty reason (one retry with the problems). Claude only reorders and explains: scores, patterns, and engines come from the deterministic ranking. `claude.usage` reports the tokens. The server skips Claude when the scope has a `note`.
+- **Content (`fill_needs`):** each section's content, mapped or estimated (see Content manifests). The scope also sums the calculator weights (`patterns` in the result) and the fact counts by kind (`kinds`). Each section in the result lists its `kinds`, `facts`, `patterns`, learning objectives, and `source`.
+- **Engine profiles:** every engine's latest version, with its genre, its content (declared plus what its packs used), and the sections it has packs for.
+- **Pre-score (0–100):** 70 × the average of `playable` over the scope's sections, plus 15 × the topic overlap (the share of the scope's glossary terms, or the engine's if fewer, that also appear in the sections the engine was built for), plus 15 if it already has a pack for a section in the scope. An engine the scope can't supply at all scores 0. With `FIT_SCORE` (60) or more it `fits`; the result's `fits` says whether any does. Ties go to approved, then built-in engines. Each engine also gets `content_fit`, `playable_sections` (those supplying at least half a pack), `covers` and `missing` (calculators), `kinds` (the scope's fact kinds it plays), `built_for`, and a one-line `reason`. A scope with no glossary terms, objectives, or concept map anywhere gets a `note`.
+- **`claude_ranking(llm, scope, result)`**: the Claude fit judgment, on by default in the server. Claude gets the scope's sections (learning objectives, fact kinds and counts, whether the counts are exact, calculators) and every engine (genre, gameplay, content, sections built, pre-score), and returns `{ranking: [{engine_id, reason, fits}], new_game?: {name, description}}`. The check requires every known engine exactly once with a non-empty reason, and refuses `fits: true` for an engine with a pre-score of 0 (one retry with the problems). Each engine gets `claude_reason` and `claude_fits`, and the result's `fits` becomes Claude's judgment. Scores, content, and engines still come from the pre-score. `claude.usage` reports the tokens. The server skips Claude when the scope has a `note`.
 
 ### Research when nothing fits (`core/pipeline/game_research.py`)
 
-`research_new_game(llm, scope, ranking)` is a research agent: one `StructuredLLM.generate` call with the server-side web search tool (`web_search_20260209`, at most 8 searches per attempt, one retry). The prompt gives the scope's sections, learning objectives, and patterns, the existing engines (so it proposes something different), and the framework's limits (turn-based, student against a rival, one section, 6–16 rounds, fictional species, answers only from the scope's adapters). It returns `{proposals: [{genre, name, description, patterns, why, inspirations, sources}]}`, 1–3 designs, best first. The check refuses:
+`research_new_game(llm, scope, ranking)` is a research agent: one `StructuredLLM.generate` call with the server-side web search tool (`web_search_20260209`, at most 8 searches per attempt, one retry). The prompt gives the scope's sections (learning objectives, fact kinds and counts, calculators), every fact kind with its fields, the calculators the scope needs (or "use facts only"), the existing engines (so it proposes something different), and the framework's limits (turn-based, student against a rival, one section, 6–16 rounds, fictional organisms, every answer from textbook facts or a calculator, the rival quotes the textbook). It returns 1–3 engine briefs, best first:
 
-- a design that uses an adapter the scope doesn't teach, or one that doesn't exist;
+| Field | What it is |
+|---|---|
+| `genre`, `name`, `description` | The genre, a title, and the gameplay (each turn, the rival, scoring, the end; 200–1800 characters). |
+| `content` | `{fact_kinds, calculators}`: what one pack is made of. |
+| `answers` | How the engine derives each correct answer and the wrong choices from that content. |
+| `objectives` | The learning objectives it teaches, word for word from the sections (stored in the book's exact wording). |
+| `ui` | What the screen shows and what the student clicks. |
+| `why`, `inspirations`, `sources` | Why it fits, what it borrows from, and the pages it relied on. |
+
+The check refuses:
+
+- content with no fact kinds and no calculators, a calculator that doesn't exist, or one the scope doesn't need;
+- an objective none of the scope's sections states;
 - a source URL that the agent's own searches didn't return (`searched_urls` collects URLs from search result blocks, dynamic filtering's code output, and text citations, never from the model's own text);
 - two designs of the same genre, and anything outside the schema (e.g. a description under 200 characters).
 
-Nothing is generated until the instructor approves a design. Approval is an ordinary run: `{"engine": {"new": {"name", "description"}}}` with the design's gameplay as the description, and its genre, reasons, inspirations, and patterns in `notes`, which engine generation reads.
+Nothing is generated until the instructor approves a design. Approval is an ordinary run: `{"engine": {"new": {"name", "description", "brief"}}}` with the design's gameplay as the description and the rest of it as the `brief` (the generation request schema's `$defs/brief`), which engine generation builds to (see Generation).
 
 ### Client
 
-`instructor/EngineSuggestions.tsx` sits in a collapsible box in the Generate page's "Kind of game" panel. Its query follows the section field until edited. Results show the scope, its patterns, a fit bar per engine, Claude's reasons when asked for, and buttons that fill the form: **Use this engine**, a link for each section that teaches a computable pattern (a run covers one section), and **Describe a new kind of game instead** (pre-filled with Claude's `new_game` idea, if any). When no engine fits, a banner offers **Research a new kind of game** (and **Research a new kind of game anyway** when one does). `instructor/GameResearch.tsx` shows the designs with their sources and a section picker (defaulting to the section that teaches most of the design's patterns). **Approve and generate** calls `GeneratePage`'s `approveDesign`, which starts the run with the form's settings, theme, title (or "<name>: <section title>"), and selected concepts when the form previewed that section, then opens the run page. **Edit it in the form first** fills the form instead.
+`instructor/EngineSuggestions.tsx` sits in a collapsible box in the Generate page's "Kind of game" panel. Its query follows the section field until edited. Results show the scope, its patterns, a fit bar per engine, Claude's reasons when asked for, and buttons that fill the form: **Use this engine**, a link for each section that teaches a computable pattern (a run covers one section), and **Describe a new kind of game instead** (pre-filled with Claude's `new_game` idea, if any). When no engine fits, a banner offers **Research a new kind of game** (and **Research a new kind of game anyway** when one does). `instructor/GameResearch.tsx` shows the designs with their content and sources and a section picker (defaulting to the section that states most of the design's objectives, then its fact kinds and calculators, then the most facts). **Ask Claude** is ticked by default. **Approve and generate** calls `GeneratePage`'s `approveDesign`, which starts the run with the form's settings, theme, title (or "<name>: <section title>"), and selected concepts when the form previewed that section, then opens the run page. **Edit it in the form first** fills the form instead.
 
 ## Generated engines (step 9)
 
@@ -423,7 +446,7 @@ The pipeline can write a new engine from an instructor's description of the game
 
 | File | What it is |
 |---|---|
-| `manifest.json` | `engine_id`, `name`, `description`, `builtin: false`, `score_field`, and the names of the files below. Written by code. |
+| `manifest.json` | `engine_id`, `name`, `description`, `builtin: false`, `score_field`, `content` (its content manifest, derived from the example pack), `genre` and `brief` when built from an approved brief, and the names of the files below. Written by code. |
 | `engine.py` | `class Game(BaseGame)` and `validate_pack(pack) -> list[str]`. Written by Claude. |
 | `pack.schema.json` | The JSON Schema for the engine's part of a pack. Written by Claude. |
 | `example-pack.json` | A pack for the requested section. Written by Claude, with the envelope filled in by code. |
@@ -460,14 +483,15 @@ The sandbox contains crashes, hangs, and stray output from generated code. It is
 
 ### Generation (`core/pipeline/engine_gen.py`)
 
-`generate_engine(llm, request, concepts, extract, engine_id, ui_builder)` asks Claude for one JSON document (`engine_py`, `pack_schema`, `example_pack`, `ui_game_tsx`, `score_field`). Claude sees both reference engines, the calculators, and the contracts (`engine_base`, `engine_pack`, `facts`, `grounding`). The prompt makes the textbook the ground truth: answers come from the pack's facts, or from a calculator for concepts that have one. It says whether any selected concept has a calculator. The default selection is every teachable concept (facts or a calculator). Each attempt is written to its own scratch engine folder and must pass, in order:
+`generate_engine(llm, request, concepts, extract, engine_id, ui_builder)` asks Claude for one JSON document (`engine_py`, `pack_schema`, `example_pack`, `ui_game_tsx`, `score_field`). Claude sees both reference engines, the calculators, and the contracts (`engine_base`, `engine_pack`, `facts`, `grounding`). The prompt makes the textbook the ground truth: answers come from the pack's facts, or from a calculator for concepts that have one. It says whether any selected concept has a calculator. The default selection is every teachable concept (facts or a calculator). With an approved brief (`engine.new.brief`), the prompt adds it (genre, content, how answers are derived, learning objectives, the screen, why, inspirations) and tells Claude to build to it. Each attempt is written to its own scratch engine folder and must pass, in order:
 
 - **A static check:** imports `core.engine_base`; takes answers from the textbook, meaning it reads `pack.facts` or imports `fact_request`, or it imports `core.calculators` or `core.genetics`; uses no network or subprocess modules.
 - **Selected concepts only:** the example pack uses only the request's concepts and only facts of those concepts (`selection_problems(pack, selected, concepts)`).
+- **The brief's content:** with a brief that names fact kinds, the example pack uses no other kinds (`brief_problems`).
 - **The gates.**
 - **The UI build**, when a UI builder is given.
 
-Every problem goes back to Claude, up to 2 retries. The validated example pack becomes the run's pack. Each later run for that engine (another section, another title) uses `builders/generated.py`. It reads the engine's own files and runs the same gates on the new pack, with 2 simulated games. It accepts any teachable concept and checks fact selection the same way.
+Every problem goes back to Claude, up to 2 retries. The engine's manifest gets its `content` from the passing example pack (`pack_content`). The validated example pack becomes the run's pack. Each later run for that engine (another section, another title) uses `builders/generated.py`. It reads the engine's own files and runs the same gates on the new pack, with 2 simulated games. It accepts any teachable concept and checks fact selection the same way.
 
 Every pack also gets fact provenance (`generic_pack_issues`): each `fact` value, and each `facts` entry, must name a fact in the concept map.
 
@@ -500,8 +524,8 @@ Some embedded browsers refuse sandboxed iframes; regular browsers (Chrome, Edge,
 | `tests/test_game_interface.py` | Conformance, the registry, the generic opponent. |
 | `tests/test_fact_grounding.py` | Fact claims (each kind of wrong one), `fact_request` templates and misconceptions, and a tiny fact-based engine on §10.2 played to the end by the scripted rival with every explanation grounded. |
 | `tests/test_calculators.py` | The calculator registry: lookups, genetics through the registry, clashes, and a toy plugin that validation and the book index pick up with no genetics involved. |
-| `tests/pipeline/` | Structured-output schemas, retries, each stage, runs, the instructor API, and engine suggestions (`test_engine_fit.py`: the committed index, scopes, ranking, Claude's reordering and its checks, `pause_turn` resumption, research and its source and pattern checks, the endpoints). |
-| `tests/sandbox/` | The sandbox, the gates (against deliberately broken copies of the example engine), engine generation, UI builds (skipped without Node.js), and a new engine end to end through the server. `test_fact_engine.py` covers Cycle Sprint: its gates, sandbox play with quoted explanations, its own pack checks, fact provenance and selection, generating a fact-based engine for §10.2, its pack builder, and its UI build. |
+| `tests/pipeline/` | Structured-output schemas, retries, each stage, runs, the instructor API, and engine suggestions (`test_engine_fit.py`: the committed index, scopes, content manifests and section estimates, ranking for genetics and for chapter 10, Claude's fit judgment and its checks, `pause_turn` resumption, research briefs and their source, objective, and calculator checks, the endpoints). |
+| `tests/sandbox/` | The sandbox, the gates (against deliberately broken copies of the example engine), engine generation, UI builds (skipped without Node.js), and a new engine end to end through the server. `test_fact_engine.py` covers Cycle Sprint: its gates, sandbox play with quoted explanations, its own pack checks, fact provenance and selection, generating a fact-based engine for §10.2 (with and without an approved brief, and the brief's content check), its pack builder, and its UI build. |
 
 Tests that need helpers from another test module import it by name (for example, `from test_pipeline import FakeClient`). pytest puts each test file's folder on the import path, so this works within a folder.
 

@@ -35,7 +35,8 @@
               "required": ["name", "description"],
               "properties": {
                 "name": { "type": "string", "minLength": 1 },
-                "description": { "type": "string", "minLength": 1, "description": "The gameplay the new engine should have." }
+                "description": { "type": "string", "minLength": 1, "description": "The gameplay the new engine should have." },
+                "brief": { "$ref": "#/$defs/brief" }
               }
             }
           }
@@ -65,6 +66,36 @@
     "notes": { "type": "string", "description": "Anything else the instructor wants the builder to know." }
   },
   "$defs": {
-    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" }
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "brief": {
+      "description": "An engine brief from game research (core/pipeline/game_research.py) that the instructor approved. Engine generation builds to it.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "genre": { "type": "string" },
+        "content": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "fact_kinds": { "type": "array", "uniqueItems": true, "items": { "enum": ["definition", "sequence", "ordering", "classification", "property", "function", "location", "cause_effect", "comparison", "quantity", "example"] } },
+            "calculators": { "type": "array", "uniqueItems": true, "items": { "type": "string" } }
+          }
+        },
+        "answers": { "type": "string", "description": "How the engine derives each answer from the content." },
+        "objectives": { "type": "array", "items": { "type": "string" }, "description": "Learning objectives the game teaches, in the book's words." },
+        "ui": { "type": "string", "description": "What the screen shows and what the student clicks." },
+        "why": { "type": "string" },
+        "inspirations": { "type": "array", "items": { "type": "string" } },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["title", "url"],
+            "properties": { "title": { "type": "string" }, "url": { "type": "string" } }
+          }
+        }
+      }
+    }
   }
 }
