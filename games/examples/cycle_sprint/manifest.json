@@ -1,0 +1,11 @@
+{
+  "engine_id": "cycle-sprint",
+  "name": "Cycle Sprint",
+  "description": "Pick a question card from the table and answer it from the choices: the order of stages, what a term means, or where a structure is found. Every answer is a textbook fact; the rival claims cards too and quotes the textbook after each answer.",
+  "builtin": false,
+  "entry": "engine.py",
+  "pack_schema": "pack.schema.json",
+  "example_pack": "example-pack.json",
+  "score_field": "score",
+  "ui": "ui"
+}

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Cycle Sprint pack",
+  "description": "Question cards for Cycle Sprint. Each card names a textbook fact from the concept map; the engine reads the answer from the fact. The common envelope (schema_version, game, pack_id, title, section, concepts, source, license) is checked separately.",
+  "type": "object",
+  "required": ["cards"],
+  "properties": {
+    "cards": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "fact", "ask"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+          "fact": { "type": "string", "description": "A fact id from the concept map." },
+          "ask": { "enum": ["position", "term", "category"], "description": "position: an ordering fact; term: a definition fact; category: a classification fact." },
+          "position": { "type": "integer", "minimum": 1, "description": "For position cards: which item of the ordering to ask for." },
+          "misconception": { "type": "string", "description": "Optional misconception (of the fact's concept) the rival addresses when the student answers wrong." }
+        }
+      }
+    }
+  }
+}

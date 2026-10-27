@@ -38,10 +38,35 @@ def used_concepts(pack: dict[str, Any]) -> set[str]:
     return used
 
 
-def selection_problems(pack: dict[str, Any], selected: list[str]) -> list[str]:
-    """A problem if any "concept" anywhere in the pack is not one of the selected concepts."""
+def used_facts(pack: dict[str, Any]) -> set[str]:
+    """Every "fact" value (and "facts" entry) anywhere in the pack."""
+    used: set[str] = set()
+
+    def walk(value: Any) -> None:
+        if isinstance(value, dict):
+            for k, v in value.items():
+                if k in ("fact", "facts"):
+                    used.update(x for x in (v if isinstance(v, list) else [v]) if isinstance(x, str))
+                walk(v)
+        elif isinstance(value, list):
+            for v in value:
+                walk(v)
+
+    walk(pack)
+    return used
+
+
+def selection_problems(pack: dict[str, Any], selected: list[str], concepts: dict[str, Any] | None = None) -> list[str]:
+    """A problem if any "concept" anywhere in the pack is not one of the selected concepts, or (given
+    the concept map) any "fact" belongs to a concept that was not selected."""
     extra = sorted(used_concepts(pack) - set(selected))
-    return [f"the pack uses concepts that were not selected: {extra}; use only {selected}"] if extra else []
+    problems = [f"the pack uses concepts that were not selected: {extra}; use only {selected}"] if extra else []
+    if concepts is not None:
+        owner = {f["id"]: f["concept"] for f in concepts.get("facts", [])}
+        outside = sorted(f for f in used_facts(pack) if f in owner and owner[f] not in selected)
+        if outside:
+            problems.append(f"the pack uses facts of concepts that were not selected: {outside}; use only facts of {selected}")
+    return problems
 
 
 def pack_envelope(concepts: dict[str, Any], request: dict[str, Any], engine_id: str) -> dict[str, Any]:

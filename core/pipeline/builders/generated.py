@@ -14,6 +14,7 @@ from typing import Any
 
 from core.sandbox.gates import run_gates
 
+from ..concept_map import teachable_concepts
 from ..llm import StructuredLLM
 from .base import BuildError, BuildResult, pack_envelope, selection_problems
 
@@ -24,10 +25,10 @@ section) and a section's concept map. Write a pack for that section that follows
 pack schema and plays well.
 
 Rules: every "passage", "passages", and "citations" value is a passage id from the concept map, \
-and every "concept" and "misconception" an id from it; use only the selected concepts; never use \
-the concept map's out_of_scope terms; the species is fictional, never human; never state answers \
-(the engine computes them with core.genetics). The pack must pass the engine's validate_pack. \
-Reply with only the pack as one JSON object."""
+and every "concept", "misconception", and "fact" an id from it; use only the selected concepts and \
+their facts; never use the concept map's out_of_scope terms; any organism is fictional, never \
+human; never state answers (the engine reads them from the textbook facts or a calculator). The \
+pack must pass the engine's validate_pack. Reply with only the pack as one JSON object."""
 
 
 def build_generated_pack(
@@ -43,16 +44,16 @@ def build_generated_pack(
     engine_dir = Path(engine_dir)
     manifest = json.loads((engine_dir / "manifest.json").read_text(encoding="utf-8"))
     schema = json.loads((engine_dir / manifest.get("pack_schema", "pack.schema.json")).read_text(encoding="utf-8"))
-    computed = [c["id"] for c in concepts["concepts"] if c.get("adapter")]
-    selected = request.get("concepts") or computed
-    if not [c for c in selected if c in computed]:
-        raise BuildError("none of the selected concepts can be computed by an adapter, so the engine has nothing to ask")
+    teachable = teachable_concepts(concepts)
+    selected = request.get("concepts") or teachable
+    if not [c for c in selected if c in teachable]:
+        raise BuildError("none of the selected concepts has textbook facts or a calculator, so the engine has nothing to ask")
     envelope = pack_envelope(concepts, request, manifest["engine_id"])
     report_holder: dict[str, Any] = {}
 
     def check(pack: dict[str, Any]) -> list[str]:
         pack.update(envelope)
-        problems = selection_problems(pack, selected)
+        problems = selection_problems(pack, selected, concepts)
         if problems:
             return problems
         report = run_gates(engine_dir, pack, concepts, extract, seeds=2)
@@ -87,7 +88,7 @@ def _prompt(concepts: dict[str, Any], extract: dict[str, Any], request: dict[str
         f"Use only these concepts: {selected}.",
     ]
     if theme.get("species_name"):
-        lines.append(f"The species is the {theme['species_name']}: {theme.get('species_description', '')}")
+        lines.append(f"If the game has an organism, it is the {theme['species_name']}: {theme.get('species_description', '')}")
     if request.get("notes"):
         lines.append(f"Instructor notes: {request['notes']}")
     lines += [

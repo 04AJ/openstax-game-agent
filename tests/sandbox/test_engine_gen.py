@@ -135,9 +135,10 @@ def test_generated_builder_retries_engine_validation_failures():
     assert len(built.attempts) == 2 and any("unknown gene 'nope'" in i for i in built.attempts[0].issues)
 
 
-def test_generated_builder_needs_computable_concepts_and_an_engine():
+def test_generated_builder_needs_teachable_concepts_and_an_engine():
     builder = get_builder("punnett-duel", generated=True)
-    with pytest.raises(BuildError, match="none of the selected concepts"):
-        builder(StructuredLLM(fake_client()), CONCEPTS, EXTRACT, pack_request(concepts=["pedigree-analysis"]), engine_dir=EXAMPLE)
+    bare = {**CONCEPTS, "facts": [f for f in CONCEPTS["facts"] if f["concept"] != "pedigree-analysis"]}  # no facts, no calculator
+    with pytest.raises(BuildError, match="none of the selected concepts has textbook facts or a calculator"):
+        builder(StructuredLLM(fake_client()), bare, EXTRACT, pack_request(concepts=["pedigree-analysis"]), engine_dir=EXAMPLE)
     with pytest.raises(BuildError, match="needs the engine's directory"):
         builder(StructuredLLM(fake_client()), CONCEPTS, EXTRACT, pack_request())

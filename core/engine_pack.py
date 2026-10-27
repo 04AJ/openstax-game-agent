@@ -10,7 +10,8 @@ Checks every pack gets, whatever the engine (`generic_pack_issues`):
     envelope     schema_version, game, pack_id, title, section, concepts, source, license
     schema       the engine's pack.schema.json
     provenance   every "passage", "passages", and "citations" value is a passage id in the
-                 extract; every "concept" names a concept; every "misconception" names one
+                 extract; every "concept" names a concept; every "misconception" names one;
+                 every "fact" (or "facts" entry) names a textbook fact in the concept map
     scope        no out-of-section terms anywhere (the concept map's out_of_scope terms)
 
 The engine's own validate_pack adds what only it knows (references between its parts,
@@ -100,6 +101,7 @@ def generic_pack_issues(pack: dict[str, Any], concepts: dict[str, Any], extract:
     passage_ids = {p["id"] for p in extract["passages"]}
     concept_ids = {c["id"] for c in concepts["concepts"]}
     misconception_ids = {m["id"] for m in concepts["misconceptions"]}
+    fact_ids = {f["id"] for f in concepts.get("facts", [])}
     for where, key, value in _keyed(pack):
         if key in ("passage", "passages", "citations"):
             for pid in value if isinstance(value, list) else [value]:
@@ -109,6 +111,10 @@ def generic_pack_issues(pack: dict[str, Any], concepts: dict[str, Any], extract:
             problems.append(f"{where}: unknown concept {value!r}")
         elif key == "misconception" and isinstance(value, str) and value not in misconception_ids:
             problems.append(f"{where}: unknown misconception {value!r}")
+        elif key in ("fact", "facts"):
+            for fid in value if isinstance(value, list) else [value]:
+                if isinstance(fid, str) and fid not in fact_ids:
+                    problems.append(f"{where}: unknown fact {fid!r}")
     scope = scope_pattern(concepts)
     for where, text in _strings({k: v for k, v in pack.items() if k != "license"}):
         match = scope.search(text)

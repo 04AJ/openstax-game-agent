@@ -2,7 +2,7 @@
 
 This document describes how the framework is built, for people working on the code. For using the game and the instructor tools, see [user-guide.md](user-guide.md). For the project's goals and how to play Founders, see the [README](../README.md).
 
-It covers development plan steps 1–10, 12, and 13, and Step 14 parts 1–4 (textbook facts, the calculator registry, the concept mapper for any section, grounding with facts). The rest of Step 14 (textbook-grounded games for any chapter) and Step 11 (the final documentation pass) are not done yet.
+It covers development plan steps 1–10, 12, and 13, and Step 14 parts 1–5 (textbook facts, the calculator registry, the concept mapper for any section, grounding with facts, fact-based engines). The rest of Step 14 (textbook-grounded games for any chapter) and Step 11 (the final documentation pass) are not done yet.
 
 ## Overview
 
@@ -44,7 +44,8 @@ Two rules hold everywhere:
 | `games/registry.py` | Engines the server can play. |
 | `games/scripted.py` | A generic scripted opponent that can play any engine. |
 | `games/builtins.py` | Seeds the built-in library entries from the repository. |
-| `games/examples/punnett_duel/` | A complete engine written the way generated engines are: the generator's reference. |
+| `games/examples/cycle_sprint/` | A complete fact-based engine (§10.2) written the way generated engines are: answers from textbook facts. A generator reference. |
+| `games/examples/punnett_duel/` | A complete calculator-based engine (§12.2): answers from the genetics calculator. A generator reference. |
 | `server/` | The FastAPI server: games, the library API, and the instructor API. |
 | `web/` | The React client: game picker, Founders game, generated engines' play page, instructor pages. `web/engine-host/` hosts generated engines' UIs. |
 | `skills/openstax-section-extractor/` | The CNXML extractor (command line and importable). |
@@ -429,7 +430,10 @@ The pipeline can write a new engine from an instructor's description of the game
 | `ui/Game.tsx` | The engine's React component. Written by Claude. |
 | `ui/dist/` | The built UI, when Node.js is available. |
 
-`games/examples/punnett_duel/` is a complete engine written the same way. It is the reference Claude reads, and the test fixture for everything below.
+Two complete engines are written the same way. They are the references Claude reads and the test fixtures for everything below:
+
+- **Cycle Sprint** (`games/examples/cycle_sprint/`, §10.2) takes every answer from textbook facts. Each card names a fact and asks for a position in an ordering ("Which comes at position 4 of mitosis?"), the term a definition means, or a classification's category. The engine reads the answer and the choices from `self.pack.facts`, never from the pack. Each answer is explained with `fact_request`, adding the card's misconception when the student is wrong. It needs no calculator and no genetics.
+- **Punnett Duel** (`games/examples/punnett_duel/`, §12.2) computes every answer with the genetics calculator.
 
 ### The engine contract
 
@@ -456,14 +460,16 @@ The sandbox contains crashes, hangs, and stray output from generated code. It is
 
 ### Generation (`core/pipeline/engine_gen.py`)
 
-`generate_engine(llm, request, concepts, extract, engine_id, ui_builder)` asks Claude for one JSON document (`engine_py`, `pack_schema`, `example_pack`, `ui_game_tsx`, `score_field`). The reference is the Punnett Duel engine plus the contracts above. Each attempt is written to its own scratch engine folder and must pass, in order:
+`generate_engine(llm, request, concepts, extract, engine_id, ui_builder)` asks Claude for one JSON document (`engine_py`, `pack_schema`, `example_pack`, `ui_game_tsx`, `score_field`). Claude sees both reference engines, the calculators, and the contracts (`engine_base`, `engine_pack`, `facts`, `grounding`). The prompt makes the textbook the ground truth: answers come from the pack's facts, or from a calculator for concepts that have one. It says whether any selected concept has a calculator. The default selection is every teachable concept (facts or a calculator). Each attempt is written to its own scratch engine folder and must pass, in order:
 
-- **A static check:** imports `core.engine_base` and `core.genetics`; no network or subprocess modules.
-- **Selected concepts only:** the example pack uses only the request's concepts.
+- **A static check:** imports `core.engine_base`; takes answers from the textbook, meaning it reads `pack.facts` or imports `fact_request`, or it imports `core.calculators` or `core.genetics`; uses no network or subprocess modules.
+- **Selected concepts only:** the example pack uses only the request's concepts and only facts of those concepts (`selection_problems(pack, selected, concepts)`).
 - **The gates.**
 - **The UI build**, when a UI builder is given.
 
-Every problem goes back to Claude, up to 2 retries. The validated example pack becomes the run's pack. Each later run for that engine (another section, another title) uses `builders/generated.py`. It reads the engine's own files and runs the same gates on the new pack, with 2 simulated games.
+Every problem goes back to Claude, up to 2 retries. The validated example pack becomes the run's pack. Each later run for that engine (another section, another title) uses `builders/generated.py`. It reads the engine's own files and runs the same gates on the new pack, with 2 simulated games. It accepts any teachable concept and checks fact selection the same way.
+
+Every pack also gets fact provenance (`generic_pack_issues`): each `fact` value, and each `facts` entry, must name a fact in the concept map.
 
 ### Engine UIs (`core/sandbox/ui_build.py`, `web/engine-host/`)
 
@@ -495,7 +501,7 @@ Some embedded browsers refuse sandboxed iframes; regular browsers (Chrome, Edge,
 | `tests/test_fact_grounding.py` | Fact claims (each kind of wrong one), `fact_request` templates and misconceptions, and a tiny fact-based engine on §10.2 played to the end by the scripted rival with every explanation grounded. |
 | `tests/test_calculators.py` | The calculator registry: lookups, genetics through the registry, clashes, and a toy plugin that validation and the book index pick up with no genetics involved. |
 | `tests/pipeline/` | Structured-output schemas, retries, each stage, runs, the instructor API, and engine suggestions (`test_engine_fit.py`: the committed index, scopes, ranking, Claude's reordering and its checks, `pause_turn` resumption, research and its source and pattern checks, the endpoints). |
-| `tests/sandbox/` | The sandbox, the gates (against deliberately broken copies of the example engine), engine generation, UI builds (skipped without Node.js), and a new engine end to end through the server. |
+| `tests/sandbox/` | The sandbox, the gates (against deliberately broken copies of the example engine), engine generation, UI builds (skipped without Node.js), and a new engine end to end through the server. `test_fact_engine.py` covers Cycle Sprint: its gates, sandbox play with quoted explanations, its own pack checks, fact provenance and selection, generating a fact-based engine for §10.2, its pack builder, and its UI build. |
 
 Tests that need helpers from another test module import it by name (for example, `from test_pipeline import FakeClient`). pytest puts each test file's folder on the import path, so this works within a folder.
 
