@@ -20,8 +20,8 @@ class BuildResult:
     usage: dict[str, int]
 
 
-def selection_problems(pack: dict[str, Any], selected: list[str]) -> list[str]:
-    """A problem if any "concept" anywhere in the pack is not one of the selected concepts."""
+def used_concepts(pack: dict[str, Any]) -> set[str]:
+    """Every "concept" value anywhere in the pack."""
     used: set[str] = set()
 
     def walk(value: Any) -> None:
@@ -35,7 +35,12 @@ def selection_problems(pack: dict[str, Any], selected: list[str]) -> list[str]:
                 walk(v)
 
     walk(pack)
-    extra = sorted(used - set(selected))
+    return used
+
+
+def selection_problems(pack: dict[str, Any], selected: list[str]) -> list[str]:
+    """A problem if any "concept" anywhere in the pack is not one of the selected concepts."""
+    extra = sorted(used_concepts(pack) - set(selected))
     return [f"the pack uses concepts that were not selected: {extra}; use only {selected}"] if extra else []
 
 

@@ -2856,3 +2856,112 @@ button.link:hover:not(:disabled) {
   max-width: 1480px;
   margin: 10px auto 0;
 }
+
+.suggest-box {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin: 4px 0 12px;
+  background: var(--panel-2);
+}
+
+.suggest-box > summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.suggest {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.suggest .grow {
+  flex: 1 1 260px;
+}
+
+.suggest .check {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.suggest-result {
+  display: grid;
+  gap: 6px;
+}
+
+.suggest-result p {
+  margin: 0;
+}
+
+.pattern-tag {
+  margin: 2px 4px 2px 0;
+}
+
+.section-link {
+  margin-right: 8px;
+}
+
+.suggest-list {
+  list-style: none;
+  margin: 4px 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.suggest-list li {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--panel);
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+
+.suggest-list li.best {
+  border-color: color-mix(in srgb, var(--good) 50%, var(--line));
+}
+
+.suggest-list p {
+  margin: 0;
+}
+
+.suggest-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.fit {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.fit-bar {
+  width: 80px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.fit-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--good);
+}
+
+.claude-reason {
+  border-left: 3px solid var(--accent-2);
+  padding-left: 8px;
+}

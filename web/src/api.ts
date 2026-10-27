@@ -1,6 +1,7 @@
 import type {
   ConceptPreview,
   EngineGameView,
+  EngineSuggestions,
   GameView,
   GenerationRequest,
   LibraryEntry,
@@ -79,6 +80,8 @@ export const api = {
     startRun: (body: GenerationRequest) => request<Run>("/api/instructor/runs", { method: "POST", body: JSON.stringify(body) }),
     runs: () => request<Run[]>("/api/instructor/runs"),
     run: (id: string) => request<Run>(`/api/instructor/runs/${encodeURIComponent(id)}`),
+    suggestEngines: (query: string, claude: boolean) =>
+      request<EngineSuggestions>("/api/instructor/suggest-engines", { method: "POST", body: JSON.stringify({ query, claude }) }),
     duplicate: (id: string) =>
       request<{ request: GenerationRequest; from_run: string }>(`/api/instructor/runs/${encodeURIComponent(id)}/duplicate`, { method: "POST" }),
   },

@@ -2,7 +2,7 @@
 
 This document describes how the framework is built, for people working on the code. For using the game and the instructor tools, see [user-guide.md](user-guide.md). For the project's goals and how to play Founders, see the [README](../README.md).
 
-It covers development plan steps 1–10. Steps 11–13 (the final documentation pass, a home button on every game page, and engine suggestions for a section) are not built yet.
+It covers development plan steps 1–10 and 13. Steps 11 and 12 (the final documentation pass and a home button on every game page) are not built yet.
 
 ## Overview
 
@@ -47,6 +47,7 @@ Two rules hold everywhere:
 | `web/` | The React client: game picker, Founders game, generated engines' play page, instructor pages. `web/engine-host/` hosts generated engines' UIs. |
 | `skills/openstax-section-extractor/` | The CNXML extractor (command line and importable). |
 | `content/extracted/` | Extracts committed to the repository (§12.2). |
+| `content/bio2e-index.json` | An index of every section in the book, for engine suggestions. |
 | `packs/` | The hand-built golden concept map and Founders pack for §12.2. |
 | `tests/` | pytest suites, one folder per area. |
 | `data/` | Runtime state: SQLite, the library, and pipeline runs. Gitignored. |
@@ -305,8 +306,35 @@ A generation request (`core/schema/generation-request.schema.json`):
 | `POST /api/instructor/runs` | Start a run in the background. Invalid requests return 422 with issues. |
 | `GET /api/instructor/runs`, `GET /api/instructor/runs/{id}` | Follow runs. |
 | `POST /api/instructor/runs/{id}/duplicate` | The run's request with a free game ID and title, ready to edit and resubmit. |
+| `POST /api/instructor/suggest-engines` `{query, claude?}` | Engines ranked by fit for a section, chapter, unit, or topic (see Engine suggestions). |
 
-Without Claude credentials, every instructor endpoint except `status` returns 503 with the reason.
+Without Claude credentials, every instructor endpoint except `status` and `suggest-engines` (without `claude`) returns 503 with the reason.
+
+## Engine suggestions (step 13)
+
+The Generate page can rank the existing engines for part of the book, so an instructor can see which kind of game suits it before starting a run.
+
+### The book index (`core/pipeline/book_index.py`)
+
+`content/bio2e-index.json` lists all 208 sections of Biology 2e at the extract's pinned commit: number, module id, title, chapter, unit, learning objectives, glossary terms, and `signals`, how many times the section's text names each adapter's pattern (`ADAPTER_SIGNALS`, one regular expression per adapter in `core.genetics.ADAPTERS`). It reads raw CNXML text instead of running the extractor, which only accepts the block types the pipeline's sections use. Rebuild it after changing the signals or the pinned commit:
+
+```bash
+.venv/Scripts/python -m core.pipeline.book_index --ref 89c14e6d065606fdbe1e696ce2e8d9612a080147
+```
+
+It takes about 10 seconds (one fetch per module). Signals are a keyword count, not a concept map: 11 sections name a computable pattern, led by §12.2 (all 8) and §12.3.
+
+### Ranking (`core/pipeline/engine_fit.py`)
+
+- **`resolve_scope(query, index)`:** `12.2` (or `§12.2`) is a section, `12` or `chapter 12` a chapter, `unit 3` a unit. Other text matches unit titles, then chapter titles (when exactly one matches), then section titles and glossary terms. Unknown queries raise `ScopeError` (the API answers 400).
+- **Needs:** each section's weight for a pattern grows with how often it names it (`section_weight`: one mention ≈ 0.29, about ten or more = 1). A section that already has a pack in the library uses its concept map instead (weight 1 for each computed adapter; `source: "concept map"`). The scope's needs are the sums.
+- **Engine profiles:** every engine's latest version, with the adapters behind the concepts its packs actually use (`builders/base.py` `used_concepts`) and the sections it has packs for. An engine with no packs has no record, so it scores 0.
+- **Score (0–100):** 85 × the share of the scope's needs the engine plays, plus 15 if it already has a pack for a section in the scope. Ties go to approved, then built-in engines. Each engine also gets `covers`, `missing`, `built_for`, and a one-line `reason`. A scope that names no computable pattern gets a `note` (it can't become a game, since every answer must come from an adapter), and every score is 0.
+- **`claude_ranking(llm, scope, result)`** (optional): Claude gets the scope's sections (with learning objectives and patterns) and every engine (description, patterns played, score), and returns `{ranking: [{engine_id, reason}], new_game?: {name, description}}`. The check requires every known engine exactly once with a non-empty reason (one retry with the problems). Claude only reorders and explains: scores, patterns, and engines come from the deterministic ranking. `claude.usage` reports the tokens. The server skips Claude when the scope has a `note`.
+
+### Client
+
+`instructor/EngineSuggestions.tsx` sits in a collapsible box in the Generate page's "Kind of game" panel. Its query follows the section field until edited. Results show the scope, its patterns, a fit bar per engine, Claude's reasons when asked for, and buttons that fill the form: **Use this engine**, a link for each section that teaches a computable pattern (a run covers one section), and **Describe a new kind of game instead** (pre-filled with Claude's `new_game` idea, if any).
 
 ## Generated engines (step 9)
 
@@ -383,7 +411,7 @@ Some embedded browsers refuse sandboxed iframes; regular browsers (Chrome, Edge,
 | `tests/library/` | Versions, validation on write, pairing, approval, seeding. |
 | `tests/server/` | Games from game data, the library API, the web client fallback. |
 | `tests/test_game_interface.py` | Conformance, the registry, the generic opponent. |
-| `tests/pipeline/` | Structured-output schemas, retries, each stage, runs, and the instructor API. |
+| `tests/pipeline/` | Structured-output schemas, retries, each stage, runs, the instructor API, and engine suggestions (`test_engine_fit.py`: the committed index, scopes, ranking, Claude's reordering and its checks, the endpoint). |
 | `tests/sandbox/` | The sandbox, the gates (against deliberately broken copies of the example engine), engine generation, UI builds (skipped without Node.js), and a new engine end to end through the server. |
 
 Tests that need helpers from another test module import it by name (for example, `from test_pipeline import FakeClient`). pytest puts each test file's folder on the import path, so this works within a folder.

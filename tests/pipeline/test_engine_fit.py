@@ -1,0 +1,213 @@
+"""Engine suggestions for a section, chapter, or unit: the book index, scopes, ranking, Claude's reasons, the API."""
+
+import copy
+
+import pytest
+from fastapi.testclient import TestClient
+
+from core.genetics import ADAPTERS
+from core.library import Library
+from core.pipeline import GenerationError, StructuredLLM
+from core.pipeline.book_index import ADAPTER_SIGNALS, index_section, load_index, outline, signals
+from core.pipeline.engine_fit import PATTERN_LABELS, ScopeError, claude_ranking, rank_engines, resolve_scope
+from games.builtins import seed_builtins
+from server.app import create_app
+
+from test_pipeline import EXTRACT, GOLD_CONCEPTS, GOLD_PACK, FakeClient, llm  # tests/pipeline is on sys.path
+
+INDEX = load_index()
+
+
+def section(number, title, signals=None, terms=(), chapter=(1, "Chapter One"), unit=(1, "Unit One")):
+    return {
+        "number": number,
+        "title": title,
+        "module_id": "m0",
+        "chapter": {"number": chapter[0], "title": chapter[1]},
+        "unit": {"number": unit[0], "title": unit[1]},
+        "learning_objectives": [f"Explain {title.lower()}"],
+        "terms": list(terms),
+        "signals": signals or {},
+    }
+
+
+TINY = {
+    "sections": [
+        section("1.1", "Cells", terms=["membrane"]),
+        section("1.2", "Crosses", {"monohybrid_cross": 20, "codominance": 1}, chapter=(1, "Chapter One")),
+        section("2.1", "Sex Linkage", {"x_linked": 9, "monohybrid_cross": 3}, terms=["hemizygous"], chapter=(2, "Heredity"), unit=(2, "Genetics")),
+        section("2.2", "Blood Types", {"multiple_alleles": 4, "codominance": 4}, chapter=(2, "Heredity"), unit=(2, "Genetics")),
+    ]
+}
+
+
+@pytest.fixture
+def library(tmp_path):
+    """Founders (built in, every §12.2 pattern) plus "duel", whose one pack uses only codominance."""
+    lib = Library(tmp_path / "library", tmp_path / "db.sqlite")
+    seed_builtins(lib)
+    lib.pack_checker = lambda game: (lambda pack, pack_dir: [])
+    lib.put_engine({"engine_id": "duel", "name": "Duel", "description": "Claim crosses before the rival does."})
+    pack = {k: copy.deepcopy(v) for k, v in GOLD_PACK.items() if k in ("schema_version", "section", "concepts", "source", "license")}
+    pack.update(game="duel", pack_id="duel/blood", title="Blood", rounds=[{"concept": "codominance"}])
+    lib.put_pack("duel-blood", pack, GOLD_CONCEPTS, EXTRACT)
+    return lib
+
+
+# --------------------------------------------------------------------------- the book index
+
+
+def test_signals_cover_every_adapter_and_ignore_other_words():
+    assert set(ADAPTER_SIGNALS) == set(ADAPTERS) == set(PATTERN_LABELS)
+    assert signals("A test cross and a testcross; codominance, codominant. Photosynthesis.") == {"test_cross": 2, "codominance": 2}
+
+
+def test_committed_index_matches_the_pinned_extract():
+    by_number = {s["number"]: s for s in INDEX["sections"]}
+    s = by_number["12.2"]
+    assert INDEX["source"]["commit"] == EXTRACT["source"]["commit"]
+    assert s["module_id"] == EXTRACT["source"]["module_id"] and s["title"] == EXTRACT["section"]["title"]
+    assert s["learning_objectives"] == EXTRACT["learning_objectives"]
+    assert s["unit"] == {"number": 3, "title": "Genetics"} and set(s["signals"]) == set(ADAPTERS)
+    assert not by_number["8.1"]["signals"]  # photosynthesis names no inheritance pattern
+
+
+def test_outline_skips_chapter_introductions():
+    collection = b"""<col:collection xmlns:col="http://cnx.rice.edu/collxml" xmlns:md="http://cnx.rice.edu/mdml"><col:content>
+      <col:subcollection><md:title>Genetics</md:title><col:content>
+        <col:subcollection><md:title>Heredity</md:title><col:content>
+          <col:module document="m1"/><col:module document="m2"/><col:module document="m3"/>
+        </col:content></col:subcollection>
+      </col:content></col:subcollection></col:content></col:collection>"""
+    assert [(s["number"], s["module_id"], s["unit"]["title"]) for s in outline(collection)] == [("1.1", "m2", "Genetics"), ("1.2", "m3", "Genetics")]
+
+
+def test_index_section_reads_title_objectives_terms_and_signals():
+    cnxml = b"""<document xmlns="http://cnx.rice.edu/cnxml" xmlns:md="http://cnx.rice.edu/mdml"><title>Blood</title>
+      <metadata><md:abstract><list><item>Explain codominance</item></list></md:abstract></metadata>
+      <content><para>ABO blood types show multiple alleles.</para></content>
+      <glossary><definition><term>allele</term><meaning>a gene variant</meaning></definition></glossary></document>"""
+    entry = index_section({"number": "2.2"}, cnxml)
+    assert entry["title"] == "Blood" and entry["learning_objectives"] == ["Explain codominance"] and entry["terms"] == ["allele"]
+    assert entry["signals"] == {"codominance": 1, "multiple_alleles": 2}
+
+
+# --------------------------------------------------------------------------- scopes
+
+
+@pytest.mark.parametrize(
+    "query, kind, numbers",
+    [
+        ("1.2", "section", ["1.2"]),
+        ("§2.1", "section", ["2.1"]),
+        ("2", "chapter", ["2.1", "2.2"]),
+        ("Chapter 1", "chapter", ["1.1", "1.2"]),
+        ("unit 2", "unit", ["2.1", "2.2"]),
+        ("genetics", "unit", ["2.1", "2.2"]),
+        ("heredity", "chapter", ["2.1", "2.2"]),
+        ("hemizygous", "search", ["2.1"]),
+        ("blood", "search", ["2.2"]),
+    ],
+)
+def test_scopes(query, kind, numbers):
+    scope = resolve_scope(query, TINY)
+    assert scope.kind == kind and [s["number"] for s in scope.sections] == numbers
+
+
+@pytest.mark.parametrize("query", ["", "9.9", "chapter 7", "unit 5", "quantum"])
+def test_unknown_scopes_are_refused(query):
+    with pytest.raises(ScopeError):
+        resolve_scope(query, TINY)
+
+
+# --------------------------------------------------------------------------- ranking
+
+
+def test_engines_are_ranked_by_the_patterns_they_play(library):
+    result = rank_engines(resolve_scope("2", TINY), library)
+    founders, duel = result["engines"]
+    assert founders["id"] == "founders" and founders["missing"] == [] and founders["score"] == 85
+    assert duel["covers"] == ["codominance"] and set(duel["missing"]) == {"x_linked", "multiple_alleles", "monohybrid_cross"}
+    assert 0 < duel["score"] < founders["score"] and "1 of the 4 patterns" in duel["reason"]
+    patterns = result["scope"]["patterns"]
+    assert patterns[0] == {"adapter": "x_linked", "label": "X-linked traits", "weight": 0.96}  # named 9 times in 2.1
+    assert result["note"] is None and result["claude"] is None
+
+
+def test_a_section_with_a_pack_uses_its_concept_map(library):
+    result = rank_engines(resolve_scope("12.2", INDEX), library)
+    assert result["scope"]["sections"][0]["source"] == "concept map"
+    founders = result["engines"][0]
+    assert founders["score"] == 100 and founders["built_for"] == ["12.2"] and "already has a pack for §12.2" in founders["reason"]
+
+
+def test_a_scope_with_no_computable_pattern_says_so(library):
+    result = rank_engines(resolve_scope("1.1", TINY), library)
+    assert result["note"] and "can't become a game yet" in result["note"]
+    assert {e["score"] for e in result["engines"]} == {0}
+
+
+def test_whole_units_rank_from_the_real_index(library):
+    result = rank_engines(resolve_scope("unit 3", INDEX), library)
+    assert result["scope"]["label"] == "Unit 3: Genetics" and result["engines"][0]["id"] == "founders"
+    assert {p["adapter"] for p in result["scope"]["patterns"]} == set(ADAPTERS)
+
+
+# --------------------------------------------------------------------------- Claude
+
+
+IDEA = {"name": "Blood Bank", "description": "Match donors by predicting blood types."}
+
+
+def test_claude_reorders_and_explains_but_keeps_the_scores(library):
+    scope = resolve_scope("2", TINY)
+    result = rank_engines(scope, library)
+    model, client = llm({"ranking": [{"engine_id": "duel", "reason": "Fast."}, {"engine_id": "founders", "reason": "Deep."}], "new_game": IDEA})
+    ranked = claude_ranking(model, scope, result)
+    assert [e["id"] for e in ranked["engines"]] == ["duel", "founders"]
+    assert ranked["engines"][0]["claude_reason"] == "Fast." and ranked["engines"][0]["score"] == result["engines"][1]["score"]
+    assert ranked["claude"]["new_game"] == IDEA and ranked["claude"]["usage"]["output_tokens"] == 50
+    prompt = client.requests[0]["messages"][0]["content"]
+    assert "Chapter 2: Heredity" in prompt and "Claim crosses before the rival does." in prompt
+
+
+def test_claude_must_rank_every_known_engine_once(library):
+    scope = resolve_scope("2", TINY)
+    result = rank_engines(scope, library)
+    bad = {"ranking": [{"engine_id": "duel", "reason": "x"}, {"engine_id": "duel", "reason": "y"}, {"engine_id": "ghost", "reason": "z"}]}
+    good = {"ranking": [{"engine_id": "founders", "reason": "a"}, {"engine_id": "duel", "reason": "b"}]}
+    model, client = llm(bad, good)
+    assert [e["id"] for e in claude_ranking(model, scope, result)["engines"]] == ["founders", "duel"]
+    feedback = client.requests[1]["messages"][-1]["content"]
+    assert "ghost" in feedback and "more than once" in feedback and "founders" in feedback
+    model, _ = llm(bad, bad)
+    with pytest.raises(GenerationError):
+        claude_ranking(model, scope, result)
+
+
+# --------------------------------------------------------------------------- API
+
+
+def make_client(tmp_path, *steps, pipeline=True):
+    fake = FakeClient(*steps)
+    app = create_app(db_path=tmp_path / "db.sqlite", llm_opponent=None, web_dist=tmp_path / "x", pipeline_llm=StructuredLLM(fake) if pipeline else None)
+    return TestClient(app), fake
+
+
+def test_suggest_needs_no_claude(tmp_path):
+    client, _ = make_client(tmp_path, pipeline=False)
+    body = client.post("/api/instructor/suggest-engines", json={"query": "chapter 12"}).json()
+    assert body["scope"]["kind"] == "chapter" and [s["number"] for s in body["scope"]["sections"]] == ["12.1", "12.2", "12.3"]
+    assert body["engines"][0]["id"] == "founders" and body["claude"] is None
+    refused = client.post("/api/instructor/suggest-engines", json={"query": "12.2", "claude": True})
+    assert refused.status_code == 503
+
+
+def test_suggest_with_claude_and_bad_queries(tmp_path):
+    client, fake = make_client(tmp_path, {"ranking": [{"engine_id": "founders", "reason": "Every pattern."}]})
+    body = client.post("/api/instructor/suggest-engines", json={"query": "12.2", "claude": True}).json()
+    assert body["engines"][0]["claude_reason"] == "Every pattern." and body["claude"]["new_game"] is None
+    none = client.post("/api/instructor/suggest-engines", json={"query": "8", "claude": True}).json()
+    assert none["note"] and none["claude"] is None and len(fake.requests) == 1  # nothing to rank: Claude isn't asked
+    bad = client.post("/api/instructor/suggest-engines", json={"query": "quantum"})
+    assert bad.status_code == 400 and "quantum" in bad.json()["detail"]["message"]

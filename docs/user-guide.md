@@ -2,7 +2,7 @@
 
 This guide is for the people who use the games: **students**, who play them, and **instructors**, who build them from the textbook and decide which ones students see. For how the code works, see [docs.md](docs.md).
 
-It covers what is built so far (development plan steps 1–10). Every instructor task has a page in the app; the [appendix](#appendix-the-api) lists the API calls behind them for scripting.
+It covers what is built so far (development plan steps 1–10 and 13). Every instructor task has a page in the app; the [appendix](#appendix-the-api) lists the API calls behind them for scripting.
 
 ## Starting the server
 
@@ -99,7 +99,7 @@ The page has three parts:
 
 The count above the list says how many can be computed (for §12.2, 9 of 12). Untick the concepts you don't want; Founders needs at least two. Any warnings from the concept map are listed under the concepts.
 
-**2. Kind of game.** Choose **An existing engine** (Founders, or an engine Claude wrote earlier), or **A new kind of game** (see [below](#creating-a-new-kind-of-game)).
+**2. Kind of game.** Choose **An existing engine** (Founders, or an engine Claude wrote earlier), or **A new kind of game** (see [below](#creating-a-new-kind-of-game)). Not sure which? See [Finding the best kind of game](#finding-the-best-kind-of-game).
 
 **3. Settings and name.**
 
@@ -109,6 +109,30 @@ The count above the list says how many can be computed (for §12.2, 9 of 12). Un
 - **Notes for the builder** (optional): anything else for Claude, such as "Keep habitat descriptions to one sentence."
 
 The page lists anything still missing above the **Start the run** button. Click it, and the run's page opens.
+
+### Finding the best kind of game
+
+On the Generate page, open **Find the best-fitting kind of game** (under "2. Kind of game"). Type part of the book and click **Rank engines**:
+
+- a section: `12.2`;
+- a chapter: `12` or `chapter 12`;
+- a unit: `unit 3`;
+- or a topic, matched against unit, chapter, and section titles and glossary terms: `genetics`, `blood types`.
+
+The box starts with the section from part 1. The answer is instant and free. It shows:
+
+- **The patterns this part of the book teaches**, most emphasized first. These are the inheritance patterns the game can compute answers for (dominant and recessive alleles, test crosses, incomplete dominance, codominance, multiple alleles, X-linked traits, and lethal alleles). A section that already has a pack is judged by its concept map; other sections by how often their text names each pattern.
+- **Every engine, best fit first**, with a fit score out of 100: how much of what the scope teaches the engine has already played in its packs, plus a bonus if it already has a pack for a section in the scope. Each engine lists the patterns it hasn't played yet. An engine with no packs yet scores 0, because there's no record of what it can play.
+
+Then:
+
+- **Use this engine** picks it in the form.
+- For a chapter or unit, click a section (for example **§12.3**) to use it: a game covers one section. You'll need to preview its concepts again.
+- **Describe a new kind of game instead** switches the form to a new kind of game.
+
+Tick **Ask Claude to explain the ranking** for Claude's opinion too: it reorders the engines by how well their gameplay suits the sections' learning objectives, gives a reason for each, and, if nothing fits well, suggests a new kind of game. **Describe a new kind of game instead** then starts from that idea, which you can edit. This takes about a minute, costs a few cents (the page shows the estimate), and needs Claude credentials on the server. The fit scores stay the same either way.
+
+If nothing in that part of the book names a pattern the game can compute (for example `photosynthesis`), the page says it can't become a game yet: every answer in a game must come from a genetics adapter, and new kinds of game use the same adapters.
 
 ### Following a run
 
@@ -186,6 +210,7 @@ Everything the instructor pages do goes through the server's API, which is usefu
 | Preview a section's concepts | `POST /api/instructor/preview-concepts` `{"section": "12.2"}` |
 | Start, list, and follow runs | `POST /api/instructor/runs`, `GET /api/instructor/runs`, `GET /api/instructor/runs/{id}` |
 | Copy a run's request to edit | `POST /api/instructor/runs/{id}/duplicate` |
+| Rank engines for part of the book | `POST /api/instructor/suggest-engines` `{"query": "chapter 12", "claude": false}` |
 
 A settings preset:
 

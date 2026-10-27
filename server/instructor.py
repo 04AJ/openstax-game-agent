@@ -6,6 +6,7 @@
     GET  /api/instructor/runs                   every run, newest first
     GET  /api/instructor/runs/{id}              one run: status, stage, report, outputs
     POST /api/instructor/runs/{id}/duplicate    a copy of the run's request to edit and resubmit
+    POST /api/instructor/suggest-engines        {query, claude?} -> engines ranked by fit for a section, chapter, or unit
 
 A run that succeeds leaves its pack and game data as library drafts; approve them through
 the library API. Previews and runs share the runner's concept map cache, so previewing a
@@ -22,11 +23,18 @@ from pydantic import BaseModel
 
 from core.library import Library
 from core.pipeline import ExtractStageError, GenerationError, RequestError, Runner
+from core.pipeline.book_index import load_index
+from core.pipeline.engine_fit import ScopeError, claude_ranking, rank_engines, resolve_scope
 
 
 class Preview(BaseModel):
     section: str
     ref: str | None = None
+
+
+class Suggest(BaseModel):
+    query: str
+    claude: bool = False
 
 
 def instructor_router(runner: Runner | None, library: Library, unavailable_reason: str | None, model: str | None) -> APIRouter:
@@ -78,6 +86,23 @@ def instructor_router(runner: Runner | None, library: Library, unavailable_reaso
             "counts": {"concepts": len(listed), "computed": sum(c["computed"] for c in listed)},
             "warnings": mapped.warnings,
         }
+
+    @router.post("/suggest-engines")
+    def suggest(body: Suggest) -> dict[str, Any]:
+        """Engines ranked by how well they fit a section ("12.2"), chapter ("12"), unit ("unit 3"),
+        or topic. Instant and free; `claude: true` also has Claude reorder them with reasons."""
+        try:
+            scope = resolve_scope(body.query, load_index())
+        except ScopeError as err:
+            raise HTTPException(400, {"message": str(err), "issues": []}) from None
+        result = rank_engines(scope, library)
+        if body.claude and result["engines"] and result["note"] is None:
+            try:
+                result = claude_ranking(need_runner().llm, scope, result)
+            except GenerationError as err:
+                issues = err.attempts[-1].issues if err.attempts else []
+                raise HTTPException(502, {"message": str(err).split("\n")[0], "issues": issues}) from None
+        return result
 
     @router.post("/runs")
     def start(request: dict[str, Any]) -> dict[str, Any]:

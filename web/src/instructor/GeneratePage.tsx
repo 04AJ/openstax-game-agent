@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import type { ConceptPreview, GenerationRequest, LibraryEntry, PipelineStatus } from "../types";
 import { ProblemBanner, slugify, useAction } from "./common";
+import EngineSuggestions from "./EngineSuggestions";
 
 type EngineChoice = "existing" | "new";
 
@@ -86,6 +87,13 @@ export default function GeneratePage() {
       const ids = result.concepts.filter((c) => c.computed).map((c) => c.id);
       setSelected((prev) => (prev.length ? prev.filter((id) => ids.includes(id)) : ids));
     });
+  }
+
+  function pickSection(number: string) {
+    if (number === section.trim()) return;
+    setSection(number);
+    setPreview(null);
+    setSelected([]);
   }
 
   function toggle(id: string) {
@@ -200,6 +208,25 @@ export default function GeneratePage() {
 
       <section className="panel">
         <h2>2. Kind of game</h2>
+        <details className="suggest-box">
+          <summary>Find the best-fitting kind of game</summary>
+          <EngineSuggestions
+            section={section.trim()}
+            claudeAvailable={status?.pipeline === true}
+            onSection={pickSection}
+            onUse={(id) => {
+              setEngineChoice("existing");
+              setEngineId(id);
+            }}
+            onNew={(idea) => {
+              setEngineChoice("new");
+              if (idea) {
+                setNewName(idea.name);
+                setNewDescription(idea.description);
+              }
+            }}
+          />
+        </details>
         <div className="choice-row">
           <label>
             <input type="radio" checked={engineChoice === "existing"} onChange={() => setEngineChoice("existing")} /> An existing engine

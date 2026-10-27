@@ -5,6 +5,8 @@
     builders/       stage 3, one pack builder per engine (Founders first)
     llm.py          Claude calls that return validated JSON, retrying with the problems
     runner.py       runs the stages, records each run, saves drafts to the library
+    book_index.py   the whole-book index (content/bio2e-index.json) behind engine suggestions
+    engine_fit.py   ranks engines by how well they fit a section, chapter, or unit
 """
 
 from .builders import BuildError, get_builder

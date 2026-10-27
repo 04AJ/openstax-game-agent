@@ -1,0 +1,6803 @@
+{
+ "schema_version": "0.1",
+ "source": {
+  "book": "Biology 2e",
+  "publisher": "OpenStax",
+  "authors": [
+   "Mary Ann Clark",
+   "Matthew Douglas",
+   "Jung Choi"
+  ],
+  "book_url": "https://openstax.org/details/books/biology-2e",
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "attribution": "Access for free at https://openstax.org/books/biology-2e. Biology 2e by Mary Ann Clark, Matthew Douglas, and Jung Choi, OpenStax. Licensed under CC BY-NC-SA 4.0; derived content stays non-commercial and share-alike.",
+  "repo": "openstax/osbooks-biology-bundle",
+  "commit": "89c14e6d065606fdbe1e696ce2e8d9612a080147"
+ },
+ "sections": [
+  {
+   "number": "1.1",
+   "module_id": "m66427",
+   "chapter": {
+    "number": 1,
+    "title": "The Study of Life"
+   },
+   "unit": {
+    "number": 1,
+    "title": "The Chemistry of Life"
+   },
+   "title": "The Science of Biology",
+   "learning_objectives": [
+    "Identify the shared characteristics of the natural sciences",
+    "Summarize the steps of the scientific method",
+    "Compare inductive reasoning with deductive reasoning",
+    "Describe the goals of basic science and applied science"
+   ],
+   "terms": [
+    "abstract",
+    "applied science",
+    "basic science",
+    "biology",
+    "conclusion",
+    "control",
+    "deductive reasoning",
+    "descriptive science",
+    "discussion",
+    "falsifiable",
+    "hypothesis",
+    "hypothesis-based science",
+    "inductive reasoning",
+    "introduction",
+    "life science",
+    "materials and methods",
+    "natural science",
+    "peer-reviewed manuscript",
+    "physical science",
+    "plagiarism",
+    "results",
+    "review article",
+    "science",
+    "scientific method",
+    "serendipity",
+    "theory",
+    "variable"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "1.2",
+   "module_id": "m66428",
+   "chapter": {
+    "number": 1,
+    "title": "The Study of Life"
+   },
+   "unit": {
+    "number": 1,
+    "title": "The Chemistry of Life"
+   },
+   "title": "Themes and Concepts of Biology",
+   "learning_objectives": [
+    "Identify and describe the properties of life",
+    "Describe the levels of organization among living things",
+    "Recognize and interpret a phylogenetic tree",
+    "List examples of different subdisciplines in biology"
+   ],
+   "terms": [
+    "atom",
+    "biochemistry",
+    "biosphere",
+    "botany",
+    "cell",
+    "community",
+    "ecosystem",
+    "eukaryote",
+    "evolution",
+    "homeostasis",
+    "macromolecule",
+    "microbiology",
+    "molecular biology",
+    "molecule",
+    "neurobiology",
+    "organ",
+    "organ system",
+    "organelle",
+    "organism",
+    "paleontology",
+    "phylogenetic tree",
+    "population",
+    "prokaryote",
+    "tissue",
+    "zoology"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "2.1",
+   "module_id": "m66430",
+   "chapter": {
+    "number": 2,
+    "title": "The Chemical Foundation of Life"
+   },
+   "unit": {
+    "number": 1,
+    "title": "The Chemistry of Life"
+   },
+   "title": "Atoms, Isotopes, Ions, and Molecules: The Building Blocks",
+   "learning_objectives": [
+    "Define matter and elements",
+    "Describe the interrelationship between protons, neutrons, and electrons",
+    "Compare the ways in which electrons can be donated or shared between atoms",
+    "Explain the ways in which naturally occurring elements combine to create molecules, cells, tissues, organ systems, and organisms"
+   ],
+   "terms": [
+    "anion",
+    "atom",
+    "atomic number",
+    "atomic weight",
+    "balanced chemical equation",
+    "cation",
+    "chemical bond",
+    "chemical reaction",
+    "chemical reactivity",
+    "compound",
+    "covalent bond",
+    "electrolyte",
+    "electron",
+    "electron configuration",
+    "electron orbital",
+    "electron transfer",
+    "electronegativity",
+    "element",
+    "equilibrium",
+    "hydrogen bond",
+    "inert gas",
+    "ion",
+    "ionic bond",
+    "irreversible chemical reaction",
+    "isotope",
+    "law of mass action",
+    "mass number",
+    "matter",
+    "molecule",
+    "neutron",
+    "noble gas",
+    "nonpolar covalent bond",
+    "nucleus",
+    "octet rule",
+    "orbital",
+    "periodic table",
+    "polar covalent bond",
+    "product",
+    "proton",
+    "radioisotope",
+    "reactant",
+    "reversible chemical reaction",
+    "valence shell",
+    "van der Waals interaction"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "2.2",
+   "module_id": "m66434",
+   "chapter": {
+    "number": 2,
+    "title": "The Chemical Foundation of Life"
+   },
+   "unit": {
+    "number": 1,
+    "title": "The Chemistry of Life"
+   },
+   "title": "Water",
+   "learning_objectives": [
+    "Describe the properties of water that are critical to maintaining life",
+    "Explain why water is an excellent solvent",
+    "Provide examples of water’s cohesive and adhesive properties",
+    "Discuss the role of acids, bases, and buffers in homeostasis"
+   ],
+   "terms": [
+    "acid",
+    "adhesion",
+    "base",
+    "buffer",
+    "calorie",
+    "capillary action",
+    "cohesion",
+    "dissociation",
+    "evaporation",
+    "heat of vaporization of water",
+    "hydrophilic",
+    "hydrophobic",
+    "litmus paper",
+    "pH paper",
+    "pH scale",
+    "solvent",
+    "specific heat capacity",
+    "sphere of hydration",
+    "surface tension"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "2.3",
+   "module_id": "m66436",
+   "chapter": {
+    "number": 2,
+    "title": "The Chemical Foundation of Life"
+   },
+   "unit": {
+    "number": 1,
+    "title": "The Chemistry of Life"
+   },
+   "title": "Carbon",
+   "learning_objectives": [
+    "Explain why carbon is important for life",
+    "Describe the role of functional groups in biological molecules"
+   ],
+   "terms": [
+    "aliphatic hydrocarbon",
+    "aromatic hydrocarbon",
+    "enantiomers",
+    "functional group",
+    "geometric isomer",
+    "hydrocarbon",
+    "isomers",
+    "organic molecule",
+    "structural isomers",
+    "substituted hydrocarbon"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "3.1",
+   "module_id": "m66438",
+   "chapter": {
+    "number": 3,
+    "title": "Biological Macromolecules"
+   },
+   "unit": {
+    "number": 1,
+    "title": "The Chemistry of Life"
+   },
+   "title": "Synthesis of Biological Macromolecules",
+   "learning_objectives": [
+    "Understand macromolecule synthesis",
+    "Explain dehydration (or condensation) and hydrolysis reactions"
+   ],
+   "terms": [
+    "biological macromolecule",
+    "dehydration synthesis",
+    "hydrolysis",
+    "monomer",
+    "polymer"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "3.2",
+   "module_id": "m66440",
+   "chapter": {
+    "number": 3,
+    "title": "Biological Macromolecules"
+   },
+   "unit": {
+    "number": 1,
+    "title": "The Chemistry of Life"
+   },
+   "title": "Carbohydrates",
+   "learning_objectives": [
+    "Discuss the role of carbohydrates in cells and in the extracellular materials of animals and plants",
+    "Explain carbohydrate classifications",
+    "List common monosaccharides, disaccharides, and polysaccharides"
+   ],
+   "terms": [
+    "carbohydrate",
+    "cellulose",
+    "chitin",
+    "disaccharide",
+    "glycogen",
+    "glycosidic bond",
+    "monosaccharide",
+    "polysaccharide",
+    "starch"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "3.3",
+   "module_id": "m66441",
+   "chapter": {
+    "number": 3,
+    "title": "Biological Macromolecules"
+   },
+   "unit": {
+    "number": 1,
+    "title": "The Chemistry of Life"
+   },
+   "title": "Lipids",
+   "learning_objectives": [
+    "Describe the four major types of lipids",
+    "Explain the role of fats in storing energy",
+    "Differentiate between saturated and unsaturated fatty acids",
+    "Describe phospholipids and their role in cells",
+    "Define the basic structure of a steroid and some steroid functions",
+    "Explain how cholesterol helps maintain the plasma membrane's fluid nature"
+   ],
+   "terms": [
+    "lipid",
+    "omega fat",
+    "phospholipid",
+    "saturated fatty acid",
+    "steroid",
+    "trans fat",
+    "triacylglycerol (also, triglyceride)",
+    "unsaturated fatty acid",
+    "wax"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "3.4",
+   "module_id": "m66442",
+   "chapter": {
+    "number": 3,
+    "title": "Biological Macromolecules"
+   },
+   "unit": {
+    "number": 1,
+    "title": "The Chemistry of Life"
+   },
+   "title": "Proteins",
+   "learning_objectives": [
+    "Describe the functions proteins perform in the cell and in tissues",
+    "Discuss the relationship between amino acids and proteins",
+    "Explain the four levels of protein organization",
+    "Describe the ways in which protein shape and function are linked"
+   ],
+   "terms": [
+    "alpha-helix structure (α-helix)",
+    "amino acid",
+    "beta-pleated sheet (β-pleated)",
+    "chaperone",
+    "denaturation",
+    "enzyme",
+    "hormone",
+    "peptide bond",
+    "polypeptide",
+    "primary structure",
+    "protein",
+    "quaternary structure",
+    "secondary structure",
+    "tertiary structure"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "3.5",
+   "module_id": "m66443",
+   "chapter": {
+    "number": 3,
+    "title": "Biological Macromolecules"
+   },
+   "unit": {
+    "number": 1,
+    "title": "The Chemistry of Life"
+   },
+   "title": "Nucleic Acids",
+   "learning_objectives": [
+    "Describe nucleic acids' structure and define the two types of nucleic acids",
+    "Explain DNA's structure and role",
+    "Explain RNA's structure and roles"
+   ],
+   "terms": [
+    "deoxyribonucleic acid (DNA)",
+    "messenger RNA (mRNA)",
+    "nucleic acid",
+    "nucleotide",
+    "phosphodiester",
+    "polynucleotide",
+    "purine",
+    "pyrimidine",
+    "ribonucleic acid (RNA)",
+    "ribosomal RNA (rRNA)",
+    "transcription",
+    "transfer RNA (tRNA)",
+    "translation"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "4.1",
+   "module_id": "m66445",
+   "chapter": {
+    "number": 4,
+    "title": "Cell Structure"
+   },
+   "unit": {
+    "number": 2,
+    "title": "The Cell"
+   },
+   "title": "Studying Cells",
+   "learning_objectives": [
+    "Describe the role of cells in organisms",
+    "Compare and contrast light microscopy and electron microscopy",
+    "Summarize cell theory"
+   ],
+   "terms": [
+    "cell theory",
+    "electron microscope",
+    "light microscope",
+    "microscope",
+    "unified cell theory"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "4.2",
+   "module_id": "m66446",
+   "chapter": {
+    "number": 4,
+    "title": "Cell Structure"
+   },
+   "unit": {
+    "number": 2,
+    "title": "The Cell"
+   },
+   "title": "Prokaryotic Cells",
+   "learning_objectives": [
+    "Name examples of prokaryotic and eukaryotic organisms",
+    "Compare and contrast prokaryotic and eukaryotic cells",
+    "Describe the relative sizes of different cells",
+    "Explain why cells must be small"
+   ],
+   "terms": [
+    "nucleoid",
+    "prokaryote"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "4.3",
+   "module_id": "m66449",
+   "chapter": {
+    "number": 4,
+    "title": "Cell Structure"
+   },
+   "unit": {
+    "number": 2,
+    "title": "The Cell"
+   },
+   "title": "Eukaryotic Cells",
+   "learning_objectives": [
+    "Describe the structure of eukaryotic cells",
+    "Compare animal cells with plant cells",
+    "State the role of the plasma membrane",
+    "Summarize the functions of the major cell organelles"
+   ],
+   "terms": [
+    "cell wall",
+    "central vacuole",
+    "centrosome",
+    "chlorophyll",
+    "chloroplast",
+    "chromatin",
+    "chromosome",
+    "cytoplasm",
+    "cytosol",
+    "eukaryotic cell",
+    "lysosome",
+    "mitochondria",
+    "nuclear envelope",
+    "nucleolus",
+    "nucleoplasm",
+    "nucleus",
+    "organelle",
+    "peroxisome",
+    "plasma membrane",
+    "ribosome",
+    "vacuole",
+    "vesicle"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "4.4",
+   "module_id": "m66452",
+   "chapter": {
+    "number": 4,
+    "title": "Cell Structure"
+   },
+   "unit": {
+    "number": 2,
+    "title": "The Cell"
+   },
+   "title": "The Endomembrane System and Proteins",
+   "learning_objectives": [
+    "List the components of the endomembrane system",
+    "Recognize the relationship between the endomembrane system and its functions"
+   ],
+   "terms": [
+    "Golgi apparatus",
+    "endomembrane system",
+    "endoplasmic reticulum (ER)",
+    "rough endoplasmic reticulum (RER)",
+    "smooth endoplasmic reticulum (SER)"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "4.5",
+   "module_id": "m66454",
+   "chapter": {
+    "number": 4,
+    "title": "Cell Structure"
+   },
+   "unit": {
+    "number": 2,
+    "title": "The Cell"
+   },
+   "title": "The Cytoskeleton",
+   "learning_objectives": [
+    "Describe the cytoskeleton",
+    "Compare the roles of microfilaments, intermediate filaments, and microtubules",
+    "Compare and contrast cilia and flagella",
+    "Summarize the differences among the components of prokaryotic cells, animal cells, and plant cells"
+   ],
+   "terms": [
+    "cilium",
+    "cytoskeleton",
+    "flagellum",
+    "intermediate filament",
+    "microfilament",
+    "microtubule"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "4.6",
+   "module_id": "m66455",
+   "chapter": {
+    "number": 4,
+    "title": "Cell Structure"
+   },
+   "unit": {
+    "number": 2,
+    "title": "The Cell"
+   },
+   "title": "Connections between Cells and Cellular Activities",
+   "learning_objectives": [
+    "Describe the extracellular matrix",
+    "List examples of the ways that plant cells and animal cells communicate with adjacent cells",
+    "Summarize the roles of tight junctions, desmosomes, gap junctions, and plasmodesmata"
+   ],
+   "terms": [
+    "desmosome",
+    "extracellular matrix",
+    "gap junction",
+    "plasmodesma",
+    "tight junction"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "5.1",
+   "module_id": "m66373",
+   "chapter": {
+    "number": 5,
+    "title": "Structure and Function of Plasma Membranes"
+   },
+   "unit": {
+    "number": 2,
+    "title": "The Cell"
+   },
+   "title": "Components and Structure",
+   "learning_objectives": [
+    "Understand the cell membrane fluid mosaic model",
+    "Describe phospholipid, protein, and carbohydrate functions in membranes",
+    "Discuss membrane fluidity"
+   ],
+   "terms": [
+    "amphiphilic",
+    "fluid mosaic model",
+    "glycolipid",
+    "glycoprotein",
+    "hydrophilic",
+    "hydrophobic",
+    "integral protein",
+    "peripheral protein"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "5.2",
+   "module_id": "m66374",
+   "chapter": {
+    "number": 5,
+    "title": "Structure and Function of Plasma Membranes"
+   },
+   "unit": {
+    "number": 2,
+    "title": "The Cell"
+   },
+   "title": "Passive Transport",
+   "learning_objectives": [
+    "Explain why and how passive transport occurs",
+    "Understand the osmosis and diffusion processes",
+    "Define tonicity and its relevance to passive transport"
+   ],
+   "terms": [
+    "aquaporin",
+    "carrier protein",
+    "channel protein",
+    "concentration gradient",
+    "diffusion",
+    "facilitated transport",
+    "hypertonic",
+    "hypotonic",
+    "isotonic",
+    "osmolarity",
+    "osmosis",
+    "passive transport",
+    "plasmolysis",
+    "selectively permeable",
+    "solute",
+    "tonicity",
+    "transport protein"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "5.3",
+   "module_id": "m66375",
+   "chapter": {
+    "number": 5,
+    "title": "Structure and Function of Plasma Membranes"
+   },
+   "unit": {
+    "number": 2,
+    "title": "The Cell"
+   },
+   "title": "Active Transport",
+   "learning_objectives": [
+    "Understand how electrochemical gradients affect ions",
+    "Distinguish between primary active transport and secondary active transport"
+   ],
+   "terms": [
+    "active transport",
+    "antiporter",
+    "electrochemical gradient",
+    "electrogenic pump",
+    "primary active transport",
+    "pump",
+    "secondary active transport",
+    "symporter",
+    "transporter",
+    "uniporter"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "5.4",
+   "module_id": "m66376",
+   "chapter": {
+    "number": 5,
+    "title": "Structure and Function of Plasma Membranes"
+   },
+   "unit": {
+    "number": 2,
+    "title": "The Cell"
+   },
+   "title": "Bulk Transport",
+   "learning_objectives": [
+    "Describe endocytosis, including phagocytosis, pinocytosis, and receptor-mediated endocytosis",
+    "Understand the process of exocytosis"
+   ],
+   "terms": [
+    "caveolin",
+    "clathrin",
+    "endocytosis",
+    "exocytosis",
+    "pinocytosis",
+    "potocytosis",
+    "receptor-mediated endocytosis"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "6.1",
+   "module_id": "m66457",
+   "chapter": {
+    "number": 6,
+    "title": "Metabolism"
+   },
+   "unit": {
+    "number": 2,
+    "title": "The Cell"
+   },
+   "title": "Energy and Metabolism",
+   "learning_objectives": [
+    "Explain metabolic pathways and describe the two major types",
+    "Discuss how chemical reactions play a role in energy transfer"
+   ],
+   "terms": [
+    "anabolic",
+    "bioenergetics",
+    "catabolic",
+    "metabolism"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "6.2",
+   "module_id": "m66459",
+   "chapter": {
+    "number": 6,
+    "title": "Metabolism"
+   },
+   "unit": {
+    "number": 2,
+    "title": "The Cell"
+   },
+   "title": "Potential, Kinetic, Free, and Activation Energy",
+   "learning_objectives": [
+    "Define “energy”",
+    "Explain the difference between kinetic and potential energy",
+    "Discuss the concepts of free energy and activation energy",
+    "Describe endergonic and exergonic reactions"
+   ],
+   "terms": [
+    "activation energy",
+    "chemical energy",
+    "endergonic",
+    "enthalpy",
+    "exergonic",
+    "free energy",
+    "heat energy",
+    "kinetic energy",
+    "potential energy",
+    "transition state"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "6.3",
+   "module_id": "m66461",
+   "chapter": {
+    "number": 6,
+    "title": "Metabolism"
+   },
+   "unit": {
+    "number": 2,
+    "title": "The Cell"
+   },
+   "title": "The Laws of Thermodynamics",
+   "learning_objectives": [
+    "Discuss the concept of entropy",
+    "Explain the first and second laws of thermodynamics"
+   ],
+   "terms": [
+    "entropy (S)",
+    "heat",
+    "thermodynamics"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "6.4",
+   "module_id": "m66462",
+   "chapter": {
+    "number": 6,
+    "title": "Metabolism"
+   },
+   "unit": {
+    "number": 2,
+    "title": "The Cell"
+   },
+   "title": "ATP: Adenosine Triphosphate",
+   "learning_objectives": [
+    "Explain ATP's role as the cellular energy currency",
+    "Describe how energy releases through ATP hydrolysis"
+   ],
+   "terms": [
+    "ATP",
+    "energy coupling",
+    "phosphoanhydride bond"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "6.5",
+   "module_id": "m66463",
+   "chapter": {
+    "number": 6,
+    "title": "Metabolism"
+   },
+   "unit": {
+    "number": 2,
+    "title": "The Cell"
+   },
+   "title": "Enzymes",
+   "learning_objectives": [
+    "Describe the role of enzymes in metabolic pathways",
+    "Explain how enzymes function as molecular catalysts",
+    "Discuss enzyme regulation by various factors"
+   ],
+   "terms": [
+    "active site",
+    "allosteric inhibition",
+    "coenzyme",
+    "cofactor",
+    "competitive inhibition",
+    "denature",
+    "feedback inhibition",
+    "induced fit",
+    "substrate"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "7.1",
+   "module_id": "m66465",
+   "chapter": {
+    "number": 7,
+    "title": "Cellular Respiration"
+   },
+   "unit": {
+    "number": 2,
+    "title": "The Cell"
+   },
+   "title": "Energy in Living Systems",
+   "learning_objectives": [
+    "Discuss the importance of electrons in the transfer of energy in living systems",
+    "Explain how ATP is used by cells as an energy source"
+   ],
+   "terms": [
+    "chemiosmosis",
+    "dephosphorylation",
+    "oxidative phosphorylation",
+    "phosphorylation",
+    "redox reaction",
+    "substrate-level phosphorylation"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "7.2",
+   "module_id": "m66466",
+   "chapter": {
+    "number": 7,
+    "title": "Cellular Respiration"
+   },
+   "unit": {
+    "number": 2,
+    "title": "The Cell"
+   },
+   "title": "Glycolysis",
+   "learning_objectives": [
+    "Describe the overall result in terms of molecules produced during the chemical breakdown of glucose by glycolysis",
+    "Compare the output of glycolysis in terms of ATP molecules and NADH molecules produced"
+   ],
+   "terms": [
+    "aerobic respiration",
+    "anaerobic",
+    "glycolysis",
+    "isomerase",
+    "pyruvate"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "7.3",
+   "module_id": "m66467",
+   "chapter": {
+    "number": 7,
+    "title": "Cellular Respiration"
+   },
+   "unit": {
+    "number": 2,
+    "title": "The Cell"
+   },
+   "title": "Oxidation of Pyruvate and the Citric Acid Cycle",
+   "learning_objectives": [
+    "Explain how a circular pathway, such as the citric acid cycle, fundamentally differs from a linear biochemical pathway, such as glycolysis",
+    "Describe how pyruvate, the product of glycolysis, is prepared for entry into the citric acid cycle"
+   ],
+   "terms": [
+    "Krebs cycle",
+    "TCA cycle",
+    "acetyl CoA",
+    "citric acid cycle"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "7.4",
+   "module_id": "m66468",
+   "chapter": {
+    "number": 7,
+    "title": "Cellular Respiration"
+   },
+   "unit": {
+    "number": 2,
+    "title": "The Cell"
+   },
+   "title": "Oxidative Phosphorylation",
+   "learning_objectives": [
+    "Describe how electrons move through the electron transport chain and explain what happens to their energy levels during this process",
+    "Explain how a proton (H+) gradient is established and maintained by the electron transport chain"
+   ],
+   "terms": [
+    "ATP synthase",
+    "prosthetic group",
+    "ubiquinone"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "7.5",
+   "module_id": "m66469",
+   "chapter": {
+    "number": 7,
+    "title": "Cellular Respiration"
+   },
+   "unit": {
+    "number": 2,
+    "title": "The Cell"
+   },
+   "title": "Metabolism without Oxygen",
+   "learning_objectives": [
+    "Discuss the fundamental difference between anaerobic cellular respiration and fermentation",
+    "Describe the type of fermentation that readily occurs in animal cells and the conditions that initiate that fermentation"
+   ],
+   "terms": [
+    "anaerobic cellular respiration",
+    "fermentation"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "7.6",
+   "module_id": "m66470",
+   "chapter": {
+    "number": 7,
+    "title": "Cellular Respiration"
+   },
+   "unit": {
+    "number": 2,
+    "title": "The Cell"
+   },
+   "title": "Connections of Carbohydrate, Protein, and Lipid Metabolic Pathways",
+   "learning_objectives": [
+    "Discuss the ways in which carbohydrate metabolic pathways, glycolysis, and the citric acid cycle interrelate with protein and lipid metabolic pathways",
+    "Explain why metabolic pathways are not considered closed systems"
+   ],
+   "terms": [],
+   "signals": {}
+  },
+  {
+   "number": "7.7",
+   "module_id": "m66471",
+   "chapter": {
+    "number": 7,
+    "title": "Cellular Respiration"
+   },
+   "unit": {
+    "number": 2,
+    "title": "The Cell"
+   },
+   "title": "Regulation of Cellular Respiration",
+   "learning_objectives": [
+    "Describe how feedback inhibition would affect the production of an intermediate or product in a pathway",
+    "Identify the mechanism that controls the rate of the transport of electrons through the electron transport chain"
+   ],
+   "terms": [
+    "GLUT protein"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "8.1",
+   "module_id": "m66473",
+   "chapter": {
+    "number": 8,
+    "title": "Photosynthesis"
+   },
+   "unit": {
+    "number": 2,
+    "title": "The Cell"
+   },
+   "title": "Overview of Photosynthesis",
+   "learning_objectives": [
+    "Explain the significance of photosynthesis to other living organisms",
+    "Describe the main structures involved in photosynthesis",
+    "Identify the substrates and products of photosynthesis"
+   ],
+   "terms": [
+    "chemoautotroph",
+    "chloroplast",
+    "granum",
+    "heterotroph",
+    "light-dependent reaction",
+    "light-independent reaction",
+    "mesophyll",
+    "photoautotroph",
+    "pigment",
+    "stoma",
+    "stroma",
+    "thylakoid",
+    "thylakoid lumen"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "8.2",
+   "module_id": "m66474",
+   "chapter": {
+    "number": 8,
+    "title": "Photosynthesis"
+   },
+   "unit": {
+    "number": 2,
+    "title": "The Cell"
+   },
+   "title": "The Light-Dependent Reactions of Photosynthesis",
+   "learning_objectives": [
+    "Explain how plants absorb energy from sunlight",
+    "Describe short and long wavelengths of light",
+    "Describe how and where photosynthesis takes place within a plant"
+   ],
+   "terms": [
+    "P680",
+    "P700",
+    "absorption spectrum",
+    "antenna pigment",
+    "carotenoid",
+    "chlorophyll a",
+    "chlorophyll b",
+    "cytochrome complex",
+    "electromagnetic spectrum",
+    "electron transport chain",
+    "light harvesting complex",
+    "photoact",
+    "photon",
+    "photosystem",
+    "photosystem I",
+    "photosystem II",
+    "primary electron acceptor",
+    "reaction center",
+    "spectrophotometer",
+    "wavelength"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "8.3",
+   "module_id": "m66475",
+   "chapter": {
+    "number": 8,
+    "title": "Photosynthesis"
+   },
+   "unit": {
+    "number": 2,
+    "title": "The Cell"
+   },
+   "title": "Using Light Energy to Make Organic Molecules",
+   "learning_objectives": [
+    "Describe the Calvin cycle",
+    "Define carbon fixation",
+    "Explain how photosynthesis works in the energy cycle of all living organisms"
+   ],
+   "terms": [
+    "Calvin cycle",
+    "carbon fixation",
+    "reduction"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "9.1",
+   "module_id": "m66378",
+   "chapter": {
+    "number": 9,
+    "title": "Cell Communication"
+   },
+   "unit": {
+    "number": 2,
+    "title": "The Cell"
+   },
+   "title": "Signaling Molecules and Cellular Receptors",
+   "learning_objectives": [
+    "Describe four types of signaling mechanisms found in multicellular organisms",
+    "Compare internal receptors with cell-surface receptors",
+    "Recognize the relationship between a ligand’s structure and its mechanism of action"
+   ],
+   "terms": [
+    "G-protein-linked receptor",
+    "autocrine signal",
+    "cell-surface receptor",
+    "chemical synapse",
+    "endocrine cell",
+    "endocrine signal",
+    "enzyme-linked receptor",
+    "extracellular domain",
+    "intercellular signaling",
+    "internal receptor",
+    "intracellular mediator",
+    "intracellular signaling",
+    "ion channel-linked receptor",
+    "ligand",
+    "neurotransmitter",
+    "paracrine signal",
+    "receptor",
+    "signaling cell",
+    "synaptic signal",
+    "target cell"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "9.2",
+   "module_id": "m66379",
+   "chapter": {
+    "number": 9,
+    "title": "Cell Communication"
+   },
+   "unit": {
+    "number": 2,
+    "title": "The Cell"
+   },
+   "title": "Propagation of the Signal",
+   "learning_objectives": [
+    "Explain how the binding of a ligand initiates signal transduction throughout a cell",
+    "Recognize the role of phosphorylation in the transmission of intracellular signals",
+    "Evaluate the role of second messengers in signal transmission"
+   ],
+   "terms": [
+    "cyclic AMP (cAMP)",
+    "cyclic AMP-dependent kinase",
+    "diacylglycerol (DAG)",
+    "dimer",
+    "dimerization",
+    "inositol phospholipid",
+    "inositol triphosphate (IP3)",
+    "kinase",
+    "second messenger",
+    "signal integration",
+    "signal transduction",
+    "signaling pathway"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "9.3",
+   "module_id": "m66380",
+   "chapter": {
+    "number": 9,
+    "title": "Cell Communication"
+   },
+   "unit": {
+    "number": 2,
+    "title": "The Cell"
+   },
+   "title": "Response to the Signal",
+   "learning_objectives": [
+    "Describe how signaling pathways direct protein expression, cellular metabolism, and cell growth",
+    "Identify the function of PKC in signal transduction pathways",
+    "Recognize the role of apoptosis in the development and maintenance of a healthy organism"
+   ],
+   "terms": [
+    "apoptosis",
+    "growth factor",
+    "inhibitor",
+    "phosphatase",
+    "phosphodiesterase"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "9.4",
+   "module_id": "m66383",
+   "chapter": {
+    "number": 9,
+    "title": "Cell Communication"
+   },
+   "unit": {
+    "number": 2,
+    "title": "The Cell"
+   },
+   "title": "Signaling in Single-Celled Organisms",
+   "learning_objectives": [
+    "Describe how single-celled yeasts use cell signaling to communicate with one another",
+    "Relate the role of quorum sensing to the ability of some bacteria to form biofilms"
+   ],
+   "terms": [
+    "autoinducer",
+    "mating factor",
+    "quorum sensing"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "10.1",
+   "module_id": "m66477",
+   "chapter": {
+    "number": 10,
+    "title": "Cell Reproduction"
+   },
+   "unit": {
+    "number": 2,
+    "title": "The Cell"
+   },
+   "title": "Cell Division",
+   "learning_objectives": [
+    "Describe the structure of prokaryotic and eukaryotic genomes",
+    "Distinguish between chromosomes, genes, and traits",
+    "Describe the mechanisms of chromosome compaction"
+   ],
+   "terms": [
+    "centromere",
+    "chromatid",
+    "diploid",
+    "gamete",
+    "gene",
+    "genome",
+    "haploid",
+    "histone",
+    "homologous chromosomes",
+    "locus",
+    "nucleosome"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "10.2",
+   "module_id": "m66478",
+   "chapter": {
+    "number": 10,
+    "title": "Cell Reproduction"
+   },
+   "unit": {
+    "number": 2,
+    "title": "The Cell"
+   },
+   "title": "The Cell Cycle",
+   "learning_objectives": [
+    "Describe the three stages of interphase",
+    "Discuss the behavior of chromosomes during karyokinesis/mitosis",
+    "Explain how the cytoplasmic content is divided during cytokinesis",
+    "Define the quiescent G0 phase"
+   ],
+   "terms": [
+    "G0 phase",
+    "G1 phase",
+    "G2 phase",
+    "S phase",
+    "anaphase",
+    "cell cycle",
+    "cell plate",
+    "centriole",
+    "cleavage furrow",
+    "condensin",
+    "cytokinesis",
+    "interphase",
+    "karyokinesis",
+    "kinetochore",
+    "metaphase",
+    "metaphase plate",
+    "mitosis",
+    "mitotic phase",
+    "mitotic spindle",
+    "prometaphase",
+    "prophase",
+    "quiescent",
+    "telophase"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "10.3",
+   "module_id": "m66479",
+   "chapter": {
+    "number": 10,
+    "title": "Cell Reproduction"
+   },
+   "unit": {
+    "number": 2,
+    "title": "The Cell"
+   },
+   "title": "Control of the Cell Cycle",
+   "learning_objectives": [
+    "Understand how the cell cycle is controlled by mechanisms that are both internal and external to the cell",
+    "Explain how the three internal “control checkpoints” occur at the end of G1, at the G2/M transition, and during metaphase",
+    "Describe the molecules that control the cell cycle through positive and negative regulation"
+   ],
+   "terms": [
+    "cell-cycle checkpoint",
+    "cyclin",
+    "cyclin-dependent kinase (Cdk)",
+    "p21",
+    "p53",
+    "retinoblastoma protein (Rb)"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "10.4",
+   "module_id": "m66480",
+   "chapter": {
+    "number": 10,
+    "title": "Cell Reproduction"
+   },
+   "unit": {
+    "number": 2,
+    "title": "The Cell"
+   },
+   "title": "Cancer and the Cell Cycle",
+   "learning_objectives": [
+    "Describe how cancer is caused by uncontrolled cell growth",
+    "Understand how proto-oncogenes are normal cell genes that, when mutated, become oncogenes",
+    "Describe how tumor suppressors function",
+    "Explain how mutant tumor suppressors cause cancer"
+   ],
+   "terms": [
+    "oncogene",
+    "proto-oncogene",
+    "tumor suppressor gene"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "10.5",
+   "module_id": "m66481",
+   "chapter": {
+    "number": 10,
+    "title": "Cell Reproduction"
+   },
+   "unit": {
+    "number": 2,
+    "title": "The Cell"
+   },
+   "title": "Prokaryotic Cell Division",
+   "learning_objectives": [
+    "Describe the process of binary fission in prokaryotes",
+    "Explain how FtsZ and tubulin proteins are examples of homology"
+   ],
+   "terms": [
+    "FtsZ",
+    "binary fission",
+    "origin",
+    "septum"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "11.1",
+   "module_id": "m66483",
+   "chapter": {
+    "number": 11,
+    "title": "Meiosis and Sexual Reproduction"
+   },
+   "unit": {
+    "number": 3,
+    "title": "Genetics"
+   },
+   "title": "The Process of Meiosis",
+   "learning_objectives": [
+    "Describe the behavior of chromosomes during meiosis, and the differences between the first and second meiotic divisions",
+    "Describe the cellular events that take place during meiosis",
+    "Explain the differences between meiosis and mitosis",
+    "Explain the mechanisms within the meiotic process that produce genetic variation among the haploid gametes"
+   ],
+   "terms": [
+    "chiasmata",
+    "cohesin",
+    "crossover",
+    "fertilization",
+    "interkinesis",
+    "meiosis",
+    "meiosis I",
+    "meiosis II",
+    "recombination nodules",
+    "reduction division",
+    "somatic cell",
+    "spore",
+    "synapsis",
+    "synaptonemal complex",
+    "tetrad"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "11.2",
+   "module_id": "m66484",
+   "chapter": {
+    "number": 11,
+    "title": "Meiosis and Sexual Reproduction"
+   },
+   "unit": {
+    "number": 3,
+    "title": "Genetics"
+   },
+   "title": "Sexual Reproduction",
+   "learning_objectives": [
+    "Explain that meiosis and sexual reproduction are highly evolved traits",
+    "Identify variation among offspring as a potential evolutionary advantage of sexual reproduction",
+    "Describe the three different life-cycle types among sexually reproducing multicellular organisms."
+   ],
+   "terms": [
+    "alternation of generations",
+    "gametophyte",
+    "germ cells",
+    "life cycle",
+    "sporophyte"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "12.1",
+   "module_id": "m66486",
+   "chapter": {
+    "number": 12,
+    "title": "Mendel's Experiments and Heredity"
+   },
+   "unit": {
+    "number": 3,
+    "title": "Genetics"
+   },
+   "title": "Mendel’s Experiments and the Laws of Probability",
+   "learning_objectives": [
+    "Describe the scientific reasons for the success of Mendel’s experimental work",
+    "Describe the expected outcomes of monohybrid crosses involving dominant and recessive alleles",
+    "Apply the sum and product rules to calculate probabilities"
+   ],
+   "terms": [
+    "F1",
+    "F2",
+    "P0",
+    "blending theory of inheritance",
+    "continuous variation",
+    "discontinuous variation",
+    "dominant",
+    "hybridization",
+    "model system",
+    "product rule",
+    "recessive",
+    "reciprocal cross",
+    "sum rule",
+    "trait"
+   ],
+   "signals": {
+    "monohybrid_cross": 1
+   }
+  },
+  {
+   "number": "12.2",
+   "module_id": "m66487",
+   "chapter": {
+    "number": 12,
+    "title": "Mendel's Experiments and Heredity"
+   },
+   "unit": {
+    "number": 3,
+    "title": "Genetics"
+   },
+   "title": "Characteristics and Traits",
+   "learning_objectives": [
+    "Explain the relationship between genotypes and phenotypes in dominant and recessive gene systems",
+    "Develop a Punnett square to calculate the expected proportions of genotypes and phenotypes in a monohybrid cross",
+    "Explain the purpose and methods of a test cross",
+    "Identify non-Mendelian inheritance patterns such as incomplete dominance, codominance, recessive lethals, multiple alleles, and sex linkage"
+   ],
+   "terms": [
+    "Punnett square",
+    "X-linked",
+    "allele",
+    "autosomes",
+    "codominance",
+    "dominant lethal",
+    "genotype",
+    "hemizygous",
+    "heterozygous",
+    "homozygous",
+    "incomplete dominance",
+    "monohybrid",
+    "phenotype",
+    "recessive lethal",
+    "sex-linked",
+    "test cross"
+   ],
+   "signals": {
+    "monohybrid_cross": 131,
+    "test_cross": 10,
+    "incomplete_dominance": 11,
+    "codominance": 9,
+    "multiple_alleles": 11,
+    "x_linked": 22,
+    "recessive_lethal": 12,
+    "dominant_lethal": 5
+   }
+  },
+  {
+   "number": "12.3",
+   "module_id": "m66488",
+   "chapter": {
+    "number": 12,
+    "title": "Mendel's Experiments and Heredity"
+   },
+   "unit": {
+    "number": 3,
+    "title": "Genetics"
+   },
+   "title": "Laws of Inheritance",
+   "learning_objectives": [
+    "Explain Mendel’s law of segregation and independent assortment in terms of genetics and the events of meiosis",
+    "Use the forked-line method and the probability rules to calculate the probability of genotypes and phenotypes from multiple gene crosses",
+    "Explain the effect of linkage and recombination on gamete genotypes",
+    "Explain the phenotypic outcomes of epistatic effects between genes"
+   ],
+   "terms": [
+    "dihybrid",
+    "epistasis",
+    "law of dominance",
+    "law of independent assortment",
+    "law of segregation",
+    "linkage"
+   ],
+   "signals": {
+    "monohybrid_cross": 57,
+    "test_cross": 1,
+    "incomplete_dominance": 1,
+    "codominance": 1
+   }
+  },
+  {
+   "number": "13.1",
+   "module_id": "m66491",
+   "chapter": {
+    "number": 13,
+    "title": "Modern Understandings of Inheritance"
+   },
+   "unit": {
+    "number": 3,
+    "title": "Genetics"
+   },
+   "title": "Chromosomal Theory and Genetic Linkage",
+   "learning_objectives": [
+    "Discuss Sutton’s Chromosomal Theory of Inheritance",
+    "Describe genetic linkage",
+    "Explain the process of homologous recombination, or crossing over",
+    "Describe chromosome creation",
+    "Calculate the distances between three genes on a chromosome using a three-point test cross"
+   ],
+   "terms": [
+    "Chromosomal Theory of Inheritance",
+    "centimorgan (cM)",
+    "homologous recombination",
+    "nonparental (recombinant) type",
+    "parental types",
+    "recombination frequency"
+   ],
+   "signals": {
+    "monohybrid_cross": 3,
+    "test_cross": 4,
+    "x_linked": 2
+   }
+  },
+  {
+   "number": "13.2",
+   "module_id": "m66494",
+   "chapter": {
+    "number": 13,
+    "title": "Modern Understandings of Inheritance"
+   },
+   "unit": {
+    "number": 3,
+    "title": "Genetics"
+   },
+   "title": "Chromosomal Basis of Inherited Disorders",
+   "learning_objectives": [
+    "Describe how a karyogram is created",
+    "Explain how nondisjunction leads to disorders in chromosome number",
+    "Compare disorders that aneuploidy causes",
+    "Describe how errors in chromosome structure occur through inversions and translocations"
+   ],
+   "terms": [
+    "X inactivation",
+    "aneuploid",
+    "autosome",
+    "chromosome inversion",
+    "euploid",
+    "karyogram",
+    "karyotype",
+    "monosomy",
+    "nondisjunction",
+    "paracentric",
+    "pericentric",
+    "polyploid",
+    "translocation",
+    "trisomy"
+   ],
+   "signals": {
+    "monohybrid_cross": 2,
+    "x_linked": 1
+   }
+  },
+  {
+   "number": "14.1",
+   "module_id": "m66386",
+   "chapter": {
+    "number": 14,
+    "title": "DNA Structure and Function"
+   },
+   "unit": {
+    "number": 3,
+    "title": "Genetics"
+   },
+   "title": "Historical Basis of Modern Understanding",
+   "learning_objectives": [
+    "Explain transformation of DNA",
+    "Describe the key experiments that helped identify that DNA is the genetic material",
+    "State and explain Chargaff’s rules"
+   ],
+   "terms": [
+    "transformation"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "14.2",
+   "module_id": "m66387",
+   "chapter": {
+    "number": 14,
+    "title": "DNA Structure and Function"
+   },
+   "unit": {
+    "number": 3,
+    "title": "Genetics"
+   },
+   "title": "DNA Structure and Sequencing",
+   "learning_objectives": [
+    "Describe the structure of DNA",
+    "Explain the Sanger method of DNA sequencing",
+    "Discuss the similarities and differences between eukaryotic and prokaryotic DNA"
+   ],
+   "terms": [
+    "electrophoresis"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "14.3",
+   "module_id": "m66389",
+   "chapter": {
+    "number": 14,
+    "title": "DNA Structure and Function"
+   },
+   "unit": {
+    "number": 3,
+    "title": "Genetics"
+   },
+   "title": "Basics of DNA Replication",
+   "learning_objectives": [
+    "Explain how the structure of DNA reveals the replication process",
+    "Describe the Meselson and Stahl experiments"
+   ],
+   "terms": [],
+   "signals": {}
+  },
+  {
+   "number": "14.4",
+   "module_id": "m66390",
+   "chapter": {
+    "number": 14,
+    "title": "DNA Structure and Function"
+   },
+   "unit": {
+    "number": 3,
+    "title": "Genetics"
+   },
+   "title": "DNA Replication in Prokaryotes",
+   "learning_objectives": [
+    "Explain the process of DNA replication in prokaryotes",
+    "Discuss the role of different enzymes and proteins in supporting this process"
+   ],
+   "terms": [
+    "Okazaki fragment",
+    "exonuclease",
+    "helicase",
+    "lagging strand",
+    "leading strand",
+    "ligase",
+    "primase",
+    "primer",
+    "replication fork",
+    "single-strand binding protein",
+    "sliding clamp",
+    "topoisomerase"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "14.5",
+   "module_id": "m66391",
+   "chapter": {
+    "number": 14,
+    "title": "DNA Structure and Function"
+   },
+   "unit": {
+    "number": 3,
+    "title": "Genetics"
+   },
+   "title": "DNA Replication in Eukaryotes",
+   "learning_objectives": [
+    "Discuss the similarities and differences between DNA replication in eukaryotes and prokaryotes",
+    "State the role of telomerase in DNA replication"
+   ],
+   "terms": [
+    "endonuclease",
+    "telomerase",
+    "telomere"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "14.6",
+   "module_id": "m66392",
+   "chapter": {
+    "number": 14,
+    "title": "DNA Structure and Function"
+   },
+   "unit": {
+    "number": 3,
+    "title": "Genetics"
+   },
+   "title": "DNA Repair",
+   "learning_objectives": [
+    "Discuss the different types of mutations in DNA",
+    "Explain DNA repair mechanisms"
+   ],
+   "terms": [
+    "induced mutation",
+    "mismatch repair",
+    "mutation",
+    "nucleotide excision repair",
+    "point mutation",
+    "proofreading",
+    "silent mutation",
+    "spontaneous mutation",
+    "transition substitution",
+    "transversion substitution"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "15.1",
+   "module_id": "m66497",
+   "chapter": {
+    "number": 15,
+    "title": "Genes and Proteins"
+   },
+   "unit": {
+    "number": 3,
+    "title": "Genetics"
+   },
+   "title": "The Genetic Code",
+   "learning_objectives": [
+    "Explain the “central dogma” of DNA-protein synthesis",
+    "Describe the genetic code and how the nucleotide sequence prescribes the amino acid and the protein sequence"
+   ],
+   "terms": [
+    "central dogma",
+    "codon",
+    "colinear",
+    "degeneracy",
+    "nonsense codon",
+    "reading frame"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "15.2",
+   "module_id": "m66498",
+   "chapter": {
+    "number": 15,
+    "title": "Genes and Proteins"
+   },
+   "unit": {
+    "number": 3,
+    "title": "Genetics"
+   },
+   "title": "Prokaryotic Transcription",
+   "learning_objectives": [
+    "List the different steps in prokaryotic transcription",
+    "Discuss the role of promoters in prokaryotic transcription",
+    "Describe how and when transcription is terminated"
+   ],
+   "terms": [
+    "TATA box",
+    "consensus",
+    "core enzyme",
+    "downstream",
+    "hairpin",
+    "holoenzyme",
+    "initiation site",
+    "nontemplate strand",
+    "plasmid",
+    "promoter",
+    "rho-dependent termination",
+    "rho-independent",
+    "template strand",
+    "transcription bubble",
+    "upstream"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "15.3",
+   "module_id": "m66499",
+   "chapter": {
+    "number": 15,
+    "title": "Genes and Proteins"
+   },
+   "unit": {
+    "number": 3,
+    "title": "Genetics"
+   },
+   "title": "Eukaryotic Transcription",
+   "learning_objectives": [
+    "List the steps in eukaryotic transcription",
+    "Discuss the role of RNA polymerases in transcription",
+    "Compare and contrast the three RNA polymerases",
+    "Explain the significance of transcription factors"
+   ],
+   "terms": [
+    "CAAT box",
+    "FACT",
+    "GC-rich box",
+    "Octamer box",
+    "preinitiation complex",
+    "small nuclear RNA"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "15.4",
+   "module_id": "m66500",
+   "chapter": {
+    "number": 15,
+    "title": "Genes and Proteins"
+   },
+   "unit": {
+    "number": 3,
+    "title": "Genetics"
+   },
+   "title": "RNA Processing in Eukaryotes",
+   "learning_objectives": [
+    "Describe the different steps in RNA processing",
+    "Understand the significance of exons, introns, and splicing for mRNAs",
+    "Explain how tRNAs and rRNAs are processed"
+   ],
+   "terms": [
+    "7-methylguanosine cap",
+    "RNA editing",
+    "anticodon",
+    "exon",
+    "intron",
+    "poly-A tail",
+    "splicing"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "15.5",
+   "module_id": "m66501",
+   "chapter": {
+    "number": 15,
+    "title": "Genes and Proteins"
+   },
+   "unit": {
+    "number": 3,
+    "title": "Genetics"
+   },
+   "title": "Ribosomes and Protein Synthesis",
+   "learning_objectives": [
+    "Describe the different steps in protein synthesis",
+    "Discuss the role of ribosomes in protein synthesis"
+   ],
+   "terms": [
+    "Kozak’s rules",
+    "Shine-Dalgarno sequence",
+    "aminoacyl tRNA synthetase",
+    "initiator tRNA",
+    "peptidyl transferase",
+    "polysome",
+    "signal sequence",
+    "start codon"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "16.1",
+   "module_id": "m66503",
+   "chapter": {
+    "number": 16,
+    "title": "Gene Expression"
+   },
+   "unit": {
+    "number": 3,
+    "title": "Genetics"
+   },
+   "title": "Regulation of Gene Expression",
+   "learning_objectives": [
+    "Discuss why every cell does not express all of its genes all of the time",
+    "Describe how prokaryotic gene regulation occurs at the transcriptional level",
+    "Discuss how eukaryotic gene regulation occurs at the epigenetic, transcriptional, post-transcriptional, translational, and post-translational levels"
+   ],
+   "terms": [
+    "epigenetic",
+    "gene expression",
+    "post-transcriptional",
+    "post-translational"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "16.2",
+   "module_id": "m66504",
+   "chapter": {
+    "number": 16,
+    "title": "Gene Expression"
+   },
+   "unit": {
+    "number": 3,
+    "title": "Genetics"
+   },
+   "title": "Prokaryotic Gene Regulation",
+   "learning_objectives": [
+    "Describe the steps involved in prokaryotic gene regulation",
+    "Explain the roles of activators, inducers, and repressors in gene regulation"
+   ],
+   "terms": [
+    "activator",
+    "catabolite activator protein (CAP)",
+    "inducer",
+    "inducible operon",
+    "lac operon",
+    "negative regulator",
+    "operator",
+    "operon",
+    "positive regulator",
+    "repressor",
+    "transcriptional start site",
+    "trp operon",
+    "tryptophan"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "16.3",
+   "module_id": "m66505",
+   "chapter": {
+    "number": 16,
+    "title": "Gene Expression"
+   },
+   "unit": {
+    "number": 3,
+    "title": "Genetics"
+   },
+   "title": "Eukaryotic Epigenetic Gene Regulation",
+   "learning_objectives": [
+    "Explain how chromatin remodeling controls transcriptional access",
+    "Describe how access to DNA is controlled by histone modification",
+    "Describe how DNA methylation is related to epigenetic gene changes"
+   ],
+   "terms": [
+    "transcription factor"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "16.4",
+   "module_id": "m66506",
+   "chapter": {
+    "number": 16,
+    "title": "Gene Expression"
+   },
+   "unit": {
+    "number": 3,
+    "title": "Genetics"
+   },
+   "title": "Eukaryotic Transcription Gene Regulation",
+   "learning_objectives": [
+    "Discuss the role of transcription factors in gene regulation",
+    "Explain how enhancers and repressors regulate gene expression"
+   ],
+   "terms": [
+    "cis-acting element",
+    "enhancer",
+    "trans-acting element",
+    "transcription factor binding site"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "16.5",
+   "module_id": "m66507",
+   "chapter": {
+    "number": 16,
+    "title": "Gene Expression"
+   },
+   "unit": {
+    "number": 3,
+    "title": "Genetics"
+   },
+   "title": "Eukaryotic Post-transcriptional Gene Regulation",
+   "learning_objectives": [
+    "Understand RNA splicing and explain its role in regulating gene expression",
+    "Describe the importance of RNA stability in gene regulation"
+   ],
+   "terms": [
+    "3' UTR",
+    "5' UTR",
+    "5' cap",
+    "Dicer",
+    "RISC",
+    "RNA stability",
+    "RNA-binding protein (RBP)",
+    "microRNA (miRNA)",
+    "poly-A tail",
+    "untranslated region"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "16.6",
+   "module_id": "m66508",
+   "chapter": {
+    "number": 16,
+    "title": "Gene Expression"
+   },
+   "unit": {
+    "number": 3,
+    "title": "Genetics"
+   },
+   "title": "Eukaryotic Translational and Post-translational Gene Regulation",
+   "learning_objectives": [
+    "Understand the process of translation and discuss its key factors",
+    "Describe how the initiation complex controls translation",
+    "Explain the different ways in which the post-translational control of gene expression takes place"
+   ],
+   "terms": [
+    "eukaryotic initiation factor-2 (eIF-2)",
+    "guanine diphosphate (GDP)",
+    "guanosine triphosphate (GTP)",
+    "initiation complex",
+    "large 60S ribosomal subunit",
+    "proteasome",
+    "small 40S ribosomal subunit"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "16.7",
+   "module_id": "m66509",
+   "chapter": {
+    "number": 16,
+    "title": "Gene Expression"
+   },
+   "unit": {
+    "number": 3,
+    "title": "Genetics"
+   },
+   "title": "Cancer and Gene Regulation",
+   "learning_objectives": [
+    "Describe how changes to gene expression can cause cancer",
+    "Explain how changes to gene expression at different levels can disrupt the cell cycle",
+    "Discuss how understanding regulation of gene expression can lead to better drug design"
+   ],
+   "terms": [
+    "DNA methylation",
+    "histone acetylation",
+    "myc"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "17.1",
+   "module_id": "m66511",
+   "chapter": {
+    "number": 17,
+    "title": "Biotechnology and Genomics"
+   },
+   "unit": {
+    "number": 3,
+    "title": "Genetics"
+   },
+   "title": "Biotechnology",
+   "learning_objectives": [
+    "Describe gel electrophoresis",
+    "Explain molecular and reproductive cloning",
+    "Describe biotechnology uses in medicine and agriculture"
+   ],
+   "terms": [
+    "Northern blotting",
+    "Southern blotting",
+    "Ti plasmid",
+    "antibiotic resistance",
+    "biotechnology",
+    "cellular cloning",
+    "clone",
+    "foreign DNA",
+    "gel electrophoresis",
+    "gene targeting",
+    "gene therapy",
+    "genetic diagnosis",
+    "genetic engineering",
+    "genetic testing",
+    "genetically modified organism (GMO)",
+    "host DNA",
+    "lysis buffer",
+    "molecular cloning",
+    "multiple cloning site (MCS)",
+    "polymerase chain reaction (PCR)",
+    "probe",
+    "protease",
+    "recombinant DNA",
+    "recombinant protein",
+    "reproductive cloning",
+    "restriction endonuclease",
+    "reverse genetics",
+    "reverse transcriptase PCR (RT-PCR)",
+    "ribonuclease",
+    "transgenic"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "17.2",
+   "module_id": "m66512",
+   "chapter": {
+    "number": 17,
+    "title": "Biotechnology and Genomics"
+   },
+   "unit": {
+    "number": 3,
+    "title": "Genetics"
+   },
+   "title": "Mapping Genomes",
+   "learning_objectives": [
+    "Define genomics",
+    "Describe genetic and physical maps",
+    "Describe genomic mapping methods"
+   ],
+   "terms": [
+    "cDNA library",
+    "cytogenetic mapping",
+    "expressed sequence tag (EST)",
+    "genetic map",
+    "genetic marker",
+    "genetic recombination",
+    "genome mapping",
+    "genomic library",
+    "genomics",
+    "linkage analysis",
+    "microsatellite polymorphism",
+    "physical map",
+    "radiation hybrid mapping",
+    "restriction fragment length polymorphism (RFLP)",
+    "sequence mapping",
+    "single nucleotide polymorphism (SNP)",
+    "variable number of tandem repeats (VNTRs)"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "17.3",
+   "module_id": "m66513",
+   "chapter": {
+    "number": 17,
+    "title": "Biotechnology and Genomics"
+   },
+   "unit": {
+    "number": 3,
+    "title": "Genetics"
+   },
+   "title": "Whole-Genome Sequencing",
+   "learning_objectives": [
+    "Describe three types of sequencing",
+    "Define whole-genome sequencing"
+   ],
+   "terms": [
+    "DNA microarray",
+    "chain termination method",
+    "contig",
+    "deoxynucleotide",
+    "dideoxynucleotide",
+    "genome annotation",
+    "model organism",
+    "next-generation sequencing",
+    "shotgun sequencing",
+    "whole-genome sequencing"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "17.4",
+   "module_id": "m66514",
+   "chapter": {
+    "number": 17,
+    "title": "Biotechnology and Genomics"
+   },
+   "unit": {
+    "number": 3,
+    "title": "Genetics"
+   },
+   "title": "Applying Genomics",
+   "learning_objectives": [
+    "Explain pharmacogenomics",
+    "Define polygenic"
+   ],
+   "terms": [
+    "metagenomics",
+    "pharmacogenomics",
+    "polygenic",
+    "pure culture"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "17.5",
+   "module_id": "m66515",
+   "chapter": {
+    "number": 17,
+    "title": "Biotechnology and Genomics"
+   },
+   "unit": {
+    "number": 3,
+    "title": "Genetics"
+   },
+   "title": "Genomics and Proteomics",
+   "learning_objectives": [
+    "Explain systems biology",
+    "Describe a proteome",
+    "Define protein signature"
+   ],
+   "terms": [
+    "biomarker",
+    "false negative",
+    "metabolome",
+    "metabolomics",
+    "protein signature",
+    "proteome",
+    "proteomics",
+    "systems biology"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "18.1",
+   "module_id": "m66518",
+   "chapter": {
+    "number": 18,
+    "title": "Evolution and the Origin of Species"
+   },
+   "unit": {
+    "number": 4,
+    "title": "Evolutionary Processes"
+   },
+   "title": "Understanding Evolution",
+   "learning_objectives": [
+    "Describe how scientists developed the present-day theory of evolution",
+    "Define adaptation",
+    "Explain convergent and divergent evolution",
+    "Describe homologous and vestigial structures",
+    "Discuss misconceptions about the theory of evolution"
+   ],
+   "terms": [
+    "adaptation",
+    "convergent evolution",
+    "divergent evolution",
+    "homologous structures",
+    "natural selection",
+    "variation",
+    "vestigial structure"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "18.2",
+   "module_id": "m66520",
+   "chapter": {
+    "number": 18,
+    "title": "Evolution and the Origin of Species"
+   },
+   "unit": {
+    "number": 4,
+    "title": "Evolutionary Processes"
+   },
+   "title": "Formation of New Species",
+   "learning_objectives": [
+    "Define species and describe how scientists identify species as different",
+    "Describe genetic variables that lead to speciation",
+    "Identify prezygotic and postzygotic reproductive barriers",
+    "Explain allopatric and sympatric speciation",
+    "Describe adaptive radiation"
+   ],
+   "terms": [
+    "adaptive radiation",
+    "allopatric speciation",
+    "allopolyploid",
+    "aneuploidy",
+    "autopolyploid",
+    "behavioral isolation",
+    "dispersal",
+    "gametic barrier",
+    "habitat isolation",
+    "hybrid",
+    "postzygotic barrier",
+    "prezygotic barrier",
+    "reproductive isolation",
+    "speciation",
+    "species",
+    "sympatric speciation",
+    "temporal isolation",
+    "vicariance"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "18.3",
+   "module_id": "m66521",
+   "chapter": {
+    "number": 18,
+    "title": "Evolution and the Origin of Species"
+   },
+   "unit": {
+    "number": 4,
+    "title": "Evolutionary Processes"
+   },
+   "title": "Reconnection and Speciation Rates",
+   "learning_objectives": [
+    "Describe pathways of species evolution in hybrid zones",
+    "Explain the two major theories on rates of speciation"
+   ],
+   "terms": [
+    "gradual speciation model",
+    "hybrid zone",
+    "punctuated equilibrium",
+    "reinforcement"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "19.1",
+   "module_id": "m66523",
+   "chapter": {
+    "number": 19,
+    "title": "The Evolution of Populations"
+   },
+   "unit": {
+    "number": 4,
+    "title": "Evolutionary Processes"
+   },
+   "title": "Population Evolution",
+   "learning_objectives": [
+    "Define population genetics and describe how scientists use population genetics in studying population evolution",
+    "Define the Hardy-Weinberg principle and discuss its importance"
+   ],
+   "terms": [
+    "allele frequency",
+    "founder effect",
+    "gene pool",
+    "genetic structure",
+    "macroevolution",
+    "microevolution",
+    "modern synthesis",
+    "population genetics"
+   ],
+   "signals": {
+    "monohybrid_cross": 15,
+    "multiple_alleles": 3
+   }
+  },
+  {
+   "number": "19.2",
+   "module_id": "m66524",
+   "chapter": {
+    "number": 19,
+    "title": "The Evolution of Populations"
+   },
+   "unit": {
+    "number": 4,
+    "title": "Evolutionary Processes"
+   },
+   "title": "Population Genetics",
+   "learning_objectives": [
+    "Describe the different types of variation in a population",
+    "Explain why natural selection can only act upon heritable variation",
+    "Describe genetic drift and the bottleneck effect",
+    "Explain how each evolutionary force can influence a population's allele frequencies"
+   ],
+   "terms": [
+    "assortative mating",
+    "bottleneck effect",
+    "cline",
+    "gene flow",
+    "genetic drift",
+    "genetic variability",
+    "geographical variation",
+    "heritability",
+    "inbreeding",
+    "inbreeding depression",
+    "nonrandom mating",
+    "population variation",
+    "selective pressure"
+   ],
+   "signals": {
+    "monohybrid_cross": 1
+   }
+  },
+  {
+   "number": "19.3",
+   "module_id": "m66718",
+   "chapter": {
+    "number": 19,
+    "title": "The Evolution of Populations"
+   },
+   "unit": {
+    "number": 4,
+    "title": "Evolutionary Processes"
+   },
+   "title": "Adaptive Evolution",
+   "learning_objectives": [
+    "Explain the different ways natural selection can shape populations",
+    "Describe how these different forces can lead to different outcomes in terms of the population variation"
+   ],
+   "terms": [
+    "adaptive evolution",
+    "directional selection",
+    "diversifying selection",
+    "evolutionary fitness",
+    "frequency-dependent selection",
+    "good genes hypothesis",
+    "handicap principle",
+    "honest signal",
+    "relative fitness",
+    "sexual dimorphism",
+    "stabilizing selection"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "20.1",
+   "module_id": "m66530",
+   "chapter": {
+    "number": 20,
+    "title": "Phylogenies and the History of Life"
+   },
+   "unit": {
+    "number": 4,
+    "title": "Evolutionary Processes"
+   },
+   "title": "Organizing Life on Earth",
+   "learning_objectives": [
+    "Discuss the need for a comprehensive classification system",
+    "List the different levels of the taxonomic classification system",
+    "Describe how systematics and taxonomy relate to phylogeny",
+    "Discuss a phylogenetic tree's components and purpose"
+   ],
+   "terms": [
+    "basal taxon",
+    "binomial nomenclature",
+    "branch point",
+    "class",
+    "family",
+    "genus",
+    "kingdom",
+    "order",
+    "phylogenetic tree",
+    "phylogeny",
+    "phylum",
+    "polytomy",
+    "rooted",
+    "sister taxa",
+    "systematics",
+    "taxon",
+    "taxonomy"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "20.2",
+   "module_id": "m66531",
+   "chapter": {
+    "number": 20,
+    "title": "Phylogenies and the History of Life"
+   },
+   "unit": {
+    "number": 4,
+    "title": "Evolutionary Processes"
+   },
+   "title": "Determining Evolutionary Relationships",
+   "learning_objectives": [
+    "Compare homologous and analogous traits",
+    "Discuss the purpose of cladistics",
+    "Describe maximum parsimony"
+   ],
+   "terms": [
+    "analogy",
+    "cladistics",
+    "homology",
+    "maximum parsimony",
+    "molecular systematics",
+    "monophyletic group",
+    "shared ancestral character",
+    "shared derived character"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "20.3",
+   "module_id": "m66532",
+   "chapter": {
+    "number": 20,
+    "title": "Phylogenies and the History of Life"
+   },
+   "unit": {
+    "number": 4,
+    "title": "Evolutionary Processes"
+   },
+   "title": "Perspectives on the Phylogenetic Tree",
+   "learning_objectives": [
+    "Describe horizontal gene transfer",
+    "Illustrate how prokaryotes and eukaryotes transfer genes horizontally",
+    "Identify the web and ring models of phylogenetic relationships and describe how they differ from the original phylogenetic tree concept"
+   ],
+   "terms": [
+    "eukaryote-first hypothesis",
+    "gene transfer agent (GTA)",
+    "genome fusion",
+    "horizontal gene transfer (HGT)",
+    "mitochondria-first hypothesis",
+    "nucleus-first hypothesis",
+    "ring of life",
+    "web of life"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "21.1",
+   "module_id": "m66534",
+   "chapter": {
+    "number": 21,
+    "title": "Viruses"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Viral Evolution, Morphology, and Classification",
+   "learning_objectives": [
+    "Describe how viruses were first discovered and how they are detected",
+    "Discuss three hypotheses about how viruses evolved",
+    "Describe the general structure of a virus",
+    "Recognize the basic shapes of viruses",
+    "Understand past and emerging classification systems for viruses",
+    "Describe the basis for the Baltimore classification system"
+   ],
+   "terms": [
+    "acellular",
+    "capsid",
+    "capsomere",
+    "envelope",
+    "group I virus",
+    "group II virus",
+    "group III virus",
+    "group IV virus",
+    "group V virus",
+    "group VI virus",
+    "group VII virus",
+    "matrix protein",
+    "negative polarity",
+    "positive polarity",
+    "replicative intermediate",
+    "reverse transcriptase",
+    "viral receptor",
+    "virion",
+    "virus core"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "21.2",
+   "module_id": "m66535",
+   "chapter": {
+    "number": 21,
+    "title": "Viruses"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Virus Infections and Hosts",
+   "learning_objectives": [
+    "List the steps of replication and explain what occurs at each step",
+    "Describe the lytic and lysogenic cycles of virus replication",
+    "Explain the transmission of plant and animal viruses",
+    "Discuss some of the diseases caused by plant and animal viruses",
+    "Discuss the economic impact of plant and animal viruses"
+   ],
+   "terms": [
+    "AZT",
+    "acute disease",
+    "asymptomatic disease",
+    "bacteriophage",
+    "budding",
+    "cell necrosis",
+    "chronic infection",
+    "cytopathic",
+    "fusion",
+    "gall",
+    "horizontal transmission",
+    "hyperplasia",
+    "hypoplasia",
+    "intermittent symptom",
+    "latency",
+    "lysis",
+    "lysogenic cycle",
+    "lytic cycle",
+    "oncogenic virus",
+    "permissive",
+    "productive",
+    "prophage",
+    "vertical transmission"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "21.3",
+   "module_id": "m66537",
+   "chapter": {
+    "number": 21,
+    "title": "Viruses"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Prevention and Treatment of Viral Infections",
+   "learning_objectives": [
+    "Identify major viral illnesses that affect humans",
+    "Compare vaccinations and anti-viral drugs as medical approaches to viruses"
+   ],
+   "terms": [
+    "attenuation",
+    "back mutation",
+    "gene therapy",
+    "oncolytic virus",
+    "phage therapy",
+    "vaccine"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "21.4",
+   "module_id": "m66540",
+   "chapter": {
+    "number": 21,
+    "title": "Viruses"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Other Acellular Entities: Prions and Viroids",
+   "learning_objectives": [
+    "Describe prions and their basic properties",
+    "Define viroids and their targets of infection"
+   ],
+   "terms": [
+    "PrPc",
+    "PrPsc",
+    "pathogen",
+    "prion",
+    "viroid"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "22.1",
+   "module_id": "m66542",
+   "chapter": {
+    "number": 22,
+    "title": "Prokaryotes: Bacteria and Archaea"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Prokaryotic Diversity",
+   "learning_objectives": [
+    "Describe the evolutionary history of prokaryotes",
+    "Discuss the distinguishing features of extremophiles",
+    "Explain why it is difficult to culture prokaryotes"
+   ],
+   "terms": [
+    "acidophile",
+    "alkaliphile",
+    "anaerobic",
+    "anoxic",
+    "biofilm",
+    "cyanobacteria",
+    "extremophile",
+    "halophile",
+    "hydrothermal vent",
+    "hyperthermophile",
+    "microbial mat",
+    "nutrient",
+    "osmophile",
+    "phototroph",
+    "psychrophile",
+    "radioresistant",
+    "resuscitation",
+    "stromatolite",
+    "thermophile",
+    "viable-but-non-culturable (VBNC) state"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "22.2",
+   "module_id": "m66545",
+   "chapter": {
+    "number": 22,
+    "title": "Prokaryotes: Bacteria and Archaea"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Structure of Prokaryotes: Bacteria and Archaea",
+   "learning_objectives": [
+    "Describe the basic structure of a typical prokaryote",
+    "Describe important differences in structure between Archaea and Bacteria"
+   ],
+   "terms": [
+    "Gram negative",
+    "Gram positive",
+    "S-layer",
+    "capsule",
+    "conjugation",
+    "peptidoglycan",
+    "pilus",
+    "pseudopeptidoglycan",
+    "teichoic acid",
+    "transduction",
+    "transformation"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "22.3",
+   "module_id": "m66547",
+   "chapter": {
+    "number": 22,
+    "title": "Prokaryotes: Bacteria and Archaea"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Prokaryotic Metabolism",
+   "learning_objectives": [
+    "Identify the macronutrients needed by prokaryotes, and explain their importance",
+    "Describe the ways in which prokaryotes get energy and carbon for life processes",
+    "Describe the roles of prokaryotes in the carbon and nitrogen cycles"
+   ],
+   "terms": [
+    "aerobic",
+    "ammonification",
+    "autotroph",
+    "chemotroph",
+    "decomposer",
+    "denitrification",
+    "heterotroph",
+    "nitrification",
+    "nitrogen fixation"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "22.4",
+   "module_id": "m66548",
+   "chapter": {
+    "number": 22,
+    "title": "Prokaryotes: Bacteria and Archaea"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Bacterial Diseases in Humans",
+   "learning_objectives": [
+    "Identify bacterial diseases that caused historically important plagues and epidemics",
+    "Describe the link between biofilms and foodborne diseases",
+    "Explain how overuse of antibiotics may be creating “super bugs”",
+    "Explain the importance of MRSA with respect to the problems of antibiotic resistance"
+   ],
+   "terms": [
+    "Black Death",
+    "CA-MRSA",
+    "MRSA",
+    "antibiotic",
+    "botulism",
+    "emerging disease",
+    "endemic disease",
+    "epidemic",
+    "foodborne disease",
+    "pandemic",
+    "serotype",
+    "zoonosis"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "22.5",
+   "module_id": "m66549",
+   "chapter": {
+    "number": 22,
+    "title": "Prokaryotes: Bacteria and Archaea"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Beneficial Prokaryotes",
+   "learning_objectives": [
+    "Explain the need for nitrogen fixation and how it is accomplished",
+    "Describe the beneficial effects of bacteria that colonize our skin and digestive tracts",
+    "Identify prokaryotes used during the processing of food",
+    "Describe the use of prokaryotes in bioremediation"
+   ],
+   "terms": [
+    "biological nitrogen fixation",
+    "bioremediation",
+    "biotechnology",
+    "nodule"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "23.1",
+   "module_id": "m66552",
+   "chapter": {
+    "number": 23,
+    "title": "Protists"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Eukaryotic Origins",
+   "learning_objectives": [
+    "List the unifying characteristics of eukaryotes",
+    "Describe what scientists know about the origins of eukaryotes based on the last common ancestor",
+    "Explain the endosymbiotic theory"
+   ],
+   "terms": [
+    "endosymbiosis",
+    "endosymbiotic theory",
+    "plastid"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "23.2",
+   "module_id": "m66554",
+   "chapter": {
+    "number": 23,
+    "title": "Protists"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Characteristics of Protists",
+   "learning_objectives": [
+    "Describe the cell structure characteristics of protists",
+    "Describe the metabolic diversity of protists",
+    "Describe the life cycle diversity of protists"
+   ],
+   "terms": [
+    "mixotroph",
+    "pellicle",
+    "phagolysosome"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "23.3",
+   "module_id": "m66555",
+   "chapter": {
+    "number": 23,
+    "title": "Protists"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Groups of Protists",
+   "learning_objectives": [
+    "Describe representative protist organisms from each of the six presently recognized supergroups of eukaryotes",
+    "Identify the evolutionary relationships of plants, animals, and fungi within the six presently recognized supergroups of eukaryotes",
+    "Identify defining features of protists in each of the six supergroups of eukaryotes."
+   ],
+   "terms": [
+    "biological carbon pump",
+    "bioluminescence",
+    "contractile vacuole",
+    "cytoplasmic streaming",
+    "hydrogenosome",
+    "kinetoplast",
+    "mitosome",
+    "plankton",
+    "raphe",
+    "test"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "23.4",
+   "module_id": "m66556",
+   "chapter": {
+    "number": 23,
+    "title": "Protists"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Ecology of Protists",
+   "learning_objectives": [
+    "Describe the role that protists play in the ecosystem",
+    "Describe important pathogenic species of protists"
+   ],
+   "terms": [],
+   "signals": {
+    "monohybrid_cross": 1
+   }
+  },
+  {
+   "number": "24.1",
+   "module_id": "m66558",
+   "chapter": {
+    "number": 24,
+    "title": "Fungi"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Characteristics of Fungi",
+   "learning_objectives": [
+    "List the characteristics of fungi",
+    "Describe the composition of the mycelium",
+    "Describe the mode of nutrition of fungi",
+    "Explain sexual and asexual reproduction in fungi"
+   ],
+   "terms": [
+    "coenocytic hypha",
+    "facultative anaerobes",
+    "haustoria",
+    "heterothallic",
+    "homothallic",
+    "hypha",
+    "karyogamy",
+    "mycelium",
+    "mycology",
+    "mycorrhizae",
+    "obligate aerobes",
+    "obligate anaerobes",
+    "plasmogamy",
+    "saprobe",
+    "septa",
+    "sporangium",
+    "spore",
+    "thallus",
+    "yeast"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "24.2",
+   "module_id": "m66559",
+   "chapter": {
+    "number": 24,
+    "title": "Fungi"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Classifications of Fungi",
+   "learning_objectives": [
+    "Identify fungi and place them into the five major phyla according to current classification",
+    "Describe each phylum in terms of major representative species and patterns of reproduction"
+   ],
+   "terms": [
+    "Arbuscular mycorrhizae",
+    "Ascomycota",
+    "Basidiomycota",
+    "Chytridiomycota",
+    "Deuteromycota",
+    "Ectomycorrhizae",
+    "Glomeromycota",
+    "Zygomycota",
+    "ascocarp",
+    "basidiocarp",
+    "basidium",
+    "mold",
+    "polyphyletic group",
+    "zygospore"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "24.3",
+   "module_id": "m66560",
+   "chapter": {
+    "number": 24,
+    "title": "Fungi"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Ecology of Fungi",
+   "learning_objectives": [
+    "Describe the role of fungi in various ecosystems",
+    "Describe mutualistic relationships of fungi with plant roots and photosynthetic organisms",
+    "Describe the beneficial relationship between some fungi and insects"
+   ],
+   "terms": [
+    "arbuscular mycorrhiza",
+    "ectomycorrhiza",
+    "lichen",
+    "mycorrhiza",
+    "soredia"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "24.4",
+   "module_id": "m66562",
+   "chapter": {
+    "number": 24,
+    "title": "Fungi"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Fungal Parasites and Pathogens",
+   "learning_objectives": [
+    "Describe some fungal parasites and pathogens of plants",
+    "Describe the different types of fungal infections in humans",
+    "Explain why antifungal therapy is hampered by the similarity between fungal and animal cells"
+   ],
+   "terms": [
+    "commensalism",
+    "mycetismus",
+    "mycosis",
+    "mycotoxicosis",
+    "parasitism"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "24.5",
+   "module_id": "m66563",
+   "chapter": {
+    "number": 24,
+    "title": "Fungi"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Importance of Fungi in Human Life",
+   "learning_objectives": [
+    "Describe the importance of fungi to the balance of the environment",
+    "Summarize the role of fungi in agriculture and food and beverage preparation",
+    "Describe the importance of fungi in the chemical and pharmaceutical industries",
+    "Discuss the role of fungi as model organisms"
+   ],
+   "terms": [],
+   "signals": {}
+  },
+  {
+   "number": "25.1",
+   "module_id": "m66566",
+   "chapter": {
+    "number": 25,
+    "title": "Seedless Plants"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Early Plant Life",
+   "learning_objectives": [
+    "Discuss the challenges to plant life on land",
+    "Describe the adaptations that allowed plants to colonize the land",
+    "Describe the timeline of plant evolution and the impact of land plants on other living things"
+   ],
+   "terms": [
+    "antheridium",
+    "archegonium",
+    "charophyte",
+    "diplontic",
+    "embryophyte",
+    "extant",
+    "extinct",
+    "gametangium",
+    "haplodiplodontic",
+    "haplontic",
+    "heterosporous",
+    "homosporous",
+    "megaspore",
+    "microspore",
+    "non-vascular plant",
+    "seedless vascular plant",
+    "sporocyte",
+    "sporopollenin",
+    "vascular plant"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "25.2",
+   "module_id": "m66567",
+   "chapter": {
+    "number": 25,
+    "title": "Seedless Plants"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Green Algae: Precursors of Land Plants",
+   "learning_objectives": [
+    "Describe the traits shared by green algae and land plants",
+    "Explain why charophytes are considered the closest algal relative to land plants",
+    "Explain how current phylogenetic relationships are reshaped by comparative analysis of DNA sequences"
+   ],
+   "terms": [
+    "streptophytes"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "25.3",
+   "module_id": "m66568",
+   "chapter": {
+    "number": 25,
+    "title": "Seedless Plants"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Bryophytes",
+   "learning_objectives": [
+    "Identify the main characteristics of bryophytes",
+    "Describe the distinguishing traits of liverworts, hornworts, and mosses",
+    "Chart the development of land adaptations in the bryophytes",
+    "Describe the events in the bryophyte lifecycle"
+   ],
+   "terms": [
+    "capsule",
+    "gemma",
+    "hornworts",
+    "liverworts",
+    "mosses",
+    "peristome",
+    "protonema",
+    "rhizoids",
+    "seta"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "25.4",
+   "module_id": "m66570",
+   "chapter": {
+    "number": 25,
+    "title": "Seedless Plants"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Seedless Vascular Plants",
+   "learning_objectives": [
+    "Identify the new traits that first appear in seedless tracheophytes",
+    "Discuss how each trait is important for adaptation to life on land",
+    "Identify the classes of seedless tracheophytes",
+    "Describe the life cycle of a fern",
+    "Explain the role of seedless plants in the ecosystem"
+   ],
+   "terms": [
+    "adventitious",
+    "club mosses",
+    "fern",
+    "horsetail",
+    "lignin",
+    "lycophyte",
+    "megaphyll",
+    "microphyll",
+    "peat moss",
+    "phloem",
+    "sporophyll",
+    "strobili",
+    "tracheophyte",
+    "vein",
+    "whisk fern",
+    "xylem"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "26.1",
+   "module_id": "m66572",
+   "chapter": {
+    "number": 26,
+    "title": "Seed Plants"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Evolution of Seed Plants",
+   "learning_objectives": [
+    "Describe the two major innovations that allowed seed plants to reproduce in the absence of water",
+    "Explain when seed plants first appeared and when gymnosperms became the dominant plant group",
+    "Discuss the purpose of pollen grains and seeds",
+    "Describe the significance of angiosperms bearing both flowers and fruit"
+   ],
+   "terms": [
+    "flower",
+    "fruit",
+    "ovule",
+    "pollen grain",
+    "pollen tube",
+    "progymnosperm",
+    "seed",
+    "spermatophyte"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "26.2",
+   "module_id": "m66573",
+   "chapter": {
+    "number": 26,
+    "title": "Seed Plants"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Gymnosperms",
+   "learning_objectives": [
+    "Discuss the type of seeds produced by gymnosperms, as well as other characteristics of gymnosperms",
+    "Identify the geological era dominated by the gymnosperms and describe the conditions to which they were adapted",
+    "List the four groups of modern-day gymnosperms and provide examples of each",
+    "Describe the life cycle of a typical gymnosperm"
+   ],
+   "terms": [
+    "conifer",
+    "cycad",
+    "dioecious",
+    "ginkgophyte",
+    "gnetophyte",
+    "gymnosperm",
+    "integument",
+    "megasporocyte",
+    "microsporocyte",
+    "monoecious",
+    "ovulate cone",
+    "paraphyletic group",
+    "strobilus"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "26.3",
+   "module_id": "m66574",
+   "chapter": {
+    "number": 26,
+    "title": "Seed Plants"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Angiosperms",
+   "learning_objectives": [
+    "Explain why angiosperms are the dominant form of plant life in most terrestrial ecosystems",
+    "Describe the main parts of a flower and their functions",
+    "Detail the life cycle of a typical gymnosperm and angiosperm",
+    "Discuss the similarities and differences between the two main groups of flowering plants"
+   ],
+   "terms": [
+    "Anthophyta",
+    "anther",
+    "basal angiosperms",
+    "calyx",
+    "carpel",
+    "corolla",
+    "cotyledon",
+    "dicot",
+    "filament",
+    "gynoecium",
+    "herbaceous",
+    "monocot",
+    "ovary",
+    "perianth",
+    "petal",
+    "pistil",
+    "sepal",
+    "stamen",
+    "stigma",
+    "style"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "26.4",
+   "module_id": "m66575",
+   "chapter": {
+    "number": 26,
+    "title": "Seed Plants"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "The Role of Seed Plants",
+   "learning_objectives": [
+    "Explain how angiosperm diversity is due, in part, to multiple complex interactions with animals",
+    "Describe ways in which pollination occurs",
+    "Discuss the roles that plants play in ecosystems and how deforestation threatens plant biodiversity"
+   ],
+   "terms": [
+    "barcoding",
+    "crop",
+    "heirloom seed",
+    "herbivory",
+    "nectar",
+    "pollination"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "27.1",
+   "module_id": "m66577",
+   "chapter": {
+    "number": 27,
+    "title": "Introduction to Animal Diversity"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Features of the Animal Kingdom",
+   "learning_objectives": [
+    "List the features that distinguish the kingdom Animalia from other kingdoms",
+    "Explain the processes of animal reproduction and embryonic development",
+    "Describe the roles that Hox genes play in development"
+   ],
+   "terms": [
+    "Hox gene",
+    "blastula",
+    "body plan",
+    "cleavage",
+    "gastrula",
+    "germ layer",
+    "organogenesis"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "27.2",
+   "module_id": "m66578",
+   "chapter": {
+    "number": 27,
+    "title": "Introduction to Animal Diversity"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Features Used to Classify Animals",
+   "learning_objectives": [
+    "Explain the differences in animal body plans that support basic animal classification",
+    "Compare and contrast the embryonic development of protostomes and deuterostomes"
+   ],
+   "terms": [
+    "acoelomate",
+    "bilateral symmetry",
+    "blastopore",
+    "coelom",
+    "determinate cleavage",
+    "deuterostome",
+    "diploblast",
+    "enterocoely",
+    "eucoelomate",
+    "indeterminate cleavage",
+    "protostome",
+    "pseudocoelomate",
+    "radial cleavage",
+    "radial symmetry",
+    "schizocoely",
+    "spiral cleavage",
+    "triploblast"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "27.3",
+   "module_id": "m66722",
+   "chapter": {
+    "number": 27,
+    "title": "Introduction to Animal Diversity"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Animal Phylogeny",
+   "learning_objectives": [
+    "Interpret the metazoan phylogenetic tree",
+    "Describe the types of data that scientists use to construct and revise animal phylogeny",
+    "List some of the relationships within the modern phylogenetic tree that have been discovered as a result of modern molecular data"
+   ],
+   "terms": [
+    "Ecdysozoa",
+    "Eumetazoa",
+    "Lophotrochozoa",
+    "Metazoa",
+    "Parazoa"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "27.4",
+   "module_id": "m66586",
+   "chapter": {
+    "number": 27,
+    "title": "Introduction to Animal Diversity"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "The Evolutionary History of the Animal Kingdom",
+   "learning_objectives": [
+    "Describe the features that characterized the earliest animals and approximately when they appeared on earth",
+    "Explain the significance of the Cambrian period for animal evolution and the changes in animal diversity that took place during that time",
+    "Describe some of the unresolved questions surrounding the Cambrian explosion",
+    "Discuss the implications of mass animal extinctions that have occurred in evolutionary history"
+   ],
+   "terms": [
+    "Cambrian explosion",
+    "Cryogenian period",
+    "Ediacaran period",
+    "mass extinction"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "28.1",
+   "module_id": "m66394",
+   "chapter": {
+    "number": 28,
+    "title": "Invertebrates"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Phylum Porifera",
+   "learning_objectives": [
+    "Describe the organizational features of the simplest multicellular organisms",
+    "Explain the various body forms and bodily functions of sponges"
+   ],
+   "terms": [
+    "Porifera",
+    "amoebocyte",
+    "choanocyte",
+    "gemmule",
+    "invertebrata",
+    "mesohyl",
+    "osculum",
+    "ostium",
+    "pinacocyte",
+    "sclerocyte",
+    "spicule",
+    "spongocoel"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "28.2",
+   "module_id": "m66395",
+   "chapter": {
+    "number": 28,
+    "title": "Invertebrates"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Phylum Cnidaria",
+   "learning_objectives": [
+    "Compare structural and organization characteristics of Porifera and Cnidaria",
+    "Describe the progressive development of tissues and their relevance to animal complexity",
+    "Identify the two general body forms found in the Cnidaria",
+    "Describe the identifying features of the major cnidarian classes"
+   ],
+   "terms": [
+    "Cnidaria",
+    "cnidocyte",
+    "epidermis",
+    "extracellular digestion",
+    "gastrodermis",
+    "gastrovascular cavity",
+    "medusa",
+    "mesoglea",
+    "nematocyst",
+    "polymorphic",
+    "polyp",
+    "siphon"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "28.3",
+   "module_id": "m66396",
+   "chapter": {
+    "number": 28,
+    "title": "Invertebrates"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Superphylum Lophotrochozoa: Flatworms, Rotifers, and Nemerteans",
+   "learning_objectives": [
+    "Describe the unique anatomical and morphological features of flatworms, rotifers, and Nemertea",
+    "Identify an important extracoelomic cavity found in Nemertea",
+    "Explain the key features of Platyhelminthes and their importance as parasites"
+   ],
+   "terms": [
+    "Nemertea",
+    "corona",
+    "mastax",
+    "parapodium",
+    "pilidium",
+    "planuliform",
+    "rhynchocoel",
+    "schizocoelom"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "28.4",
+   "module_id": "m66397",
+   "chapter": {
+    "number": 28,
+    "title": "Invertebrates"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Superphylum Lophotrochozoa: Mollusks and Annelids",
+   "learning_objectives": [
+    "Describe the unique anatomical and morphological features of mollusks and annelids",
+    "Describe the formation of the coelom",
+    "Identify an important extracoelomic cavity in mollusks",
+    "Describe the major body regions of Mollusca and how they vary in different molluscan classes",
+    "Discuss the advantages of true body segmentation",
+    "Describe the features of animals classified in phylum Annelida"
+   ],
+   "terms": [
+    "Annelida",
+    "Mollusca",
+    "captacula",
+    "clitellum",
+    "conispiral",
+    "ctenidium",
+    "mantle",
+    "metamerism",
+    "nacre",
+    "planospiral",
+    "radula",
+    "seta/chaeta",
+    "trochophore",
+    "veliger"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "28.5",
+   "module_id": "m66398",
+   "chapter": {
+    "number": 28,
+    "title": "Invertebrates"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Superphylum Ecdysozoa: Nematodes and Tardigrades",
+   "learning_objectives": [
+    "Describe the structural organization of nematodes",
+    "Describe the importance of Caenorhabditis elegans in research",
+    "Describe the features of Tardigrades"
+   ],
+   "terms": [
+    "Nematoda",
+    "cuticle (animal)"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "28.6",
+   "module_id": "m66399",
+   "chapter": {
+    "number": 28,
+    "title": "Invertebrates"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Superphylum Ecdysozoa: Arthropods",
+   "learning_objectives": [
+    "Compare the internal systems and appendage specializations of phylum Arthropoda",
+    "Discuss the environmental importance of arthropods",
+    "Discuss the reasons for arthropod success and abundance"
+   ],
+   "terms": [
+    "Arthropoda",
+    "biramous",
+    "cephalothorax",
+    "chelicera",
+    "cypris",
+    "hemocoel",
+    "hermaphrodite",
+    "nauplius",
+    "oviger",
+    "pedipalp",
+    "uniramous",
+    "zoea"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "28.7",
+   "module_id": "m66400",
+   "chapter": {
+    "number": 28,
+    "title": "Invertebrates"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Superphylum Deuterostomia",
+   "learning_objectives": [
+    "Describe the distinguishing characteristics of echinoderms",
+    "Describe the distinguishing characteristics of chordates"
+   ],
+   "terms": [
+    "Chordata",
+    "Echinodermata",
+    "archenteron",
+    "enterocoelom",
+    "madreporite",
+    "water vascular system"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "29.1",
+   "module_id": "m66588",
+   "chapter": {
+    "number": 29,
+    "title": "Vertebrates"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Chordates",
+   "learning_objectives": [
+    "Describe the distinguishing characteristics of chordates",
+    "Identify the derived characters of craniates that sets them apart from other chordates",
+    "Describe the developmental fate of the notochord in vertebrates"
+   ],
+   "terms": [
+    "Cephalochordata",
+    "Chordata",
+    "Craniata",
+    "Urochordata",
+    "Vertebrata",
+    "cranium",
+    "dorsal hollow nerve cord",
+    "lancelet",
+    "notochord",
+    "pharyngeal slit",
+    "post-anal tail",
+    "tetrapod",
+    "tunicate",
+    "vertebral column"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "29.2",
+   "module_id": "m66589",
+   "chapter": {
+    "number": 29,
+    "title": "Vertebrates"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Fishes",
+   "learning_objectives": [
+    "Describe the difference between jawless and jawed fishes",
+    "Discuss the distinguishing features of sharks and rays compared to other modern fishes"
+   ],
+   "terms": [
+    "Actinopterygii",
+    "Chondrichthyes",
+    "Myxini",
+    "Osteichthyes",
+    "Petromyzontidae",
+    "Sarcopterygii",
+    "ampulla of Lorenzini",
+    "gnathostome",
+    "hagfish",
+    "lamprey",
+    "lateral line",
+    "ostracoderm",
+    "swim bladder"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "29.3",
+   "module_id": "m66590",
+   "chapter": {
+    "number": 29,
+    "title": "Vertebrates"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Amphibians",
+   "learning_objectives": [
+    "Describe the important difference between the life cycle of amphibians and the life cycles of other vertebrates",
+    "Distinguish between the characteristics of Urodela, Anura, and Apoda",
+    "Describe the evolutionary history of amphibians"
+   ],
+   "terms": [
+    "Acanthostega",
+    "Amphibia",
+    "Anura",
+    "Apoda",
+    "Urodela",
+    "caecilian",
+    "cutaneous respiration",
+    "frog",
+    "salamander",
+    "tadpole"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "29.4",
+   "module_id": "m66591",
+   "chapter": {
+    "number": 29,
+    "title": "Vertebrates"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Reptiles",
+   "learning_objectives": [
+    "Describe the main characteristics of amniotes",
+    "Explain the difference between anapsids, synapsids, and diapsids, and give an example of each",
+    "Identify the characteristics of reptiles",
+    "Discuss the evolution of reptiles"
+   ],
+   "terms": [
+    "Casineria",
+    "Crocodilia",
+    "Hylonomus",
+    "Sphenodontia",
+    "Squamata",
+    "Testudines",
+    "allantois",
+    "amnion",
+    "amniote",
+    "anapsid",
+    "archosaur",
+    "brumation",
+    "chorion",
+    "diapsid",
+    "lepidosaur",
+    "sauropsid",
+    "synapsid",
+    "temporal fenestra"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "29.5",
+   "module_id": "m66592",
+   "chapter": {
+    "number": 29,
+    "title": "Vertebrates"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Birds",
+   "learning_objectives": [
+    "Describe the evolutionary history of birds",
+    "Describe the derived characteristics in birds that facilitate flight"
+   ],
+   "terms": [
+    "Archaeopteryx",
+    "Enantiornithes",
+    "Neognathae",
+    "Neornithes",
+    "Paleognathae",
+    "contour feather",
+    "down feather",
+    "flight feather",
+    "furcula",
+    "pneumatic bone",
+    "primary feather",
+    "secondary feather",
+    "theropod"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "29.6",
+   "module_id": "m66593",
+   "chapter": {
+    "number": 29,
+    "title": "Vertebrates"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "Mammals",
+   "learning_objectives": [
+    "Name and describe the distinguishing features of the three main groups of mammals",
+    "Describe the likely line of evolutionary descent that produced mammals",
+    "List some derived features that may have arisen in response to mammals’ need for constant, high-level metabolism",
+    "Identify the major clades of eutherian mammals"
+   ],
+   "terms": [
+    "Ornithorhynchidae",
+    "Tachyglossidae",
+    "apocrine gland",
+    "dentary",
+    "diphyodont",
+    "eccrine gland",
+    "eutherian mammal",
+    "heterodont tooth",
+    "mammal",
+    "mammary gland",
+    "marsupial",
+    "monotreme",
+    "sebaceous gland"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "29.7",
+   "module_id": "m66594",
+   "chapter": {
+    "number": 29,
+    "title": "Vertebrates"
+   },
+   "unit": {
+    "number": 5,
+    "title": "Biological Diversity"
+   },
+   "title": "The Evolution of Primates",
+   "learning_objectives": [
+    "Describe the derived features that distinguish primates from other animals",
+    "Describe the defining features of the major groups of primates",
+    "Identify the major hominin precursors to modern humans",
+    "Explain why scientists are having difficulty determining the true lines of descent in hominids"
+   ],
+   "terms": [
+    "Australopithecus",
+    "Catarrhini",
+    "Gorilla",
+    "Homo",
+    "Homo sapiens sapiens",
+    "Hylobatidae",
+    "Pan",
+    "Platyrrhini",
+    "Plesiadapis",
+    "Pongo",
+    "Primates",
+    "anthropoid",
+    "brachiation",
+    "hominin",
+    "hominoid",
+    "prognathic jaw",
+    "prosimian",
+    "stereoscopic vision"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "30.1",
+   "module_id": "m66596",
+   "chapter": {
+    "number": 30,
+    "title": "Plant Form and Physiology"
+   },
+   "unit": {
+    "number": 6,
+    "title": "Plant Structure and Function"
+   },
+   "title": "The Plant Body",
+   "learning_objectives": [
+    "Describe the shoot organ system and the root organ system",
+    "Distinguish between meristematic tissue and permanent tissue",
+    "Identify and describe the three regions where plant growth occurs",
+    "Summarize the roles of dermal tissue, vascular tissue, and ground tissue",
+    "Compare simple plant tissue with complex plant tissue"
+   ],
+   "terms": [
+    "apical meristem",
+    "dermal tissue",
+    "ground tissue",
+    "intercalary meristem",
+    "lateral meristem",
+    "meristem",
+    "meristematic tissue",
+    "permanent tissue",
+    "root system",
+    "shoot system",
+    "vascular bundle",
+    "vascular stele",
+    "vascular tissue"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "30.2",
+   "module_id": "m66597",
+   "chapter": {
+    "number": 30,
+    "title": "Plant Form and Physiology"
+   },
+   "unit": {
+    "number": 6,
+    "title": "Plant Structure and Function"
+   },
+   "title": "Stems",
+   "learning_objectives": [
+    "Describe the main function and basic structure of stems",
+    "Compare and contrast the roles of dermal tissue, vascular tissue, and ground tissue",
+    "Distinguish between primary growth and secondary growth in stems",
+    "Summarize the origin of annual rings",
+    "List and describe examples of modified stems"
+   ],
+   "terms": [
+    "apical bud",
+    "axillary bud",
+    "bark",
+    "bulb",
+    "collenchyma cell",
+    "companion cell",
+    "corm",
+    "cortex",
+    "epidermis",
+    "guard cells",
+    "internode",
+    "lenticel",
+    "node",
+    "parenchyma cell",
+    "periderm",
+    "pith",
+    "primary growth",
+    "rhizome",
+    "runner",
+    "sclerenchyma cell",
+    "secondary growth",
+    "sieve-tube cell",
+    "stolon",
+    "tendril",
+    "thorn",
+    "tracheid",
+    "trichome",
+    "tuber",
+    "vessel element"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "30.3",
+   "module_id": "m66598",
+   "chapter": {
+    "number": 30,
+    "title": "Plant Form and Physiology"
+   },
+   "unit": {
+    "number": 6,
+    "title": "Plant Structure and Function"
+   },
+   "title": "Roots",
+   "learning_objectives": [
+    "Identify the two types of root systems",
+    "Describe the three zones of the root tip and summarize the role of each zone in root growth",
+    "Describe the structure of the root",
+    "List and describe examples of modified roots"
+   ],
+   "terms": [
+    "Casparian strip",
+    "adventitious root",
+    "endodermis",
+    "fibrous root system",
+    "pericycle",
+    "root cap",
+    "root hair",
+    "stele",
+    "tap root system"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "30.4",
+   "module_id": "m66599",
+   "chapter": {
+    "number": 30,
+    "title": "Plant Form and Physiology"
+   },
+   "unit": {
+    "number": 6,
+    "title": "Plant Structure and Function"
+   },
+   "title": "Leaves",
+   "learning_objectives": [
+    "Identify the parts of a typical leaf",
+    "Describe the internal structure and function of a leaf",
+    "Compare and contrast simple leaves and compound leaves",
+    "List and describe examples of modified leaves"
+   ],
+   "terms": [
+    "compound leaf",
+    "cuticle",
+    "lamina",
+    "palmately compound leaf",
+    "petiole",
+    "phyllotaxy",
+    "pinnately compound leaf",
+    "sessile",
+    "simple leaf",
+    "stipule",
+    "venation",
+    "whorled"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "30.5",
+   "module_id": "m66600",
+   "chapter": {
+    "number": 30,
+    "title": "Plant Form and Physiology"
+   },
+   "unit": {
+    "number": 6,
+    "title": "Plant Structure and Function"
+   },
+   "title": "Transport of Water and Solutes in Plants",
+   "learning_objectives": [
+    "Define water potential and explain how it is influenced by solutes, pressure, gravity, and the matric potential",
+    "Describe how water potential, evapotranspiration, and stomatal regulation influence how water is transported in plants",
+    "Explain how photosynthates are transported in plants"
+   ],
+   "terms": [
+    "megapascal (MPa)",
+    "sink",
+    "source",
+    "translocation",
+    "transpiration",
+    "water potential (Ψw)"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "30.6",
+   "module_id": "m66601",
+   "chapter": {
+    "number": 30,
+    "title": "Plant Form and Physiology"
+   },
+   "unit": {
+    "number": 6,
+    "title": "Plant Structure and Function"
+   },
+   "title": "Plant Sensory Systems and Responses",
+   "learning_objectives": [
+    "Describe how red and blue light affect plant growth and metabolic activities",
+    "Discuss gravitropism",
+    "Understand how hormones affect plant growth and development",
+    "Describe thigmotropism, thigmonastism, and thigmogenesis",
+    "Explain how plants defend themselves from predators and respond to wounds"
+   ],
+   "terms": [
+    "abscisic acid (ABA)",
+    "abscission",
+    "auxin",
+    "chromophore",
+    "cryptochrome",
+    "cytokinin",
+    "ethylene",
+    "gibberellin (GA)",
+    "jasmonates",
+    "negative gravitropism",
+    "oligosaccharin",
+    "photomorphogenesis",
+    "photoperiodism",
+    "phototropin",
+    "phototropism",
+    "phytochrome",
+    "positive gravitropism",
+    "statolith",
+    "strigolactone",
+    "thigmomorphogenesis",
+    "thigmonastic",
+    "thigmotropism"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "31.1",
+   "module_id": "m66603",
+   "chapter": {
+    "number": 31,
+    "title": "Soil and Plant Nutrition"
+   },
+   "unit": {
+    "number": 6,
+    "title": "Plant Structure and Function"
+   },
+   "title": "Nutritional Requirements of Plants",
+   "learning_objectives": [
+    "Describe how plants obtain nutrients",
+    "List the elements and compounds required for proper plant nutrition",
+    "Describe an essential nutrient"
+   ],
+   "terms": [
+    "inorganic compound",
+    "macronutrient",
+    "micronutrient",
+    "organic compound"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "31.2",
+   "module_id": "m66604",
+   "chapter": {
+    "number": 31,
+    "title": "Soil and Plant Nutrition"
+   },
+   "unit": {
+    "number": 6,
+    "title": "Plant Structure and Function"
+   },
+   "title": "The Soil",
+   "learning_objectives": [
+    "Describe how soils are formed",
+    "Explain soil composition",
+    "Describe a soil profile"
+   ],
+   "terms": [
+    "A horizon",
+    "B horizon",
+    "C horizon",
+    "O horizon",
+    "bedrock",
+    "clay",
+    "horizon",
+    "humus",
+    "loam",
+    "mineral soil",
+    "organic soil",
+    "parent material",
+    "rhizosphere",
+    "sand",
+    "silt",
+    "soil",
+    "soil profile"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "31.3",
+   "module_id": "m66605",
+   "chapter": {
+    "number": 31,
+    "title": "Soil and Plant Nutrition"
+   },
+   "unit": {
+    "number": 6,
+    "title": "Plant Structure and Function"
+   },
+   "title": "Nutritional Adaptations of Plants",
+   "learning_objectives": [
+    "Understand the nutritional adaptations of plants",
+    "Describe mycorrhizae",
+    "Explain nitrogen fixation"
+   ],
+   "terms": [
+    "epiphyte",
+    "insectivorous plant",
+    "nitrogenase",
+    "nodules",
+    "parasitic plant",
+    "rhizobia",
+    "saprophyte",
+    "symbiont"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "32.1",
+   "module_id": "m66607",
+   "chapter": {
+    "number": 32,
+    "title": "Plant Reproduction"
+   },
+   "unit": {
+    "number": 6,
+    "title": "Plant Structure and Function"
+   },
+   "title": "Reproductive Development and Structure",
+   "learning_objectives": [
+    "Describe the two stages of a plant’s lifecycle",
+    "Compare and contrast male and female gametophytes and explain how they form in angiosperms",
+    "Describe the reproductive structures of a plant",
+    "Describe the components of a complete flower",
+    "Describe the development of microsporangium and megasporangium in gymnosperms"
+   ],
+   "terms": [
+    "androecium",
+    "antipodals",
+    "exine",
+    "gametophyte",
+    "gynoecium",
+    "intine",
+    "megagametogenesis",
+    "megasporangium",
+    "megasporogenesis",
+    "megasporophyll",
+    "micropyle",
+    "microsporangium",
+    "microsporophyll",
+    "perianth",
+    "polar nuclei",
+    "sporophyte",
+    "synergid"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "32.2",
+   "module_id": "m66608",
+   "chapter": {
+    "number": 32,
+    "title": "Plant Reproduction"
+   },
+   "unit": {
+    "number": 6,
+    "title": "Plant Structure and Function"
+   },
+   "title": "Pollination and Fertilization",
+   "learning_objectives": [
+    "Describe what must occur for plant fertilization",
+    "Explain cross-pollination and the ways in which it takes place",
+    "Describe the process that leads to the development of a seed",
+    "Define double fertilization"
+   ],
+   "terms": [
+    "accessory fruit",
+    "aggregate fruit",
+    "aleurone",
+    "coleoptile",
+    "coleorhiza",
+    "cotyledon",
+    "cross-pollination",
+    "dormancy",
+    "double fertilization",
+    "endocarp",
+    "endosperm",
+    "endospermic dicot",
+    "epicotyl",
+    "exocarp",
+    "gravitropism",
+    "hypocotyl",
+    "mesocarp",
+    "multiple fruit",
+    "nectar guide",
+    "non-endospermic dicot",
+    "pericarp",
+    "plumule",
+    "pollination",
+    "radicle",
+    "scarification",
+    "scutellum",
+    "self-pollination",
+    "simple fruit",
+    "suspensor",
+    "tegmen",
+    "testa",
+    "vernalization"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "32.3",
+   "module_id": "m66609",
+   "chapter": {
+    "number": 32,
+    "title": "Plant Reproduction"
+   },
+   "unit": {
+    "number": 6,
+    "title": "Plant Structure and Function"
+   },
+   "title": "Asexual Reproduction",
+   "learning_objectives": [
+    "Compare the mechanisms and methods of natural and artificial asexual reproduction",
+    "Describe the advantages and disadvantages of natural and artificial asexual reproduction",
+    "Discuss plant life spans"
+   ],
+   "terms": [
+    "apomixis",
+    "cutting",
+    "grafting",
+    "layering",
+    "micropropagation",
+    "monocarpic",
+    "polycarpic",
+    "scion",
+    "senescence"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "33.1",
+   "module_id": "m66611",
+   "chapter": {
+    "number": 33,
+    "title": "The Animal Body: Basic Form and Function"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Animal Form and Function",
+   "learning_objectives": [
+    "Describe the various types of body plans that occur in animals",
+    "Describe limits on animal size and shape",
+    "Relate bioenergetics to body size, levels of activity, and the environment"
+   ],
+   "terms": [
+    "apodeme",
+    "asymmetrical",
+    "basal metabolic rate (BMR)",
+    "dorsal cavity",
+    "ectotherm",
+    "endotherm",
+    "estivation",
+    "frontal (coronal) plane",
+    "fusiform",
+    "hibernation",
+    "midsagittal plane",
+    "sagittal plane",
+    "standard metabolic rate (SMR)",
+    "torpor",
+    "transverse (horizontal) plane",
+    "ventral cavity"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "33.2",
+   "module_id": "m66612",
+   "chapter": {
+    "number": 33,
+    "title": "The Animal Body: Basic Form and Function"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Animal Primary Tissues",
+   "learning_objectives": [
+    "Describe epithelial tissues",
+    "Discuss the different types of connective tissues in animals",
+    "Describe three types of muscle tissues",
+    "Describe nervous tissue"
+   ],
+   "terms": [
+    "canaliculus",
+    "cartilage",
+    "chondrocyte",
+    "columnar epithelia",
+    "connective tissue",
+    "cuboidal epithelia",
+    "epithelial tissue",
+    "fibrous connective tissue",
+    "lacuna",
+    "loose (areolar) connective tissue",
+    "matrix",
+    "osteon",
+    "pseudostratified",
+    "simple epithelia",
+    "squamous epithelia",
+    "stratified epithelia",
+    "trabecula",
+    "transitional epithelia"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "33.3",
+   "module_id": "m66613",
+   "chapter": {
+    "number": 33,
+    "title": "The Animal Body: Basic Form and Function"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Homeostasis",
+   "learning_objectives": [
+    "Define homeostasis",
+    "Describe the factors affecting homeostasis",
+    "Discuss positive and negative feedback mechanisms used in homeostasis",
+    "Describe thermoregulation of endothermic and ectothermic animals"
+   ],
+   "terms": [
+    "acclimatization",
+    "alteration",
+    "homeostasis",
+    "negative feedback loop",
+    "positive feedback loop",
+    "set point",
+    "thermoregulation"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "34.1",
+   "module_id": "m66615",
+   "chapter": {
+    "number": 34,
+    "title": "Animal Nutrition and the Digestive System"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Digestive Systems",
+   "learning_objectives": [
+    "Explain the processes of digestion and absorption",
+    "Compare and contrast different types of digestive systems",
+    "Explain the specialized functions of the organs involved in processing food in the body",
+    "Describe the ways in which organs work together to digest food and absorb nutrients"
+   ],
+   "terms": [
+    "alimentary canal",
+    "anus",
+    "bile",
+    "bolus",
+    "carnivore",
+    "chyme",
+    "duodenum",
+    "esophagus",
+    "gallbladder",
+    "gastrovascular cavity",
+    "gizzard",
+    "herbivore",
+    "ileum",
+    "jejunum",
+    "large intestine",
+    "lipase",
+    "liver",
+    "monogastric",
+    "omnivore",
+    "pancreas",
+    "pepsin",
+    "pepsinogen",
+    "peristalsis",
+    "proventriculus",
+    "rectum",
+    "roughage",
+    "ruminant",
+    "salivary amylase",
+    "small intestine",
+    "sphincter",
+    "stomach",
+    "villi"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "34.2",
+   "module_id": "m66616",
+   "chapter": {
+    "number": 34,
+    "title": "Animal Nutrition and the Digestive System"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Nutrition and Energy Production",
+   "learning_objectives": [
+    "Explain why an animal’s diet should be balanced and meet the needs of the body",
+    "Define the primary components of food",
+    "Describe the essential nutrients required for cellular function that cannot be synthesized by the animal body",
+    "Explain how energy is produced through diet and digestion",
+    "Describe how excess carbohydrates and energy are stored in the body"
+   ],
+   "terms": [
+    "essential nutrient",
+    "mineral",
+    "vitamin"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "34.3",
+   "module_id": "m66617",
+   "chapter": {
+    "number": 34,
+    "title": "Animal Nutrition and the Digestive System"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Digestive System Processes",
+   "learning_objectives": [
+    "Describe the process of digestion",
+    "Detail the steps involved in digestion and absorption",
+    "Define elimination",
+    "Explain the role of both the small and large intestines in absorption"
+   ],
+   "terms": [
+    "aminopeptidase",
+    "carboxypeptidase",
+    "chylomicron",
+    "chymotrypsin",
+    "digestion",
+    "dipeptidase",
+    "elastase",
+    "ingestion",
+    "lactase",
+    "maltase",
+    "sucrase",
+    "trypsin"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "34.4",
+   "module_id": "m66618",
+   "chapter": {
+    "number": 34,
+    "title": "Animal Nutrition and the Digestive System"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Digestive System Regulation",
+   "learning_objectives": [
+    "Discuss the role of neural regulation in digestive processes",
+    "Explain how hormones regulate digestion"
+   ],
+   "terms": [
+    "cephalic phase",
+    "cholecystokinin",
+    "endocrine system",
+    "gastric inhibitory peptide",
+    "gastric phase",
+    "gastrin",
+    "intestinal phase",
+    "secretin",
+    "somatostatin"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "35.1",
+   "module_id": "m66620",
+   "chapter": {
+    "number": 35,
+    "title": "The Nervous System"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Neurons and Glial Cells",
+   "learning_objectives": [
+    "List and describe the functions of the structural components of a neuron",
+    "List and describe the four main types of neurons",
+    "Compare the functions of different types of glial cells"
+   ],
+   "terms": [
+    "Schwann cell",
+    "astrocyte",
+    "axon",
+    "axon hillock",
+    "axon terminal",
+    "dendrite",
+    "ependymal",
+    "glia",
+    "microglia",
+    "myelin",
+    "neuron",
+    "nodes of Ranvier",
+    "oligodendrocyte",
+    "radial glia",
+    "satellite glia",
+    "synapse"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "35.2",
+   "module_id": "m66621",
+   "chapter": {
+    "number": 35,
+    "title": "The Nervous System"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "How Neurons Communicate",
+   "learning_objectives": [
+    "Describe the basis of the resting membrane potential",
+    "Explain the stages of an action potential and how action potentials are propagated",
+    "Explain the similarities and differences between chemical and electrical synapses",
+    "Describe long-term potentiation and long-term depression"
+   ],
+   "terms": [
+    "action potential",
+    "depolarization",
+    "excitatory postsynaptic potential (EPSP)",
+    "hyperpolarization",
+    "inhibitory postsynaptic potential (IPSP)",
+    "long-term depression (LTD)",
+    "long-term potentiation (LTP)",
+    "membrane potential",
+    "refractory period",
+    "saltatory conduction",
+    "summation",
+    "synaptic cleft",
+    "synaptic vesicle",
+    "threshold of excitation"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "35.3",
+   "module_id": "m66622",
+   "chapter": {
+    "number": 35,
+    "title": "The Nervous System"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "The Central Nervous System",
+   "learning_objectives": [
+    "Identify the spinal cord, cerebral lobes, and other brain areas on a diagram of the brain",
+    "Describe the basic functions of the spinal cord, cerebral lobes, and other brain areas"
+   ],
+   "terms": [
+    "amygdala",
+    "arachnoid mater",
+    "basal ganglia",
+    "basal nuclei",
+    "brainstem",
+    "cerebellum",
+    "cerebral cortex",
+    "cerebrospinal fluid (CSF)",
+    "choroid plexus",
+    "cingulate gyrus",
+    "corpus callosum",
+    "dura mater",
+    "frontal lobe",
+    "gyrus",
+    "hippocampus",
+    "hypothalamus",
+    "limbic system",
+    "meninge",
+    "occipital lobe",
+    "parietal lobe",
+    "pia mater",
+    "proprioception",
+    "somatosensation",
+    "spinal cord",
+    "sulcus",
+    "temporal lobe",
+    "thalamus",
+    "ventricle"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "35.4",
+   "module_id": "m66623",
+   "chapter": {
+    "number": 35,
+    "title": "The Nervous System"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "The Peripheral Nervous System",
+   "learning_objectives": [
+    "Describe the organization and functions of the sympathetic and parasympathetic nervous systems",
+    "Describe the organization and function of the sensory-somatic nervous system"
+   ],
+   "terms": [
+    "acetylcholine",
+    "autonomic nervous system",
+    "cranial nerve",
+    "norepinephrine",
+    "parasympathetic nervous system",
+    "sensory-somatic nervous system",
+    "spinal nerve",
+    "sympathetic nervous system"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "35.5",
+   "module_id": "m66624",
+   "chapter": {
+    "number": 35,
+    "title": "The Nervous System"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Nervous System Disorders",
+   "learning_objectives": [
+    "Describe the symptoms, potential causes, and treatment of several examples of nervous system disorders"
+   ],
+   "terms": [
+    "Alzheimer’s disease",
+    "Parkinson’s disease",
+    "attention deficit hyperactivity disorder (ADHD)",
+    "autism spectrum disorder (ASD)",
+    "epilepsy",
+    "major depression",
+    "neurodegenerative disorder",
+    "schizophrenia"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "36.1",
+   "module_id": "m66402",
+   "chapter": {
+    "number": 36,
+    "title": "Sensory Systems"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Sensory Processes",
+   "learning_objectives": [
+    "Identify the general and special senses in humans",
+    "Describe three important steps in sensory perception",
+    "Explain the concept of just-noticeable difference in sensory perception"
+   ],
+   "terms": [
+    "kinesthesia",
+    "mechanoreceptor",
+    "perception",
+    "proprioception",
+    "reception",
+    "receptive field",
+    "receptor potential",
+    "sensory receptor",
+    "sensory transduction",
+    "vestibular sense"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "36.2",
+   "module_id": "m66404",
+   "chapter": {
+    "number": 36,
+    "title": "Sensory Systems"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Somatosensation",
+   "learning_objectives": [
+    "Describe four important mechanoreceptors in human skin",
+    "Describe the topographical distribution of somatosensory receptors between glabrous and hairy skin",
+    "Explain why the perception of pain is subjective"
+   ],
+   "terms": [
+    "Golgi tendon organ",
+    "Meissner’s corpuscle",
+    "Merkel's disk",
+    "Pacinian corpuscle",
+    "Ruffini ending",
+    "free nerve ending",
+    "glabrous",
+    "muscle spindle",
+    "nociception"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "36.3",
+   "module_id": "m66405",
+   "chapter": {
+    "number": 36,
+    "title": "Sensory Systems"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Taste and Smell",
+   "learning_objectives": [
+    "Explain in what way smell and taste stimuli differ from other sensory stimuli",
+    "Identify the five primary tastes that can be distinguished by humans",
+    "Explain in anatomical terms why a dog’s sense of smell is more acute than a human’s"
+   ],
+   "terms": [
+    "bipolar neuron",
+    "glomerulus",
+    "gustation",
+    "odorant",
+    "olfaction",
+    "olfactory bulb",
+    "olfactory epithelium",
+    "olfactory receptor",
+    "papilla",
+    "pheromone",
+    "tastant",
+    "taste bud",
+    "umami"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "36.4",
+   "module_id": "m66407",
+   "chapter": {
+    "number": 36,
+    "title": "Sensory Systems"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Hearing and Vestibular Sensation",
+   "learning_objectives": [
+    "Describe the relationship of amplitude and frequency of a sound wave to attributes of sound",
+    "Trace the path of sound through the auditory system to the site of transduction of sound",
+    "Identify the structures of the vestibular system that respond to gravity"
+   ],
+   "terms": [
+    "audition",
+    "auricle",
+    "basilar membrane",
+    "cochlea",
+    "incus",
+    "inner ear",
+    "labyrinth",
+    "malleus",
+    "middle ear",
+    "organ of Corti",
+    "ossicle",
+    "outer ear",
+    "oval window",
+    "semicircular canal",
+    "stapes",
+    "stereocilia",
+    "tectorial membrane",
+    "tympanum",
+    "ultrasound"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "36.5",
+   "module_id": "m66408",
+   "chapter": {
+    "number": 36,
+    "title": "Sensory Systems"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Vision",
+   "learning_objectives": [
+    "Explain how electromagnetic waves differ from sound waves",
+    "Trace the path of light through the eye to the point of the optic nerve",
+    "Explain tonic activity as it is manifested in photoreceptors in the retina"
+   ],
+   "terms": [
+    "candela",
+    "circadian",
+    "cone",
+    "cornea",
+    "fovea",
+    "hyperopia",
+    "iris",
+    "lens",
+    "myopia",
+    "presbyopia",
+    "pupil",
+    "retina",
+    "rhodopsin",
+    "rod",
+    "superior colliculus",
+    "suprachiasmatic nucleus",
+    "tonic activity",
+    "vision"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "37.1",
+   "module_id": "m66626",
+   "chapter": {
+    "number": 37,
+    "title": "The Endocrine System"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Types of Hormones",
+   "learning_objectives": [
+    "List the different types of hormones",
+    "Explain their role in maintaining homeostasis"
+   ],
+   "terms": [
+    "amino acid-derived hormone",
+    "lipid-derived hormone",
+    "peptide hormone"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "37.2",
+   "module_id": "m66628",
+   "chapter": {
+    "number": 37,
+    "title": "The Endocrine System"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "How Hormones Work",
+   "learning_objectives": [
+    "Explain how hormones work",
+    "Discuss the role of different types of hormone receptors"
+   ],
+   "terms": [
+    "G-protein",
+    "adenylate cyclase",
+    "down-regulation",
+    "first messenger",
+    "hormone receptor",
+    "intracellular hormone receptor",
+    "phosphodiesterase (PDE)",
+    "plasma membrane hormone receptor",
+    "up-regulation"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "37.3",
+   "module_id": "m66629",
+   "chapter": {
+    "number": 37,
+    "title": "The Endocrine System"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Regulation of Body Processes",
+   "learning_objectives": [
+    "Explain how hormones regulate the excretory system",
+    "Discuss the role of hormones in the reproductive system",
+    "Describe how hormones regulate metabolism",
+    "Explain the role of hormones in different diseases"
+   ],
+   "terms": [
+    "Addison’s disease",
+    "Cushing’s disease",
+    "acromegaly",
+    "adrenocorticotropic hormone (ACTH)",
+    "aldosterone",
+    "androgen",
+    "antidiuretic hormone (ADH)",
+    "calcitonin",
+    "corticosteroid",
+    "cortisol",
+    "diabetes insipidus",
+    "diabetes mellitus",
+    "diabetogenic effect",
+    "epinephrine",
+    "estrogens",
+    "follicle-stimulating hormone (FSH)",
+    "gigantism",
+    "glucagon",
+    "glucocorticoid",
+    "gluconeogenesis",
+    "glucose-sparing effect",
+    "glycogenolysis",
+    "goiter",
+    "gonadotropin",
+    "growth hormone (GH)",
+    "growth hormone-inhibiting hormone (GHIH)",
+    "growth hormone-releasing hormone (GHRH)",
+    "hyperglycemia",
+    "hyperthyroidism",
+    "hypoglycemia",
+    "hypothyroidism",
+    "insulin",
+    "insulin-like growth factor (IGF)",
+    "mineralocorticoid",
+    "norepinephrine",
+    "osmoreceptor",
+    "oxytocin",
+    "parathyroid hormone (PTH)",
+    "pituitary dwarfism",
+    "prolactin (PRL)",
+    "prolactin-inhibiting hormone",
+    "prolactin-releasing hormone",
+    "renin",
+    "thyroglobulin",
+    "thyroid-stimulating hormone (TSH)",
+    "thyroxine (tetraiodothyronine, T4)",
+    "triiodothyronine (T3)"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "37.4",
+   "module_id": "m66630",
+   "chapter": {
+    "number": 37,
+    "title": "The Endocrine System"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Regulation of Hormone Production",
+   "learning_objectives": [
+    "Explain how hormone production is regulated",
+    "Discuss the different stimuli that control hormone levels in the body"
+   ],
+   "terms": [
+    "hormonal stimuli",
+    "humoral stimuli",
+    "neural stimuli"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "37.5",
+   "module_id": "m66631",
+   "chapter": {
+    "number": 37,
+    "title": "The Endocrine System"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Endocrine Glands",
+   "learning_objectives": [
+    "Describe the role of different glands in the endocrine system",
+    "Explain how the different glands work together to maintain homeostasis"
+   ],
+   "terms": [
+    "adrenal cortex",
+    "adrenal gland",
+    "adrenal medulla",
+    "alpha cell",
+    "anterior pituitary",
+    "atrial natriuretic peptide (ANP)",
+    "beta cell",
+    "colloid",
+    "endocrine gland",
+    "erythropoietin (EPO)",
+    "hypophyseal portal system",
+    "islets of Langerhans (pancreatic islets)",
+    "isthmus",
+    "leptin",
+    "pancreas",
+    "parafollicular cell",
+    "parathyroid gland",
+    "pituitary gland",
+    "pituitary stalk",
+    "posterior pituitary",
+    "thymus",
+    "thyroid gland"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "38.1",
+   "module_id": "m66635",
+   "chapter": {
+    "number": 38,
+    "title": "The Musculoskeletal System"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Types of Skeletal Systems",
+   "learning_objectives": [
+    "Discuss the different types of skeletal systems",
+    "Explain the role of the human skeletal system",
+    "Compare and contrast different skeletal systems"
+   ],
+   "terms": [
+    "appendicular skeleton",
+    "articulation",
+    "auditory ossicle",
+    "axial skeleton",
+    "carpus",
+    "clavicle",
+    "coxal bone",
+    "cranial bone",
+    "endoskeleton",
+    "exoskeleton",
+    "facial bone",
+    "femur",
+    "fibula",
+    "forearm",
+    "humerus",
+    "hydrostatic skeleton",
+    "hyoid bone",
+    "intervertebral disc",
+    "lower limb",
+    "metacarpus",
+    "metatarsal",
+    "patella",
+    "pectoral girdle",
+    "pelvic girdle",
+    "phalange",
+    "radius",
+    "rib",
+    "scapula",
+    "skull",
+    "sternum",
+    "tarsal",
+    "thoracic cage",
+    "tibia",
+    "ulna",
+    "vertebral column"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "38.2",
+   "module_id": "m66638",
+   "chapter": {
+    "number": 38,
+    "title": "The Musculoskeletal System"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Bone",
+   "learning_objectives": [
+    "Classify the different types of bones in the skeleton",
+    "Explain the role of the different cell types in bone",
+    "Explain how bone forms during development"
+   ],
+   "terms": [
+    "Haversian canal",
+    "appositional growth",
+    "bone",
+    "bone remodeling",
+    "calcification",
+    "compact bone",
+    "diaphysis",
+    "endochondral ossification",
+    "epiphyseal plate",
+    "epiphysis",
+    "flat bone",
+    "intramembranous ossification",
+    "irregular bone",
+    "lamella",
+    "long bone",
+    "osseous tissue",
+    "ossification",
+    "osteoblast",
+    "osteoclast",
+    "osteocyte",
+    "osteon",
+    "resorption",
+    "sesamoid bone",
+    "short bone",
+    "spongy bone tissue",
+    "sutural bone",
+    "trabeculae"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "38.3",
+   "module_id": "m66639",
+   "chapter": {
+    "number": 38,
+    "title": "The Musculoskeletal System"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Joints and Skeletal Movement",
+   "learning_objectives": [
+    "Classify the different types of joints on the basis of structure",
+    "Explain the role of joints in skeletal movement"
+   ],
+   "terms": [
+    "abduction",
+    "adduction",
+    "amphiarthrosis",
+    "angular movement",
+    "ball-and-socket joint",
+    "cartilaginous joint",
+    "circumduction",
+    "condyloid joint",
+    "depression",
+    "diarthrosis",
+    "dorsiflexion",
+    "elevation",
+    "eversion",
+    "extension",
+    "fibrous joint",
+    "flexion",
+    "gliding movement",
+    "gomphosis",
+    "hinge joint",
+    "hyperextension",
+    "inversion",
+    "joint",
+    "lateral rotation",
+    "medial rotation",
+    "opposition",
+    "pivot joint",
+    "planar joint",
+    "plantar flexion",
+    "pronation",
+    "protraction",
+    "retraction",
+    "rotational movement",
+    "saddle joint",
+    "supination",
+    "suture",
+    "symphysis",
+    "synarthrosis",
+    "synchondrosis",
+    "syndesmosis",
+    "synovial joint"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "38.4",
+   "module_id": "m66643",
+   "chapter": {
+    "number": 38,
+    "title": "The Musculoskeletal System"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Muscle Contraction and Locomotion",
+   "learning_objectives": [
+    "Classify the different types of muscle tissue",
+    "Explain the role of muscles in locomotion"
+   ],
+   "terms": [
+    "acetylcholinesterase",
+    "actin",
+    "cardiac muscle tissue",
+    "motor end plate",
+    "myofibril",
+    "myofilament",
+    "myosin",
+    "sarcolemma",
+    "sarcomere",
+    "skeletal muscle tissue",
+    "smooth muscle tissue",
+    "thick filament",
+    "thin filament",
+    "tropomyosin",
+    "troponin"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "39.1",
+   "module_id": "m66645",
+   "chapter": {
+    "number": 39,
+    "title": "The Respiratory System"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Systems of Gas Exchange",
+   "learning_objectives": [
+    "Describe the passage of air from the outside environment to the lungs",
+    "Explain how the lungs are protected from particulate matter"
+   ],
+   "terms": [
+    "alveolar duct",
+    "alveolar sac",
+    "alveolus",
+    "bronchiole",
+    "bronchus",
+    "diaphragm",
+    "larynx",
+    "mucin",
+    "mucus",
+    "nasal cavity",
+    "particulate matter",
+    "pharynx",
+    "primary bronchus",
+    "respiratory bronchiole",
+    "terminal bronchiole",
+    "trachea"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "39.2",
+   "module_id": "m66646",
+   "chapter": {
+    "number": 39,
+    "title": "The Respiratory System"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Gas Exchange across Respiratory Surfaces",
+   "learning_objectives": [
+    "Name and describe lung volumes and capacities",
+    "Understand how gas pressure influences how gases move into and out of the body"
+   ],
+   "terms": [
+    "FEV1/FVC ratio",
+    "alveolar P O 2",
+    "expiratory reserve volume (ERV)",
+    "forced expiratory volume (FEV)",
+    "functional residual capacity (FRC)",
+    "inspiratory capacity (IC)",
+    "inspiratory reserve volume (IRV)",
+    "lung capacity",
+    "lung volume",
+    "partial pressure",
+    "residual volume (RV)",
+    "respiratory quotient (RQ)",
+    "spirometry",
+    "tidal volume (TV)",
+    "total lung capacity (TLC)",
+    "venous P CO 2",
+    "venous P O 2",
+    "vital capacity (VC)"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "39.3",
+   "module_id": "m66647",
+   "chapter": {
+    "number": 39,
+    "title": "The Respiratory System"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Breathing",
+   "learning_objectives": [
+    "Describe how the structures of the lungs and thoracic cavity control the mechanics of breathing",
+    "Explain the importance of compliance and resistance in the lungs",
+    "Discuss problems that may arise due to a V/Q mismatch"
+   ],
+   "terms": [
+    "alveolar ventilation",
+    "anatomical dead space",
+    "compliance",
+    "dead space",
+    "elastic recoil",
+    "elastic work",
+    "flow-resistive",
+    "functional vital capacity (FVC)",
+    "intercostal muscle",
+    "intrapleural space",
+    "obstructive disease",
+    "physiological dead space",
+    "pleura",
+    "pleurisy",
+    "recruitment",
+    "resistance",
+    "respiratory distress syndrome",
+    "respiratory rate",
+    "restrictive disease",
+    "surfactant",
+    "ventilation/perfusion (V/Q) mismatch"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "39.4",
+   "module_id": "m66648",
+   "chapter": {
+    "number": 39,
+    "title": "The Respiratory System"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Transport of Gases in Human Bodily Fluids",
+   "learning_objectives": [
+    "Describe how oxygen is bound to hemoglobin and transported to body tissues",
+    "Explain how carbon dioxide is transported from body tissues to the lungs"
+   ],
+   "terms": [
+    "bicarbonate (HCO 3 − ) ion",
+    "bicarbonate buffer system",
+    "carbaminohemoglobin",
+    "carbonic anhydrase (CA)",
+    "chloride shift",
+    "heme group",
+    "hemoglobin",
+    "oxygen dissociation curve",
+    "oxygen-carrying capacity",
+    "sickle cell anemia",
+    "thalassemia"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "40.1",
+   "module_id": "m66650",
+   "chapter": {
+    "number": 40,
+    "title": "The Circulatory System"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Overview of the Circulatory System",
+   "learning_objectives": [
+    "Describe an open and closed circulatory system",
+    "Describe interstitial fluid and hemolymph",
+    "Compare and contrast the organization and evolution of the vertebrate circulatory system"
+   ],
+   "terms": [
+    "atrium",
+    "closed circulatory system",
+    "double circulation",
+    "gill circulation",
+    "hemocoel",
+    "hemolymph",
+    "interstitial fluid",
+    "open circulatory system",
+    "ostium",
+    "pulmocutaneous circulation",
+    "pulmonary circulation",
+    "systemic circulation",
+    "unidirectional circulation",
+    "ventricle"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "40.2",
+   "module_id": "m66651",
+   "chapter": {
+    "number": 40,
+    "title": "The Circulatory System"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Components of the Blood",
+   "learning_objectives": [
+    "List the basic components of the blood",
+    "Compare red and white blood cells",
+    "Describe blood plasma and serum"
+   ],
+   "terms": [
+    "plasma",
+    "platelet",
+    "red blood cell",
+    "serum",
+    "white blood cell"
+   ],
+   "signals": {
+    "multiple_alleles": 2
+   }
+  },
+  {
+   "number": "40.3",
+   "module_id": "m66653",
+   "chapter": {
+    "number": 40,
+    "title": "The Circulatory System"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Mammalian Heart and Blood Vessels",
+   "learning_objectives": [
+    "Describe the structure of the heart and explain how cardiac muscle is different from other muscles",
+    "Describe the cardiac cycle",
+    "Explain the structure of arteries, veins, and capillaries, and how blood flows through the body"
+   ],
+   "terms": [
+    "angina",
+    "aorta",
+    "arteriole",
+    "artery",
+    "atherosclerosis",
+    "atrioventricular valve",
+    "bicuspid valve",
+    "capillary",
+    "capillary bed",
+    "cardiac cycle",
+    "cardiomyocyte",
+    "coronary artery",
+    "coronary vein",
+    "diastole",
+    "electrocardiogram (ECG)",
+    "endocardium",
+    "epicardium",
+    "inferior vena cava",
+    "myocardial infarction",
+    "myocardium",
+    "pericardium",
+    "semilunar valve",
+    "sinoatrial (SA) node",
+    "superior vena cava",
+    "systole",
+    "tricuspid valve",
+    "vasoconstriction",
+    "vasodilation",
+    "vein",
+    "vena cava",
+    "venule"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "40.4",
+   "module_id": "m66654",
+   "chapter": {
+    "number": 40,
+    "title": "The Circulatory System"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Blood Flow and Blood Pressure Regulation",
+   "learning_objectives": [
+    "Describe the system of blood flow through the body",
+    "Describe how blood pressure is regulated"
+   ],
+   "terms": [
+    "blood pressure (BP)",
+    "cardiac output",
+    "lymph node",
+    "peripheral resistance",
+    "precapillary sphincter",
+    "stroke volume"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "41.1",
+   "module_id": "m66656",
+   "chapter": {
+    "number": 41,
+    "title": "Osmotic Regulation and Excretion"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Osmoregulation and Osmotic Balance",
+   "learning_objectives": [
+    "Define osmosis and explain its role within the body",
+    "Explain why osmoregulation and osmotic balance are important body functions",
+    "Describe active transport mechanisms",
+    "Explain osmolarity and the way in which it is measured",
+    "Describe osmoregulators or osmoconformers and how these tools allow animals to adapt to different environments"
+   ],
+   "terms": [
+    "electrolyte",
+    "molality",
+    "molarity",
+    "mole",
+    "non-electrolyte",
+    "osmoconformer",
+    "osmoregulation",
+    "osmoregulator",
+    "osmotic balance",
+    "osmotic pressure",
+    "semi-permeable membrane"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "41.2",
+   "module_id": "m66658",
+   "chapter": {
+    "number": 41,
+    "title": "Osmotic Regulation and Excretion"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "The Kidneys and Osmoregulatory Organs",
+   "learning_objectives": [
+    "Explain how the kidneys serve as the main osmoregulatory organs in mammalian systems",
+    "Describe the structure of the kidneys and the functions of the parts of the kidney",
+    "Describe how the nephron is the functional unit of the kidney and explain how it actively filters blood and generates urine",
+    "Detail the three steps in the formation of urine: glomerular filtration, tubular reabsorption, and tubular secretion"
+   ],
+   "terms": [
+    "Bowman's capsule",
+    "afferent arteriole",
+    "arcuate artery",
+    "ascending limb",
+    "calyx",
+    "cortex (animal)",
+    "cortical nephron",
+    "cortical radiate artery",
+    "countercurrent exchanger",
+    "countercurrent multiplier",
+    "descending limb",
+    "distal convoluted tubule (DCT)",
+    "efferent arteriole",
+    "glomerular filtration",
+    "glomerular filtration rate (GFR)",
+    "glomerulus (renal)",
+    "hilum",
+    "inferior vena cava",
+    "interlobar artery",
+    "juxtaglomerular cell",
+    "juxtamedullary nephron",
+    "kidney",
+    "lobes of the kidney",
+    "loop of Henle",
+    "macula densa",
+    "medulla",
+    "nephron",
+    "perirenal fat capsule",
+    "peritubular capillary network",
+    "proximal convoluted tubule (PCT)",
+    "renal artery",
+    "renal capsule",
+    "renal column",
+    "renal corpuscle",
+    "renal fascia",
+    "renal pelvis",
+    "renal pyramid",
+    "renal tubule",
+    "renal vein",
+    "segmental artery",
+    "transport maximum",
+    "tubular reabsorption",
+    "tubular secretion",
+    "ureter",
+    "urinary bladder",
+    "urine",
+    "vasa recta"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "41.3",
+   "module_id": "m66659",
+   "chapter": {
+    "number": 41,
+    "title": "Osmotic Regulation and Excretion"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Excretion Systems",
+   "learning_objectives": [
+    "Explain how vacuoles, present in microorganisms, work to excrete waste",
+    "Describe the way in which flame cells and nephridia in worms perform excretory functions and maintain osmotic balance",
+    "Explain how insects use Malpighian tubules to excrete wastes and maintain osmotic balance"
+   ],
+   "terms": [
+    "Malpighian tubule",
+    "flame cell",
+    "microvilli",
+    "nephridia",
+    "nephridiopore"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "41.4",
+   "module_id": "m66660",
+   "chapter": {
+    "number": 41,
+    "title": "Osmotic Regulation and Excretion"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Nitrogenous Wastes",
+   "learning_objectives": [
+    "Compare and contrast the way in which aquatic animals and terrestrial animals can eliminate toxic ammonia from their systems",
+    "Compare the major byproduct of ammonia metabolism in vertebrate animals to that of birds, insects, and reptiles"
+   ],
+   "terms": [
+    "ammonia",
+    "ammonotelic",
+    "antioxidant",
+    "blood urea nitrogen (BUN)",
+    "urea cycle",
+    "ureotelic",
+    "uric acid"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "41.5",
+   "module_id": "m66661",
+   "chapter": {
+    "number": 41,
+    "title": "Osmotic Regulation and Excretion"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Hormonal Control of Osmoregulatory Functions",
+   "learning_objectives": [
+    "Explain how hormonal cues help the kidneys synchronize the osmotic needs of the body",
+    "Describe how hormones like epinephrine, norepinephrine, renin-angiotensin, aldosterone, anti-diuretic hormone, and atrial natriuretic peptide help regulate waste elimination, maintain correct osmolarity, and perform other osmoregulatory functions"
+   ],
+   "terms": [
+    "angiotensin I",
+    "angiotensin II",
+    "angiotensin converting enzyme (ACE)",
+    "anti-diuretic hormone (ADH)",
+    "renin-angiotensin-aldosterone",
+    "vasodilator",
+    "vasopressin"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "42.1",
+   "module_id": "m66663",
+   "chapter": {
+    "number": 42,
+    "title": "The Immune System"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Innate Immune Response",
+   "learning_objectives": [
+    "Describe physical and chemical immune barriers",
+    "Explain immediate and induced innate immune responses",
+    "Discuss natural killer cells",
+    "Describe major histocompatibility complex I molecules",
+    "Summarize how the proteins in a complement system function to destroy extracellular pathogens"
+   ],
+   "terms": [
+    "B cell",
+    "T cell",
+    "basophil",
+    "complement system",
+    "cytokine",
+    "eosinophil",
+    "granzyme",
+    "inflammation",
+    "innate immunity",
+    "interferon",
+    "lymphocyte",
+    "macrophage",
+    "major histocompatibility complex (MHC) I/II molecule",
+    "mast cell",
+    "monocyte",
+    "natural killer (NK) cell",
+    "neutrophil",
+    "opsonization",
+    "pathogen-associated molecular pattern (PAMP)",
+    "pattern recognition receptor (PRR)",
+    "perforin"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "42.2",
+   "module_id": "m66664",
+   "chapter": {
+    "number": 42,
+    "title": "The Immune System"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Adaptive Immune Response",
+   "learning_objectives": [
+    "Explain adaptive immunity",
+    "Compare and contrast adaptive and innate immunity",
+    "Describe cell-mediated immune response and humoral immune response",
+    "Describe immune tolerance"
+   ],
+   "terms": [
+    "adaptive immunity",
+    "antigen",
+    "antigen-presenting cell (APC)",
+    "autoimmune response",
+    "cell-mediated immune response",
+    "clonal selection",
+    "cytotoxic T lymphocyte (CTL)",
+    "dendritic cell",
+    "effector cell",
+    "epitope",
+    "helper T lymphocyte (TH)",
+    "humoral immune response",
+    "immune tolerance",
+    "lymph",
+    "memory cell",
+    "mucosa-associated lymphoid tissue (MALT)",
+    "plasma cell",
+    "regulatory T (Treg) cell"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "42.3",
+   "module_id": "m66665",
+   "chapter": {
+    "number": 42,
+    "title": "The Immune System"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Antibodies",
+   "learning_objectives": [
+    "Explain cross-reactivity",
+    "Describe the structure and function of antibodies",
+    "Discuss antibody production"
+   ],
+   "terms": [
+    "affinity",
+    "antibody",
+    "avidity",
+    "cross reactivity",
+    "passive immunity"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "42.4",
+   "module_id": "m66666",
+   "chapter": {
+    "number": 42,
+    "title": "The Immune System"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Disruptions in the Immune System",
+   "learning_objectives": [
+    "Describe hypersensitivity",
+    "Define autoimmunity"
+   ],
+   "terms": [
+    "allergy",
+    "autoantibody",
+    "autoimmunity",
+    "hypersensitivities",
+    "immunodeficiency"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "43.1",
+   "module_id": "m66668",
+   "chapter": {
+    "number": 43,
+    "title": "Animal Reproduction and Development"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Reproduction Methods",
+   "learning_objectives": [
+    "Describe advantages and disadvantages of asexual and sexual reproduction",
+    "Discuss asexual reproduction methods",
+    "Discuss sexual reproduction methods"
+   ],
+   "terms": [
+    "asexual reproduction",
+    "budding",
+    "fission",
+    "fragmentation",
+    "hermaphroditism",
+    "parthenogenesis",
+    "sexual reproduction"
+   ],
+   "signals": {
+    "monohybrid_cross": 4
+   }
+  },
+  {
+   "number": "43.2",
+   "module_id": "m66671",
+   "chapter": {
+    "number": 43,
+    "title": "Animal Reproduction and Development"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Fertilization",
+   "learning_objectives": [
+    "Discuss internal and external methods of fertilization",
+    "Describe the methods used by animals for development of offspring during gestation",
+    "Describe the anatomical adaptations that occurred in animals to facilitate reproduction"
+   ],
+   "terms": [
+    "cloaca",
+    "external fertilization",
+    "internal fertilization",
+    "oviparity",
+    "ovoviviparity",
+    "spermatheca",
+    "viviparity"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "43.3",
+   "module_id": "m66673",
+   "chapter": {
+    "number": 43,
+    "title": "Animal Reproduction and Development"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Human Reproductive Anatomy and Gametogenesis",
+   "learning_objectives": [
+    "Describe human male and female reproductive anatomies",
+    "Discuss the human sexual response",
+    "Describe spermatogenesis and oogenesis and discuss their differences and similarities"
+   ],
+   "terms": [
+    "bulbourethral gland",
+    "clitoris",
+    "labia majora",
+    "labia minora",
+    "oogenesis",
+    "oviduct",
+    "penis",
+    "prostate gland",
+    "scrotum",
+    "semen",
+    "seminal vesicle",
+    "seminiferous tubule",
+    "spermatogenesis",
+    "testes",
+    "uterus",
+    "vagina"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "43.4",
+   "module_id": "m66674",
+   "chapter": {
+    "number": 43,
+    "title": "Animal Reproduction and Development"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Hormonal Control of Human Reproduction",
+   "learning_objectives": [
+    "Describe the roles of male and female reproductive hormones",
+    "Discuss the interplay of the ovarian and menstrual cycles",
+    "Describe the process of menopause"
+   ],
+   "terms": [
+    "Sertoli cell",
+    "estradiol",
+    "estrogen",
+    "follicle stimulating hormone (FSH)",
+    "gonadotropin-releasing hormone (GnRH)",
+    "inhibin",
+    "interstitial cell of Leydig",
+    "luteinizing hormone (LH)",
+    "menopause",
+    "menstrual cycle",
+    "ovarian cycle",
+    "ovulation",
+    "progesterone",
+    "testosterone"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "43.5",
+   "module_id": "m66677",
+   "chapter": {
+    "number": 43,
+    "title": "Animal Reproduction and Development"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Human Pregnancy and Birth",
+   "learning_objectives": [
+    "Explain fetal development during the three trimesters of gestation",
+    "Describe labor and delivery",
+    "Compare the efficacy and duration of various types of contraception",
+    "Discuss causes of infertility and the therapeutic options available"
+   ],
+   "terms": [
+    "contraception",
+    "gestation",
+    "human beta chorionic gonadotropin (β-HCG)",
+    "infertility",
+    "morning sickness",
+    "placenta"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "43.6",
+   "module_id": "m66678",
+   "chapter": {
+    "number": 43,
+    "title": "Animal Reproduction and Development"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Fertilization and Early Embryonic Development",
+   "learning_objectives": [
+    "Discuss how fertilization occurs",
+    "Explain how the embryo forms from the zygote",
+    "Discuss the role of cleavage and gastrulation in animal development"
+   ],
+   "terms": [
+    "acrosomal reaction",
+    "blastocyst",
+    "gastrulation",
+    "holoblastic",
+    "inner cell mass",
+    "meroblastic",
+    "polyspermy",
+    "trophoblast",
+    "zona pellucida"
+   ],
+   "signals": {
+    "x_linked": 1
+   }
+  },
+  {
+   "number": "43.7",
+   "module_id": "m66679",
+   "chapter": {
+    "number": 43,
+    "title": "Animal Reproduction and Development"
+   },
+   "unit": {
+    "number": 7,
+    "title": "Animal Structure and Function"
+   },
+   "title": "Organogenesis and Vertebrate Axis Formation",
+   "learning_objectives": [
+    "Describe the process of organogenesis",
+    "Identify the anatomical axes formed in vertebrates"
+   ],
+   "terms": [
+    "neural tube",
+    "organogenesis",
+    "somite"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "44.1",
+   "module_id": "m66410",
+   "chapter": {
+    "number": 44,
+    "title": "Ecology and the Biosphere"
+   },
+   "unit": {
+    "number": 8,
+    "title": "Ecology"
+   },
+   "title": "The Scope of Ecology",
+   "learning_objectives": [
+    "Define ecology and the four basic levels of ecological research",
+    "Describe examples of the ways in which ecology requires the integration of different scientific disciplines",
+    "Distinguish between abiotic and biotic components of the environment",
+    "Recognize the relationship between abiotic and biotic components of the environment"
+   ],
+   "terms": [
+    "abiotic",
+    "biotic",
+    "conspecifics",
+    "ecology",
+    "heterospecifics"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "44.2",
+   "module_id": "m66411",
+   "chapter": {
+    "number": 44,
+    "title": "Ecology and the Biosphere"
+   },
+   "unit": {
+    "number": 8,
+    "title": "Ecology"
+   },
+   "title": "Biogeography",
+   "learning_objectives": [
+    "Define biogeography",
+    "List and describe abiotic factors that affect the global distribution of plant and animal species",
+    "Compare the impact of abiotic forces on aquatic and terrestrial environments",
+    "Summarize the effects of abiotic factors on net primary productivity"
+   ],
+   "terms": [
+    "above-ground biomass",
+    "biogeography",
+    "biome",
+    "endemic",
+    "fall and spring turnover",
+    "net primary productivity",
+    "ocean upwelling",
+    "thermocline"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "44.3",
+   "module_id": "m66420",
+   "chapter": {
+    "number": 44,
+    "title": "Ecology and the Biosphere"
+   },
+   "unit": {
+    "number": 8,
+    "title": "Ecology"
+   },
+   "title": "Terrestrial Biomes",
+   "learning_objectives": [
+    "Identify the two major abiotic factors that determine terrestrial biomes",
+    "Recognize distinguishing characteristics of each of the eight major terrestrial biomes"
+   ],
+   "terms": [
+    "canopy",
+    "permafrost"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "44.4",
+   "module_id": "m66417",
+   "chapter": {
+    "number": 44,
+    "title": "Ecology and the Biosphere"
+   },
+   "unit": {
+    "number": 8,
+    "title": "Ecology"
+   },
+   "title": "Aquatic Biomes",
+   "learning_objectives": [
+    "Describe the effects of abiotic factors on the composition of plant and animal communities in aquatic biomes",
+    "Compare and contrast the characteristics of the ocean zones",
+    "Summarize the characteristics of standing water and flowing water freshwater biomes"
+   ],
+   "terms": [
+    "Sargassum",
+    "abyssal zone",
+    "algal bloom",
+    "aphotic zone",
+    "benthic realm",
+    "channel",
+    "coral reef",
+    "cryptofauna",
+    "ecosystem services",
+    "emergent vegetation",
+    "estuary",
+    "intertidal zone",
+    "neritic zone",
+    "oceanic zone",
+    "pelagic realm",
+    "photic zone",
+    "planktivore",
+    "predator",
+    "source water"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "44.5",
+   "module_id": "m66419",
+   "chapter": {
+    "number": 44,
+    "title": "Ecology and the Biosphere"
+   },
+   "unit": {
+    "number": 8,
+    "title": "Ecology"
+   },
+   "title": "Climate and the Effects of Global Climate Change",
+   "learning_objectives": [
+    "Define global climate change",
+    "Summarize the effects of the Industrial Revolution on global atmospheric carbon dioxide concentration",
+    "Describe three natural factors affecting long-term global climate",
+    "List two or more greenhouse gases and describe their role in the greenhouse effect"
+   ],
+   "terms": [
+    "Milankovitch cycles",
+    "clathrates",
+    "climate",
+    "global climate change",
+    "greenhouse effect",
+    "greenhouse gases",
+    "haze-effect cooling",
+    "solar intensity",
+    "weather"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "45.1",
+   "module_id": "m66686",
+   "chapter": {
+    "number": 45,
+    "title": "Population and Community Ecology"
+   },
+   "unit": {
+    "number": 8,
+    "title": "Ecology"
+   },
+   "title": "Population Demography",
+   "learning_objectives": [
+    "Describe how ecologists measure population size and density",
+    "Describe three different patterns of population distribution",
+    "Use life tables to calculate mortality rates",
+    "Describe the three types of survivorship curves and relate them to specific populations"
+   ],
+   "terms": [
+    "demography",
+    "ecology",
+    "life table",
+    "mark and recapture",
+    "mortality rate",
+    "population density",
+    "population size (N)",
+    "quadrat",
+    "species dispersion pattern",
+    "survivorship curve"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "45.2",
+   "module_id": "m66688",
+   "chapter": {
+    "number": 45,
+    "title": "Population and Community Ecology"
+   },
+   "unit": {
+    "number": 8,
+    "title": "Ecology"
+   },
+   "title": "Life Histories and Natural Selection",
+   "learning_objectives": [
+    "Describe how life history patterns are influenced by natural selection",
+    "Explain different life history patterns and how different reproductive strategies affect species’ survival"
+   ],
+   "terms": [
+    "energy budget",
+    "fecundity",
+    "iteroparity",
+    "life history",
+    "semelparity"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "45.3",
+   "module_id": "m66690",
+   "chapter": {
+    "number": 45,
+    "title": "Population and Community Ecology"
+   },
+   "unit": {
+    "number": 8,
+    "title": "Ecology"
+   },
+   "title": "Environmental Limits to Population Growth",
+   "learning_objectives": [
+    "Explain the characteristics of and differences between exponential and logistic growth patterns",
+    "Give examples of exponential and logistic growth in natural populations",
+    "Describe how natural selection and environmental adaptation led to the evolution of particular life history patterns"
+   ],
+   "terms": [
+    "J-shaped growth curve",
+    "S-shaped growth curve",
+    "biotic potential (rmax)",
+    "birth rate (B)",
+    "carrying capacity (K)",
+    "death rate (D)",
+    "exponential growth",
+    "intraspecific competition",
+    "logistic growth",
+    "population growth rate",
+    "zero population growth"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "45.4",
+   "module_id": "m66691",
+   "chapter": {
+    "number": 45,
+    "title": "Population and Community Ecology"
+   },
+   "unit": {
+    "number": 8,
+    "title": "Ecology"
+   },
+   "title": "Population Dynamics and Regulation",
+   "learning_objectives": [
+    "Give examples of how the carrying capacity of a habitat may change",
+    "Compare and contrast density-dependent growth regulation and density-independent growth regulation, giving examples",
+    "Give examples of exponential and logistic growth in wild animal populations",
+    "Describe how natural selection and environmental adaptation leads to the evolution of particular life-history patterns"
+   ],
+   "terms": [
+    "K-selected species",
+    "demographic-based population model",
+    "density-dependent regulation",
+    "density-independent regulation",
+    "interspecific competition",
+    "r-selected species"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "45.5",
+   "module_id": "m66696",
+   "chapter": {
+    "number": 45,
+    "title": "Population and Community Ecology"
+   },
+   "unit": {
+    "number": 8,
+    "title": "Ecology"
+   },
+   "title": "Human Population Growth",
+   "learning_objectives": [
+    "Discuss exponential human population growth",
+    "Explain how humans have expanded the carrying capacity of their habitat",
+    "Relate population growth and age structure to the level of economic development in different countries",
+    "Discuss the long-term implications of unchecked human population growth"
+   ],
+   "terms": [
+    "age structure",
+    "one-child policy"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "45.6",
+   "module_id": "m66698",
+   "chapter": {
+    "number": 45,
+    "title": "Population and Community Ecology"
+   },
+   "unit": {
+    "number": 8,
+    "title": "Ecology"
+   },
+   "title": "Community Ecology",
+   "learning_objectives": [
+    "Discuss the predator-prey cycle",
+    "Give examples of defenses against predation and herbivory",
+    "Describe the competitive exclusion principle",
+    "Give examples of symbiotic relationships between species",
+    "Describe community structure and succession"
+   ],
+   "terms": [
+    "Batesian mimicry",
+    "Emsleyan/Mertensian mimicry",
+    "Müllerian mimicry",
+    "aposematic coloration",
+    "camouflage",
+    "climax community",
+    "commensalism",
+    "competitive exclusion principle",
+    "environmental disturbance",
+    "foundation species",
+    "host",
+    "island biogeography",
+    "keystone species",
+    "mutualism",
+    "parasite",
+    "pioneer species",
+    "primary succession",
+    "relative species abundance",
+    "secondary succession",
+    "species richness",
+    "symbiosis"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "45.7",
+   "module_id": "m66699",
+   "chapter": {
+    "number": 45,
+    "title": "Population and Community Ecology"
+   },
+   "unit": {
+    "number": 8,
+    "title": "Ecology"
+   },
+   "title": "Behavioral Biology: Proximate and Ultimate Causes of Behavior",
+   "learning_objectives": [
+    "Compare innate and learned behavior",
+    "Discuss how movement and migration behaviors are a result of natural selection",
+    "Discuss the different ways members of a population communicate with each other",
+    "Give examples of how species use energy for mating displays and other courtship behaviors",
+    "Differentiate between various mating systems",
+    "Describe different ways that species learn"
+   ],
+   "terms": [
+    "aggressive display",
+    "behavior",
+    "behavioral biology",
+    "classical conditioning",
+    "cognitive learning",
+    "conditioned behavior",
+    "courtship display",
+    "distraction display",
+    "ethology",
+    "fixed action pattern",
+    "foraging",
+    "habituation",
+    "imprinting",
+    "innate behavior",
+    "intersexual selection",
+    "intrasexual selection",
+    "kin selection",
+    "kinesis",
+    "learned behavior",
+    "migration",
+    "monogamy",
+    "operant conditioning",
+    "polyandry",
+    "polygyny",
+    "reflex action",
+    "signal",
+    "taxis"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "46.1",
+   "module_id": "m66701",
+   "chapter": {
+    "number": 46,
+    "title": "Ecosystems"
+   },
+   "unit": {
+    "number": 8,
+    "title": "Ecology"
+   },
+   "title": "Ecology of Ecosystems",
+   "learning_objectives": [
+    "Describe the basic ecosystem types",
+    "Explain the methods that ecologists use to study ecosystem structure and dynamics",
+    "Identify the different methods of ecosystem modeling",
+    "Differentiate between food chains and food webs and recognize the importance of each"
+   ],
+   "terms": [
+    "analytical model",
+    "apex consumer",
+    "conceptual model",
+    "detrital food web",
+    "ecosystem",
+    "ecosystem dynamics",
+    "equilibrium",
+    "food chain",
+    "food web",
+    "grazing food web",
+    "holistic ecosystem model",
+    "mesocosm",
+    "microcosm",
+    "primary consumer",
+    "primary producer",
+    "resilience (ecological)",
+    "resistance (ecological)",
+    "secondary consumer",
+    "simulation model",
+    "tertiary consumer",
+    "trophic level"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "46.2",
+   "module_id": "m66702",
+   "chapter": {
+    "number": 46,
+    "title": "Ecosystems"
+   },
+   "unit": {
+    "number": 8,
+    "title": "Ecology"
+   },
+   "title": "Energy Flow through Ecosystems",
+   "learning_objectives": [
+    "Describe how organisms acquire energy in a food web and in associated food chains",
+    "Explain how the efficiency of energy transfers between trophic levels affects ecosystem structure and dynamics",
+    "Discuss trophic levels and how ecological pyramids are used to model them"
+   ],
+   "terms": [
+    "assimilation",
+    "biomagnification",
+    "biomass",
+    "chemoautotroph",
+    "ecological pyramid",
+    "gross primary productivity",
+    "net consumer productivity",
+    "net primary productivity",
+    "net production efficiency (NPE)",
+    "trophic level transfer efficiency (TLTE)"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "46.3",
+   "module_id": "m66705",
+   "chapter": {
+    "number": 46,
+    "title": "Ecosystems"
+   },
+   "unit": {
+    "number": 8,
+    "title": "Ecology"
+   },
+   "title": "Biogeochemical Cycles",
+   "learning_objectives": [
+    "Discuss the biogeochemical cycles of water, carbon, nitrogen, phosphorus, and sulfur",
+    "Explain how human activities have impacted these cycles and the potential consequences for Earth"
+   ],
+   "terms": [
+    "acid rain",
+    "biogeochemical cycle",
+    "dead zone",
+    "eutrophication",
+    "fallout",
+    "hydrosphere",
+    "nonrenewable resource",
+    "residence time",
+    "subduction"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "47.1",
+   "module_id": "m66707",
+   "chapter": {
+    "number": 47,
+    "title": "Conservation Biology and Biodiversity"
+   },
+   "unit": {
+    "number": 8,
+    "title": "Ecology"
+   },
+   "title": "The Biodiversity Crisis",
+   "learning_objectives": [
+    "Define biodiversity in terms of species diversity and abundance",
+    "Describe biodiversity as the equilibrium of naturally fluctuating rates of extinction and speciation",
+    "Identify historical causes of high extinction rates in Earth’s history"
+   ],
+   "terms": [
+    "adaptive radiation",
+    "biodiversity",
+    "biodiversity hotspot",
+    "chemical diversity",
+    "ecosystem diversity",
+    "endemic species",
+    "extinction",
+    "extinction rate",
+    "genetic diversity",
+    "heterogeneity",
+    "megafauna",
+    "species-area relationship"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "47.2",
+   "module_id": "m66708",
+   "chapter": {
+    "number": 47,
+    "title": "Conservation Biology and Biodiversity"
+   },
+   "unit": {
+    "number": 8,
+    "title": "Ecology"
+   },
+   "title": "The Importance of Biodiversity to Human Life",
+   "learning_objectives": [
+    "Identify chemical diversity benefits to humans",
+    "Identify biodiversity components that support human agriculture",
+    "Describe ecosystem services"
+   ],
+   "terms": [
+    "secondary plant compound"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "47.3",
+   "module_id": "m66709",
+   "chapter": {
+    "number": 47,
+    "title": "Conservation Biology and Biodiversity"
+   },
+   "unit": {
+    "number": 8,
+    "title": "Ecology"
+   },
+   "title": "Threats to Biodiversity",
+   "learning_objectives": [
+    "Identify significant threats to biodiversity",
+    "Explain the effects of habitat loss, the introduction of exotic species, and hunting on biodiversity",
+    "Identify the early and predicted effects of climate change on biodiversity"
+   ],
+   "terms": [
+    "bush meat",
+    "chytridiomycosis",
+    "exotic species",
+    "tragedy of the commons",
+    "white-nose syndrome"
+   ],
+   "signals": {}
+  },
+  {
+   "number": "47.4",
+   "module_id": "m66710",
+   "chapter": {
+    "number": 47,
+    "title": "Conservation Biology and Biodiversity"
+   },
+   "unit": {
+    "number": 8,
+    "title": "Ecology"
+   },
+   "title": "Preserving Biodiversity",
+   "learning_objectives": [
+    "Identify new technologies and methods for describing biodiversity",
+    "Explain the legislative framework for conservation",
+    "Describe principles and challenges of conservation preserve design",
+    "Identify examples of the effects of habitat restoration",
+    "Discuss the role of zoos in biodiversity conservation"
+   ],
+   "terms": [
+    "DNA barcoding"
+   ],
+   "signals": {}
+  }
+ ]
+}

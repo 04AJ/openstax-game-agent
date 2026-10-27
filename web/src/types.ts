@@ -225,6 +225,40 @@ export interface ConceptPreview {
   warnings: string[];
 }
 
+export interface EnginePattern {
+  adapter: string;
+  label: string;
+  weight: number;
+}
+
+/** POST /api/instructor/suggest-engines (core/pipeline/engine_fit.py) */
+export interface EngineSuggestions {
+  scope: {
+    kind: "section" | "chapter" | "unit" | "search";
+    label: string;
+    sections: { number: string; title: string; patterns: string[]; source: "concept map" | "text" }[];
+    patterns: EnginePattern[];
+  };
+  engines: {
+    id: string;
+    version: number;
+    name: string;
+    status: "draft" | "approved";
+    builtin: boolean;
+    description: string;
+    adapters: string[];
+    sections: string[];
+    score: number;
+    covers: string[];
+    missing: string[];
+    built_for: string[];
+    reason: string;
+    claude_reason?: string;
+  }[];
+  note: string | null;
+  claude: { new_game: { name: string; description: string } | null; usage: Record<string, number> } | null;
+}
+
 export interface RunAttempt {
   number: number;
   issues: string[];
