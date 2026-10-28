@@ -3,7 +3,7 @@
 An online game where undergraduate biology students apply concepts from [OpenStax Biology 2e](https://openstax.org/details/books/biology-2e) against an AI opponent that targets the concepts they find hardest.
 
 This is a project by group **ARKX**:
-Adharsh Vanchinathan, Alan Johnson, and Xinghe Chen.
+Adharsh Vanchinathan, Alan Johnson, Alex Lyon, and Xinghe Chen.
 
 ## Learning goals
 
@@ -35,55 +35,56 @@ The game connects to the class's Biology 2e unit through the class orchestrator,
   - CER explanations scored with the McNeill and Krajcik rubric [5], compared against students who study the unmodified chapter.
 - **Biggest uncertainty:** Whether the learner model can reliably tell well-understood concepts from poorly understood ones. LLMs also struggle with counterfactual reasoning without fine-tuning, and misconception diagnosis often relies on richer signals such as eye tracking [3].
 
-## Founders prototype
+## The pipeline
 
-Founders is our first game. It is built on Biology 2e §12.2 (Characteristics and Traits). You and a computer opponent settle an island hex by hex. To settle a new hex, you breed two of your colonies, and you have to predict the offspring first. The opponent explains every cross and cites the textbook passage behind it. The opponent is rule-based, and every explanation is built from the genetics adapters, so the game needs no AI service to run.
+This repo is the pipeline that turns an OpenStax section into a game. It runs as a chain of Claude skills, and every step writes a file that a teacher can review or edit before the next step runs.
 
-### Requirements
+```
+section → extract → concept map → adapters → game design → game
+```
 
-- Python 3.11 or newer
-- Node.js 18 or newer, with npm
+| Step | Done by | Writes |
+|---|---|---|
+| Extract the section's text, keeping each passage's ID | `skills/openstax-section-extractor/scripts/extract.py` | `content/extracted/bio2e-<sec>.json` |
+| Map what the section teaches | the `concept-mapper` skill | `packs/concepts/bio2e-<sec>.concepts.json` |
+| Write a calculator for each calculation concept | the `adapter-writer` skill | `packs/adapters/bio2e/` |
+| Choose a game mechanic that needs the concept | the `concept-game-mapper` skill (with `game-idea-scout` when nothing fits) | `packs/designs/<id>.design.json` |
+| Build the game | the `game-builder` skill | `games/<id>/` |
+
+The `game-pack-pipeline` skill runs all of these in order, pausing for review after the concept map, the adapters and the design.
+
+### How answers stay correct
+
+The LLM never writes an answer key.
+- **Calculations come from adapters:** small Python functions that a skill writes. An adapter is accepted only if it reproduces every result the book itself states for that concept, and a person must approve it before students see it.
+- **Everything else comes from facts:** claims paired with an exact quote, which must appear word for word in the cited passage.
+- **Games don't compute anything:** they get answers, chance outcomes and book text through a game SDK.
+
+`core/` holds the hand-written checks that enforce this. One command validates any pipeline file:
+
+```bash
+.venv/Scripts/validate-pack packs/concepts/bio2e-12-2.concepts.json   # also: an adapter registry, a design, or a game.json
+```
 
 ### Setup
 
-Run these once from the repository root. They create a virtual environment, install the Python packages, and build the web client.
+Python 3.11 or newer. From the repository root:
 
 ```bash
 python -m venv .venv
 .venv/Scripts/python -m pip install -e ".[dev]"   # macOS/Linux: .venv/bin/python
-cd web
-npm install
-npm run build
-cd ..
+.venv/Scripts/python -m pytest
 ```
 
-### Run the game
+To run the pipeline, open the repo in Claude Code and ask it to use the `game-pack-pipeline` skill on a section, for example "turn Biology 2e section 12.2 into a game".
 
-```bash
-.venv/Scripts/python -m uvicorn server.main:app   # macOS/Linux: .venv/bin/python
-```
+### Status
 
-Then open http://127.0.0.1:8000. The server checks the game content before it starts, and it records every move in `data/founders.sqlite`.
+- **Built:** the extractor, the four new skills, Xinghe's two design skills, and the checks in `core/`. §12.2 has a hand-built concept map that serves as the golden example.
+- **Not built yet:** the game SDK and the server behind it. Until they exist, generated games pass validation but can't be played.
+- **Not tried yet:** a full run of the pipeline on a new section.
 
-To work on the web client, run the server command above in one terminal and `npm run dev` in `web/` in another. Then open the address Vite prints, usually http://localhost:5173. Vite forwards API calls to the server.
-
-### How to play
-
-1. **Pick two colonies with the same trait** from **Your colonies**. Animals that look the same can have different genotypes.
-2. **Choose a hex to settle.** Use the dropdown, or click a highlighted hex on the map. Each habitat needs one particular trait.
-3. **Make your prediction:** the genotypes you think the parents have, then the offspring ratio. For eye color, which is X-linked, you predict daughters and sons separately.
-4. **Optionally explain your thinking** as a claim, evidence and reasoning, for a bonus.
-5. **Breed.** If the offspring has the trait the habitat needs, it settles the hex and starts producing supplies. If not, it joins your harbor as a new breeding colony.
-6. **Read the opponent's explanation.** Click a passage ID to read the textbook text it cites.
-
-Your other actions are a **test cross**, which reveals a hidden genotype; **recruiting** a wild animal with a known genotype; and **passing**. Every few rounds the opponent offers a trade. Be careful, because the animals it offers may hide recessive alleles. The game lasts 16 rounds. Your score is your supplies plus 2 points for each colony that is producing.
-
-### Tests
-
-```bash
-.venv/Scripts/python -m pytest                 # genetics, validation, game rules, and API
-.venv/Scripts/validate-pack packs/concepts/bio2e-12-2.concepts.json packs/founders/bio2e-12-2.json
-```
+The earlier hand-built prototype, **Founders** (a hex-settling breeding game on §12.2), is kept on the [`archive-founders`](https://github.com/04AJ/openstax-game-agent/tree/archive-founders) branch.
 
 ## Next steps
 
