@@ -2,7 +2,7 @@
 
 This document describes how the framework is built, for people working on the code. For using the game and the instructor tools, see [user-guide.md](user-guide.md). For the project's goals and how to play Founders, see the [README](../README.md).
 
-It covers development plan steps 1–10, 12, and 13, and Step 14 parts 1–7 (textbook facts, the calculator registry, the concept mapper for any section, grounding with facts, fact-based engines, ranking and research for any scope, the instructor pages without genetics wording). The rest of Step 14 (textbook-grounded games for any chapter) and Step 11 (the final documentation pass) are not done yet.
+It covers development plan steps 1–10, 12, 13, and 14 (textbook-grounded games for any chapter: textbook facts, the calculator registry, the concept mapper for any section, grounding with facts, fact-based engines, ranking and research for any scope, and the instructor pages). Step 11 (the final documentation pass) is not done yet, and the any-chapter path has not yet been run against the live API.
 
 ## Overview
 
@@ -16,13 +16,13 @@ textbook section ──pipeline──▶ concept map ──builder──▶ pack
 ```
 
 - An **engine** is game code: the rules (for example, Founders).
-- A **pack** is game content built from one section: for Founders, the species, genes, habitats, map, and trades.
+- A **pack** is game content built from one section: for Founders, the species, genes, habitats, map, and trades; for Cycle Sprint, question cards that each name a textbook fact.
 - A **settings preset** tunes a game: rule numbers, the claim-evidence-reasoning (CER) check, and which misconceptions the rival targets.
 - **Game data** pins one version of each of the three. Students play game data.
 
 Two rules hold everywhere:
 
-- **The textbook is the ground truth; the LLM never writes answers.** Every answer is a textbook fact, quoted word for word and checked against its passage (`core/facts.py`), or the result of a calculator that is itself checked against what the textbook states. The genetics adapters in `core/genetics` are the first calculator; Founders uses them. (Step 14 extends engines, grounding, and the pipeline to facts; until then, generated engines still compute their answers with the genetics adapters.)
+- **The textbook is the ground truth; the LLM never writes answers.** Every answer is a textbook fact, quoted word for word and checked against its passage (`core/facts.py`), or the result of a calculator that is itself checked against what the textbook states. The genetics adapters in `core/genetics` are the first calculator; Founders and Punnett Duel use them. Nothing else may assume genetics: the pipeline, ranking, research, grounding, validation, and the web work for any section.
 - **Everything cites the textbook.** Concepts, habitats, misconceptions, and explanations cite passage IDs that exist in the section's extract, and validation checks every one.
 
 ## Repository layout
@@ -533,4 +533,6 @@ Tests that need helpers from another test module import it by name (for example,
 
 - **Line endings:** the repository mixes LF and CRLF, and Git converts on commit. Scripted edits should keep each file's existing line endings.
 - **Commits:** one commit per development plan step, on the `adharsh` branch, ending with the co-author line.
+- **No hardcoded genetics:** genetics wording and logic live only in `core/genetics`, `core/calculators/genetics.py`, `games/founders/`, and `games/examples/punnett_duel/`. New code that needs a computed answer adds a calculator plugin (see Calculators); everything else works from textbook facts.
+- **Fake Claude in tests:** every LLM path (concept mapping, packs, engine generation, ranking, research, the opponent) is tested with a fake client. Live runs are manual and need the user's approval for the cost.
 - **License:** content derived from Biology 2e is CC BY-NC-SA 4.0. Packs and concept maps carry attribution and stay non-commercial and share-alike.
