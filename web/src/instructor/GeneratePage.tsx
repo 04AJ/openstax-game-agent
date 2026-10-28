@@ -78,13 +78,13 @@ export default function GeneratePage() {
     if (!gameIdEdited) setGameId(slugify(title));
   }, [title, gameIdEdited]);
 
-  const computed = useMemo(() => preview?.concepts.filter((c) => c.computed) ?? [], [preview]);
+  const playable = useMemo(() => preview?.concepts.filter(isPlayable) ?? [], [preview]);
 
   function loadPreview() {
     runPreview(async () => {
       const result = await api.instructor.preview(section.trim());
       setPreview(result);
-      const ids = result.concepts.filter((c) => c.computed).map((c) => c.id);
+      const ids = result.concepts.filter(isPlayable).map((c) => c.id);
       setSelected((prev) => (prev.length ? prev.filter((id) => ids.includes(id)) : ids));
     });
   }
@@ -137,7 +137,7 @@ export default function GeneratePage() {
   const engineReady = engineChoice === "existing" ? Boolean(engineId) : newName.trim() && newDescription.trim().length >= 20;
   const missing = [
     !preview && "preview the section's concepts",
-    preview && selected.length === 0 && "select at least one computed concept",
+    preview && selected.length === 0 && "select at least one concept a game can use",
     !engineReady && (engineChoice === "new" ? "name the new engine and describe its gameplay (20+ characters)" : "choose an engine"),
     !title.trim() && "give the game a title",
     !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(gameId) && "give the game an id (lowercase words joined by hyphens)",
@@ -197,16 +197,15 @@ export default function GeneratePage() {
               <strong>
                 §{preview.section.number} {preview.section.title}
               </strong>{" "}
-              · {preview.counts.computed} of {preview.counts.concepts} concepts can be computed
+              · {preview.counts.teachable} of {preview.counts.concepts} concepts can be played · {preview.counts.facts} textbook facts
             </p>
             <ul className="concept-list">
               {preview.concepts.map((c) => (
-                <li key={c.id} className={c.computed ? "" : "cited"}>
+                <li key={c.id} className={isPlayable(c) ? "" : "cited"}>
                   <label>
-                    <input type="checkbox" disabled={!c.computed} checked={selected.includes(c.id)} onChange={() => toggle(c.id)} />
+                    <input type="checkbox" disabled={!isPlayable(c)} checked={selected.includes(c.id)} onChange={() => toggle(c.id)} />
                     <span>
-                      <strong>{c.name}</strong> <code>{c.id}</code>{" "}
-                      <span className={`tag ${c.computed ? "computed" : "cited"}`}>{c.computed ? `computed · ${c.adapter}` : "cited only"}</span>
+                      <strong>{c.name}</strong> <code>{c.id}</code> <ConceptBadges concept={c} />
                       {c.summary && <span className="muted block">{c.summary}</span>}
                     </span>
                   </label>
@@ -214,12 +213,13 @@ export default function GeneratePage() {
               ))}
             </ul>
             <p className="muted small-text">
-              Only computed concepts can be played: the game works out their answers with the genetics adapters. {selected.length} selected.
-              {computed.length > 0 && (
+              A game can use any concept with textbook facts or a calculator: every answer is a fact the textbook states, quoted word for word, or
+              is computed. {selected.length} selected.
+              {playable.length > 0 && (
                 <>
                   {" "}
-                  <button className="link" onClick={() => setSelected(computed.map((c) => c.id))}>
-                    Select all computed
+                  <button className="link" onClick={() => setSelected(playable.map((c) => c.id))}>
+                    Select all playable
                   </button>
                 </>
               )}
@@ -287,7 +287,7 @@ export default function GeneratePage() {
           <>
             <label className="field">
               <span>Name</span>
-              <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Breed Race" />
+              <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Stage Race" />
             </label>
             <label className="field">
               <span>Gameplay</span>
@@ -299,7 +299,7 @@ export default function GeneratePage() {
               />
             </label>
             <p className="muted small-text">
-              Claude writes the rules and the screen; every answer is still computed by the genetics adapters. The new engine must pass automatic
+              Claude writes the rules and the screen; every answer still comes from the section's textbook facts (or a calculator, where one applies). The new engine must pass automatic
               checks (it runs, its pack is sound, and simulated games play to the end) before it is saved as a draft.
             </p>
           </>
@@ -321,7 +321,7 @@ export default function GeneratePage() {
           </label>
           <label className="field">
             <span>Title</span>
-            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Snapdragon Island" />
+            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Cell Cycle Sprint" />
           </label>
           <label className="field">
             <span>Game id</span>
@@ -331,17 +331,17 @@ export default function GeneratePage() {
                 setGameId(e.target.value);
                 setGameIdEdited(true);
               }}
-              placeholder="snapdragon-island"
+              placeholder="cell-cycle-sprint"
             />
           </label>
           <label className="field">
-            <span>Species (optional, fictional)</span>
+            <span>Organism (optional, fictional)</span>
             <input value={species} onChange={(e) => setSpecies(e.target.value)} placeholder="reefling" />
           </label>
         </div>
         {species.trim() && (
           <label className="field">
-            <span>Species description</span>
+            <span>Organism description</span>
             <input value={speciesDescription} onChange={(e) => setSpeciesDescription(e.target.value)} placeholder="A fictional reef fish." />
           </label>
         )}
@@ -365,4 +365,21 @@ export default function GeneratePage() {
 /** The brief part of a research proposal (everything but its name and gameplay description). */
 function briefOf({ name: _name, description: _description, ...brief }: GameProposal): EngineBrief {
   return brief;
+}
+
+type PreviewConcept = ConceptPreview["concepts"][number];
+
+/** A game can use a concept with textbook facts or a calculator. */
+function isPlayable(c: PreviewConcept): boolean {
+  return c.facts > 0 || c.computed;
+}
+
+function ConceptBadges({ concept: c }: { concept: PreviewConcept }) {
+  if (!isPlayable(c)) return <span className="tag cited">no facts</span>;
+  return (
+    <>
+      {c.facts > 0 && <span className="tag facts">{c.facts} fact{c.facts === 1 ? "" : "s"}</span>}
+      {c.computed && <span className="tag computed">calculator · {c.calculator ?? c.adapter}</span>}
+    </>
+  );
 }

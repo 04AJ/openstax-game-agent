@@ -92,12 +92,13 @@ This needs Claude credentials on the server. If the server has none, the **Gener
 
 The page has three parts:
 
-**1. Textbook section.** Type a section number (for example `12.2`) and click **Preview concepts**. The first preview of a section takes a few minutes while Claude maps it; after that it is instant. The page then lists the section's concepts:
+**1. Textbook section.** Type a section number (for example `10.2`) and click **Preview concepts**. Any section of the book works. The first preview of a section takes a few minutes while Claude maps it; after that it is instant. The page then lists the section's concepts, each with badges:
 
-- **computed** concepts have a genetics adapter, so the game can work out their answers. Only these can be selected; all of them start selected.
-- **cited only** concepts are kept in the concept map for reference but can't be played.
+- **N facts** (blue): how many textbook facts Claude found for the concept, each checked against a word-for-word quote. Every answer in a game is one of these facts.
+- **calculator** (green): the concept's answers can also be computed, for example a Punnett-square cross. Only a few topics have one.
+- **no facts** (grey): nothing a game can ask about. These can't be selected.
 
-The count above the list says how many can be computed (for §12.2, 9 of 12). Untick the concepts you don't want; Founders needs at least two. Any warnings from the concept map are listed under the concepts.
+Every concept with facts or a calculator can be played, and all of them start selected. The line above the list counts them and the section's facts (for §10.2, 7 of 7 concepts and 49 facts). Untick the concepts you don't want; **Select all playable** ticks them all again. Founders needs at least two concepts with a calculator. Any warnings from the concept map are listed under the concepts.
 
 **2. Kind of game.** Choose **An existing engine** (Founders, or an engine Claude wrote earlier), or **A new kind of game** (see [below](#creating-a-new-kind-of-game)). Not sure which? See [Finding the best kind of game](#finding-the-best-kind-of-game).
 
@@ -105,8 +106,8 @@ The count above the list says how many can be computed (for §12.2, 9 of 12). Un
 
 - **Settings preset:** the preset the game uses (`default` unless you made others on the **Settings** page).
 - **Title:** what students see on the start page. The **Game id** fills itself in from the title; change it if you like (lowercase words joined by hyphens).
-- **Species** (optional): a fictional species for the game, with a short description. Never a human.
-- **Notes for the builder** (optional): anything else for Claude, such as "Keep habitat descriptions to one sentence."
+- **Organism** (optional): a fictional organism for games that have one, with a short description. Never a human.
+- **Notes for the builder** (optional): anything else for Claude, such as "Keep card prompts to one sentence."
 
 The page lists anything still missing above the **Start the run** button. Click it, and the run's page opens.
 
@@ -124,14 +125,18 @@ The box starts with the section from part 1. The answer is instant and free. It 
 - **What this part of the book offers a game.** Every answer in a game comes from the textbook: facts it states (definitions, stage orders, categories, functions, causes and effects, and so on), and, for a few topics such as inheritance, a calculator that computes outcomes. A section that already has a pack is judged by its concept map; other sections are estimated from their glossary terms and learning objectives.
 - **Every engine, best fit first**, with a fit score out of 100: how much of a pack each section here could supply for the engine (the kinds of facts or the calculator its games are made of), plus a bonus when the engine was built for similar topics and another when it already has a pack for a section here.
 
-When the server has Claude credentials, Claude also judges the ranking (the **Ask Claude** box is ticked by default): it reorders the engines by how well their gameplay suits the sections' learning objectives, says for each whether it fits, gives a reason, and, if nothing fits well, suggests a new kind of game. This takes about a minute and costs a few cents (the page shows the estimate). Untick the box for the instant, free score alone. Claude can't change the scores, and it can't call an engine a fit when the section can't supply its content.
+Each engine shows its genre, its fit score, what its games are made of (fact kinds in blue when this part of the book states them, grey when it doesn't; **calculator** for engines that compute answers), and, for a chapter or unit, which sections could supply a game.
+
+When the server has Claude credentials, Claude also judges the ranking (the **Ask Claude** box is ticked by default): it reorders the engines by how well their gameplay suits the sections' learning objectives, marks each **Claude: fits** or **Claude: doesn't fit**, gives a reason, and, if nothing fits well, suggests a new kind of game. This takes about a minute and costs a few cents (the page shows the estimate). Untick the box for the instant, free score alone. Claude can't change the scores, and it can't call an engine a fit when the section can't supply its content.
 
 **When no engine fits** (Claude says none does, or, without Claude, none scores 60 or more), the page says so and offers **Research a new kind of game**. Claude searches the web for game genres and gameplay that suit these sections (game-based learning studies, classroom games for the topic, well-known turn-based games) and proposes 2 or 3 designs, best first. It takes a minute or two and needs Claude credentials; the page shows what it cost. Each design is a brief for the new engine:
 
 - its genre and a name;
 - the gameplay: what the student does each turn, what the rival does, how points are scored, and how it ends;
-- its content: the kinds of textbook facts (and any calculator) its games are made of, and how each answer comes from them;
-- the learning objectives it teaches, in the book's words, and what the screen shows;
+- **Made of:** the kinds of textbook facts (and any calculator) its games are made of;
+- **Answers:** how each correct answer and the wrong choices come from those facts;
+- **Teaches:** the learning objectives it covers, in the book's words;
+- **Screen:** what the student sees and clicks;
 - why it fits these sections and the games it borrows from;
 - its sources, as links (only pages Claude's searches actually found).
 
@@ -161,19 +166,19 @@ A run's page updates by itself while the run works. Each step takes a few minute
 
 When the run **succeeds**, a **Drafts** table lists what it saved (the pack and game, plus the engine for a new kind of game). Click **Preview the game** and play it through. When you're happy, click **Approve all**: it approves the engine, pack, settings, and game in that order, and the game appears on the students' start page.
 
-When the run **fails**, the error at the top says what went wrong, and the failed stage lists every problem from Claude's last attempt (earlier attempts are under **Earlier attempts**). Common causes are a section with too few computed concepts, or content that kept failing the textbook checks.
+When the run **fails**, the error at the top says what went wrong, and the failed stage lists every problem from Claude's last attempt (earlier attempts are under **Earlier attempts**). Common causes are a section with too few concepts a game can use, or content that kept failing the textbook checks.
 
 **Duplicate and edit** opens the Generate page filled in with the run's choices and a new title and game id. Change what you need and start again.
 
 The **Runs** tab lists every run with its game, section, engine, status, and start time. Click one to open its page.
 
-Every pack the pipeline builds passes the same checks as the hand-built §12.2 pack: every citation is a real textbook passage, every answer is computed by the adapters, the section's off-limits topics never appear, and every habitat can actually be reached in play. Generated games still deserve a playthrough before you approve them.
+Every pack the pipeline builds passes the same checks as the hand-built §12.2 pack: every citation is a real textbook passage, every answer is a textbook fact (or computed, where a calculator applies), the section's off-limits topics never appear, and, for Founders, every habitat can actually be reached in play. Generated games still deserve a playthrough before you approve them.
 
 ### Creating a new kind of game
 
 Instead of building another Founders island, a run can ask Claude to write a new kind of game (a new **engine**) from your description of the gameplay. On the Generate page, choose **A new kind of game**, give it a **Name**, and describe the **Gameplay** in plain terms: what the student does each turn, what the rival does, and how points are scored. For example:
 
-> Each round, three crosses are on the table. The student picks one and predicts how likely a phenotype is; the rival then claims one of the remaining crosses.
+> Each round, three question cards are on the table: a stage's place in mitosis, what a term means, or where a structure is found. The student picks one and answers from the choices; the rival then claims one of the remaining cards.
 
 The run gets an extra stage before the pack. Claude writes the game's rules, its screen, and a pack for the section. Before anything is saved, the new engine must pass automatic checks:
 
@@ -190,7 +195,7 @@ If a check fails, the problems go back to Claude for another try (up to two). Th
 
 **Reusing an engine:** once an engine exists, it appears under **An existing engine** on the Generate page. Pick it to build a new pack for it (another section, or another title). The new pack goes through the same checks.
 
-Every answer in a generated game is still computed by the genetics adapters; Claude only writes the rules and the screen.
+Every answer in a generated game still comes from the section's textbook facts (or a calculator, where one applies); Claude only writes the rules and the screen.
 
 ### Settings presets
 
@@ -256,7 +261,7 @@ A pairing (leaving out a part's `version` uses the newest):
 }
 ```
 
-A generation run (`engine` can instead be `{"new": {"name": "...", "description": "..."}}`; leaving out `concepts` uses every computed concept):
+A generation run (`engine` can instead be `{"new": {"name": "...", "description": "..."}}`; leaving out `concepts` uses every concept with facts or a calculator):
 
 ```json
 {
@@ -289,6 +294,6 @@ curl -X POST http://127.0.0.1:8000/api/instructor/runs -H "Content-Type: applica
 | A run shows "the process running it stopped before it finished" | The server (or script) running it was stopped. Click **Duplicate and edit** and start it again. |
 | The Pack list on the Pair page is empty | No pack exists for that engine yet. Build one on the Generate page. |
 | "no games entry ..." when opening a game | The link points at a game that doesn't exist on this server. Go back to the game list. |
-| A new engine's run failed at the engine stage | Read the stage's problems. Common causes: the description asks for something the genetics adapters can't compute, or the game never ends. Rephrase the gameplay and start again with **Duplicate and edit**. |
+| A new engine's run failed at the engine stage | Read the stage's problems. Common causes: the gameplay needs answers the section's facts don't give, or the game never ends. Rephrase the gameplay and start again with **Duplicate and edit**. |
 | A generated game's screen is blank | Open the game in a regular browser (Chrome, Edge, Firefox, Safari); some embedded browsers block the sandboxed frame the screen runs in. |
 | A generated game shows a list of moves instead of a screen | The server had no Node.js when the engine was made, so its screen wasn't built. The game still plays. |

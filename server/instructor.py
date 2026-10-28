@@ -25,7 +25,7 @@ from pydantic import BaseModel
 from core.library import Library
 from core.pipeline import ExtractStageError, GenerationError, RequestError, Runner
 from core.pipeline.book_index import load_index
-from core.pipeline.engine_fit import ScopeError, claude_ranking, rank_engines, resolve_scope
+from core.pipeline.engine_fit import PATTERN_LABELS, ScopeError, claude_ranking, rank_engines, resolve_scope
 from core.pipeline.game_research import research_new_game
 
 
@@ -81,6 +81,7 @@ def instructor_router(runner: Runner | None, library: Library, unavailable_reaso
                 "name": c["name"],
                 "adapter": c.get("adapter"),
                 "computed": bool(c.get("adapter")),
+                "calculator": PATTERN_LABELS.get(c["adapter"], c["adapter"]) if c.get("adapter") else None,
                 "facts": fact_counts.get(c["id"], 0),
                 "objectives": c.get("objectives", []),
                 "summary": c.get("summary", ""),

@@ -78,3 +78,8 @@ export function estimatedCost(usage: Record<string, number>): number {
 export function formatDate(iso: string): string {
   return new Date(iso).toLocaleString();
 }
+
+/** How an instructor reads a textbook fact kind (core/facts.py KINDS). */
+export function kindLabel(kind: string): string {
+  return kind === "cause_effect" ? "cause and effect" : kind.replace(/_/g, " ");
+}

@@ -220,11 +220,16 @@ function StageRow({ name, stage, active }: { name: string; stage?: RunStage; act
 function StageDetail({ detail }: { detail: Record<string, unknown> }) {
   const games = detail.simulated_games as { seed: number; actions: number; winner: string; explanations: number }[] | undefined;
   const computed = detail.computed as string[] | undefined;
+  const teachable = detail.teachable as string[] | undefined;
   return (
     <p className="muted small-text">
       {typeof detail.passages === "number" && `${detail.passages} passages. `}
       {detail.reused === true && "Reused the concept map made earlier for this section (no new cost). "}
-      {typeof detail.concepts === "number" && `${detail.concepts} concepts, ${computed?.length ?? 0} computed. `}
+      {typeof detail.concepts === "number" &&
+        `${detail.concepts} concepts, ${teachable?.length ?? computed?.length ?? 0} a game can use` +
+          (typeof detail.facts === "number" ? `, ${detail.facts} textbook facts` : "") +
+          (computed?.length ? `, ${computed.length} with a calculator` : "") +
+          ". "}
       {typeof detail.from === "string" && `From ${detail.from}. `}
       {games &&
         `${games.length} simulated games played to the end (${games.map((g) => `${g.actions} moves, ${g.explanations} explanations`).join("; ")}).`}

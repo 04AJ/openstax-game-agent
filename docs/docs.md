@@ -2,7 +2,7 @@
 
 This document describes how the framework is built, for people working on the code. For using the game and the instructor tools, see [user-guide.md](user-guide.md). For the project's goals and how to play Founders, see the [README](../README.md).
 
-It covers development plan steps 1–10, 12, and 13, and Step 14 parts 1–6 (textbook facts, the calculator registry, the concept mapper for any section, grounding with facts, fact-based engines, ranking and research for any scope). The rest of Step 14 (textbook-grounded games for any chapter) and Step 11 (the final documentation pass) are not done yet.
+It covers development plan steps 1–10, 12, and 13, and Step 14 parts 1–7 (textbook facts, the calculator registry, the concept mapper for any section, grounding with facts, fact-based engines, ranking and research for any scope, the instructor pages without genetics wording). The rest of Step 14 (textbook-grounded games for any chapter) and Step 11 (the final documentation pass) are not done yet.
 
 ## Overview
 
@@ -291,7 +291,7 @@ The client uses `react-router-dom` 6.26.2. Routes are declared in `web/src/main.
 | `/play/:gameDataId` | `pages/PlayPage.tsx` → `FoundersGame.tsx` or `pages/EngineGame.tsx` | One game, on whichever engine its game data pins. The game in progress is saved in localStorage per game data entry. |
 | `/instructor/preview/:gameDataId` | `pages/PlayPage.tsx` | The same, with a banner for draft games. |
 | `/instructor` | `instructor/InstructorShell.tsx` + `LibraryPage.tsx` | The shell (tabs and an outlet) around the library: the latest version of each entry in four lists, a summary per row, Play or Preview, Approve, and a version history per entry. |
-| `/instructor/generate` | `instructor/GeneratePage.tsx` | Section → concept preview (checkboxes; only computed concepts can be selected) → existing or new engine → settings, title, game id, theme, notes → start a run. `?from=<run id>` fills the form from `POST /runs/{id}/duplicate`. |
+| `/instructor/generate` | `instructor/GeneratePage.tsx` | Section → concept preview (checkboxes with fact-count and calculator badges; concepts with facts or a calculator can be selected) → existing or new engine → settings, title, game id, theme, notes → start a run. `?from=<run id>` fills the form from `POST /runs/{id}/duplicate`. |
 | `/instructor/runs` | `instructor/RunsPage.tsx` | Every run, newest first. |
 | `/instructor/runs/:runId` | `instructor/RunPage.tsx` | One run: stages, attempts, issues, warnings, token usage and an estimated cost, the drafts it saved, Preview, and Approve all. |
 | `/instructor/settings` | `instructor/SettingsPage.tsx` | Settings presets: a form that saves a new version (rule overrides, CER mode, misconception focus), and approval. |
@@ -372,7 +372,7 @@ A generation request (`core/schema/generation-request.schema.json`):
 | Endpoint | Purpose |
 |---|---|
 | `GET /api/instructor/status` | Whether the pipeline can call Claude, why not, and the model. |
-| `POST /api/instructor/preview-concepts` `{section, ref?}` | The concept map, summarized: concepts marked computed or not, counts, misconceptions, warnings. |
+| `POST /api/instructor/preview-concepts` `{section, ref?}` | The concept map, summarized: each concept's fact count and calculator (`adapter`, its `calculator` label, `computed`), counts (`concepts`, `computed`, `facts`, `teachable`), misconceptions, warnings. |
 | `POST /api/instructor/runs` | Start a run in the background. Invalid requests return 422 with issues. |
 | `GET /api/instructor/runs`, `GET /api/instructor/runs/{id}` | Follow runs. |
 | `POST /api/instructor/runs/{id}/duplicate` | The run's request with a free game ID and title, ready to edit and resubmit. |
@@ -438,7 +438,7 @@ Nothing is generated until the instructor approves a design. Approval is an ordi
 
 ### Client
 
-`instructor/EngineSuggestions.tsx` sits in a collapsible box in the Generate page's "Kind of game" panel. Its query follows the section field until edited. Results show the scope, its patterns, a fit bar per engine, Claude's reasons when asked for, and buttons that fill the form: **Use this engine**, a link for each section that teaches a computable pattern (a run covers one section), and **Describe a new kind of game instead** (pre-filled with Claude's `new_game` idea, if any). When no engine fits, a banner offers **Research a new kind of game** (and **Research a new kind of game anyway** when one does). `instructor/GameResearch.tsx` shows the designs with their content and sources and a section picker (defaulting to the section that states most of the design's objectives, then its fact kinds and calculators, then the most facts). **Ask Claude** is ticked by default. **Approve and generate** calls `GeneratePage`'s `approveDesign`, which starts the run with the form's settings, theme, title (or "<name>: <section title>"), and selected concepts when the form previewed that section, then opens the run page. **Edit it in the form first** fills the form instead.
+`instructor/EngineSuggestions.tsx` sits in a collapsible box in the Generate page's "Kind of game" panel. Its query follows the section field until edited. Results show the scope, its fact kinds with counts (blue `tag facts`) and any calculators (green `tag computed`), and a card per engine: genre, fit bar, Claude's verdict (`claude-yes` / `claude-no` tags) and reason, its content manifest (fact kinds in blue when the scope states them, grey otherwise), and its playable sections. Buttons fill the form: **Use this engine**, a link for each section with content (a run covers one section), and **Describe a new kind of game instead** (pre-filled with Claude's `new_game` idea, if any). When no engine fits, a banner offers **Research a new kind of game** (and **Research a new kind of game anyway** when one does). The no-fit banner says whether Claude judged it or the scores did. `instructor/GameResearch.tsx` shows each brief as a card (a `dl.brief`: Made of, Answers, Teaches, Screen) with its sources and a section picker (defaulting to the section that states most of the design's objectives, then its fact kinds and calculators, then the most facts). **Ask Claude** is ticked by default. **Approve and generate** calls `GeneratePage`'s `approveDesign`, which starts the run with the form's settings, theme, title (or "<name>: <section title>"), and selected concepts when the form previewed that section, then opens the run page. **Edit it in the form first** fills the form instead.
 
 ## Generated engines (step 9)
 

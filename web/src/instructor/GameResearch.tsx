@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
 import type { EngineSuggestions, GameProposal, GameResearch as Research } from "../types";
-import { estimatedCost } from "./common";
+import { estimatedCost, kindLabel } from "./common";
 
 type Section = EngineSuggestions["scope"]["sections"][number];
 
 /**
- * Researched designs for a new kind of game, each with its sources. Approving one starts a
- * new-engine run for the chosen section with that gameplay as the design.
+ * Researched briefs for a new kind of game: gameplay, content, how answers are derived, the
+ * learning objectives it teaches, the screen, and sources. Approving one starts a new-engine
+ * run for the chosen section that carries the brief.
  */
 export default function GameResearch({
   research,
@@ -25,8 +26,8 @@ export default function GameResearch({
   return (
     <div className="research">
       <p className="small-text muted">
-        Claude ran {research.searches} web search{research.searches === 1 ? "" : "es"} and proposes {research.proposals.length} design
-        {research.proposals.length === 1 ? "" : "s"}, best first · about ${estimatedCost(research.usage).toFixed(2)}
+        Claude ran {research.searches} web search{research.searches === 1 ? "" : "es"} and proposes {research.proposals.length} brief
+        {research.proposals.length === 1 ? "" : "s"} for a new engine, best first · about ${estimatedCost(research.usage).toFixed(2)}
       </p>
       <ol className="suggest-list">
         {research.proposals.map((p, i) => (
@@ -68,19 +69,33 @@ function Proposal({
       </div>
       <p>{proposal.description}</p>
       <p className="claude-reason small-text">{proposal.why}</p>
-      <p className="small-text">
-        Content:{" "}
-        {proposal.content.fact_kinds.map((k) => (
-          <span key={k} className="tag cited pattern-tag">
-            {k.replace("_", " ")} facts
-          </span>
-        ))}
-        {proposal.content.calculators.map((a) => (
-          <span key={a} className="tag computed pattern-tag">
-            {labels[a] ?? a}
-          </span>
-        ))}
-      </p>
+      <dl className="brief small-text">
+        <dt>Made of</dt>
+        <dd>
+          {proposal.content.fact_kinds.map((k) => (
+            <span key={k} className="tag facts pattern-tag">
+              {kindLabel(k)} facts
+            </span>
+          ))}
+          {proposal.content.calculators.map((a) => (
+            <span key={a} className="tag computed pattern-tag">
+              {labels[a] ?? a}
+            </span>
+          ))}
+        </dd>
+        <dt>Answers</dt>
+        <dd>{proposal.answers}</dd>
+        <dt>Teaches</dt>
+        <dd>
+          <ul>
+            {proposal.objectives.map((o) => (
+              <li key={o}>{o}</li>
+            ))}
+          </ul>
+        </dd>
+        <dt>Screen</dt>
+        <dd>{proposal.ui}</dd>
+      </dl>
       {proposal.inspirations.length > 0 && <p className="small-text muted">Inspired by {proposal.inspirations.join(", ")}</p>}
       <details className="small-text">
         <summary>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import type { GameProposal, GameResearch as Research, EngineSuggestions as Suggestions } from "../types";
-import { ProblemBanner, StatusBadge, estimatedCost, useAction } from "./common";
+import { ProblemBanner, StatusBadge, estimatedCost, kindLabel, useAction } from "./common";
 import GameResearch from "./GameResearch";
 
 type Section = Suggestions["scope"]["sections"][number];
@@ -50,7 +50,8 @@ export default function EngineSuggestions({
 
   const idea = result?.claude?.new_game ?? undefined;
   const usage = result?.claude?.usage;
-  const covered = result?.scope.sections.filter((s) => s.patterns.length > 0) ?? [];
+  const covered = result?.scope.sections.filter((s) => s.facts > 0 || s.patterns.length > 0) ?? [];
+  const calculatorLabel = (a: string) => result?.scope.patterns.find((p) => p.adapter === a)?.label ?? a.replace(/_/g, " ");
 
   function startResearch() {
     setResearch(null);
@@ -77,7 +78,7 @@ export default function EngineSuggestions({
               setEdited(true);
             }}
             onKeyDown={(e) => e.key === "Enter" && query.trim() && search()}
-            placeholder="12.2, chapter 12, unit 3, or a topic like blood types"
+            placeholder="10.2, chapter 10, unit 3, or a topic like mitosis"
           />
         </label>
         <button className="ghost" onClick={search} disabled={busy || !query.trim()}>
@@ -86,7 +87,7 @@ export default function EngineSuggestions({
       </div>
       <label className="small-text check">
         <input type="checkbox" checked={askClaude && claudeAvailable} disabled={!claudeAvailable} onChange={(e) => setAskClaude(e.target.checked)} /> Ask Claude to
-        explain the ranking (takes about a minute and costs a few cents){!claudeAvailable && " — unavailable on this server"}
+        judge which engines fit (takes about a minute and costs a few cents){!claudeAvailable && " — unavailable on this server"}
       </label>
       <ProblemBanner problem={problem} onDismiss={clear} />
 
@@ -96,12 +97,22 @@ export default function EngineSuggestions({
             <strong>{result.scope.label}</strong>{" "}
             <span className="muted">
               · {result.scope.sections.length} section{result.scope.sections.length === 1 ? "" : "s"}
-              {covered.length > 0 && `, ${covered.length} teaching patterns a game can compute`}
+              {covered.length > 0 && covered.length < result.scope.sections.length && `, ${covered.length} with content a game can use`}
             </span>
           </p>
+          {result.scope.kinds.length > 0 && (
+            <p className="small-text">
+              Textbook facts here, most first{result.scope.sections.some((s) => s.source === "text") && " (estimated from the glossary and learning objectives)"}:{" "}
+              {result.scope.kinds.map((k) => (
+                <span key={k.kind} className="tag facts pattern-tag">
+                  {k.label} · {k.count}
+                </span>
+              ))}
+            </p>
+          )}
           {result.scope.patterns.length > 0 && (
             <p className="small-text">
-              Patterns taught, most emphasized first:{" "}
+              Calculators it needs, most emphasized first:{" "}
               {result.scope.patterns.map((p) => (
                 <span key={p.adapter} className="tag computed pattern-tag">
                   {p.label}
@@ -123,8 +134,11 @@ export default function EngineSuggestions({
           {!result.note && !result.fits && (
             <div className="banner warn-banner no-fit">
               <p>
-                <strong>No existing engine fits this well.</strong> The best scores {result.engines[0]?.score ?? 0}; an engine fits at {result.fit_score} or more.
-                Claude can search the web for game genres and gameplay that suit these sections and propose 2 or 3 designs for a new kind of game. It takes a minute
+                <strong>No existing engine fits this well.</strong>{" "}
+                {result.claude
+                  ? "Claude judged that none of the engines would teach these sections well."
+                  : `The best scores ${result.engines[0]?.score ?? 0}; an engine fits at ${result.fit_score} or more.`}{" "}
+                Claude can search the web for game genres and gameplay that suit these sections and propose 2 or 3 briefs for a new kind of game. It takes a minute
                 or two; the cost is shown afterwards.
               </p>
               {researchButton("Research a new kind of game", true)}
@@ -138,7 +152,11 @@ export default function EngineSuggestions({
                 <li key={e.id} className={i === 0 ? "best" : ""}>
                   <div className="suggest-head">
                     <strong>{e.name}</strong> <StatusBadge status={e.status} />
-                    {i === 0 && e.fits && <span className="tag computed">best fit</span>}
+                    {e.genre && <span className="tag cited">{e.genre}</span>}
+                    {i === 0 && (e.claude_fits ?? e.fits) && <span className="tag computed">best fit</span>}
+                    {e.claude_fits !== undefined && (
+                      <span className={`tag ${e.claude_fits ? "claude-yes" : "claude-no"}`}>{e.claude_fits ? "Claude: fits" : "Claude: doesn't fit"}</span>
+                    )}
                     <span className="fit" aria-label={`fit ${e.score} out of 100`}>
                       <span className="fit-bar">
                         <span style={{ width: `${e.score}%` }} />
@@ -149,9 +167,21 @@ export default function EngineSuggestions({
                   {e.description && <p className="muted small-text">{e.description}</p>}
                   {e.claude_reason && <p className="claude-reason">{e.claude_reason}</p>}
                   <p className="small-text">{e.reason}</p>
-                  {e.missing.length > 0 && e.covers.length > 0 && (
-                    <p className="small-text muted">Hasn't played yet: {e.missing.map((a) => result.scope.patterns.find((p) => p.adapter === a)?.label ?? a).join(", ")}</p>
+                  {(e.content.fact_kinds.length > 0 || e.content.calculators.length > 0) && (
+                    <p className="small-text">
+                      Made of:{" "}
+                      {e.content.fact_kinds.map((k) => (
+                        <span key={k} className={`tag ${e.kinds.includes(k) ? "facts" : "cited"} pattern-tag`} title={e.kinds.includes(k) ? "stated here" : "not found here"}>
+                          {kindLabel(k)} facts
+                        </span>
+                      ))}
+                      {e.content.calculators.length > 0 && <span className="tag computed pattern-tag">calculator</span>}
+                    </p>
                   )}
+                  {e.playable_sections.length > 0 && result.scope.sections.length > 1 && (
+                    <p className="small-text muted">Sections that could supply a pack: §{e.playable_sections.join(", §")}</p>
+                  )}
+                  {e.missing.length > 0 && e.covers.length > 0 && <p className="small-text muted">Doesn't compute: {e.missing.map(calculatorLabel).join(", ")}</p>}
                   <button className="small" onClick={() => onUse(e.id)}>
                     Use this engine
                   </button>

@@ -2682,6 +2682,22 @@ a {
   color: var(--muted);
 }
 
+/* Textbook facts: blue, beside green calculator tags. */
+.tag.facts {
+  background: var(--student-soft);
+  color: var(--student);
+}
+
+.tag.claude-yes {
+  background: var(--good-soft);
+  color: var(--good);
+}
+
+.tag.claude-no {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
 .block {
   display: block;
 }
@@ -2912,7 +2928,7 @@ button.link:hover:not(:disabled) {
   gap: 8px;
 }
 
-.suggest-list li {
+.suggest-list > li {
   border: 1px solid var(--line);
   border-radius: 10px;
   padding: 10px 12px;
@@ -2922,7 +2938,7 @@ button.link:hover:not(:disabled) {
   justify-items: start;
 }
 
-.suggest-list li.best {
+.suggest-list > li.best {
   border-color: color-mix(in srgb, var(--good) 50%, var(--line));
 }
 
@@ -3031,6 +3047,40 @@ a.home-button:focus-visible {
 .research {
   display: grid;
   gap: 6px;
+}
+
+/* An engine brief: label column beside the value on wide screens, stacked on phones. */
+.brief {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 0;
+  overflow-wrap: anywhere;
+  justify-self: stretch;
+}
+
+.brief dt {
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.brief dd {
+  margin: 0;
+}
+
+.brief ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+@media (max-width: 640px) {
+  .brief {
+    grid-template-columns: 1fr;
+  }
+
+  .brief dd {
+    margin-bottom: 4px;
+  }
 }
 
 .research .suggest-list p {

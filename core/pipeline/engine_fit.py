@@ -246,11 +246,11 @@ def _reason(scope: Scope, engine: dict[str, Any], per_section: dict[str, float],
         return "Declares no content and has no packs yet, so there is no record of what it can play."
     what = []
     if content["fact_kinds"]:
-        what.append(f"{', '.join(KIND_LABELS[k] for k in content['fact_kinds'])} facts")
+        what.append(f"plays {', '.join(KIND_LABELS[k] for k in content['fact_kinds'])} facts")
     if content["calculators"]:
-        what.append("calculator patterns")
+        what.append("computes answers with a calculator")
     playable_n = sum(1 for v in per_section.values() if v >= PLAYABLE)
-    parts = [f"Plays {' and '.join(what)}; {playable_n} of the {len(per_section)} sections here could supply a pack"]
+    parts = [f"{' and '.join(what).capitalize()}; {playable_n} of the {len(per_section)} sections here could supply a pack"]
     needed = _by_need(scope)
     if needed and content["calculators"]:
         covered = [a for a in needed if a in content["calculators"]]

@@ -173,7 +173,7 @@ export default function EngineGame({ gameDataId, preview = false }: { gameDataId
             <span className="muted">Newest first</span>
           </div>
           {explanations.length === 0 ? (
-            <p className="muted">After each prediction, the rival explains the cross and cites the textbook.</p>
+            <p className="muted">After each answer, the rival explains it and quotes the textbook.</p>
           ) : (
             <ol className="feed-list">
               {explanations.map(({ seq, round, source, explanation }) => (

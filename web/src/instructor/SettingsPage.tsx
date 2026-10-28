@@ -220,7 +220,7 @@ export default function SettingsPage() {
 
         <label className="field">
           <span>Misconception focus (optional): misconception ids, separated by commas</span>
-          <input value={focus} onChange={(e) => setFocus(e.target.value)} placeholder="same-phenotype-same-genotype" />
+          <input value={focus} onChange={(e) => setFocus(e.target.value)} placeholder="a misconception id from the concept map" />
           <span className="muted small-text">Checked against the pack when the preset is paired into a game.</span>
         </label>
 

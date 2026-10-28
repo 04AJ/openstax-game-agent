@@ -219,9 +219,21 @@ export interface ConceptPreview {
   section: { number: string; title: string };
   commit: string | null;
   learning_objectives: string[];
-  concepts: { id: string; name: string; adapter: string | null; computed: boolean; objectives: number[]; summary: string }[];
+  concepts: {
+    id: string;
+    name: string;
+    adapter: string | null;
+    /** The calculator's label, for a concept whose answers are computed. */
+    calculator: string | null;
+    computed: boolean;
+    /** How many textbook facts the concept map holds for this concept. */
+    facts: number;
+    objectives: number[];
+    summary: string;
+  }[];
   misconceptions: { id: string; concept: string; wrong_idea: string }[];
-  counts: { concepts: number; computed: number };
+  /** teachable: concepts with facts or a calculator, the ones a game can use. */
+  counts: { concepts: number; computed: number; facts: number; teachable: number };
   warnings: string[];
 }
 
@@ -255,18 +267,27 @@ export interface EngineSuggestions {
     status: "draft" | "approved";
     builtin: boolean;
     description: string;
+    genre: string | null;
+    /** The engine's content manifest: what its packs are made of. */
+    content: { fact_kinds: string[]; min_facts: number; calculators: string[] };
     adapters: string[];
     sections: string[];
     score: number;
+    content_fit: number;
+    /** Sections in scope that could supply at least half a pack. */
+    playable_sections: string[];
     covers: string[];
     missing: string[];
+    /** The scope's fact kinds this engine plays. */
+    kinds: string[];
     built_for: string[];
     reason: string;
     claude_reason?: string;
+    claude_fits?: boolean;
     fits: boolean;
   }[];
   note: string | null;
-  /** Whether any engine scores at least fit_score. When none does, offer research. */
+  /** Whether any engine fits: Claude's judgment when Claude ranked, else a score of at least fit_score. When none does, offer research. */
   fits: boolean;
   fit_score: number;
   claude: { new_game: { name: string; description: string } | null; usage: Record<string, number> } | null;
