@@ -1,5 +1,4 @@
 import type {
-  ConceptPreview,
   EngineGameView,
   EngineSuggestions,
   GameResearch,
@@ -12,6 +11,7 @@ import type {
   OpponentMode,
   Passage,
   PipelineStatus,
+  PreviewJob,
   Ref,
   Run,
   SettingsPreset,
@@ -77,7 +77,8 @@ export const api = {
   instructor: {
     status: () => request<PipelineStatus>("/api/instructor/status"),
     preview: (section: string) =>
-      request<ConceptPreview>("/api/instructor/preview-concepts", { method: "POST", body: JSON.stringify({ section }) }),
+      request<PreviewJob>("/api/instructor/preview-concepts", { method: "POST", body: JSON.stringify({ section }) }),
+    previewJob: (id: string) => request<PreviewJob>(`/api/instructor/preview-concepts/${encodeURIComponent(id)}`),
     startRun: (body: GenerationRequest) => request<Run>("/api/instructor/runs", { method: "POST", body: JSON.stringify(body) }),
     runs: () => request<Run[]>("/api/instructor/runs"),
     run: (id: string) => request<Run>(`/api/instructor/runs/${encodeURIComponent(id)}`),

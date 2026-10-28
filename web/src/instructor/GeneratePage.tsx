@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { api } from "../api";
+import { ApiError, api } from "../api";
 import type { ConceptPreview, EngineSuggestions as Suggestions, EngineBrief, GameProposal, GenerationRequest, LibraryEntry, PipelineStatus } from "../types";
 import { ProblemBanner, slugify, useAction } from "./common";
 import EngineSuggestions from "./EngineSuggestions";
@@ -37,6 +37,14 @@ export default function GeneratePage() {
   const [previewing, previewProblem, runPreview, clearPreviewProblem] = useAction();
   const [submitting, submitProblem, runSubmit, clearSubmitProblem] = useAction();
   const [, loadProblem, runLoad] = useAction();
+  // Each preview gets a token; polling stops when a newer preview, a section change, or leaving the page replaces it.
+  const previewToken = useRef(0);
+  useEffect(
+    () => () => {
+      previewToken.current++;
+    },
+    [],
+  );
 
   useEffect(() => {
     runLoad(async () => {
@@ -81,8 +89,18 @@ export default function GeneratePage() {
   const playable = useMemo(() => preview?.concepts.filter(isPlayable) ?? [], [preview]);
 
   function loadPreview() {
+    const token = ++previewToken.current;
     runPreview(async () => {
-      const result = await api.instructor.preview(section.trim());
+      // Mapping a new section takes minutes, so the server maps it in the background and the page polls.
+      let job = await api.instructor.preview(section.trim());
+      while (job.status === "working") {
+        await new Promise((resolve) => window.setTimeout(resolve, 2000));
+        if (token !== previewToken.current) return;
+        job = await api.instructor.previewJob(job.id);
+      }
+      if (token !== previewToken.current) return;
+      if (job.status === "failed" || !job.preview) throw new ApiError(job.error?.message ?? "The preview failed.", 502, job.error?.issues ?? []);
+      const result = job.preview;
       setPreview(result);
       const ids = result.concepts.filter(isPlayable).map((c) => c.id);
       setSelected((prev) => (prev.length ? prev.filter((id) => ids.includes(id)) : ids));
@@ -91,6 +109,7 @@ export default function GeneratePage() {
 
   function pickSection(number: string) {
     if (number === section.trim()) return;
+    previewToken.current++;
     setSection(number);
     setPreview(null);
     setSelected([]);

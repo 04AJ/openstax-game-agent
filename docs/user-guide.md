@@ -92,7 +92,7 @@ This needs Claude credentials on the server. If the server has none, the **Gener
 
 The page has three parts:
 
-**1. Textbook section.** Type a section number (for example `10.2`) and click **Preview concepts**. Any section of the book works. The first preview of a section takes a few minutes (3 to 7 for the sections of chapter 10) while Claude maps it; after that it is instant until the server restarts. The page then lists the section's concepts, each with badges:
+**1. Textbook section.** Type a section number (for example `10.2`) and click **Preview concepts**. Any section of the book works. The first preview of a section takes a few minutes (3 to 7 for the sections of chapter 10) while Claude maps it; after that it is instant until the server restarts. The server maps it in the background, so you can leave the page: preview the same section again later to pick up the result, without paying to map it twice. The page then lists the section's concepts, each with badges:
 
 - **N facts** (blue): how many textbook facts Claude found for the concept, each checked against a word-for-word quote. Every answer in a game is one of these facts.
 - **calculator** (green): the concept's answers can also be computed, for example a Punnett-square cross. Only a few topics have one.
@@ -230,7 +230,7 @@ Everything the instructor pages do goes through the server's API, which is usefu
 | Save a settings preset | `POST /api/library/settings` |
 | Pair a game | `POST /api/library/games` |
 | Check whether generating is available | `GET /api/instructor/status` |
-| Preview a section's concepts | `POST /api/instructor/preview-concepts` `{"section": "12.2"}` |
+| Preview a section's concepts | `POST /api/instructor/preview-concepts` `{"section": "12.2"}` starts a preview job; poll `GET /api/instructor/preview-concepts/{id}` until its `status` is `done` (the concepts are in `preview`) or `failed` |
 | Start, list, and follow runs | `POST /api/instructor/runs`, `GET /api/instructor/runs`, `GET /api/instructor/runs/{id}` |
 | Copy a run's request to edit | `POST /api/instructor/runs/{id}/duplicate` |
 | Rank engines for part of the book | `POST /api/instructor/suggest-engines` `{"query": "chapter 10"}` (add `"claude": false` for the free score alone) |
@@ -288,7 +288,7 @@ curl -X POST http://127.0.0.1:8000/api/instructor/runs -H "Content-Type: applica
 | What you see | What to do |
 |---|---|
 | The AI rival toggle is greyed out | The server has no Anthropic credentials, or `FOUNDERS_LLM=0` is set. Hover over the toggle for the reason. |
-| **Preview concepts** still says "Mapping the section…" after about 10 minutes | The browser may have given up waiting for the answer. Reload the page and preview the section again: once Claude has mapped it, the server keeps the map, so the second preview is instant. |
+| A preview says it was forgotten when the server restarted | The server restarted while Claude was mapping the section. Click **Preview concepts** again. |
 | The Generate page (or a run's page) says it can't call Claude | The server has no Anthropic credentials, or `FOUNDERS_PIPELINE=0` is set. The banner gives the reason. Restart the server with credentials to generate or to see runs; the library, pairing, and settings still work. |
 | A game isn't on the start page | It, or one of its parts, is still a draft. Click **Approve all** on its run page, or approve each part on the Library page. |
 | "approve these before game ..." | Approve the listed engine, pack, or settings version first. |

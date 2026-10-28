@@ -1,6 +1,7 @@
-"""Instructor API over the pipeline, with a fake Anthropic client: preview, background runs, status, duplicate."""
+"""Instructor API over the pipeline, with a fake Anthropic client: preview jobs, background runs, status, duplicate."""
 
 import copy
+import threading
 import time
 
 import pytest
@@ -8,15 +9,39 @@ from fastapi.testclient import TestClient
 
 from core import calculators
 from core.pipeline import Runner, StructuredLLM
+from server import instructor
 from server.app import create_app
 
 from test_pipeline import GOLD_CONCEPTS, GOLD_PACK, FakeClient, request  # tests/pipeline is on sys.path (rootdir-relative)
 
 
-def make_client(tmp_path, *steps):
-    fake = FakeClient(*steps)
+class SlowClient(FakeClient):
+    """A FakeClient whose answers wait until the test releases them, like a mapping that takes minutes."""
+
+    def __init__(self, *steps):
+        super().__init__(*steps)
+        self.release = threading.Event()
+
+    def stream(self, **kwargs):
+        assert self.release.wait(20), "the test never released the fake Claude"
+        return super().stream(**kwargs)
+
+
+def make_client(tmp_path, *steps, fake=None):
+    fake = fake or FakeClient(*steps)
     app = create_app(db_path=tmp_path / "db.sqlite", llm_opponent=None, web_dist=tmp_path / "no-dist", pipeline_llm=StructuredLLM(fake))
     return TestClient(app), fake
+
+
+def preview(client, section, timeout=20.0):
+    """Start a concept preview and poll it, as the Generate page does, until it's done or failed."""
+    job = client.post("/api/instructor/preview-concepts", json={"section": section}).json()
+    deadline = time.monotonic() + timeout
+    while job["status"] == "working":
+        assert time.monotonic() < deadline, f"preview of {section} still working after {timeout}s"
+        time.sleep(0.02)
+        job = client.get(f"/api/instructor/preview-concepts/{job['id']}").json()
+    return job
 
 
 def wait(client, run_id, timeout=20.0):
@@ -40,6 +65,7 @@ def test_pipeline_unavailable_without_an_llm(tmp_path):
         client.post("/api/instructor/runs", json=request()),
         client.get("/api/instructor/runs"),
         client.post("/api/instructor/preview-concepts", json={"section": "12.2"}),
+        client.get("/api/instructor/preview-concepts/abc"),
     ]
     for response in responses:
         assert response.status_code == 503 and response.json()["detail"]["message"] == status["reason"]
@@ -55,24 +81,64 @@ def test_status_reports_the_model(tmp_path):
 
 def test_preview_summarizes_the_concept_map_and_caches_it(tmp_path):
     client, fake = make_client(tmp_path, GOLD_CONCEPTS)
-    preview = client.post("/api/instructor/preview-concepts", json={"section": "12.2"}).json()
-    assert preview["section"] == {"number": "12.2", "title": "Characteristics and Traits"}
-    assert preview["counts"] == {"concepts": 12, "computed": 9, "facts": 40, "teachable": 12}
-    by_id = {c["id"]: c for c in preview["concepts"]}
+    job = preview(client, "12.2")
+    assert job["status"] == "done" and job["section"] == "12.2" and job["error"] is None
+    preview_ = job["preview"]
+    assert preview_["section"] == {"number": "12.2", "title": "Characteristics and Traits"}
+    assert preview_["counts"] == {"concepts": 12, "computed": 9, "facts": 40, "teachable": 12}
+    by_id = {c["id"]: c for c in preview_["concepts"]}
     assert by_id["monohybrid-cross"]["computed"] and not by_id["pedigree-analysis"]["computed"]
     assert by_id["monohybrid-cross"]["calculator"] == calculators.labels()["monohybrid_cross"] and by_id["pedigree-analysis"]["calculator"] is None
-    assert preview["misconceptions"] and preview["warnings"] == []
+    assert preview_["misconceptions"] and preview_["warnings"] == []
+    # Mapped once: asking again answers done in the request itself, from the runner's cache.
     again = client.post("/api/instructor/preview-concepts", json={"section": "12.2"}).json()
-    assert again == preview and len(fake.requests) == 1
+    assert again["status"] == "done" and again["preview"] == preview_ and again["id"] != job["id"]
+    assert len(fake.requests) == 1
+
+
+def test_a_slow_preview_is_a_background_job_the_page_polls(tmp_path, monkeypatch):
+    monkeypatch.setattr(instructor, "PREVIEW_WAIT", 0.05)
+    fake = SlowClient(GOLD_CONCEPTS)
+    client, _ = make_client(tmp_path, fake=fake)
+    started = time.monotonic()
+    job = client.post("/api/instructor/preview-concepts", json={"section": "12.2"}).json()
+    assert time.monotonic() - started < 5, "the request must not wait for the mapping"
+    assert job["status"] == "working" and job["preview"] is None and job["finished"] is None
+    # Previewing again while it maps joins the same job instead of mapping twice.
+    assert client.post("/api/instructor/preview-concepts", json={"section": " 12.2 "}).json()["id"] == job["id"]
+    assert client.get(f"/api/instructor/preview-concepts/{job['id']}").json()["status"] == "working"
+    fake.release.set()
+    done = preview(client, "12.2")
+    assert done["id"] == job["id"] and done["status"] == "done" and done["preview"]["counts"]["concepts"] == 12
+    assert done["finished"] >= done["started"] and len(fake.requests) == 1
 
 
 def test_preview_errors(tmp_path):
     bad = copy.deepcopy(GOLD_CONCEPTS)
     bad["concepts"][0]["passages"] = ["fs-made-up"]
-    client, _ = make_client(tmp_path, bad, bad, bad)
-    response = client.post("/api/instructor/preview-concepts", json={"section": "12.2"})
-    assert response.status_code == 502 and any("fs-made-up" in i for i in response.json()["detail"]["issues"])
-    assert client.post("/api/instructor/preview-concepts", json={"section": "twelve"}).status_code == 400
+    client, fake = make_client(tmp_path, bad, bad, bad, GOLD_CONCEPTS)
+    job = preview(client, "12.2")
+    assert job["status"] == "failed" and job["preview"] is None
+    assert job["error"]["message"] and any("fs-made-up" in i for i in job["error"]["issues"])
+    # A failed preview isn't cached: previewing again maps the section again.
+    assert preview(client, "12.2")["status"] == "done" and len(fake.requests) == 4
+    response = client.post("/api/instructor/preview-concepts", json={"section": "twelve"})
+    assert response.status_code == 400 and "12.2" in response.json()["detail"]["message"]
+    missing = client.get("/api/instructor/preview-concepts/nope")
+    assert missing.status_code == 404 and "restarts" in missing.json()["detail"]["message"]
+
+
+def test_a_preview_of_a_section_that_cannot_be_extracted_fails_the_job(tmp_path, monkeypatch):
+    from core.pipeline import ExtractStageError
+
+    def no_section(self, section, ref=None):
+        raise ExtractStageError(f"Biology 2e has no section {section}")
+
+    monkeypatch.setattr(Runner, "concept_map", no_section)
+    client, fake = make_client(tmp_path)
+    job = preview(client, "99.9")
+    assert job["status"] == "failed" and job["error"] == {"message": "Biology 2e has no section 99.9", "issues": []}
+    assert fake.requests == []
 
 
 # --------------------------------------------------------------------------- runs

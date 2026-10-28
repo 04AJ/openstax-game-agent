@@ -282,7 +282,7 @@ Errors return `{"detail": {"message": ..., "issues": [...]}}`, with one line per
 
 ### Web client routing
 
-Any path outside `/api` that isn't a real file in `web/dist` returns `index.html`, so client routes load directly. Files outside `web/dist` can't be reached, and unknown `/api` paths return 404.
+Any path outside `/api` that isn't a real file in `web/dist` returns `index.html`, so client routes load directly. `index.html` is sent with `Cache-Control: no-cache`, so browsers recheck it and pick up a new build (whose hashed asset names change) instead of running an old client against a changed API. Files outside `web/dist` can't be reached, and unknown `/api` paths return 404.
 
 ## Web client
 
@@ -309,7 +309,7 @@ The client uses `react-router-dom` 6.26.2. Routes are declared in `web/src/main.
 
 - **`instructor/common.tsx`** holds what the pages share: `useAction()` (returns `[busy, problem, run, clear]`; `run(fn)` sets busy and turns any thrown error into a problem), `ProblemBanner` (a message plus the `issues` list from an `ApiError`), `StatusBadge`, `slugify` (titles and names to ids), `formatDate`, and `estimatedCost(usage)` (dollars from token counts at Opus 5.5 prices, cache reads and writes included).
 - **Data:** pages read the library through `GET /api/library/{kind}`, whose rows include a `summary` (an engine's description, a pack's engine and section, a preset's rules and CER mode, the versions a game pins). Pairing sends exact versions, so the game pins what the instructor saw.
-- **Generate** reads `GET /api/instructor/status` and disables generation, with the reason, when the pipeline can't call Claude. Concept preview is `POST /api/instructor/preview-concepts`; starting a run posts a generation request and navigates to its page. The game id follows the title until the instructor edits it.
+- **Generate** reads `GET /api/instructor/status` and disables generation, with the reason, when the pipeline can't call Claude. Concept preview is `POST /api/instructor/preview-concepts`, which returns a preview job; while it's `working`, the page polls `GET /api/instructor/preview-concepts/{id}` every 2 seconds (a token stops the polling when the section changes, a newer preview starts, or the page closes), and a `failed` job shows its message and issues. Starting a run posts a generation request and navigates to its page. The game id follows the title until the instructor edits it.
 - **Run page polling:** `RunPage` fetches `GET /api/instructor/runs/{id}` every 2 seconds while the run is `queued` or `running`, and stops when it ends or the page unmounts. Planned stages (with `engine` only for `{new: ...}` requests) are shown with the report's stages filled in as they finish. Token usage is summed over every stage, including failed ones. A reused concept map reports `reused: true` with no attempts or usage, so it adds no cost. Once the run succeeds, the page loads the game data version from `report.outputs.game` with its parts.
 - **Approve all** approves the drafts among the engine, pack, settings, and game in that order, since a game can't be approved before its parts.
 - **Settings:** the rule-name box suggests Founders' `RULES` keys. Whole numbers are sent as numbers, anything else (such as `1/4`) as a string. The library checks rules against the engine when the preset is paired, not when it is saved.
@@ -387,7 +387,8 @@ A generation request (`core/schema/generation-request.schema.json`):
 | Endpoint | Purpose |
 |---|---|
 | `GET /api/instructor/status` | Whether the pipeline can call Claude, why not, and the model. |
-| `POST /api/instructor/preview-concepts` `{section, ref?}` | The concept map, summarized: each concept's fact count and calculator (`adapter`, its `calculator` label, `computed`), counts (`concepts`, `computed`, `facts`, `teachable`), misconceptions, warnings. |
+| `POST /api/instructor/preview-concepts` `{section, ref?}` | Starts mapping the section in a background thread and returns the preview job `{id, section, ref, status, started, finished, preview, error}`. It waits up to `PREVIEW_WAIT` (1 s) first, so a section the runner has already mapped comes back `done` at once; a preview of a section already being mapped joins that job, so a section is never mapped twice at the same time. A malformed section is a 400 straight away. Mapping a new section takes minutes, and no request stays open that long. |
+| `GET /api/instructor/preview-concepts/{id}` | One preview job: `working`; `done`, with `preview`, the concept map summarized (each concept's fact count and calculator: `adapter`, its `calculator` label, `computed`; counts `concepts`, `computed`, `facts`, `teachable`; misconceptions; warnings); or `failed`, with `error: {message, issues}` (an extract error, or the concept map's last validation issues). Jobs live in memory with the runner's concept map cache (the last 50 are kept), so after a restart the id is a 404. |
 | `POST /api/instructor/runs` | Start a run in the background. Invalid requests return 422 with issues. |
 | `GET /api/instructor/runs`, `GET /api/instructor/runs/{id}` | Follow runs. |
 | `POST /api/instructor/runs/{id}/duplicate` | The run's request with a free game ID and title, ready to edit and resubmit. |

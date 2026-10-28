@@ -237,6 +237,17 @@ export interface ConceptPreview {
   warnings: string[];
 }
 
+/** A concept preview runs in the background on the server; the page polls it until it's done or failed. */
+export interface PreviewJob {
+  id: string;
+  section: string;
+  status: "working" | "done" | "failed";
+  started: number;
+  finished: number | null;
+  preview: ConceptPreview | null;
+  error: { message: string; issues: string[] } | null;
+}
+
 export interface EnginePattern {
   adapter: string;
   label: string;

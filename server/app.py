@@ -297,8 +297,10 @@ def create_app(
             if path == "api" or path.startswith("api/"):
                 raise HTTPException(404, f"no API route /{path}")
             target = (dist / path).resolve()
-            if path and target.is_file() and target.is_relative_to(dist.resolve()):
+            if path and target.is_file() and target.is_relative_to(dist.resolve()) and target.name != "index.html":
                 return FileResponse(target)
-            return FileResponse(dist / "index.html")
+            # Asset names carry a content hash, but index.html doesn't: browsers must recheck it, or
+            # after an update they keep running the old client against the new API.
+            return FileResponse(dist / "index.html", headers={"Cache-Control": "no-cache"})
 
     return app

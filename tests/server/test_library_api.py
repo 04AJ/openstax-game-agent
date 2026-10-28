@@ -155,6 +155,10 @@ def test_spa_fallback_serves_index_for_client_routes(tmp_path):
     assert web.get("/play/founders-bio2e-12-2").text == "<html>app</html>"
     assert web.get("/instructor/library").text == "<html>app</html>"
     assert web.get("/assets/app.js").text == "console.log(1)"
+    # index.html is rechecked on every visit (so an update reaches open browsers); hashed assets aren't.
+    for path in ("/", "/instructor/generate", "/index.html"):
+        assert web.get(path).headers["cache-control"] == "no-cache"
+    assert "cache-control" not in web.get("/assets/app.js").headers
     assert web.get("/../secret.txt").text != "no"
     assert web.get("/api/nope").status_code == 404
     assert web.get("/api/library/settings").status_code == 200

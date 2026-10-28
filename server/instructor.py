@@ -1,7 +1,8 @@
 """Instructor API: preview a section's concepts, start pipeline runs, follow them, duplicate them.
 
     GET  /api/instructor/status                 is the pipeline available (Claude credentials)?
-    POST /api/instructor/preview-concepts       {section, ref?} -> the section's concept map, summarized
+    POST /api/instructor/preview-concepts       {section, ref?} -> a preview job (done at once when the section is already mapped)
+    GET  /api/instructor/preview-concepts/{id}  one preview job: working, done (with the summarized concept map), or failed
     POST /api/instructor/runs                   a generation request -> a queued run (runs in the background)
     GET  /api/instructor/runs                   every run, newest first
     GET  /api/instructor/runs/{id}              one run: status, stage, report, outputs
@@ -11,12 +12,18 @@
 
 A run that succeeds leaves its pack and game data as library drafts; approve them through
 the library API. Previews and runs share the runner's concept map cache, so previewing a
-section first makes its run faster.
+section first makes its run faster. Mapping a section takes minutes, so a preview is a background
+job that the page polls, like a run: no request stays open long enough for a browser to give up.
+Jobs live in memory, as the concept map cache does.
 """
 
 from __future__ import annotations
 
 import copy
+import re
+import threading
+import time
+import uuid
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
@@ -32,6 +39,10 @@ from core.pipeline.game_research import research_new_game
 class Preview(BaseModel):
     section: str
     ref: str | None = None
+
+
+PREVIEW_WAIT = 1.0  # seconds a preview request waits for its job, so an already-mapped section answers at once
+PREVIEW_JOBS_KEPT = 50
 
 
 class Suggest(BaseModel):
@@ -61,16 +72,11 @@ def instructor_router(runner: Runner | None, library: Library, unavailable_reaso
     def status() -> dict[str, Any]:
         return {"pipeline": runner is not None, "reason": None if runner else unavailable_reason, "model": model}
 
-    @router.post("/preview-concepts")
-    def preview(body: Preview) -> dict[str, Any]:
-        """Extract the section and map its concepts (slow the first time; cached after)."""
-        try:
-            extract, mapped = need_runner().concept_map(body.section, body.ref)
-        except ExtractStageError as err:
-            raise HTTPException(400, {"message": str(err), "issues": []}) from None
-        except GenerationError as err:
-            issues = err.attempts[-1].issues if err.attempts else []
-            raise HTTPException(502, {"message": str(err).split("\n")[0], "issues": issues}) from None
+    previews: dict[str, dict[str, Any]] = {}  # job id -> job, oldest first
+    working: dict[tuple[str, str | None], str] = {}  # (section, ref) -> the job mapping it now
+    preview_lock = threading.Lock()
+
+    def summarize(extract: dict[str, Any], mapped: Any) -> dict[str, Any]:
         concepts = mapped.concepts
         fact_counts: dict[str, int] = {}
         for fact in concepts.get("facts", []):
@@ -102,6 +108,61 @@ def instructor_router(runner: Runner | None, library: Library, unavailable_reaso
             },
             "warnings": mapped.warnings,
         }
+
+    def map_in_background(job_id: str, key: tuple[str, str | None]) -> None:
+        try:
+            extract, mapped = need_runner().concept_map(*key)
+            outcome: dict[str, Any] = {"status": "done", "preview": summarize(extract, mapped)}
+        except ExtractStageError as err:
+            outcome = {"status": "failed", "error": {"message": str(err), "issues": []}}
+        except GenerationError as err:
+            issues = err.attempts[-1].issues if err.attempts else []
+            outcome = {"status": "failed", "error": {"message": str(err).split("\n")[0], "issues": issues}}
+        except Exception as err:  # noqa: BLE001 - reported to the page instead of lost in a thread
+            outcome = {"status": "failed", "error": {"message": f"the preview failed: {err}", "issues": []}}
+        with preview_lock:
+            previews[job_id].update(outcome, finished=time.time())
+            working.pop(key, None)
+
+    def preview_job(job_id: str) -> dict[str, Any]:
+        with preview_lock:
+            return copy.deepcopy(previews[job_id])
+
+    @router.post("/preview-concepts")
+    def preview(body: Preview) -> dict[str, Any]:
+        """Start mapping the section's concepts in the background (or join the job already
+        mapping it). Waits briefly, so a section that's already mapped comes back done."""
+        need_runner()
+        section = body.section.strip()
+        if not re.fullmatch(r"\d+\.\d+", section):
+            raise HTTPException(400, {"message": f'section must look like "12.2", not {body.section!r}', "issues": []})
+        key = (section, body.ref)
+        with preview_lock:
+            job_id = working.get(key)
+            if job_id is None:
+                job_id = uuid.uuid4().hex[:12]
+                previews[job_id] = {"id": job_id, "section": section, "ref": body.ref, "status": "working",
+                                    "started": time.time(), "finished": None, "preview": None, "error": None}
+                working[key] = job_id
+                while len(previews) > PREVIEW_JOBS_KEPT:
+                    oldest = next((i for i, job in previews.items() if job["status"] != "working"), None)
+                    if oldest is None:
+                        break
+                    del previews[oldest]
+                thread = threading.Thread(target=map_in_background, args=(job_id, key), daemon=True, name=f"preview-{section}")
+                thread.start()
+        deadline = time.time() + PREVIEW_WAIT
+        while time.time() < deadline and preview_job(job_id)["status"] == "working":
+            time.sleep(0.02)
+        return preview_job(job_id)
+
+    @router.get("/preview-concepts/{job_id}")
+    def preview_status(job_id: str) -> dict[str, Any]:
+        """One preview job, for the page to poll until it's done or failed."""
+        need_runner()
+        if job_id not in previews:
+            raise HTTPException(404, {"message": f"no preview {job_id!r} (previews are forgotten when the server restarts)", "issues": []})
+        return preview_job(job_id)
 
     @router.post("/suggest-engines")
     def suggest(body: Suggest) -> dict[str, Any]:
