@@ -22,6 +22,7 @@ class AdapterInfo:
     name: str
     description: str
     asks: tuple[str, ...]  # problem-template `ask` values this adapter can answer
+    inputs: tuple[str, ...] = ()  # input names it reads, for documentation and the game SDK
 
 
 class AdapterProvider(Protocol):

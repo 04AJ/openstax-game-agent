@@ -1,5 +1,20 @@
-"""Validation for concept maps: schema, provenance, structure, answers (via an adapter provider), and scope."""
+"""Validation for the pipeline's files: concept maps, adapter registries, game designs, and games."""
 
-from .validate import OUT_OF_SCOPE, Issue, errors, get_path, same_value, validate_concepts, validate_file
+from .files import validate_file
+from .games import validate_design, validate_game
+from .registry import validate_registry
+from .validate import Issue, errors, get_path, normalize, same_value, scope_issues, validate_concepts
 
-__all__ = ["OUT_OF_SCOPE", "Issue", "errors", "get_path", "same_value", "validate_concepts", "validate_file"]
+__all__ = [
+    "Issue",
+    "errors",
+    "get_path",
+    "normalize",
+    "same_value",
+    "scope_issues",
+    "validate_concepts",
+    "validate_design",
+    "validate_file",
+    "validate_game",
+    "validate_registry",
+]

@@ -2,12 +2,12 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://openstax-game-agent/schema/concepts.schema.json",
   "title": "Concept map",
-  "description": "Game-agnostic map of what one textbook section teaches: concepts, the adapter that computes each, problem templates, textbook claims the adapters must reproduce, and misconceptions. Contains no answer keys.",
+  "description": "Game-agnostic map of what one textbook section teaches: its concepts, where the book teaches each one, how answers about each are checked (an adapter or quote-checked facts), and common misconceptions. Contains no answer keys: numbers come from adapters checked against results the book states, and facts are exact quotes.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "section", "source", "license", "learning_objectives", "concepts", "misconceptions"],
   "properties": {
-    "schema_version": { "const": "0.1" },
+    "schema_version": { "const": "0.2" },
     "section": {
       "type": "object",
       "additionalProperties": false,
@@ -19,31 +19,36 @@
     },
     "source": { "$ref": "#/$defs/source" },
     "license": { "$ref": "#/$defs/license" },
+    "adapters": {
+      "type": "string",
+      "description": "Repo-relative directory of generated adapters for this book (e.g. packs/adapters/bio2e). Validation runs the textbook checks through them when it exists."
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "exclude": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "description": "Case-insensitive regular expressions for topics this section does not teach (usually ones later sections do). They are matched as whole words against every string except exact quotes."
+        },
+        "note": { "type": "string" }
+      }
+    },
     "learning_objectives": {
       "description": "Copied from the extract, in order; each concept lists the indexes it serves.",
       "type": "array",
       "minItems": 1,
       "items": { "type": "string" }
     },
-    "concepts": {
-      "type": "array",
-      "minItems": 1,
-      "items": { "$ref": "#/$defs/concept" }
-    },
-    "misconceptions": {
-      "type": "array",
-      "items": { "$ref": "#/$defs/misconception" }
-    }
+    "concepts": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/concept" } },
+    "misconceptions": { "type": "array", "items": { "$ref": "#/$defs/misconception" } }
   },
   "$defs": {
     "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "adapter_name": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
     "passage_id": { "type": "string", "minLength": 1 },
-    "passages": {
-      "type": "array",
-      "minItems": 1,
-      "uniqueItems": true,
-      "items": { "$ref": "#/$defs/passage_id" }
-    },
+    "passages": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/passage_id" } },
     "source": {
       "type": "object",
       "additionalProperties": false,
@@ -63,23 +68,22 @@
         "attribution": { "type": "string" }
       }
     },
-    "cross_inputs": {
-      "description": "Inputs for one adapter run: two parents for a cross adapter, or the unknown parent's phenotype for test_cross.",
+    "fact": {
+      "description": "A claim the book makes, with the exact words that support it. Validation confirms `quote` appears word for word (ignoring whitespace) in `passage`.",
       "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "claim", "passage", "quote"],
       "properties": {
-        "gene": { "type": "string", "description": "Name of an example the adapter provider defines (for genetics, a textbook gene)." },
-        "parent1": { "type": "string" },
-        "parent2": { "type": "string" },
-        "phenotype": { "type": "string" }
-      },
-      "required": ["gene"]
+        "id": { "$ref": "#/$defs/id" },
+        "claim": { "type": "string", "minLength": 1, "description": "The fact in plain words, kept close to the quote." },
+        "passage": { "$ref": "#/$defs/passage_id" },
+        "quote": { "type": "string", "minLength": 8, "description": "Copied exactly from the passage text." }
+      }
     },
     "textbook_check": {
-      "description": "A result the textbook states. Validation reruns the concept's adapter and compares each dotted path in `expect` against the adapter output.",
-      "allOf": [{ "$ref": "#/$defs/cross_inputs" }],
+      "description": "A result the textbook states. Every key except `passage` and `expect` is an adapter input. Validation runs the adapter on those inputs and compares each dotted path in `expect` against its output.",
       "type": "object",
-      "unevaluatedProperties": false,
-      "required": ["passage", "gene", "expect"],
+      "required": ["passage", "expect"],
       "properties": {
         "passage": { "$ref": "#/$defs/passage_id" },
         "expect": { "type": "object", "minProperties": 1 }
@@ -91,26 +95,14 @@
       "required": ["id", "ask", "prompt"],
       "properties": {
         "id": { "$ref": "#/$defs/id" },
-        "ask": {
-          "enum": [
-            "genotype_ratio",
-            "phenotype_ratio",
-            "phenotype_probability",
-            "phenotype_ratio_by_sex",
-            "test_cross_inference",
-            "lethal_fraction"
-          ]
-        },
-        "prompt": {
-          "type": "string",
-          "description": "Student-facing text. Placeholders: {gene} {parent1} {parent2} {phenotype} {sex}."
-        }
+        "ask": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "A question type the adapter lists in its `asks`." },
+        "prompt": { "type": "string", "description": "Student-facing text. {placeholders} are filled by the game from the adapter inputs." }
       }
     },
     "concept": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "name", "summary", "objectives", "passages", "primary_passage", "adapter"],
+      "required": ["id", "name", "summary", "objectives", "passages", "primary_passage", "answer_source"],
       "properties": {
         "id": { "$ref": "#/$defs/id" },
         "name": { "type": "string" },
@@ -119,28 +111,50 @@
         "passages": { "$ref": "#/$defs/passages" },
         "primary_passage": { "$ref": "#/$defs/passage_id" },
         "prerequisites": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true },
-        "adapter": {
-          "description": "Name of an adapter the adapter provider lists (see core/adapters.py), or null if nothing can compute this concept yet.",
-          "type": ["string", "null"]
+        "limits": { "type": "string", "description": "What this concept's model deliberately leaves out, so games don't overreach." },
+        "answer_source": {
+          "enum": ["adapter", "facts"],
+          "description": "adapter: answers are computed by `adapter`. facts: answers come from `facts` only."
         },
-        "unsupported_reason": { "type": "string" },
-        "example_gene": { "type": "string", "description": "Name of an example the adapter provider defines (for genetics, a textbook gene)." },
+        "adapter": { "$ref": "#/$defs/adapter_name" },
+        "needs_adapter": {
+          "$ref": "#/$defs/adapter_name",
+          "description": "For a facts concept that involves a calculation: the adapter the adapter-writer should create. Its textbook_checks are the gate."
+        },
+        "no_adapter_reason": { "type": "string", "description": "Why a facts concept has no adapter yet." },
+        "example_gene": { "type": "string", "description": "Name of an example the adapter defines (for genetics, a textbook gene)." },
         "problem_templates": { "type": "array", "items": { "$ref": "#/$defs/problem_template" } },
-        "textbook_checks": { "type": "array", "items": { "$ref": "#/$defs/textbook_check" } }
+        "textbook_checks": { "type": "array", "items": { "$ref": "#/$defs/textbook_check" } },
+        "facts": { "type": "array", "items": { "$ref": "#/$defs/fact" } }
       },
-      "if": { "properties": { "adapter": { "type": "null" } } },
-      "then": {
-        "required": ["unsupported_reason"],
-        "properties": { "problem_templates": { "maxItems": 0 }, "textbook_checks": { "maxItems": 0 } }
-      },
-      "else": { "required": ["example_gene", "problem_templates", "textbook_checks"] }
+      "allOf": [
+        {
+          "if": { "properties": { "answer_source": { "const": "adapter" } } },
+          "then": {
+            "required": ["adapter", "problem_templates", "textbook_checks"],
+            "properties": { "textbook_checks": { "minItems": 1 }, "needs_adapter": false }
+          }
+        },
+        {
+          "if": { "properties": { "answer_source": { "const": "facts" } } },
+          "then": {
+            "required": ["facts"],
+            "properties": { "facts": { "minItems": 1 }, "adapter": false, "problem_templates": { "maxItems": 0 } }
+          }
+        },
+        {
+          "if": {
+            "required": ["textbook_checks"],
+            "properties": { "answer_source": { "const": "facts" }, "textbook_checks": { "minItems": 1 } }
+          },
+          "then": { "required": ["needs_adapter"] }
+        }
+      ]
     },
     "signature": {
-      "description": "The answer a student holding this misconception would give. Validation confirms it differs from the adapter's answer.",
-      "allOf": [{ "$ref": "#/$defs/cross_inputs" }],
+      "description": "The answer a student holding this misconception would give. Every key except `field` and `wrong_answer` is an adapter input. Validation confirms the answer differs from the adapter's.",
       "type": "object",
-      "unevaluatedProperties": false,
-      "required": ["gene", "field", "wrong_answer"],
+      "required": ["field", "wrong_answer"],
       "properties": {
         "field": { "type": "string", "description": "Dotted path into the adapter output." },
         "wrong_answer": {}
@@ -156,6 +170,7 @@
         "wrong_idea": { "type": "string" },
         "correction": { "type": "string" },
         "passages": { "$ref": "#/$defs/passages" },
+        "fact": { "$ref": "#/$defs/id", "description": "Optional fact (in the same concept) that supports the correction." },
         "signature": { "$ref": "#/$defs/signature" }
       }
     }

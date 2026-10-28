@@ -1,0 +1,19 @@
+{
+  "kind": "adapter-registry",
+  "schema_version": "0.1",
+  "book": "bio2e",
+  "adapters": [
+    {
+      "name": "incomplete_dominance",
+      "file": "incomplete_dominance.py",
+      "description": "One gene, two alleles; the heterozygote shows an in-between phenotype. Returns genotype and phenotype probabilities and ratios.",
+      "asks": ["genotype_ratio", "phenotype_ratio", "phenotype_probability"],
+      "inputs": ["gene", "parent1", "parent2"],
+      "sample_field": "genotypes",
+      "used_by": [{ "concept_map": "packs/concepts/bio2e-12-2.concepts.json", "concept": "incomplete-dominance" }],
+      "generated": true,
+      "approved": false,
+      "notes": "Example output of the adapter-writer skill. A real registry lives at packs/adapters/<book>/registry.json."
+    }
+  ]
+}

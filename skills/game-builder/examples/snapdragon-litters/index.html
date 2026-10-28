@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Snapdragon Litters</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="/sdk/game-sdk.js"></script>
+    <script src="game.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <h1>Snapdragon Litters</h1>
+      <p id="task" aria-live="polite">Loading…</p>
+      <form id="prediction" hidden>
+        <fieldset id="choices"></fieldset>
+        <button type="submit">Commit prediction</button>
+      </form>
+      <section id="feedback" aria-live="polite"></section>
+      <section id="litter" aria-label="Sampled offspring"></section>
+      <blockquote id="source" hidden></blockquote>
+      <button id="next" hidden>Next level</button>
+    </main>
+    <footer id="attribution"></footer>
+  </body>
+</html>

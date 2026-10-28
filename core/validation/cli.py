@@ -1,12 +1,13 @@
-"""validate-pack: check concept maps.
+"""validate-pack: check the pipeline's files.
 
 Usage:
     validate-pack packs/concepts/bio2e-12-2.concepts.json
+    validate-pack packs/adapters/bio2e/registry.json packs/designs/<id>.design.json games/<id>/game.json
     python -m core.validation <files...> [--root DIR] [--quiet]
 
-Exits 1 if any file has errors. Warnings are printed but do not fail. Textbook checks
-and misconception signatures need an adapter provider; until core/runtime exists they
-are reported as a warning that they were not run.
+Each file is recognised from its contents: a concept map, an adapter registry (the gate
+for generated adapters), a game design, or a game manifest. Exits 1 if any file has
+errors. Warnings are printed but do not fail.
 """
 
 from __future__ import annotations
@@ -14,7 +15,8 @@ from __future__ import annotations
 import argparse
 import sys
 
-from .validate import errors, validate_file
+from .files import validate_file
+from .validate import errors
 
 
 def main(argv: list[str] | None = None) -> int:

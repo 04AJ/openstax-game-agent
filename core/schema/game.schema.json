@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openstax-game-agent/schema/game.schema.json",
+  "title": "Generated game",
+  "description": "Manifest of a game the game-builder wrote (games/<id>/game.json). Validation checks the files only use the game SDK for answers, randomness, and logging, and that everything the game names exists in its design and concept map.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind", "schema_version", "id", "title", "design", "entry", "files", "uses", "license", "generated"],
+  "properties": {
+    "kind": { "const": "game" },
+    "schema_version": { "const": "0.1" },
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "Must match the folder name." },
+    "title": { "type": "string", "minLength": 1 },
+    "design": { "type": "string", "description": "Repo-relative path to the design this game implements." },
+    "entry": { "type": "string", "description": "The HTML page to open, relative to the game folder." },
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[A-Za-z0-9_][A-Za-z0-9_./-]*$" },
+      "description": "Every file of the game, relative to its folder."
+    },
+    "uses": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["concepts", "adapters", "facts", "passages"],
+      "properties": {
+        "concepts": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+        "adapters": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+        "facts": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+        "passages": { "type": "array", "items": { "type": "string" }, "uniqueItems": true }
+      }
+    },
+    "license": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "attribution"],
+      "properties": { "name": { "const": "CC BY-NC-SA 4.0" }, "attribution": { "type": "string", "minLength": 1 } }
+    },
+    "generated": { "type": "boolean" }
+  }
+}

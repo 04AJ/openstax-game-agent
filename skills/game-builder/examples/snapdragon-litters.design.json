@@ -1,0 +1,70 @@
+{
+  "kind": "game-design",
+  "schema_version": "0.1",
+  "id": "snapdragon-litters",
+  "title": "Snapdragon Litters",
+  "concept_map": "packs/concepts/bio2e-12-2.concepts.json",
+  "objective": "Predict the exact phenotype ratio of a single-gene cross with incomplete dominance before seeing any offspring.",
+  "transfer_task": "Given a new incompletely dominant trait and two parents, write the offspring phenotype ratio and explain why pink x pink can give red and white.",
+  "audience": "Introductory college biology",
+  "minutes": 8,
+  "mechanic": {
+    "card": "genotype",
+    "summary": "Plan a cross, commit to an exact prediction, then grow a small seeded litter and compare it with the prediction.",
+    "why_it_fits": "Snapdragon plants are the objects; segregation of two alleles with an in-between heterozygote is the rule; choosing the predicted ratio before planting is the decision; a correct prediction on a fresh cross unlocks the next level."
+  },
+  "alternatives": [
+    { "card": "hexcells", "reason": "Deduction from clues fits test crosses better than predicting a ratio; it does not need the segregation model." }
+  ],
+  "scores": { "structural_fit": 2, "reasoning_necessity": 2, "scientific_fidelity": 2, "simplicity": 2, "extension": 1 },
+  "bypass_audit": [
+    { "shortcut": "A lucky litter rewards a wrong prediction.", "repair": "Grade the prediction before the litter is sampled; the litter only illustrates chance." },
+    { "shortcut": "Guessing ratios until one is accepted.", "repair": "After a wrong answer, the next attempt uses a fresh cross." }
+  ],
+  "levels": [
+    {
+      "id": "pink-parents",
+      "title": "Pink x pink",
+      "concept": "incomplete-dominance",
+      "task": "Two pink snapdragons are crossed. Enter the phenotype ratio of their offspring before planting.",
+      "answer": {
+        "adapter": "incomplete_dominance",
+        "asks": ["phenotype_ratio"],
+        "examples": [{ "gene": "snapdragon_flower_color", "parent1": "CR/CW", "parent2": "CR/CW" }]
+      },
+      "misconception": "heterozygote-blends-permanently",
+      "mastery_evidence": "Predicts 1 red : 2 pink : 1 white for CR/CW x CR/CW before sampling.",
+      "retry_feedback": "Show each parent's two possible gametes and the four-cell Punnett square, then offer a fresh cross.",
+      "transfer_variant": "Predict red x pink.",
+      "minutes": 3
+    },
+    {
+      "id": "red-by-white",
+      "title": "Red x white",
+      "concept": "incomplete-dominance",
+      "prerequisites": ["pink-parents"],
+      "task": "Cross a true-breeding red with a true-breeding white snapdragon and predict the offspring.",
+      "answer": {
+        "adapter": "incomplete_dominance",
+        "asks": ["phenotype_ratio", "genotype_ratio"],
+        "examples": [{ "gene": "snapdragon_flower_color", "parent1": "CR/CR", "parent2": "CW/CW" }]
+      },
+      "mastery_evidence": "Predicts all pink, and all CR/CW, for CR/CR x CW/CW.",
+      "retry_feedback": "Point out that each parent can only pass on one kind of allele.",
+      "transfer_variant": "Predict pink x white.",
+      "minutes": 3
+    },
+    {
+      "id": "one-copy-is-enough",
+      "title": "One copy is enough",
+      "concept": "haploid-inheritance",
+      "task": "Decide whether a haploid malaria parasite with one drug-resistant allele is resistant, and pick the passage that says why.",
+      "answer": { "facts": ["haploid-one-allele-expresses", "falciparum-haploid-when-infectious"] },
+      "mastery_evidence": "Chooses 'resistant' and cites the haploid passage.",
+      "retry_feedback": "Show the quoted passage and ask how many copies of the gene a haploid cell has.",
+      "transfer_variant": "Would a diploid cell with one recessive resistance allele be resistant?",
+      "minutes": 2
+    }
+  ],
+  "limits": "One gene at a time; litters are small seeded samples that illustrate chance, not a model of real plant populations."
+}

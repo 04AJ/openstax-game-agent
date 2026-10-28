@@ -1,5 +1,5 @@
 {
-  "schema_version": "0.1",
+  "schema_version": "0.2",
   "section": { "number": "12.2", "title": "Characteristics and Traits" },
   "source": {
     "extract": "content/extracted/bio2e-12-2.json",
@@ -9,6 +9,11 @@
     "name": "CC BY-NC-SA 4.0",
     "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
     "attribution": "Derived from Biology 2e by Mary Ann Clark, Matthew Douglas, and Jung Choi, OpenStax. Access for free at https://openstax.org/books/biology-2e. Licensed under CC BY-NC-SA 4.0; this concept map is non-commercial and shared under the same license."
+  },
+  "adapters": "packs/adapters/bio2e",
+  "scope": {
+    "exclude": ["dihybrid", "epista\\w*", "independent assortment", "recombina\\w*", "crossing over", "(?<!-)linked genes", "gene linkage", "pedigree chart"],
+    "note": "Section 12.3 teaches dihybrid crosses, independent assortment and epistasis; Chapter 13 teaches linkage and recombination."
   },
   "learning_objectives": [
     "Explain the relationship between genotypes and phenotypes in dominant and recessive gene systems",
@@ -28,6 +33,7 @@
       ],
       "primary_passage": "fs-id1432196",
       "prerequisites": [],
+      "answer_source": "adapter",
       "adapter": "monohybrid_cross",
       "example_gene": "pea_seed_color",
       "problem_templates": [
@@ -58,6 +64,7 @@
       ],
       "primary_passage": "fs-id1780695",
       "prerequisites": ["genotype-phenotype"],
+      "answer_source": "adapter",
       "adapter": "monohybrid_cross",
       "example_gene": "pea_seed_color",
       "problem_templates": [
@@ -119,6 +126,7 @@
       "passages": ["fs-id1404094", "fig-ch12_02_02", "fs-id2306577", "fs-id1375603", "eip-849", "fs-idm50905248"],
       "primary_passage": "fs-id1404094",
       "prerequisites": ["genotype-phenotype", "monohybrid-cross"],
+      "answer_source": "adapter",
       "adapter": "test_cross",
       "example_gene": "pea_seed_shape",
       "problem_templates": [
@@ -154,6 +162,7 @@
       "passages": ["fs-id2951937", "fs-id1871522", "fig-ch12_02_04", "fs-id1634454", "fs-id2012396", "fs-id889146"],
       "primary_passage": "fs-id1871522",
       "prerequisites": ["monohybrid-cross"],
+      "answer_source": "adapter",
       "adapter": "incomplete_dominance",
       "example_gene": "snapdragon_flower_color",
       "problem_templates": [
@@ -196,6 +205,7 @@
       "passages": ["fs-id1684660", "fs-id846953", "eip-929", "fs-id1209293", "fs-id889146"],
       "primary_passage": "fs-id1684660",
       "prerequisites": ["monohybrid-cross", "incomplete-dominance"],
+      "answer_source": "adapter",
       "adapter": "codominance",
       "example_gene": "mn_blood_group",
       "problem_templates": [
@@ -248,6 +258,7 @@
       ],
       "primary_passage": "fs-id1708092",
       "prerequisites": ["monohybrid-cross", "codominance"],
+      "answer_source": "adapter",
       "adapter": "multiple_alleles",
       "example_gene": "abo_blood_type",
       "problem_templates": [
@@ -291,6 +302,7 @@
       ],
       "primary_passage": "fs-id2026183",
       "prerequisites": ["monohybrid-cross"],
+      "answer_source": "adapter",
       "adapter": "x_linked",
       "example_gene": "drosophila_eye_color",
       "problem_templates": [
@@ -365,6 +377,7 @@
       "passages": ["fs-id1446426", "fs-id1381737", "fs-id1456791", "fs-id1381227", "fs-id889146"],
       "primary_passage": "fs-id1381737",
       "prerequisites": ["monohybrid-cross"],
+      "answer_source": "adapter",
       "adapter": "recessive_lethal",
       "example_gene": "essential_gene",
       "problem_templates": [
@@ -411,6 +424,7 @@
       "passages": ["fs-id1442169", "fig-ch12_02_12", "fs-id1386248", "tab-ch12-02-01", "eip-575", "fs-id889146"],
       "primary_passage": "fs-id1442169",
       "prerequisites": ["monohybrid-cross"],
+      "answer_source": "adapter",
       "adapter": "dominant_lethal",
       "example_gene": "huntington_disease",
       "problem_templates": [
@@ -438,8 +452,29 @@
       "passages": ["fs-id2072227", "fig-ch12_02_03", "fs-id1730970", "fs-idm8187536"],
       "primary_passage": "fs-id2072227",
       "prerequisites": ["genotype-phenotype", "test-cross"],
-      "adapter": null,
-      "unsupported_reason": "Needs a multi-generation pedigree inference adapter; core.genetics only crosses two known parents."
+      "answer_source": "facts",
+      "needs_adapter": "pedigree_inference",
+      "no_adapter_reason": "Inferring genotypes across a multi-generation pedigree needs a pedigree inference adapter, which does not exist yet.",
+      "facts": [
+        {
+          "id": "pedigree-replaces-test-cross",
+          "claim": "Geneticists study human inheritance with pedigrees because test crosses in humans are unethical and impractical.",
+          "passage": "fs-id2072227",
+          "quote": "doing a test cross in humans is unethical and impractical. Instead, geneticists use pedigree analysis to study the inheritance pattern of human genetic diseases"
+        },
+        {
+          "id": "alkaptonuria-affected-genotype",
+          "claim": "In the alkaptonuria pedigree, affected individuals have the genotype aa.",
+          "passage": "fig-ch12_02_03",
+          "quote": "individuals with the disorder are indicated in blue and have the genotype aa"
+        },
+        {
+          "id": "unaffected-parents-affected-child",
+          "claim": "If neither parent has a recessive disorder but their child does, both parents must be heterozygous.",
+          "passage": "fig-ch12_02_03",
+          "quote": "if neither parent has the disorder but their child does, they must be heterozygous"
+        }
+      ]
     },
     {
       "id": "zw-sex-linkage",
@@ -449,8 +484,22 @@
       "passages": ["fs-id1967538"],
       "primary_passage": "fs-id1967538",
       "prerequisites": ["x-linked"],
-      "adapter": null,
-      "unsupported_reason": "The x_linked adapter assumes XX females and XY males; a ZW variant is not implemented."
+      "answer_source": "facts",
+      "no_adapter_reason": "The book describes ZW sex linkage only in words; it states no cross results to check a ZW adapter against.",
+      "facts": [
+        {
+          "id": "birds-females-heterogametic",
+          "claim": "In birds, the female is the sex with the non-homologous sex chromosomes.",
+          "passage": "fs-id1967538",
+          "quote": "the sex with the non-homologous sex chromosomes is the female rather than the male. This is the case for all birds."
+        },
+        {
+          "id": "birds-sex-linked-traits-in-females",
+          "claim": "In birds, sex-linked traits are more likely to appear in females, which are hemizygous.",
+          "passage": "fs-id1967538",
+          "quote": "sex-linked traits will be more likely to appear in the female, in which they are hemizygous"
+        }
+      ]
     },
     {
       "id": "haploid-inheritance",
@@ -460,8 +509,22 @@
       "passages": ["fs-id2337029", "fig-ch12_02_07", "fs-id1568867", "fs-id2177106"],
       "primary_passage": "fs-id1568867",
       "prerequisites": ["multiple-alleles"],
-      "adapter": null,
-      "unsupported_reason": "Haploid inheritance and population-level spread have no adapter; all adapters model diploid crosses."
+      "answer_source": "facts",
+      "no_adapter_reason": "The book describes haploid inheritance only in words; it states no cross results to check an adapter against.",
+      "facts": [
+        {
+          "id": "falciparum-haploid-when-infectious",
+          "claim": "P. falciparum is haploid during the life stage in which it infects humans.",
+          "passage": "fs-id1568867",
+          "quote": "P. falciparum, which is haploid during the life stage in which it is infectious to humans"
+        },
+        {
+          "id": "haploid-one-allele-expresses",
+          "claim": "Because it is haploid, P. falciparum needs only one drug-resistant allele to express drug resistance.",
+          "passage": "fs-id1568867",
+          "quote": "Being haploid, P. falciparum needs only one drug-resistant allele to express this trait."
+        }
+      ]
     }
   ],
   "misconceptions": [

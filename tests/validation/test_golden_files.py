@@ -42,6 +42,10 @@ def concept(data, concept_id):
     return next(c for c in data["concepts"] if c["id"] == concept_id)
 
 
+def fact(data, fact_id):
+    return next(f for c in data["concepts"] for f in c.get("facts", []) if f["id"] == fact_id)
+
+
 # --------------------------------------------------------------------------- golden file passes
 
 
@@ -49,26 +53,23 @@ def test_golden_file_is_valid():
     assert not errors(validate_file(CONCEPTS)), messages(validate_file(CONCEPTS))
 
 
-def test_adapter_checks_are_reported_as_not_run_without_a_provider(concepts):
+def test_adapter_checks_are_reported_as_not_run_without_adapters(concepts):
     issues = validate_concepts(concepts, ROOT)
     not_run = [i for i in issues if "were not run" in i.message]
     assert len(not_run) == 1 and not_run[0].level == "warning"
     assert "22 textbook checks and 7 misconception signatures" in not_run[0].message
+    assert "packs/adapters/bio2e/registry.json does not exist yet" in not_run[0].message
 
 
-def test_unsupported_concepts_are_flagged_not_failed(concepts):
-    issues = validate_concepts(concepts, ROOT)
-    flagged = {i.where for i in issues if i.level == "warning" and "no adapter, so no game can use it" in i.message}
-    assert flagged == {
-        "concepts[9](pedigree-analysis)",
-        "concepts[10](zw-sex-linkage)",
-        "concepts[11](haploid-inheritance)",
+def test_concepts_without_adapters_answer_from_facts(concepts):
+    by_source = {c["id"]: c["answer_source"] for c in concepts["concepts"]}
+    assert {cid for cid, source in by_source.items() if source == "facts"} == {
+        "pedigree-analysis",
+        "zw-sex-linkage",
+        "haploid-inheritance",
     }
-
-
-def test_every_learning_objective_has_a_computable_concept(concepts):
-    covered = {n for c in concepts["concepts"] if c["adapter"] for n in c["objectives"]}
-    assert covered == set(range(len(concepts["learning_objectives"])))
+    issues = validate_concepts(concepts, ROOT)
+    assert any(i.where == "concepts[9](pedigree-analysis)" and "pedigree_inference" in i.message for i in issues)
 
 
 # --------------------------------------------------------------------------- structural mistakes (no adapters needed)
@@ -82,6 +83,16 @@ def test_unknown_passage_is_caught(concepts):
 def test_out_of_scope_topic_is_caught(concepts):
     concept(concepts, "monohybrid-cross")["summary"] += " A dihybrid cross gives 9:3:3:1."
     assert "out of scope" in messages(validate_concepts(concepts, ROOT))
+
+
+def test_scope_does_not_scan_quotes(concepts):
+    concepts["scope"]["exclude"].append("rather than the male")  # only in a quote from fs-id1967538
+    assert not [i for i in errors(validate_concepts(concepts, ROOT)) if "quote" in i.where]
+
+
+def test_invalid_scope_pattern_is_caught(concepts):
+    concepts["scope"]["exclude"].append("(unclosed")
+    assert "not a valid regular expression" in messages(validate_concepts(concepts, ROOT))
 
 
 def test_uncovered_learning_objective_is_caught(concepts):
@@ -103,6 +114,60 @@ def test_schema_violation_is_caught(concepts):
 def test_check_citing_another_concepts_passage_is_caught(concepts):
     concept(concepts, "incomplete-dominance")["textbook_checks"][0]["passage"] = "fs-id1684660"
     assert "is not one of the concept's passages" in messages(validate_concepts(concepts, ROOT))
+
+
+# --------------------------------------------------------------------------- facts
+
+
+def test_quote_that_is_not_in_the_passage_is_caught(concepts):
+    fact(concepts, "birds-females-heterogametic")["quote"] = "the sex with the non-homologous sex chromosomes is the male"
+    assert "not found word for word in passage fs-id1967538" in messages(validate_concepts(concepts, ROOT))
+
+
+def test_quote_may_wrap_differently(concepts):
+    f = fact(concepts, "birds-females-heterogametic")
+    f["quote"] = f["quote"].replace(" ", "\n   ", 3)
+    assert not errors(validate_concepts(concepts, ROOT))
+
+
+def test_fact_from_another_concepts_passage_is_caught(concepts):
+    fact(concepts, "birds-females-heterogametic")["passage"] = "fs-id1568867"
+    assert "is not one of the concept's passages" in messages(validate_concepts(concepts, ROOT))
+
+
+def test_duplicate_fact_id_is_caught(concepts):
+    fact(concepts, "birds-sex-linked-traits-in-females")["id"] = "birds-females-heterogametic"
+    assert "duplicate id 'birds-females-heterogametic'" in messages(validate_concepts(concepts, ROOT))
+
+
+def test_facts_concept_needs_facts(concepts):
+    concept(concepts, "zw-sex-linkage")["facts"] = []
+    assert "schema" in messages(validate_concepts(concepts, ROOT))
+
+
+def test_textbook_checks_on_a_facts_concept_need_a_planned_adapter(concepts):
+    zw = concept(concepts, "zw-sex-linkage")
+    zw["textbook_checks"] = [{"passage": "fs-id1967538", "expect": {"x": 1}}]
+    assert "needs_adapter" in messages(validate_concepts(concepts, ROOT))
+
+
+def test_signature_on_a_facts_concept_is_caught(concepts):
+    concepts["misconceptions"].append(
+        {
+            "id": "birds-like-mammals",
+            "concept": "zw-sex-linkage",
+            "wrong_idea": "Females are XX in every species.",
+            "correction": "In birds, females carry the non-homologous sex chromosomes.",
+            "passages": ["fs-id1967538"],
+            "signature": {"field": "x", "wrong_answer": 1},
+        }
+    )
+    assert "no adapter to check the signature against" in messages(validate_concepts(concepts, ROOT))
+
+
+def test_misconception_citing_an_unknown_fact_is_caught(concepts):
+    concepts["misconceptions"][0]["fact"] = "no-such-fact"
+    assert "'no-such-fact' is not a fact of concept" in messages(validate_concepts(concepts, ROOT))
 
 
 # --------------------------------------------------------------------------- answer mistakes (through an adapter provider)

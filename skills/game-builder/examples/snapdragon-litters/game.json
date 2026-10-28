@@ -1,0 +1,20 @@
+{
+  "kind": "game",
+  "schema_version": "0.1",
+  "id": "snapdragon-litters",
+  "title": "Snapdragon Litters",
+  "design": "packs/designs/snapdragon-litters.design.json",
+  "entry": "index.html",
+  "files": ["index.html", "game.js", "style.css"],
+  "uses": {
+    "concepts": ["incomplete-dominance", "haploid-inheritance"],
+    "adapters": ["incomplete_dominance"],
+    "facts": ["haploid-one-allele-expresses", "falciparum-haploid-when-infectious"],
+    "passages": ["fs-id1871522", "fs-id1568867"]
+  },
+  "license": {
+    "name": "CC BY-NC-SA 4.0",
+    "attribution": "Derived from Biology 2e by Mary Ann Clark, Matthew Douglas, and Jung Choi, OpenStax. Access for free at https://openstax.org/books/biology-2e. Licensed under CC BY-NC-SA 4.0; this game is non-commercial and shared under the same license."
+  },
+  "generated": false
+}
