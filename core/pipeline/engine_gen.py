@@ -70,7 +70,7 @@ engine for the described gameplay, plus a pack for the given section.
 Hard rules (automatic checks enforce them; failures come back to you):
 - engine.py defines `class Game(BaseGame)` from core.engine_base, with RULES (including \
 "rounds") and the hooks setup, student_moves, apply_student, opponent_moves, \
-apply_opponent_move, scores, view_state (end_round is optional), and a module-level \
+apply_opponent_move, scores, view_state (end_round is optional; if the rules can end the game before the last round or decide the winner other than by score, also write finished() -> bool and winner() -> "student" | "opponent" | "tie" | None instead of padding the game with forced passes), and a module-level \
 `validate_pack(pack) -> list[str]`. Only import from the standard library and core.*.
 - The textbook is the ground truth. Every answer comes from the section's textbook facts \
 (self.pack.facts, a core.facts.FactBook: get, value, order, sequence, for_concept, of_kind) or, \

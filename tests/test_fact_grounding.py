@@ -166,3 +166,34 @@ def test_a_fact_based_engine_plays_with_grounded_explanations(pack):
     assert game.over and game.scores() == {"student": 1, "opponent": 1}
     with pytest.raises(ValueError):
         StageOrder(pack, seed=1, opponent=GenericScriptedOpponent()).act({"type": "answer", "stage": "cytokinesis"})
+
+
+class SuddenDeath(StageOrder):
+    """StageOrder whose rules end the game at the first wrong answer, and the one who erred loses."""
+
+    RULES = {"rounds": 5, "points": 1}
+
+    def finished(self):
+        return self.score["opponent"] > 0
+
+    def winner(self):
+        return "opponent" if self.score["opponent"] else None
+
+
+def test_the_engine_can_end_the_game_early_and_name_the_winner(pack):
+    game = SuddenDeath(pack, seed=1, opponent=GenericScriptedOpponent())
+    game.act({"type": "answer", "stage": "prophase"})
+    assert not game.over and game.view()["winner"] is None
+    game.act({"type": "answer", "stage": "G₂"})  # wrong: the game ends in round 2 of 5
+    assert game.over and game.round == 3 and game.view()["student_moves"] == []
+    over = next(e["data"] for e in game.events if e["kind"] == "game_over")
+    assert over["winner"] == "opponent" == game.view()["winner"]
+    with pytest.raises(ValueError, match="over"):
+        game.act({"type": "answer", "stage": "prophase"})
+
+
+def test_without_the_hooks_the_higher_score_wins_after_the_last_round(pack):
+    game = StageOrder(pack, seed=1, opponent=GenericScriptedOpponent())
+    game.act({"type": "answer", "stage": "prophase"})
+    game.act({"type": "answer", "stage": "G₁"})
+    assert game.over and game.view()["winner"] == "student"

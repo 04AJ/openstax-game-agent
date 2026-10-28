@@ -16,6 +16,10 @@ The subclass provides:
     opponent_moves()    every legal opponent move, each {"id": ..., ...}; include {"id": "pass"}
     apply_opponent_move(move_id, source)
     end_round()         anything that happens after both turns (production, upkeep)
+    finished()          optional: True when the engine's own rules end the game before the
+                        rounds run out (for example, a player emptied their hand)
+    winner()            optional: "student", "opponent", or "tie" when the rules decide it;
+                        None (the default) means the higher score wins
     scores()            {"student": n, "opponent": n}
     view_state()        the engine's own part of the student's view (JSON-serializable)
 
@@ -83,6 +87,7 @@ class BaseGame:
         self.rng = random.Random(self.seed)
         self.round = 1
         self.over = False
+        self.winner_id: str | None = None
         self.events: list[dict[str, Any]] = []
         self.setup()
         self.log_event("system", "start", {"seed": self.seed, "rules": _jsonable(self.rules)})
@@ -109,6 +114,12 @@ class BaseGame:
     def end_round(self) -> None:
         pass
 
+    def finished(self) -> bool:
+        return False
+
+    def winner(self) -> str | None:
+        return None
+
     def scores(self) -> dict[str, int]:
         return {"student": 0, "opponent": 0}
 
@@ -127,10 +138,13 @@ class BaseGame:
         self.opponent.play(self, owed)
         self.end_round()
         self.round += 1
-        if self.round > int(self.rules["rounds"]):
+        if self.round > int(self.rules["rounds"]) or self.finished():
             self.over = True
             scores = self.scores()
-            winner = max(scores, key=scores.get) if scores["student"] != scores["opponent"] else "tie"
+            winner = self.winner()
+            if winner not in ("student", "opponent", "tie"):
+                winner = max(scores, key=scores.get) if scores["student"] != scores["opponent"] else "tie"
+            self.winner_id = winner
             self.log_event("system", "game_over", {"scores": scores, "winner": winner})
 
     def reasoning_bonus(self, action: dict[str, Any]) -> int:
@@ -178,6 +192,7 @@ class BaseGame:
             "round": self.round,
             "rounds": int(self.rules["rounds"]),
             "over": self.over,
+            "winner": self.winner_id,
             "rules": _jsonable(self.rules),
             "cer": {"mode": self.rules["cer_mode"], "min_chars": self.rules["reasoning_min_chars"], "bonus": self.rules["reasoning_bonus"]},
             "section": self.pack.section,
