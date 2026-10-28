@@ -1,8 +1,8 @@
 # Developer documentation
 
-This document describes how the framework is built, for people working on the code. For using the game and the instructor tools, see [user-guide.md](user-guide.md). For the project's goals and how to play Founders, see the [README](../README.md).
+This document describes how the framework is built, for people working on the code. For using the game and the instructor tools, see [user-guide.md](user-guide.md); for writing a new kind of game, see [add-an-engine.md](add-an-engine.md). For the project's goals and how to play Founders, see the [README](../README.md).
 
-It covers development plan steps 1–10, 12, 13, and 14 (textbook-grounded games for any chapter: textbook facts, the calculator registry, the concept mapper for any section, grounding with facts, fact-based engines, ranking and research for any scope, and the instructor pages). Step 11 (the final documentation pass) is not done yet. The any-chapter path was run once against the live API on 2026-10-28 (chapter 10: ranking, research, a fresh §10.2 concept map, and a generated engine, about $2.22 in all).
+The whole path has been run against the live API: on 2026-10-28, chapter 10 went through ranking, research, a fresh §10.2 concept map, and a generated engine, for about $2.22.
 
 ## Overview
 
@@ -53,6 +53,7 @@ Two rules hold everywhere:
 | `content/bio2e-index.json` | An index of every section in the book, for engine suggestions. |
 | `packs/` | Hand-built golden files: concept maps for §12.2 (facts plus the genetics calculator) and §10.2 (facts only), and the Founders pack for §12.2. |
 | `tests/` | pytest suites, one folder per area. |
+| `docs/` | This document, the user guide, and the guide to adding an engine. |
 | `data/` | Runtime state: SQLite, the library, and pipeline runs. Gitignored. |
 
 ## Setup and commands
@@ -86,9 +87,9 @@ cd web && npm install && npm run build && cd ..
 | `FOUNDERS_PIPELINE` | `1` | `0` turns the pipeline off. |
 | `FOUNDERS_PIPELINE_MODEL`, `FOUNDERS_PIPELINE_EFFORT` | `claude-opus-5-5`, `high` | The pipeline's model and effort. |
 
-## Game settings (step 1)
+## Game settings
 
-Every `Game` keeps its own copy of the rules. `Game(pack, seed=..., opponent=..., settings=...)` takes a settings preset (`core/schema/game-settings.schema.json`), and `game_rules(settings)` merges it onto the defaults in `games/founders/engine.py` `RULES`. With no settings, a game plays exactly as before.
+Every `Game` keeps its own copy of the rules. `Game(pack, seed=..., opponent=..., settings=...)` takes a settings preset (`core/schema/game-settings.schema.json`), and `game_rules(settings)` merges it onto the defaults in `games/founders/engine.py` `RULES`. With no settings, a game uses the defaults. Generated engines get the same treatment through `BaseGame` (`engine_rules`).
 
 A preset looks like this:
 
@@ -112,7 +113,7 @@ A preset looks like this:
 
 The game's state for the client includes `rules` and `cer: {mode, min_chars, bonus}`. The breeding panel hides the CER boxes when CER is off, and disables **Breed** until they are complete when it is mandatory. The game's first event (`start`) records the rules in force.
 
-## Section scope (step 2)
+## Section scope
 
 Each concept map can list what its section does not teach:
 
@@ -129,9 +130,9 @@ Each concept map can list what its section does not teach:
 
 `scope_pattern(concepts)` and `scope_topics(concepts)` build these. Validation checks concept maps (except the term list itself) and packs against them. A loaded `FoundersPack` carries `section`, `scope`, and `out_of_scope_topics`. The grounding check and the rival's prompt (`rules_prompt(pack)` in `llm_opponent.py`) use them, so nothing says "12.2" unless the pack is §12.2.
 
-## Textbook facts (step 14, part 1)
+## Textbook facts
 
-Concept map schema v0.2 adds `facts`: the statements a section teaches, which every game answers from. The concept mapper writes them, once per section, for every engine to share.
+Concept maps (schema v0.2) hold `facts`: the statements a section teaches, which every game answers from. The concept mapper writes them, once per section, for every engine to share.
 
 ```json
 {"id": "hemizygous-definition", "concept": "x-linked", "kind": "definition",
@@ -148,19 +149,19 @@ Concept map schema v0.2 adds `facts`: the statements a section teaches, which ev
   - the fields are exactly its kind's;
   - an `ordering` lists two or more items, and the quote names them in that order ("prophase, prometaphase, metaphase, anaphase, and telophase"). Use `sequence` only when the quote states a position ("the first stage");
   - **every field value is in the quote.** A string must appear as a whole phrase (a plural ending may differ). A number must appear as digits, a number word, or an ordinal ("first" is 1). So a game asking "which stage comes first?" answers with words the textbook's own sentence contains. `statement` is the student-facing paraphrase; games answer from `fields`.
-- **Coverage:** every learning objective needs a concept with at least one fact, or with a calculator (`adapter`). This replaces "a concept with an adapter", which made every non-genetics map invalid.
+- **Coverage:** every learning objective needs a concept with at least one fact, or with a calculator (`adapter`).
 - **Misconceptions** in v0.2 need `corrected_by` (facts of the same concept that show the idea is wrong) unless they have a calculator `signature`.
 - **Calculators:** `adapter` is optional in v0.2. When set, it names a calculator operation (see Calculators). The concept needs `textbook_checks`, which are rerun through the calculator, plus whatever the plugin requires (genetics: `example_gene` and `problem_templates`). A concept with neither facts nor an adapter is a warning ("nothing a game can ask about").
-- **v0.1** maps still validate (and can't hold facts or `corrected_by`).
+- **v0.1** maps (from before facts) still validate, but can't hold facts or `corrected_by`.
 - **Golden maps:**
   - **§12.2** is v0.2 with 40 hand-written facts. Its three concepts that no adapter computes (pedigrees, ZW sex linkage, haploid inheritance) are covered by facts.
   - **§10.2 (The Cell Cycle)** is taught through facts alone: 7 concepts, 49 facts (definitions, the orders of the cell cycle, interphase, and mitosis, what happens in each stage, animal vs. plant cytokinesis, G₀), and 8 misconceptions, each corrected by facts. It validates with no warnings.
 - **`teachable_concepts(map)`** (`concept_map.py`) lists concepts with facts or a calculator. Run reports (`detail.facts`, `detail.teachable`) and the concept preview (`facts` per concept; `counts.facts`, `counts.teachable`) use it, and a run warns when fewer than 2 concepts are teachable.
 - **`FactBook(concept_map)`**: `get`, `value(id, field)`, `for_concept`, `of_kind`, `sequence(name)` (sequence facts in order), and `order(name)` (a sequence's items, from its ordering fact, else its sequence facts).
 
-## Grounding with facts (step 14, part 4)
+## Grounding
 
-Every explanation a student sees still passes `core.grounding.check`. Its claims can now be textbook facts as well as calculator results:
+Every explanation a student sees passes `core.grounding.check`, whoever wrote it (the AI rival, the scripted rival, or a template). Its claims are textbook facts or calculator results:
 
 - **Fact claims:** `{"fact": id}`, or `{"fact": id, "field": f, "value": v}`. The check confirms:
   - the fact is in the concept map and is one of this turn's facts (`request.textbook_facts`);
@@ -168,13 +169,14 @@ Every explanation a student sees still passes `core.grounding.check`. Its claims
   - a given field exists and its value equals the textbook's (strings compared normalized, numbers numerically, orderings item by item, in order).
 
   `request.required_facts` must all be claimed.
-- **Calculator claims** (`{"field", "value"}`) work as before against `request.facts`, the calculator result (`{}` for a fact-based turn).
+- **Calculator claims** (`{"field", "value"}`) must equal `request.facts`, the calculator result (`{}` for a fact-based turn).
 - **Text:** every ratio, fraction, and percentage must be in the calculator result or a cited passage. A fact-based explanation therefore can't state "1/2 of mitosis" unless the textbook does. Citations must be allowed for this turn, and out-of-scope terms are refused.
 - **`fact_request(pack, element, fact_ids, kind=, lead=, misconception=)`** builds the `ExplanationRequest` for a turn whose answer is textbook facts. Its template opens with the engine's `lead` and then quotes each fact word for word ("The textbook says: …"). It claims each fact and cites each fact's passage, so the template passes the check by construction. A `misconception` adds the facts that correct it and sets the explanation's `misconception`. The request may cite the facts' concepts' passages and the misconception's, and its `brief` lists the facts for an LLM rival. `element` can be an id string.
-- **Packs** expose `facts` (a `FactBook`): `EnginePack` and `FoundersPack` both load it from their concept map. `BaseGame`'s contract now says answers come from the pack's facts or a calculator, and the generic scripted rival shows each request's template, so a fact-based engine needs nothing else.
-- The explanation schema allows both claim forms, and its wording is no longer about habitats and crosses only.
+- **Packs** expose `facts` (a `FactBook`): `EnginePack` and `FoundersPack` both load it from their concept map. The generic scripted rival shows each request's template, so a fact-based engine needs nothing else.
+- The explanation schema (`core/schema/explanation.schema.json`) allows both claim forms.
+- If an AI rival's explanation fails, it gets one retry; then the template is shown. Each result is logged as a `grounding` event, and `GET /api/grounding` reports the first-try failure rate.
 
-## Calculators (step 14, part 2)
+## Calculators
 
 Some content is better computed than quoted, like every outcome of a Punnett cross. `core/calculators` is a registry of optional plugins for that. A concept names an operation as its `adapter`. Validation trusts a calculator only because it reruns the concept's `textbook_checks` (results the textbook states, with the passage that states them) and confirms each misconception `signature` really is wrong.
 
@@ -183,7 +185,7 @@ Some content is better computed than quoted, like every outcome of a Punnett cro
   - `concept_issues(operation, concept)`, the plugin's own rules for a concept that names it;
   - `describe()`, every operation for prompts.
 - **Registry functions:** `register(plugin)` (operation names must be unique across plugins), `operation(name)` (bare `codominance` or qualified `genetics.codominance`), `run(name, inputs)`, `operations()`, `labels()`, `signals()`, `describe()`.
-- **Genetics** (`core/calculators/genetics.py`) wraps `core/genetics`. Its operations are the eight adapters. Its inputs are `gene` (a `TEXTBOOK_EXAMPLES` key) plus `parent1`/`parent2`, or `phenotype` for `test_cross`. It requires `example_gene` and `problem_templates` and checks that they fit the operation. The schema no longer encodes any of this: textbook checks and signatures hold `passage`/`expect` (or `field`/`wrong_answer`) plus free calculator inputs, and a template's `ask` is a string the plugin checks.
+- **Genetics** (`core/calculators/genetics.py`) wraps `core/genetics`. Its operations are the eight adapters. Its inputs are `gene` (a `TEXTBOOK_EXAMPLES` key) plus `parent1`/`parent2`, or `phenotype` for `test_cross`. It requires `example_gene` and `problem_templates` and checks that they fit the operation. The concept map schema doesn't encode any of this: textbook checks and signatures hold `passage`/`expect` (or `field`/`wrong_answer`) plus free calculator inputs, and a template's `ask` is a string the plugin checks.
 - **Callers:**
   - concept-map validation;
   - the book index's `signals`;
@@ -193,13 +195,13 @@ Some content is better computed than quoted, like every outcome of a Punnett cro
 
   Founders and Punnett Duel import `core/genetics` directly, since they are genetics games.
 
-## Library (step 3)
+## Library
 
 `core/library/store.py` stores four kinds of entries, each versioned:
 
 ```
 data/library/
-  engines/<id>/v<n>/manifest.json           (engine files later)
+  engines/<id>/v<n>/manifest.json           (plus engine.py, pack.schema.json, example-pack.json, ui/ for generated engines)
   packs/<id>/v<n>/pack.json, concepts.json, extract.json
   settings/<id>/v<n>/settings.json
   games/<id>/v<n>/game.json                 (pins engine, pack, and settings versions)
@@ -225,13 +227,14 @@ Main methods:
 
 `games/builtins.py` `open_library()` seeds four approved entries from the repository: the `founders` engine, the `founders-bio2e-12-2` pack, the `default` settings, and the `founders-bio2e-12-2` game data. Seeding writes a new version only when the repository content has changed.
 
-## Server and API (step 4)
+## Server and API
 
 `server/app.py` `create_app(...)` opens the library, seeds the built-ins, and builds every game from game data. Games live in memory, and every event is also written to SQLite. Loaded game data is cached per (id, version), which is safe because versions never change.
 
 | Parameter | Default | Meaning |
 |---|---|---|
 | `db_path` | `FOUNDERS_DB` | The SQLite file. The library and runs live next to it unless `library_root` is given. |
+| `library_root` | `FOUNDERS_LIBRARY` | Where library versions are stored. |
 | `pack_path` | the golden §12.2 pack | The pack seeded as the built-in game data. |
 | `llm_opponent` | `"auto"` | `"auto"` (Claude when credentials exist), `None` (off), or an opponent object (tests). |
 | `pipeline_llm` | `"auto"` | `"auto"`, `None`, or a `StructuredLLM` (tests). |
@@ -281,7 +284,7 @@ Errors return `{"detail": {"message": ..., "issues": [...]}}`, with one line per
 
 Any path outside `/api` that isn't a real file in `web/dist` returns `index.html`, so client routes load directly. Files outside `web/dist` can't be reached, and unknown `/api` paths return 404.
 
-## Web client (steps 5 and 10)
+## Web client
 
 The client uses `react-router-dom` 6.26.2. Routes are declared in `web/src/main.tsx`.
 
@@ -311,7 +314,7 @@ The client uses `react-router-dom` 6.26.2. Routes are declared in `web/src/main.
 - **Approve all** approves the drafts among the engine, pack, settings, and game in that order, since a game can't be approved before its parts.
 - **Settings:** the rule-name box suggests Founders' `RULES` keys. Whole numbers are sent as numbers, anything else (such as `1/4`) as a string. The library checks rules against the engine when the preset is paired, not when it is saved.
 
-## Engines (step 6)
+## Engines
 
 `core/game_interface.py` defines the contract:
 
@@ -325,7 +328,19 @@ The client uses `react-router-dom` 6.26.2. Routes are declared in `web/src/main.
 
 `games/scripted.py` `GenericScriptedOpponent` plays any engine through the interface alone. It shows the explanation template, plays the legal move with the highest score in a declared field, or passes.
 
-## Pipeline (steps 7–8)
+## Founders
+
+Founders (`games/founders/`) is the built-in engine, for §12.2. It predates `BaseGame` and implements `GameProtocol` itself.
+
+- **`engine.py`:** the rules, with every number in `RULES`. Each round the student takes one action (breed, recruit, test cross, or pass); answering a trade offer is free. A breed needs a prediction: the genotypes the student assumes for the parents, plus the offspring phenotype ratio (by sex for X-linked genes), and inference and Punnett-square skill are scored separately. Offspring settle a hex only if they show the habitat's required phenotype; otherwise they join the harbor. A correct prediction earns a bonus; a wrong one pays the rival and contests the settlement. Genotypes stay hidden until a phenotype, a test cross, or an explanation reveals them.
+- **`pack.py`:** loads a pack and refuses it if validation fails.
+- **`explain.py`:** templated explanations (following the explanation schema) and misconception diagnosis.
+- **`opponent.py`:** `ScriptedOpponent`, also the fallback whenever the AI rival can't play.
+- **`llm_opponent.py`:** `LLMOpponent`, the AI rival. Each round is one tool-use conversation (`client.beta.messages.create`, `claude-opus-5-5`, effort `low`, server-side refusal fallbacks) with five tools: `legal_moves`, `simulate_cross` (the genetics calculator), `get_learner_profile`, `apply_move`, and `submit_explanation` (the explanation schema). The system prompt holds the rules and every passage of the pack's section tagged with its ID; it is byte-stable and prompt-cached. `apply_move` refuses an action until the explanation is settled and allows one action per turn. On trade rounds the model picks which of the pack's trade offers to make (`trade:N`); pitches stay templated. An API error, a refusal, a turn with no move, or more than 6 requests hand the turn to `scripted_turn`, logged as `opponent_fallback`.
+- **Opponent interface:** `play(game, owed)` shows the explanation the student is owed (an `ExplanationRequest`) through `game.log_explanation`, then takes one action from `game.opponent_moves()`. Opponent events carry `source` (`scripted`, `llm`, or `fallback`); `grounding` and `llm_turn` system events record check results and token usage. The server can swap the opponent between rounds.
+- **The learner model's start:** a `predictions` SQL view over the event log (`GET /api/games/{id}/predictions`).
+
+## Pipeline
 
 `core/pipeline` turns a generation request into library drafts.
 
@@ -381,7 +396,7 @@ A generation request (`core/schema/generation-request.schema.json`):
 
 Without Claude credentials, every instructor endpoint except `status` and `suggest-engines` returns 503 with the reason (`suggest-engines` then returns the pre-score alone, unless `claude: true`).
 
-## Engine suggestions (step 13)
+## Engine suggestions
 
 The Generate page can rank the existing engines for any part of the book, so an instructor can see which kind of game suits it before starting a run. Nothing here assumes genetics: a section's content is the textbook facts it states, plus calculators only where a plugin computes something.
 
@@ -440,7 +455,7 @@ Nothing is generated until the instructor approves a design. Approval is an ordi
 
 `instructor/EngineSuggestions.tsx` sits in a collapsible box in the Generate page's "Kind of game" panel. Its query follows the section field until edited. Results show the scope, its fact kinds with counts (blue `tag facts`) and any calculators (green `tag computed`), and a card per engine: genre, fit bar, Claude's verdict (`claude-yes` / `claude-no` tags) and reason, its content manifest (fact kinds in blue when the scope states them, grey otherwise), and its playable sections. Buttons fill the form: **Use this engine**, a link for each section with content (a run covers one section), and **Describe a new kind of game instead** (pre-filled with Claude's `new_game` idea, if any). When no engine fits, a banner offers **Research a new kind of game** (and **Research a new kind of game anyway** when one does). The no-fit banner says whether Claude judged it or the scores did. `instructor/GameResearch.tsx` shows each brief as a card (a `dl.brief`: Made of, Answers, Teaches, Screen) with its sources and a section picker (defaulting to the section that states most of the design's objectives, then its fact kinds and calculators, then the most facts). **Ask Claude** is ticked by default. **Approve and generate** calls `GeneratePage`'s `approveDesign`, which starts the run with the form's settings, theme, title (or "<name>: <section title>"), and selected concepts when the form previewed that section, then opens the run page. **Edit it in the form first** fills the form instead.
 
-## Generated engines (step 9)
+## Generated engines
 
 The pipeline can write a new engine from an instructor's description of the gameplay. A generated engine is a folder (a library engine version):
 
@@ -453,7 +468,7 @@ The pipeline can write a new engine from an instructor's description of the game
 | `ui/Game.tsx` | The engine's React component. Written by Claude. |
 | `ui/dist/` | The built UI, when Node.js is available. |
 
-Two complete engines are written the same way. They are the references Claude reads and the test fixtures for everything below:
+Two complete engines are written the same way. They are the references Claude reads, the test fixtures for everything below, and the starting points for writing an engine by hand ([add-an-engine.md](add-an-engine.md)):
 
 - **Cycle Sprint** (`games/examples/cycle_sprint/`, §10.2) takes every answer from textbook facts. Each card names a fact and asks for a position in an ordering ("Which comes at position 4 of mitosis?"), the term a definition means, or a classification's category. The engine reads the answer and the choices from `self.pack.facts`, never from the pack. Each answer is explained with `fact_request`, adding the card's misconception when the student is wrong. It needs no calculator and no genetics.
 - **Punnett Duel** (`games/examples/punnett_duel/`, §12.2) computes every answer with the genetics calculator.
@@ -463,7 +478,7 @@ Two complete engines are written the same way. They are the references Claude re
 - **`core/engine_base.py` `BaseGame`** implements `GameProtocol` around an engine's own rules. It handles ids and seeds, rounds and game over, settings (`engine_rules` applies rule overrides, the CER length check, and misconception focus), the event log, the grounding check on every explanation, and the student's view. The engine writes `RULES` (with `"rounds"`) and the hooks `setup`, `student_moves` (every legal action, each a complete action dict), `apply_student` (raise `ValueError` for anything illegal; return an `ExplanationRequest` when the action has an answer), `opponent_moves` (each with an `id` and a score field), `apply_opponent_move`, `end_round`, `scores`, and `view_state`. Two optional hooks let the engine's own rules end the game: `finished()` (true ends it before the rounds run out, checked after each round) and `winner()` (`"student"`, `"opponent"`, or `"tie"`; `None`, the default, means the higher score wins). The winner goes in the `game_over` event and the view's `winner`. `reasoning_bonus(action)` applies the CER check.
 - **`core/engine_pack.py`** loads a pack folder into an `EnginePack` (`data`, `concepts`, `misconceptions`, `passages`, `section`, `scope`, `root`, and `allowed_passages(...)`), so engines never parse files. `generic_pack_issues` runs the checks every pack gets: the common envelope, the engine's schema, provenance (every `passage`, `passages`, and `citations` value is a real passage id; every `concept` and `misconception` exists), and section scope.
 - **`core/grounding.py`** holds the grounding check (moved from Founders, which re-exports it). Any pack with `passages`, `misconceptions`, `scope`, `section`, and `facts` works with it. See Grounding with facts.
-- Answers come from `core.genetics` (`run`, `ADAPTERS`).
+- Answers come from the pack's facts (`self.pack.facts`) or a calculator (`core.calculators`; genetics engines may import `core.genetics`).
 
 ### The sandbox (`core/sandbox`)
 
@@ -532,7 +547,7 @@ Tests that need helpers from another test module import it by name (for example,
 ## Conventions
 
 - **Line endings:** the repository mixes LF and CRLF, and Git converts on commit. Scripted edits should keep each file's existing line endings.
-- **Commits:** one commit per development plan step, on the `adharsh` branch, ending with the co-author line.
+- **Commits:** one commit per change, on a branch (team work has been on `adharsh`; the default branch is `master`), ending with the co-author line when Claude helped.
 - **No hardcoded genetics:** genetics wording and logic live only in `core/genetics`, `core/calculators/genetics.py`, `games/founders/`, and `games/examples/punnett_duel/`. New code that needs a computed answer adds a calculator plugin (see Calculators); everything else works from textbook facts.
 - **Fake Claude in tests:** every LLM path (concept mapping, packs, engine generation, ranking, research, the opponent) is tested with a fake client. Live runs are manual and need the user's approval for the cost.
 - **License:** content derived from Biology 2e is CC BY-NC-SA 4.0. Packs and concept maps carry attribution and stay non-commercial and share-alike.

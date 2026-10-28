@@ -43,60 +43,45 @@ Teammates have other game concepts (Bloodlines, Allele Arena, a Civ-style game, 
 
 All our games are turn-based with no physics or real-time action, so we don't need a game engine.
 
-- **Frontend:**
-  - React, TypeScript, and Vite for the panels (Punnett square, opponent log, source passage, reasoning input).
-  - Phaser or an SVG hex grid for the board.
-- **Backend:**
-  - Python and FastAPI for the game server.
-  - Pydantic and jsonschema for schemas and validation.
-  - SQLite for logs and the learner model.
-- **AI:** the Anthropic Python SDK with tool use, for the opponent.
+- **Frontend:** React, TypeScript, and Vite 5, with `react-router-dom`. Founders draws its board as an SVG hex grid. Each generated engine has its own React screen, built separately and shown in a sandboxed iframe.
+- **Backend:** Python and FastAPI for the game server; Pydantic and jsonschema for schemas and validation; SQLite for the event log, the library index, pipeline runs, and the learner model.
+- **AI:** the Anthropic Python SDK (`claude-opus-5-5`): tool use for the Founders AI rival, structured output with validation-feedback retries for the pipeline, and server-side web search for game research.
 - **Core logic:** textbook facts (`core/facts.py`) and calculator plugins (`core/calculators`, with genetics adapters in `core/genetics`), the only sources of answers.
-- **Content pipeline:** lxml for CNXML extraction, plus the Claude skills below.
-- **Tooling:** pytest, uv or pip with `pyproject.toml`, and npm.
+- **Content pipeline:** lxml for CNXML extraction, then Claude for concept maps, packs, and new engines, each checked by `core/validation` and the sandbox gates.
+- **Tooling:** pytest, pip with `pyproject.toml`, and npm.
 
-## Folder structure (skills-focused)
+## Folder structure
 
 ```
 openstax-game-agent/
 ├── content/
-│   └── extracted/bio2e-12-2.json          # extractor output
+│   ├── extracted/bio2e-12-2.json, bio2e-10-2.json   # committed extracts
+│   └── bio2e-index.json                            # every section of the book, for ranking
 ├── packs/
-│   ├── concepts/bio2e-12-2.concepts.json  # concept-mapper output (game-agnostic)
-│   └── founders/bio2e-12-2.json           # founders-pack-builder output
-├── core/                                  # pip-installable; skills import from here
-│   ├── schema/                            # concepts + founders pack schemas
-│   ├── genetics/                          # mendel.py, patterns.py, registry.py (adapters)
-│   └── validation/                        # validate-pack CLI
-└── skills/
-    ├── openstax-section-extractor/
-    │   ├── SKILL.md
-    │   └── scripts/extract.py             # CNXML → content/extracted/
-    ├── concept-mapper/
-    │   ├── SKILL.md
-    │   ├── scripts/list_adapters.py       # shows what's computable
-    │   └── examples/bio2e-12-2.concepts.json
-    ├── founders-pack-builder/
-    │   ├── SKILL.md
-    │   └── examples/bio2e-12-2.json
-    └── game-pack-pipeline/                # optional: runs all three + validation
-        └── SKILL.md
+│   ├── concepts/bio2e-12-2.concepts.json           # golden concept maps (§12.2 facts + genetics,
+│   ├── concepts/bio2e-10-2.concepts.json           #   §10.2 facts only)
+│   └── founders/bio2e-12-2.json                    # golden Founders pack
+├── core/                                           # shared logic, pip-installable
+│   ├── facts.py, calculators/, genetics/           # where answers come from
+│   ├── schema/, validation/                        # JSON Schemas, validate-pack
+│   ├── grounding.py                                # the explanation check
+│   ├── game_interface.py, engine_base.py, engine_pack.py   # the engine contract
+│   ├── library/                                    # versioned engines, packs, settings, game data
+│   ├── pipeline/                                   # extract, concept map, ranking, research, engine generation, builders, runner
+│   └── sandbox/                                    # subprocess runner, gates, UI builds for generated engines
+├── games/
+│   ├── founders/                                   # the built-in engine and its rivals
+│   ├── examples/cycle_sprint/, punnett_duel/       # hand-written reference engines
+│   └── registry.py, scripted.py, builtins.py
+├── server/                                         # FastAPI: games, library API, instructor API
+├── web/                                            # React client; web/engine-host/ hosts engine screens
+├── skills/openstax-section-extractor/              # the CNXML extractor (CLI and importable)
+├── docs/                                           # docs.md, user-guide.md, add-an-engine.md
+├── tests/
+└── data/                                           # runtime state (gitignored)
 ```
 
-Game code (`games/founders/`), the server (`server/`), and the web client (`web/`) sit alongside these. Keep them thin; the shared logic lives in `core/`.
-
-### What each skill does
-
-- **openstax-section-extractor:** takes a section number and produces clean text chunks with passage IDs.
-- **concept-mapper:** turns the chunks into a concept map containing:
-  - concepts;
-  - the adapter that computes each one;
-  - problem templates;
-  - misconceptions.
-
-  It is game-agnostic and flags concepts that have no adapter.
-- **founders-pack-builder:** turns the concept map into a Founders pack (habitats, tiers, parent pools, map layout).
-- **game-pack-pipeline:** chains the three skills above and runs validation.
+Keep `games/`, `server/`, and `web/` thin; shared logic lives in `core/`. Claude skills (`SKILL.md` wrappers around `core/pipeline`) are deferred: the server runs the pipeline directly.
 
 ## Rules
 
@@ -134,123 +119,32 @@ How every explanation (scripted, templated, or from the LLM opponent) stays tied
 
 Revisit this if one game ever has to cover many chapters at once. Passages already carry IDs and heading paths, so embeddings could be added later without changing the data format.
 
-## Build order
-
-Build skills last; they automate what we first do by hand.
-
-1. **Extract §12.2** with a plain `extract.py` (OpenStax CNXML via lxml) into `content/extracted/bio2e-12-2.json`.
-2. **Write the genetics adapters** (`core/genetics`) with pytest coverage for every §12.2 pattern:
-   - monohybrid crosses (dominant/recessive);
-   - test cross;
-   - incomplete dominance;
-   - codominance;
-   - multiple alleles;
-   - X-linked inheritance;
-   - lethal alleles (recessive and dominant).
-3. **Hand-build the golden files**, `bio2e-12-2.concepts.json` and then `founders/bio2e-12-2.json`, drafting the schemas alongside them. Draft the opponent `explanation` schema here too (see Grounding).
-4. **Build a minimal playable Founders** on the golden pack, with a scripted opponent. This is the week-8 prototype.
-5. **Add the LLM opponent.** Give it the tools `legal_moves`, `simulate_cross`, `get_learner_profile`, and `apply_move`; it only ever chooses among legal moves. Its explanations go through the Grounding post-check, with pytest cases for a bad citation ID, a wrong ratio, and an out-of-scope term. Each case must trigger the fallback.
-6. **Write the skills** in pipeline order. Each skill must reproduce its golden example. If time allows only one skill before the prototype, build `concept-mapper`.
-
 ## Current status
 
-Steps 1–5 below are the original build. Later work is on branch `adharsh` and is documented in `docs/docs.md` (developers) and `docs/user-guide.md` (students and instructors):
+Everything below is on branch `adharsh`. `docs/docs.md` describes the code, `docs/user-guide.md` covers students and instructors, and `docs/add-an-engine.md` explains how to add a kind of game.
 
-- the one-click pipeline and versioned libraries of engines, packs, settings, and game data;
-- routing and instructor pages;
-- generated engines in a subprocess sandbox;
-- engine ranking and web research for any section, chapter, or unit;
-- textbook facts and calculator plugins (Step 14), with §10.2 as the first non-genetics golden section.
+- **Built:**
+  - Founders on §12.2, with a scripted rival and the AI rival (both grounded).
+  - Versioned libraries of engines, packs, settings presets, and game data. Versions never change, and students see only approved game data.
+  - Settings presets: rule overrides, claim-evidence-reasoning (off, optional, or mandatory; a length check), and misconception focus.
+  - The one-click pipeline from section to concept map to pack to game data, for any section.
+  - Engine ranking (a pre-score plus Claude's fit judgment) for a section, chapter, unit, or topic; web research for a new kind of game when nothing fits.
+  - Engine generation from an approved brief, run in a subprocess sandbox and checked by gates (conformance, example pack, simulated games, grounding, the screen build).
+  - Routed web app: game picker, play pages, and the instructor pages (Library, Generate, Runs, Settings, Pair).
+- **Verified live (2026-10-28):** chapter 10 → ranking → research → a fresh §10.2 concept map → a generated Cycle Line engine, about $2.22, every stage on its first attempt.
+- **Tests:** about 870 pytest tests; every Claude call is tested with a fake client. Live runs are manual and need the cost approved first.
+- **Deferred:** inline pack editing, a CER rubric (CER is a length check today), the AI rival for generated engines, and `SKILL.md` wrappers.
 
-This section gets a full rewrite in the final documentation pass.
+## Running it
 
-Step 1 done: `python skills/openstax-section-extractor/scripts/extract.py 12.2 --ref 89c14e6d065606fdbe1e696ce2e8d9612a080147` writes `content/extracted/bio2e-12-2.json` (81 passages, deterministic). Source is `openstax/osbooks-biology-bundle`, module `m66487`, pinned to that commit. Passage IDs are the native CNXML element IDs (e.g. `fs-id1404094`); cite those for provenance.
+```bash
+python -m venv .venv
+.venv/Scripts/python -m pip install -e ".[dev]"      # macOS/Linux: .venv/bin/python
+cd web && npm install && npm run build && cd ..
+.venv/Scripts/python -m uvicorn server.main:app      # then open http://127.0.0.1:8000
+.venv/Scripts/python -m pytest
+```
 
-The step 2 adapter list matches the §12.2 headings and learning objectives in the extract. Dihybrid crosses and epistasis were removed because §12.3 teaches them. Lethal alleles were added because §12.2 teaches them.
+Set `ANTHROPIC_API_KEY` (or run `ant auth login`) before starting the server to enable the AI rival and the pipeline. Without credentials, the scripted rival, the library, settings, and pairing still work.
 
-Step 2 done: `core/genetics` is pure Python with exact `Fraction` math and no dependencies.
-
-- **Setup:** `python -m venv .venv`, then `.venv/Scripts/python -m pip install -e ".[dev]"`, then `.venv/Scripts/python -m pytest`.
-- **`mendel.py`:** `Gene` and `cross` (Punnett square, distributions, lethal filtering, X-linked sex), test cross helpers, and ratio helpers.
-- **`patterns.py`:** a constructor and a structural check for each §12.2 pattern, plus `TEXTBOOK_EXAMPLES` using the book's own alleles.
-- **`registry.py`:** named adapters for the concept map to cite: `monohybrid_cross`, `test_cross`, `incomplete_dominance`, `codominance`, `multiple_alleles`, `x_linked`, `recessive_lethal`, `dominant_lethal`. Adapters return JSON through `run(...)`.
-- **Genotype notation:** `"A/a"`, with alleles listed most dominant first. X-linked males are written `"W/Y"`.
-- **Tests:** `tests/genetics/test_textbook_claims.py` checks every ratio §12.2 states, each one tagged with the passage ID that states it.
-
-Step 3 done (golden files drafted; awaiting team review):
-
-- **`packs/concepts/bio2e-12-2.concepts.json`:**
-  - 9 concepts that have an adapter, and 3 flagged with `adapter: null` (pedigrees, ZW sex linkage, haploid inheritance).
-  - 15 misconceptions.
-  - `textbook_checks` are ratios the book itself states, each with a passage ID. Validation recomputes every one, so the file holds no answer keys.
-  - Misconception `signature`s are the wrong answers a student holding that idea would give. Validation confirms they really are wrong.
-- **`packs/founders/bio2e-12-2.json`:**
-  - The species is a fictional "shorehopper" with 7 genes, one per §12.2 pattern, and 7 habitats in 3 tiers. It's fictional so the game never breeds humans.
-  - Each colony is tracked at one gene, so every cross is monohybrid.
-  - Also: a test-cross scout action, opponent trade offers that target misconceptions, and a radius-3 axial map.
-- **`core/schema/`:** JSON Schemas for the concept map, the Founders pack, and the opponent explanation (see Grounding).
-- **`core/validation`:** run `validate-pack <files>` or `python -m core.validation <files>`. It checks:
-  - schema;
-  - provenance;
-  - textbook claims and misconception signatures, rerun through the adapters;
-  - references, tiers, and the map;
-  - solvability: the student must be able to breed every habitat's required phenotype by that habitat's tier;
-  - §12.2 scope.
-
-  Concepts with no adapter are reported as warnings, not errors.
-- **Tests:** `tests/validation/test_golden_files.py` corrupts the golden files on purpose and checks that each kind of mistake is caught.
-
-Step 4 done (week-8 prototype, scripted opponent):
-
-- **`games/founders/`:**
-  - `engine.py`: rules, with all numbers in one `RULES` table.
-  - `opponent.py`: the scripted opponent, which is also the fallback opponent.
-  - `explain.py`: templated explanations that follow the explanation schema, plus misconception diagnosis.
-  - `pack.py`: loads the pack and refuses it if validation fails.
-- **Rules:**
-  - Each round the student takes one action: breed, recruit, test cross, or pass. Answering a trade offer is free.
-  - Breeding requires a prediction: the genotypes the student assumes for the parents, plus the offspring phenotype ratio (by sex for X-linked genes). Inference and Punnett-square skill are scored separately.
-  - Offspring settle only if they show the habitat's required phenotype; otherwise they join the harbor.
-  - A correct prediction earns a bonus. A wrong one pays the opponent and contests the settlement.
-  - Genotypes stay hidden until the phenotype, a test cross, or the opponent's explanation reveals them.
-- **`server/`** (FastAPI):
-  - `create_app()` validates the pack at startup and keeps games in memory.
-  - Every event goes to SQLite (`data/founders.sqlite`, gitignored).
-  - A `predictions` SQL view is the starting point for the learner model.
-- **`web/`** (React, TypeScript, Vite 5): SVG hex board, colonies panel, breed panel (Punnett square and claim/evidence/reasoning), opponent log, and source passage panel.
-- **Run it:**
-  1. `cd web && npm install && npm run build`
-  2. `.venv/Scripts/python -m uvicorn server.main:app`
-  3. Open http://127.0.0.1:8000.
-
-  For development, run uvicorn alongside `npm run dev`; Vite proxies `/api` to port 8000.
-- **Tests:** `tests/founders/` covers rules, misconception diagnosis, full simulated games, and that explanation claims match the adapters, plus the HTTP API.
-
-Step 5 done (LLM opponent; not yet run against the live API):
-
-- **Opponent interface:** `play(game, owed)` shows the explanation the student is owed (an `ExplanationRequest`) through `game.log_explanation`, then takes one action from `game.opponent_moves()`. `ScriptedOpponent` (`opponent.py`) and `LLMOpponent` (`llm_opponent.py`) both implement it. `Game(..., opponent=...)` picks one, and the server can swap it between rounds.
-- **`grounding.py`:** the deterministic post-check, with no LLM involved. It checks:
-  - the schema;
-  - that each citation exists and is allowed. Allowed means the habitat's passages, its concept's passages, and the passages of any misconception relevant to this turn;
-  - that each claim equals the adapter result, and that the claims include the phenotype ratio (or both ratios by sex for X-linked genes);
-  - that every ratio, fraction, and percentage in the text appears in the adapter result or in a cited passage;
-  - §12.2 scope, using `OUT_OF_SCOPE` from validation.
-
-  Every explanation goes through it, templates included, and the result is logged as a `grounding` event.
-- **`llm_opponent.py`:** each round is one tool-use conversation using `client.beta.messages.create`. It uses:
-  - model `claude-opus-5-5`, effort `low`, and server-side refusal fallbacks;
-  - five tools: `legal_moves`, `simulate_cross`, `get_learner_profile`, `apply_move`, and `submit_explanation` (the explanation schema);
-  - a system prompt holding the rules plus all §12.2 passages tagged with their IDs. It is byte-stable and prompt-cached.
-
-  `apply_move` refuses an action until the explanation is settled, and it allows only one action per turn. On trade rounds, the model can pick which pack trade offer to make (`trade:N`); pitches stay templated. A rejected explanation gets one retry, then the template is shown (`source: "fallback"`). An API error, a refusal, a turn ending with no move, or more than 6 requests all hand the turn to `scripted_turn`, which logs an `opponent_fallback` event.
-- **Events:** opponent events carry `source` (`scripted`, `llm`, or `fallback`). `grounding` and `llm_turn` are system events that record check results and token usage.
-- **Server:**
-  - `POST /api/games {opponent}` and `POST /api/games/{id}/opponent {mode}` set the opponent.
-  - `GET /api/opponents` lists the modes and whether each is available. The LLM needs `anthropic` plus `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, or an `ant` profile.
-  - `GET /api/grounding` reports the first-try failure rate, from the SQLite `grounding` view.
-  - Locks are per game, so one game's LLM turn doesn't block others.
-  - Env: `FOUNDERS_LLM_MODEL`, `FOUNDERS_LLM_EFFORT`, `FOUNDERS_LLM=0`.
-- **Web:** a Rival toggle in the HUD (Scripted / AI (Claude), remembered in localStorage), a source badge on each explanation, notices for fallbacks and mode switches, and a "thinking" coach line while Claude plays.
-- **Tests:** `tests/founders/test_llm_opponent.py` uses a fake client. It covers bad citation IDs, wrong ratios (in a claim and in the text), wrong probabilities, out-of-scope terms, missing claims, and uncited prose, and each one triggers the template fallback after the retry. It also covers acceptance on retry, illegal and early moves, API failure and refusal, runaway loops, trade choice, and the grounding report.
-
-Next: a live end-to-end run on chapter 10 (ranking, research, a generated fact-based engine), then the final documentation pass.
+Extracts are pinned to `openstax/osbooks-biology-bundle` commit `89c14e6d065606fdbe1e696ce2e8d9612a080147`. Passage IDs are the native CNXML element IDs (for example `fs-id1404094`); cite those for provenance.

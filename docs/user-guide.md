@@ -2,7 +2,7 @@
 
 This guide is for the people who use the games: **students**, who play them, and **instructors**, who build them from the textbook and decide which ones students see. For how the code works, see [docs.md](docs.md).
 
-It covers what is built so far (development plan steps 1–10, 12, and 13). Every instructor task has a page in the app; the [appendix](#appendix-the-api) lists the API calls behind them for scripting.
+Every instructor task has a page in the app; the [appendix](#appendix-the-api) lists the API calls behind them for scripting. To write a new kind of game by hand instead of with Claude, see [add-an-engine.md](add-an-engine.md).
 
 ## Starting the server
 
@@ -17,7 +17,7 @@ Open http://127.0.0.1:8000.
 To use Claude, give the server Anthropic credentials before starting it: set `ANTHROPIC_API_KEY`, or run `ant auth login`. Claude powers two things:
 
 - the **AI rival** in games (without credentials, students play the scripted rival);
-- the **pipeline** that builds new games from a textbook section (without credentials, instructors can still manage the library, edit settings, and pair games, but not generate).
+- the **pipeline** that builds new games from a textbook section (without credentials, instructors can still manage the library, edit settings, pair games, and rank engines by score, but can't generate games or open the Runs pages).
 
 Everything the server stores is in the `data/` folder: the event log, the library of games, and pipeline runs.
 
@@ -31,7 +31,7 @@ Your game is saved in the browser: if you close the tab and come back to the sam
 
 ### Playing Founders
 
-Founders works the same way in every game built on it: breed colonies, predict the offspring, and settle habitats. The [README](../README.md#how-to-play) explains the moves. What changes from game to game is the content (the species, its traits, and the habitats) and the settings your instructor chose:
+Founders works the same way in every game built on it: breed colonies, predict the offspring with a Punnett square, and settle habitats. A short **❓ How to play** walkthrough opens the first time (reopen it from the top bar), and the [README](../README.md#how-to-play) explains every move. What changes from game to game is the content (the species, its traits, and the habitats) and the settings your instructor chose:
 
 - **Game length and starting supplies** can differ. The top bar shows the current round out of the total.
 - **Explaining your thinking** (claim, evidence, reasoning) can be:
@@ -195,13 +195,13 @@ If a check fails, the problems go back to Claude for another try (up to two). Th
 
 **Reusing an engine:** once an engine exists, it appears under **An existing engine** on the Generate page. Pick it to build a new pack for it (another section, or another title). The new pack goes through the same checks.
 
-Every answer in a generated game still comes from the section's textbook facts (or a calculator, where one applies); Claude only writes the rules and the screen.
+Every answer in a generated game still comes from the section's textbook facts (or a calculator, where one applies); Claude only writes the rules and the screen. A teammate can also write an engine by hand and add it to the library ([add-an-engine.md](add-an-engine.md)); it then appears under **An existing engine** like any other.
 
 ### Settings presets
 
 The **Settings** tab lists the presets on the left. Click **New preset** to make one, or click a preset's name to make a new version of it (the id stays the same).
 
-- **Name and id:** the id fills itself in from the name for a new preset.
+- **Name and id:** the id fills itself in from the name for a new preset. A **Description** is optional.
 - **Rules:** override any of the engine's numbers. Type a rule name (the box suggests Founders' rules) and a value; leave a value empty to keep the engine's default. **Add a rule** adds a row, and ✕ removes one. Founders' rules are `rounds` (default 16), `starting_supplies` (4), `recruit_cost` (2), `test_cross_cost` (1), `test_cross_offspring` (4), `trade_price` (2), `trade_every` (3), `prediction_bonus` (2), `contest_rounds` (2), `contest_reward` (2), `settlement_points` (2), and `opponent_min_chance` ("1/4", how likely a cross must be before the scripted rival tries it). A generated engine has its own rules, checked when the preset is paired with it.
 - **Claim, evidence, reasoning:** the **Mode** is **Off** (not asked), **Optional** (earns a bonus; the default), or **Mandatory** (required to predict). **Minimum characters per part** (default 15) and **Bonus** (default 1) set the check. It is a length check only; it does not grade what students write.
 - **Misconception focus** (optional): misconception ids, separated by commas. The rival's trades then target only those. The ids are in the concept map; they are checked when the preset is paired into a game.
@@ -288,7 +288,7 @@ curl -X POST http://127.0.0.1:8000/api/instructor/runs -H "Content-Type: applica
 | What you see | What to do |
 |---|---|
 | The AI rival toggle is greyed out | The server has no Anthropic credentials, or `FOUNDERS_LLM=0` is set. Hover over the toggle for the reason. |
-| The Generate page says it can't call Claude | The server has no Anthropic credentials, or `FOUNDERS_PIPELINE=0` is set. The banner gives the reason. Pairing and settings still work. |
+| The Generate page (or a run's page) says it can't call Claude | The server has no Anthropic credentials, or `FOUNDERS_PIPELINE=0` is set. The banner gives the reason. Restart the server with credentials to generate or to see runs; the library, pairing, and settings still work. |
 | A game isn't on the start page | It, or one of its parts, is still a draft. Click **Approve all** on its run page, or approve each part on the Library page. |
 | "approve these before game ..." | Approve the listed engine, pack, or settings version first. |
 | A run shows "the process running it stopped before it finished" | The server (or script) running it was stopped. Click **Duplicate and edit** and start it again. |

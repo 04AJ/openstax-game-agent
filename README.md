@@ -5,6 +5,16 @@ An online game where undergraduate biology students apply concepts from [OpenSta
 This is a project by group **ARKX**:
 Adharsh Vanchinathan, Alan Johnson, and Xinghe Chen.
 
+## Documentation
+
+- [User guide](docs/user-guide.md): playing the games, and the instructor pages for building, previewing, and approving them.
+- [Developer documentation](docs/docs.md): how the framework is built, every API endpoint, and the tests.
+- [Adding an engine](docs/add-an-engine.md): writing a new kind of game by hand.
+
+## The framework
+
+Any section of Biology 2e can become a game. Instructors pick a section, chapter, or unit; the server ranks the existing kinds of game (engines) for it, or researches and writes a new one; Claude maps the section to textbook facts and builds the game's content; and automatic checks confirm everything against the textbook before an instructor previews and approves it. Founders (§12.2) is the first game; Cycle Sprint (§10.2) is a reference engine built on facts alone.
+
 ## Learning goals
 
 - **Learners:** Undergraduate biology students using OpenStax Biology 2e.
@@ -16,13 +26,19 @@ The game supports an existing course instead of replacing the instructor. Studen
 
 We measure critical thinking with the Claim, Evidence, Reasoning (CER) framework [5]. Students make a claim, back it with evidence, and use reasoning to connect the two. CER is specific to science and has published scoring rubrics, so it is the closest fit to Biology 2e as a text. In the game, this works as a loop:
 
-1. **Practice:** Each time students breed, they predict the offspring and explain the prediction in CER form. The opponent's cited Biology 2e passages give them evidence they can check.
+1. **Practice:** Each time students answer (in Founders, each time they breed), they can explain their answer in CER form. The opponent's cited Biology 2e passages give them evidence they can check.
 2. **Analyze:** A learner model scores each claim, evidence, and reasoning with the CER rubric, and tracks rubric scores and misconceptions for each concept.
 3. **Adapt:** The opponent's next challenges target the weakest concepts and CER parts [4].
 
+Built so far: CER is optional, required, or off per game, and checked for length; every prediction and misconception is logged in SQLite as the start of the learner model. Rubric scoring is the next step.
+
 ## Scientific accuracy
 
-The game can only diagnose misconceptions if the AI opponent is correct itself. Building on earlier retrieval-augmented tutors [2], the opponent uses **RAG-CoVe** (Retrieval-Augmented Generation with Chain-of-Verification) [1], which checks each claim against the textbook. The opponent's content is limited to what the textbook can verify.
+The game can only diagnose misconceptions if the AI opponent is correct itself. Building on retrieval-augmented tutors [2] and chain-of-verification [1], we keep the LLM out of the answers entirely:
+
+- Every answer is a textbook fact, stored with a word-for-word quote that is checked against its passage, or the result of a deterministic calculator (such as a Punnett square) that is checked against what the textbook states.
+- The opponent's prompt holds the whole section, each passage tagged with its ID, so there is nothing to retrieve.
+- Before a student sees an explanation, a deterministic check confirms every citation, every claimed fact or result, and every number against the textbook. If it fails twice, the student sees a template that quotes the textbook instead.
 
 ## Integration
 
@@ -72,30 +88,34 @@ export ANTHROPIC_API_KEY=sk-ant-...             # PowerShell: $env:ANTHROPIC_API
 .venv/Scripts/python -m uvicorn server.main:app
 ```
 
-Optional settings: `FOUNDERS_LLM_MODEL` (default `claude-opus-5-5`), `FOUNDERS_LLM_EFFORT` (default `low`, which keeps rounds quick), and `FOUNDERS_LLM=0` to turn the AI rival off. `GET /api/grounding` reports how often Claude's explanations passed the textbook check.
-
-To work on the web client, run the server command above in one terminal and `npm run dev` in `web/` in another. Then open the address Vite prints, usually http://localhost:5173. Vite forwards API calls to the server.
+The same credentials let instructors build new games at http://127.0.0.1:8000/instructor (see the [user guide](docs/user-guide.md#for-instructors)). Settings and development commands are in the [developer documentation](docs/docs.md#setup-and-commands).
 
 ### How to play
 
-1. **Pick two colonies with the same trait** from **Your colonies**. Animals that look the same can have different genotypes.
-2. **Choose a hex to settle.** Use the dropdown, or click a highlighted hex on the map. Each habitat needs one particular trait.
-3. **Make your prediction:** the genotypes you think the parents have, then the offspring ratio. For eye color, which is X-linked, you predict daughters and sons separately.
-4. **Optionally explain your thinking** as a claim, evidence and reasoning, for a bonus.
-5. **Breed.** If the offspring has the trait the habitat needs, it settles the hex and starts producing supplies. If not, it joins your harbor as a new breeding colony.
-6. **Read the opponent's explanation.** Click a passage ID to read the textbook text it cites. A badge shows who wrote it: **✨ Claude · textbook-checked**, **📜 Scripted**, or **↩ Template** (Claude's version failed the check, so the template is shown instead).
+A four-card **❓ How to play** walkthrough opens the first time; reopen it from the top bar.
 
-Your other actions are a **test cross**, which reveals a hidden genotype; **recruiting** a wild animal with a known genotype; and **passing**. Every few rounds the opponent offers a trade. Be careful, because the animals it offers may hide recessive alleles. The game lasts 16 rounds. Your score is your supplies plus 2 points for each colony that is producing.
+1. **Pick two colonies with the same trait** from **Your colonies**. The breeding lab opens. Animals that look the same can have different genotypes.
+2. **Guess each parent's genotype.**
+3. **Fill in the Punnett square:** tap each box and choose what that offspring looks like. The game counts your boxes into your predicted ratio; adjust it with − / + if you think differently. For eye color, which is X-linked, you predict daughters and sons separately.
+4. **Choose where to settle:** click a glowing hex on the map, or pick one in the list. Each habitat accepts only one look.
+5. **Optionally explain your thinking** as a claim, evidence and reasoning, for a bonus.
+6. **Press 🧬 Breed and settle.** If the offspring has the look the habitat needs, it settles the hex and starts producing supplies. If not, it joins your harbor as a new breeding colony.
+7. **Read the opponent's explanation.** Click a passage ID to read the textbook text it cites. A badge shows who wrote it: **✨ Claude · textbook-checked**, **📜 Scripted**, or **↩ Template** (Claude's version failed the check, so the template is shown instead).
+
+Habitats come in three tiers. Settling more hexes unlocks the next tier's habitats and recruits; the top bar shows how many more you need.
+
+Your other actions are a **test cross**, which reveals a hidden genotype; **recruiting** a certified breeder with a known genotype; and **passing**. Every few rounds the opponent offers a trade. Be careful, because the animals it offers may hide recessive alleles. The game lasts 16 rounds. Your score is your supplies plus 2 points for each colony that is producing.
 
 ### Tests
 
 ```bash
-.venv/Scripts/python -m pytest                 # genetics, validation, game rules, LLM opponent (fake client), and API
+.venv/Scripts/python -m pytest                 # every suite; Claude is replaced by fake clients
 .venv/Scripts/validate-pack packs/concepts/bio2e-12-2.concepts.json packs/founders/bio2e-12-2.json
 ```
 
 ## Next steps
 
+- Score CER with the rubric, and let the learner model steer the opponent.
 - Make the approach efficient enough to run on smaller models, for better accessibility.
 - Test with more diverse student groups.
 - Connect to the class orchestrator by Week 10 so game components can be reused in other teams' activities.
