@@ -350,7 +350,7 @@ def test_full_game_runs_to_the_end_with_grounded_explanations(seed):
         assert explanation["habitat"] in PACK.habitats
     grounding = [e["data"] for e in game.events if e["kind"] == "grounding"]
     assert len(grounding) == sum(1 for e in game.events if e["kind"] == "explanation")
-    assert all(g["passed"] and g["source"] == "scripted" for g in grounding), [g["problems"] for g in grounding]
+    assert all(g["passed"] for g in grounding), [g["problems"] for g in grounding]
 
 
 def test_explanation_claims_match_the_adapter():

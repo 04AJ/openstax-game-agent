@@ -1,4 +1,4 @@
-import type { EventSource, Explanation, GameEvent, GameView } from "../types";
+import type { Explanation, GameEvent, GameView } from "../types";
 import { resourceIcon } from "../traits";
 import { Genotype } from "./Alleles";
 import { PredictionCompare, SkillChecks } from "./BreedResult";
@@ -15,34 +15,13 @@ export function AiAvatar({ size = 36 }: { size?: number }) {
 }
 
 /** Event kinds that are bookkeeping for the log, not something to show the student. */
-export const HIDDEN_KINDS = new Set(["start", "grounding", "llm_turn"]);
+export const HIDDEN_KINDS = new Set(["start", "grounding"]);
 
-const SOURCES: Record<EventSource, { label: string; title: string }> = {
-  llm: { label: "✨ Claude · textbook-checked", title: "Written by Claude; every citation, ratio, and claim passed the grounding check." },
-  scripted: { label: "📜 Scripted", title: "Templated explanation built from the genetics adapter." },
-  fallback: {
-    label: "↩ Template",
-    title: "Claude's explanation failed the grounding check or the AI was unavailable, so the templated explanation is shown.",
-  },
-};
-
-export function SourceBadge({ source }: { source?: EventSource }) {
-  if (!source) return null;
-  return (
-    <span className={`source-badge ${source}`} title={SOURCES[source].title}>
-      {SOURCES[source].label}
-    </span>
-  );
-}
-
-export function ExplanationBubble({ view, explanation, source }: { view: GameView; explanation: Explanation; source?: EventSource }) {
+export function ExplanationBubble({ view, explanation }: { view: GameView; explanation: Explanation }) {
   const habitat = view.habitats.find((h) => h.id === explanation.habitat);
   return (
     <div className="bubble ai">
-      <div className="bubble-head">
-        {habitat && <span className="bubble-tag">{habitat.concept_name}</span>}
-        <SourceBadge source={source} />
-      </div>
+      {habitat && <span className="bubble-tag">{habitat.concept_name}</span>}
       <p>{explanation.text}</p>
       <Citations ids={explanation.citations} />
     </div>
@@ -58,7 +37,7 @@ export function FeedItem({ view, e }: { view: GameView; e: GameEvent }) {
       return (
         <li className="feed-row ai">
           <AiAvatar />
-          <ExplanationBubble view={view} explanation={d as Explanation} source={e.source} />
+          <ExplanationBubble view={view} explanation={d as Explanation} />
         </li>
       );
     case "trade_offer":
@@ -170,25 +149,11 @@ export function FeedItem({ view, e }: { view: GameView; e: GameEvent }) {
       return (
         <li className="feed-row system">
           <span className="system-pill">
-            🌱 Harvest · you {mine || "nothing"} · AI {theirs || "nothing"}
+            🌱 Harvest · you {mine || "nothing"} · rival {theirs || "nothing"}
           </span>
         </li>
       );
     }
-    case "opponent_fallback":
-      return (
-        <li className="feed-row system">
-          <span className="system-pill notice" title={d.reason}>
-            ↩ The AI rival couldn't finish its turn, so the scripted rival played it.
-          </span>
-        </li>
-      );
-    case "opponent_mode":
-      return (
-        <li className="feed-row system">
-          <span className="system-pill notice">{d.mode === "llm" ? "✨ Claude is now your rival." : "📜 The scripted rival is now playing."}</span>
-        </li>
-      );
     case "onset":
       return (
         <li className="feed-row system">
@@ -207,7 +172,7 @@ export function FeedItem({ view, e }: { view: GameView; e: GameEvent }) {
       return (
         <li className="feed-row system">
           <span className="system-pill big">
-            🏁 Game over · you {d.scores.student} : AI {d.scores.opponent} ·{" "}
+            🏁 Game over · you {d.scores.student} : rival {d.scores.opponent} ·{" "}
             {d.winner === "student" ? "You win! 🎉" : d.winner === "tie" ? "Tie." : "The opponent wins."}
           </span>
         </li>

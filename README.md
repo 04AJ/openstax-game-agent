@@ -37,7 +37,7 @@ The game connects to the class's Biology 2e unit through the class orchestrator,
 
 ## Founders prototype
 
-Founders is our first game. It is built on Biology 2e §12.2 (Characteristics and Traits). You and an AI opponent settle an island hex by hex. To settle a new hex, you breed two of your colonies, and you have to predict the offspring first. The opponent explains every cross and cites the textbook passage behind it. You can play against Claude (the AI rival) or a scripted rival, and switch between them at any time with the **Rival** toggle in the top bar. If Claude is unavailable or its explanation fails the textbook check, the scripted rival steps in automatically.
+Founders is our first game. It is built on Biology 2e §12.2 (Characteristics and Traits). You and a computer opponent settle an island hex by hex. To settle a new hex, you breed two of your colonies, and you have to predict the offspring first. The opponent explains every cross and cites the textbook passage behind it. The opponent is rule-based, and every explanation is built from the genetics adapters, so the game needs no AI service to run.
 
 ### Requirements
 
@@ -65,15 +65,6 @@ cd ..
 
 Then open http://127.0.0.1:8000. The server checks the game content before it starts, and it records every move in `data/founders.sqlite`.
 
-To play against Claude, give the server Anthropic credentials before you start it: set `ANTHROPIC_API_KEY`, or run `ant auth login`. Without credentials, the game still works, but the **✨ AI (Claude)** toggle stays greyed out. Hover over it to see why.
-
-```bash
-export ANTHROPIC_API_KEY=sk-ant-...             # PowerShell: $env:ANTHROPIC_API_KEY = "sk-ant-..."
-.venv/Scripts/python -m uvicorn server.main:app
-```
-
-Optional settings: `FOUNDERS_LLM_MODEL` (default `claude-opus-5-5`), `FOUNDERS_LLM_EFFORT` (default `low`, which keeps rounds quick), and `FOUNDERS_LLM=0` to turn the AI rival off. `GET /api/grounding` reports how often Claude's explanations passed the textbook check.
-
 To work on the web client, run the server command above in one terminal and `npm run dev` in `web/` in another. Then open the address Vite prints, usually http://localhost:5173. Vite forwards API calls to the server.
 
 ### How to play
@@ -83,14 +74,14 @@ To work on the web client, run the server command above in one terminal and `npm
 3. **Make your prediction:** the genotypes you think the parents have, then the offspring ratio. For eye color, which is X-linked, you predict daughters and sons separately.
 4. **Optionally explain your thinking** as a claim, evidence and reasoning, for a bonus.
 5. **Breed.** If the offspring has the trait the habitat needs, it settles the hex and starts producing supplies. If not, it joins your harbor as a new breeding colony.
-6. **Read the opponent's explanation.** Click a passage ID to read the textbook text it cites. A badge shows who wrote it: **✨ Claude · textbook-checked**, **📜 Scripted**, or **↩ Template** (Claude's version failed the check, so the template is shown instead).
+6. **Read the opponent's explanation.** Click a passage ID to read the textbook text it cites.
 
 Your other actions are a **test cross**, which reveals a hidden genotype; **recruiting** a wild animal with a known genotype; and **passing**. Every few rounds the opponent offers a trade. Be careful, because the animals it offers may hide recessive alleles. The game lasts 16 rounds. Your score is your supplies plus 2 points for each colony that is producing.
 
 ### Tests
 
 ```bash
-.venv/Scripts/python -m pytest                 # genetics, validation, game rules, LLM opponent (fake client), and API
+.venv/Scripts/python -m pytest                 # genetics, validation, game rules, and API
 .venv/Scripts/validate-pack packs/concepts/bio2e-12-2.concepts.json packs/founders/bio2e-12-2.json
 ```
 

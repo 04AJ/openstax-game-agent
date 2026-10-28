@@ -118,7 +118,7 @@ export default function Board({ view, targets, selectedHex, inspected, onSelect,
               <g pointerEvents="none">
                 <rect x={c[0] - 20} y={c[1] + 12} width="40" height="15" rx="7.5" className={`harbor-tag ${owner}`} />
                 <text x={c[0]} y={c[1] + 23} textAnchor="middle" className="harbor-text">
-                  {owner === "student" ? "YOU" : "AI"} · {atHarbor(owner)}
+                  {owner === "student" ? "YOU" : "RIVAL"} · {atHarbor(owner)}
                 </text>
               </g>
             )}

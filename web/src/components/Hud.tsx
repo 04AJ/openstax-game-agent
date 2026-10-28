@@ -1,4 +1,4 @@
-import type { GameView, OpponentMode, Side } from "../types";
+import type { GameView, Side } from "../types";
 import { resourceIcon } from "../traits";
 import Critter from "./Critter";
 import { AiAvatar } from "./OpponentFeed";
@@ -16,7 +16,7 @@ function PlayerCard({ view, side }: { view: GameView; side: Side }) {
         <AiAvatar size={38} />
       )}
       <div className="player-info">
-        <span className="player-name">{side === "student" ? "You" : view.opponent.mode === "llm" ? "AI rival ✨" : "Scripted rival"}</span>
+        <span className="player-name">{side === "student" ? "You" : "Computer rival"}</span>
         <span className="player-stats">
           <span title="Supplies: spend them to recruit or test cross">🪙 {view.supplies[side]}</span>
           <span title="Settled colonies">🏡 {settled}</span>
@@ -34,49 +34,7 @@ function PlayerCard({ view, side }: { view: GameView; side: Side }) {
   );
 }
 
-/** Switches the rival between the scripted opponent and Claude; takes effect from the next round. */
-function OpponentToggle({ view, busy, onChange }: { view: GameView; busy: boolean; onChange: (mode: OpponentMode) => void }) {
-  return (
-    <div className="opponent-toggle" role="radiogroup" aria-label="Rival">
-      <span className="muted small-text">Rival</span>
-      {view.opponent_modes.map((option) => {
-        const on = view.opponent.mode === option.mode;
-        const title = !option.available
-          ? option.reason ?? "Unavailable"
-          : option.mode === "llm"
-            ? `Claude (${option.model}) plays and explains, checked against the textbook. Falls back to the scripted rival if it fails.`
-            : "Rule-based rival with templated explanations. Works offline.";
-        return (
-          <button
-            key={option.mode}
-            role="radio"
-            aria-checked={on}
-            className={`small${on ? "" : " ghost"}`}
-            disabled={busy || !option.available}
-            title={title}
-            onClick={() => onChange(option.mode)}
-          >
-            {option.mode === "llm" ? "✨ AI (Claude)" : "📜 Scripted"}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-export default function Hud({
-  view,
-  busy,
-  onHelp,
-  onNewGame,
-  onOpponent,
-}: {
-  view: GameView;
-  busy: boolean;
-  onHelp: () => void;
-  onNewGame: () => void;
-  onOpponent: (mode: OpponentMode) => void;
-}) {
+export default function Hud({ view, busy, onHelp, onNewGame }: { view: GameView; busy: boolean; onHelp: () => void; onNewGame: () => void }) {
   const round = Math.min(view.round, view.rounds);
   const next = view.tiers.find((t) => t.tier === view.unlocked_tier + 1);
   const settlements = view.settlements.student;
@@ -124,7 +82,6 @@ export default function Hud({
       </div>
 
       <div className="hud-buttons">
-        <OpponentToggle view={view} busy={busy} onChange={onOpponent} />
         <button className="ghost" onClick={onHelp}>
           ❓ How to play
         </button>

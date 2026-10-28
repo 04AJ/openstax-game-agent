@@ -4,7 +4,7 @@ import Critter from "./Critter";
 const STEPS = [
   {
     title: "Settle the island",
-    body: "You and an AI rival each start with a few shorehopper colonies. Each habitat only accepts one look. Tall Grass, for example, only takes short tails. A settled colony that fits its habitat produces supplies every round.",
+    body: "You and a computer rival each start with a few shorehopper colonies. Each habitat only accepts one look. Tall Grass, for example, only takes short tails. A settled colony that fits its habitat produces supplies every round.",
     art: (
       <div className="howto-art">
         <Critter phenotype="short tail" size={110} highlight />

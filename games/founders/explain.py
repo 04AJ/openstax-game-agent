@@ -2,8 +2,7 @@
 
 Explanations follow core/schema/explanation.schema.json: every number in the text is
 also listed as a claim pointing into the adapter output, and every claim's passage is
-cited. This is the fallback when the LLM opponent is unavailable, and the template the
-Grounding post-check falls back to.
+cited. Every explanation passes the Grounding post-check (grounding.py) before it is shown.
 """
 
 from __future__ import annotations

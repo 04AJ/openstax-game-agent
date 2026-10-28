@@ -1,6 +1,6 @@
 # openstax-game-agent
 
-ELEC 631 (Rice, Fall 2026) team project. We are building a framework that turns any OpenStax Biology 2e section into a playable educational game against an agentic AI opponent. The first prototype is **Founders**, using **Biology 2e §12.2 (Characteristics and Traits)**.
+ELEC 631 (Rice, Fall 2026) team project. We are building a framework that turns any OpenStax Biology 2e section into a playable educational game against a computer opponent. The first prototype is **Founders**, using **Biology 2e §12.2 (Characteristics and Traits)**.
 
 Textbook: [OpenStax Biology 2e](https://openstax.org/details/books/biology-2e)
 
@@ -31,10 +31,10 @@ A chain of Claude skills turns a textbook section into a game content pack:
   - lethal alleles (recessive and dominant).
 
   Topics from other sections are out of scope for now, even closely related ones. Examples are dihybrid crosses, independent assortment and epistasis (§12.3), and linkage (Ch. 13).
-- The AI opponent is agentic:
+- The opponent is a rule-based computer opponent (no LLM):
   - it contests habitats the student mispredicts;
   - it offers trades for animals that hide recessive alleles;
-  - after each turn, it explains the cross and cites the textbook passage.
+  - after each turn, it explains the cross with a template and cites the textbook passage.
 - Students can write their reasoning (claim, evidence, reasoning) to earn bonus resources. This writing is our critical-thinking measure.
 
 Teammates have other game concepts (Bloodlines, Allele Arena, a Civ-style game, Gene Poker). They will reuse the same core later. **Build only Founders for now.**
@@ -50,7 +50,6 @@ All our games are turn-based with no physics or real-time action, so we don't ne
   - Python and FastAPI for the game server.
   - Pydantic and jsonschema for schemas and validation.
   - SQLite for logs and the learner model.
-- **AI:** the Anthropic Python SDK with tool use, for the opponent.
 - **Core logic:** Python genetics adapters, the single source of truth for answers.
 - **Content pipeline:** lxml for CNXML extraction, plus the Claude skills below.
 - **Tooling:** pytest, uv or pip with `pyproject.toml`, and npm.
@@ -104,24 +103,23 @@ Game code (`games/founders/`), the server (`server/`), and the web client (`web/
 - **Provenance:** every concept, habitat, and misconception cites a passage ID that exists in `content/extracted/`.
 - **Validation:** `core/validation` checks schema, provenance, answers (recomputed via adapters), and solvability. Skills must pass it, and the server runs it when loading a pack.
 - **License:** Biology 2e is CC BY-NC-SA 4.0. Packs derived from it carry attribution and stay non-commercial and share-alike.
-- **Fallback opponent:** the game must still work with a scripted opponent if the LLM is unavailable.
+- **No LLM opponent:** the opponent is scripted. An LLM opponent was built and then removed (see Current status); don't add one back unless asked.
 - **Default branch:** `master`, not `main`.
 
 ## Grounding
 
-How the LLM opponent's explanations stay tied to the textbook:
+How the opponent's explanations stay tied to the textbook:
 
-1. **Facts come from adapters, not the LLM.** The opponent gets cross results only through the `simulate_cross` tool, which calls `core/genetics`. Every ratio, probability, or phenotype in its explanation must match that turn's tool result.
-2. **The whole section goes in the prompt.** The opponent's system prompt holds all the §12.2 passages, each tagged with its passage ID, and is prompt-cached. The prompt tells the model to explain using only those passages and to cite passage IDs.
-3. **Explanations have a fixed shape.** Each explanation is structured output: `{text, citations: [passage_id], claims: [{type, value}]}`. Prose without citations is rejected.
-4. **A deterministic check runs before the student sees anything.** No LLM is involved. It confirms that:
+1. **Facts come from adapters.** Explanations are templates (`games/founders/explain.py`) filled from the `core/genetics` result for that turn.
+2. **Explanations have a fixed shape:** `{text, citations: [passage_id], claims: [{type, value}]}` (`core/schema/explanation.schema.json`).
+3. **A deterministic check runs before the student sees anything** (`games/founders/grounding.py`). It confirms that:
    - every cited ID exists in `content/extracted/` and belongs to the habitat's concept passages (from the concept map);
    - every claim equals the adapter result;
    - no out-of-scope terms appear (for example dihybrid, epistasis, or linkage).
 
-   If the check fails, the opponent gets one retry. If it fails again, the game shows a templated explanation built from the adapter result and the concept's primary passage, the same one the scripted fallback opponent uses.
-5. **The source passage is shown.** The UI displays the cited passage word for word next to the explanation.
-6. **Everything is logged.** Each explanation, its citations, and the check result go to SQLite, so we can report a grounding failure rate.
+   With templates this should always pass. A failure means the pack or a template is wrong.
+4. **The source passage is shown.** The UI displays the cited passage word for word next to the explanation.
+5. **Everything is logged.** Each explanation and its check result go to SQLite (the `grounding` view).
 
 **Storage decision:** content stays as validated JSON files (the extract, the concept map, and the packs). We are not using a vector DB or a graph DB.
 
@@ -146,7 +144,7 @@ Build skills last; they automate what we first do by hand.
    - lethal alleles (recessive and dominant).
 3. **Hand-build the golden files**, `bio2e-12-2.concepts.json` and then `founders/bio2e-12-2.json`, drafting the schemas alongside them. Draft the opponent `explanation` schema here too (see Grounding).
 4. **Build a minimal playable Founders** on the golden pack, with a scripted opponent. This is the week-8 prototype.
-5. **Add the LLM opponent.** Give it the tools `legal_moves`, `simulate_cross`, `get_learner_profile`, and `apply_move`; it only ever chooses among legal moves. Its explanations go through the Grounding post-check, with pytest cases for a bad citation ID, a wrong ratio, and an out-of-scope term. Each case must trigger the fallback.
+5. ~~Add the LLM opponent.~~ Built, then removed; the game stays with the scripted opponent.
 6. **Write the skills** in pipeline order. Each skill must reproduce its golden example. If time allows only one skill before the prototype, build `concept-mapper`.
 
 ## Current status
@@ -191,7 +189,7 @@ Step 4 done (week-8 prototype, scripted opponent):
 
 - **`games/founders/`:**
   - `engine.py`: rules, with all numbers in one `RULES` table.
-  - `opponent.py`: the scripted opponent, which is also the fallback opponent.
+  - `opponent.py`: the scripted opponent (`scripted_turn`), which picks from `game.opponent_moves()` and applies its choice with `game.apply_opponent_move()`.
   - `explain.py`: templated explanations that follow the explanation schema, plus misconception diagnosis.
   - `pack.py`: loads the pack and refuses it if validation fails.
 - **Rules:**
@@ -213,31 +211,14 @@ Step 4 done (week-8 prototype, scripted opponent):
   For development, run uvicorn alongside `npm run dev`; Vite proxies `/api` to port 8000.
 - **Tests:** `tests/founders/` covers rules, misconception diagnosis, full simulated games, and that explanation claims match the adapters, plus the HTTP API.
 
-Step 5 done (LLM opponent; not yet run against the live API):
+Step 5 (LLM opponent) was built in commit `b1297ea`, then removed. The game uses only the scripted opponent. What stayed from that work:
 
-- **Opponent interface:** `play(game, owed)` shows the explanation the student is owed (an `ExplanationRequest`) through `game.log_explanation`, then takes one action from `game.opponent_moves()`. `ScriptedOpponent` (`opponent.py`) and `LLMOpponent` (`llm_opponent.py`) both implement it. `Game(..., opponent=...)` picks one, and the server can swap it between rounds.
-- **`grounding.py`:** the deterministic post-check, with no LLM involved. It checks:
+- **`grounding.py`:** the deterministic post-check. Every templated explanation goes through it (`Game._explain`) and the result is logged as a `grounding` event. It checks:
   - the schema;
   - that each citation exists and is allowed. Allowed means the habitat's passages, its concept's passages, and the passages of any misconception relevant to this turn;
   - that each claim equals the adapter result, and that the claims include the phenotype ratio (or both ratios by sex for X-linked genes);
   - that every ratio, fraction, and percentage in the text appears in the adapter result or in a cited passage;
   - §12.2 scope, using `OUT_OF_SCOPE` from validation.
+- **Opponent moves:** `game.opponent_moves()` lists every legal opponent action, and `game.apply_opponent_move(id)` applies one. The scripted opponent chooses through them.
 
-  Every explanation goes through it, templates included, and the result is logged as a `grounding` event.
-- **`llm_opponent.py`:** each round is one tool-use conversation using `client.beta.messages.create`. It uses:
-  - model `claude-opus-5-5`, effort `low`, and server-side refusal fallbacks;
-  - five tools: `legal_moves`, `simulate_cross`, `get_learner_profile`, `apply_move`, and `submit_explanation` (the explanation schema);
-  - a system prompt holding the rules plus all §12.2 passages tagged with their IDs. It is byte-stable and prompt-cached.
-
-  `apply_move` refuses an action until the explanation is settled, and it allows only one action per turn. On trade rounds, the model can pick which pack trade offer to make (`trade:N`); pitches stay templated. A rejected explanation gets one retry, then the template is shown (`source: "fallback"`). An API error, a refusal, a turn ending with no move, or more than 6 requests all hand the turn to `scripted_turn`, which logs an `opponent_fallback` event.
-- **Events:** opponent events carry `source` (`scripted`, `llm`, or `fallback`). `grounding` and `llm_turn` are system events that record check results and token usage.
-- **Server:**
-  - `POST /api/games {opponent}` and `POST /api/games/{id}/opponent {mode}` set the opponent.
-  - `GET /api/opponents` lists the modes and whether each is available. The LLM needs `anthropic` plus `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, or an `ant` profile.
-  - `GET /api/grounding` reports the first-try failure rate, from the SQLite `grounding` view.
-  - Locks are per game, so one game's LLM turn doesn't block others.
-  - Env: `FOUNDERS_LLM_MODEL`, `FOUNDERS_LLM_EFFORT`, `FOUNDERS_LLM=0`.
-- **Web:** a Rival toggle in the HUD (Scripted / AI (Claude), remembered in localStorage), a source badge on each explanation, notices for fallbacks and mode switches, and a "thinking" coach line while Claude plays.
-- **Tests:** `tests/founders/test_llm_opponent.py` uses a fake client. It covers bad citation IDs, wrong ratios (in a claim and in the text), wrong probabilities, out-of-scope terms, missing claims, and uncited prose, and each one triggers the template fallback after the retry. It also covers acceptance on retry, illegal and early moves, API failure and refusal, runaway loops, trade choice, and the grounding report.
-
-Next: run a live playtest with an API key, then tune the prompt and effort against the `/api/grounding` failure rate.
+Next: playtest with students; write the skills (step 6).

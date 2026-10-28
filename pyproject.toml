@@ -16,8 +16,7 @@ validate-pack = "core.validation.cli:main"
 [project.optional-dependencies]
 extract = ["lxml>=5"]
 server = ["fastapi>=0.110", "uvicorn>=0.29"]
-llm = ["anthropic>=1.15"]
-dev = ["pytest>=8", "lxml>=5", "httpx>=0.27", "fastapi>=0.110", "uvicorn>=0.29", "anthropic>=1.15"]
+dev = ["pytest>=8", "lxml>=5", "httpx>=0.27", "fastapi>=0.110", "uvicorn>=0.29"]
 
 [tool.setuptools.packages.find]
 include = ["core*", "games*", "server*"]

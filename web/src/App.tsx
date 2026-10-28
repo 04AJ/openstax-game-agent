@@ -10,20 +10,10 @@ import HowToPlay from "./components/HowToPlay";
 import Hud from "./components/Hud";
 import OpponentFeed from "./components/OpponentFeed";
 import ResultModal from "./components/ResultModal";
-import type { GameEvent, GameView, OpponentMode } from "./types";
+import type { GameEvent, GameView } from "./types";
 
 const GAME_KEY = "founders.game";
 const HOWTO_KEY = "founders.howto-seen";
-const OPPONENT_KEY = "founders.opponent";
-
-function preferredOpponent(): OpponentMode {
-  return stored(OPPONENT_KEY) === "llm" ? "llm" : "scripted";
-}
-
-/** Start a game against the preferred rival, or the scripted one if the AI rival is unavailable. */
-function startGame(mode: OpponentMode): Promise<GameView> {
-  return api.newGame(mode).catch((e) => (mode === "scripted" ? Promise.reject(e) : api.newGame("scripted")));
-}
 
 function stored(key: string): string | null {
   try {
@@ -70,7 +60,7 @@ export default function App() {
 
   useEffect(() => {
     const saved = stored(GAME_KEY);
-    run(() => (saved ? api.getGame(saved).catch(() => startGame(preferredOpponent())) : startGame(preferredOpponent())));
+    run(() => (saved ? api.getGame(saved).catch(() => api.newGame()) : api.newGame()));
   }, [run]);
 
   const parents = useMemo(() => view?.colonies.filter((c) => selected.includes(c.id)) ?? [], [view, selected]);
@@ -104,11 +94,6 @@ export default function App() {
     setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id].slice(-2)));
   }
 
-  function chooseOpponent(mode: OpponentMode) {
-    store(OPPONENT_KEY, mode);
-    if (view && view.opponent.mode !== mode) run(() => api.setOpponent(view.id, mode));
-  }
-
   function closeHelp() {
     store(HOWTO_KEY, "1");
     setHelp(false);
@@ -124,10 +109,7 @@ export default function App() {
   }
 
   const first = parents[0];
-  const thinking = busy && view.opponent.mode === "llm";
-  const coach = thinking
-    ? "✨ Your AI rival is checking your cross against the textbook and planning its move…"
-    : view.over
+  const coach = view.over
     ? "🏁 The game is over. Start a new game to play again."
     : view.pending_trade
       ? "🤝 Your rival made you an offer. Answering is free, and you still get your move."
@@ -144,15 +126,9 @@ export default function App() {
 
   return (
     <main>
-      <Hud
-        view={view}
-        busy={busy}
-        onHelp={() => setHelp(true)}
-        onNewGame={() => run(() => startGame(view.opponent.mode))}
-        onOpponent={chooseOpponent}
-      />
+      <Hud view={view} busy={busy} onHelp={() => setHelp(true)} onNewGame={() => run(() => api.newGame())} />
 
-      <div className={`coach${thinking ? " thinking" : parents.length === 2 && !breedable ? " warn" : ""}`} role="status">
+      <div className={`coach${parents.length === 2 && !breedable ? " warn" : ""}`} role="status">
         {coach}
       </div>
       {error && (
@@ -180,7 +156,7 @@ export default function App() {
                 <span className="legend-dot student" /> You
               </li>
               <li>
-                <span className="legend-dot opponent" /> AI rival
+                <span className="legend-dot opponent" /> Computer rival
               </li>
               <li>⚔ contested</li>
               <li>🔒 locked tier</li>

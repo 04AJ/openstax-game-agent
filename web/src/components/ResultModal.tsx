@@ -36,7 +36,7 @@ export default function ResultModal({ view, events, onClose }: Props) {
         {explanation && (
           <div className="modal-section">
             <h3>Your rival explains</h3>
-            <ExplanationBubble view={view} explanation={explanation.data as Explanation} source={explanation.source} />
+            <ExplanationBubble view={view} explanation={explanation.data as Explanation} />
           </div>
         )}
 

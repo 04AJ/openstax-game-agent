@@ -1,7 +1,7 @@
 """Grounding post-check for opponent explanations (see CLAUDE.md, Grounding).
 
-Deterministic, no LLM. Every explanation runs through `check` before the student sees
-it, whether the LLM opponent wrote it or it came from the scripted templates. It confirms:
+Deterministic. Every templated explanation runs through `check` before the student sees
+it, so a pack that cites the wrong passage or states a wrong ratio is caught. It confirms:
 
     schema       the explanation matches core/schema/explanation.schema.json
     citations    every cited id exists in the extract and is one this turn may cite
@@ -9,15 +9,12 @@ it, whether the LLM opponent wrote it or it came from the scripted templates. It
     text         every ratio, fraction, and percentage in the prose is in the adapter
                  result or in a cited passage
     scope        no out-of-section terms (dihybrid, epistasis, linkage, ...)
-
-The LLM opponent gets one retry; if the second attempt also fails, the game shows the
-request's template instead.
 """
 
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from fractions import Fraction
 from math import gcd
 from typing import Any, Iterable, Iterator
@@ -45,8 +42,7 @@ class ExplanationRequest:
     habitat: Habitat
     facts: dict[str, Any]  # adapter output for this turn; claim fields are dotted paths into it
     allowed: frozenset[str]  # passage ids this explanation may cite
-    template: dict[str, Any]  # the scripted explanation, shown if the LLM's fails twice
-    brief: dict[str, Any] = field(default_factory=dict)  # what the LLM opponent is told
+    template: dict[str, Any]  # the templated explanation from explain.py
     required_claims: tuple[str, ...] = ()  # claim fields the explanation must include
 
 
