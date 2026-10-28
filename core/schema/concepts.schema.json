@@ -67,7 +67,7 @@
       "description": "Inputs for one adapter run: two parents for a cross adapter, or the unknown parent's phenotype for test_cross.",
       "type": "object",
       "properties": {
-        "gene": { "type": "string", "description": "Key in core.genetics.TEXTBOOK_EXAMPLES." },
+        "gene": { "type": "string", "description": "Name of an example the adapter provider defines (for genetics, a textbook gene)." },
         "parent1": { "type": "string" },
         "parent2": { "type": "string" },
         "phenotype": { "type": "string" }
@@ -120,11 +120,11 @@
         "primary_passage": { "$ref": "#/$defs/passage_id" },
         "prerequisites": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true },
         "adapter": {
-          "description": "Name in core.genetics.ADAPTERS, or null if nothing can compute this concept yet.",
+          "description": "Name of an adapter the adapter provider lists (see core/adapters.py), or null if nothing can compute this concept yet.",
           "type": ["string", "null"]
         },
         "unsupported_reason": { "type": "string" },
-        "example_gene": { "type": "string", "description": "Key in core.genetics.TEXTBOOK_EXAMPLES." },
+        "example_gene": { "type": "string", "description": "Name of an example the adapter provider defines (for genetics, a textbook gene)." },
         "problem_templates": { "type": "array", "items": { "$ref": "#/$defs/problem_template" } },
         "textbook_checks": { "type": "array", "items": { "$ref": "#/$defs/textbook_check" } }
       },

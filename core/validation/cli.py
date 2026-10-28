@@ -1,10 +1,12 @@
-"""validate-pack: check concept maps and Founders packs.
+"""validate-pack: check concept maps.
 
 Usage:
-    validate-pack packs/concepts/bio2e-12-2.concepts.json packs/founders/bio2e-12-2.json
+    validate-pack packs/concepts/bio2e-12-2.concepts.json
     python -m core.validation <files...> [--root DIR] [--quiet]
 
-Exits 1 if any file has errors. Warnings are printed but do not fail.
+Exits 1 if any file has errors. Warnings are printed but do not fail. Textbook checks
+and misconception signatures need an adapter provider; until core/runtime exists they
+are reported as a warning that they were not run.
 """
 
 from __future__ import annotations

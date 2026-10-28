@@ -1,19 +1,18 @@
-"""The golden files validate, and each kind of mistake in them is caught."""
+"""The golden concept map validates, and each kind of mistake in it is caught."""
 
-import copy
 import json
 from pathlib import Path
 
 import pytest
 from jsonschema import Draft202012Validator
 
-import core.genetics as G
 from core.schema import load_schema
-from core.validation import errors, reachable_genotypes, validate_concepts, validate_file, validate_pack
+from core.validation import errors, validate_concepts, validate_file
+
+from fake_adapters import FakeAdapters  # tests/validation is on sys.path (pytest rootdir-relative import)
 
 ROOT = Path(__file__).resolve().parents[2]
 CONCEPTS = ROOT / "packs/concepts/bio2e-12-2.concepts.json"
-PACK = ROOT / "packs/founders/bio2e-12-2.json"
 
 
 @pytest.fixture
@@ -22,33 +21,44 @@ def concepts():
 
 
 @pytest.fixture
-def pack():
-    return json.loads(PACK.read_text(encoding="utf-8"))
+def snapdragon(concepts):
+    """The concept map cut down to the one concept FakeAdapters can compute."""
+    concepts["concepts"] = [c for c in concepts["concepts"] if c["id"] == "incomplete-dominance"]
+    concepts["misconceptions"] = [m for m in concepts["misconceptions"] if m["concept"] == "incomplete-dominance"]
+    concepts["concepts"][0]["prerequisites"] = []  # its prerequisites were cut with the other concepts
+    return concepts
 
 
 def messages(issues):
     return "\n".join(str(i) for i in errors(issues))
 
 
+def adapter_errors(issues):
+    """Errors from the adapter checks, ignoring coverage errors that cutting the map causes."""
+    return [i for i in errors(issues) if "objective" not in i.message]
+
+
 def concept(data, concept_id):
     return next(c for c in data["concepts"] if c["id"] == concept_id)
 
 
-def habitat(data, habitat_id):
-    return next(h for h in data["habitats"] if h["id"] == habitat_id)
+# --------------------------------------------------------------------------- golden file passes
 
 
-# --------------------------------------------------------------------------- golden files pass
+def test_golden_file_is_valid():
+    assert not errors(validate_file(CONCEPTS)), messages(validate_file(CONCEPTS))
 
 
-@pytest.mark.parametrize("path", [CONCEPTS, PACK], ids=["concepts", "founders"])
-def test_golden_file_is_valid(path):
-    assert not errors(validate_file(path)), messages(validate_file(path))
+def test_adapter_checks_are_reported_as_not_run_without_a_provider(concepts):
+    issues = validate_concepts(concepts, ROOT)
+    not_run = [i for i in issues if "were not run" in i.message]
+    assert len(not_run) == 1 and not_run[0].level == "warning"
+    assert "22 textbook checks and 7 misconception signatures" in not_run[0].message
 
 
 def test_unsupported_concepts_are_flagged_not_failed(concepts):
     issues = validate_concepts(concepts, ROOT)
-    flagged = {i.where for i in issues if i.level == "warning" and "no adapter" in i.message}
+    flagged = {i.where for i in issues if i.level == "warning" and "no adapter, so no game can use it" in i.message}
     assert flagged == {
         "concepts[9](pedigree-analysis)",
         "concepts[10](zw-sex-linkage)",
@@ -61,34 +71,12 @@ def test_every_learning_objective_has_a_computable_concept(concepts):
     assert covered == set(range(len(concepts["learning_objectives"])))
 
 
-# --------------------------------------------------------------------------- concept map mistakes
+# --------------------------------------------------------------------------- structural mistakes (no adapters needed)
 
 
 def test_unknown_passage_is_caught(concepts):
     concept(concepts, "codominance")["passages"].append("fs-id0000000")
     assert "unknown passage 'fs-id0000000'" in messages(validate_concepts(concepts, ROOT))
-
-
-def test_wrong_textbook_claim_is_caught(concepts):
-    check = concept(concepts, "incomplete-dominance")["textbook_checks"][1]
-    check["expect"]["phenotype_ratio"] = [["red", 3], ["white", 1]]
-    assert "adapter computes" in messages(validate_concepts(concepts, ROOT))
-
-
-def test_signature_that_is_actually_correct_is_caught(concepts):
-    misconception = next(m for m in concepts["misconceptions"] if m["id"] == "heterozygote-blends-permanently")
-    misconception["signature"]["wrong_answer"] = {"red": "1/4", "pink": "1/2", "white": "1/4"}
-    assert "actually correct" in messages(validate_concepts(concepts, ROOT))
-
-
-def test_unknown_adapter_is_caught(concepts):
-    concept(concepts, "codominance")["adapter"] = "epistasis_adapter"
-    assert "unknown adapter" in messages(validate_concepts(concepts, ROOT))
-
-
-def test_template_that_adapter_cannot_answer_is_caught(concepts):
-    concept(concepts, "codominance")["problem_templates"][0]["ask"] = "phenotype_ratio_by_sex"
-    assert "cannot be answered" in messages(validate_concepts(concepts, ROOT))
 
 
 def test_out_of_scope_topic_is_caught(concepts):
@@ -112,83 +100,43 @@ def test_schema_violation_is_caught(concepts):
     assert "schema" in messages(validate_concepts(concepts, ROOT))
 
 
-# --------------------------------------------------------------------------- pack mistakes
+def test_check_citing_another_concepts_passage_is_caught(concepts):
+    concept(concepts, "incomplete-dominance")["textbook_checks"][0]["passage"] = "fs-id1684660"
+    assert "is not one of the concept's passages" in messages(validate_concepts(concepts, ROOT))
 
 
-def test_unsolvable_habitat_is_caught(pack):
-    pack["parent_pool"] = [c for c in pack["parent_pool"] if c["genotype"] != "CW/CW"]
-    assert "unsolvable" in messages(validate_pack(pack, ROOT))
+# --------------------------------------------------------------------------- answer mistakes (through an adapter provider)
 
 
-def test_mislabeled_gene_pattern_is_caught(pack):
-    pack["genes"]["coat-shade"]["pattern"] = "complete_dominance"
-    assert "not complete_dominance" in messages(validate_pack(pack, ROOT))
+def test_snapdragon_checks_pass_with_a_provider(snapdragon):
+    assert not adapter_errors(validate_concepts(snapdragon, ROOT, FakeAdapters()))
 
 
-def test_habitat_citing_another_concepts_passage_is_caught(pack):
-    habitat(pack, "ash-dunes")["passages"].append("fs-id1684660")  # a codominance passage
-    assert "is not one of 'incomplete-dominance'" in messages(validate_pack(pack, ROOT))
+def test_wrong_textbook_claim_is_caught(snapdragon):
+    check = concept(snapdragon, "incomplete-dominance")["textbook_checks"][1]
+    check["expect"]["phenotype_ratio"] = [["red", 3], ["white", 1]]
+    assert "adapter computes" in messages(validate_concepts(snapdragon, ROOT, FakeAdapters()))
 
 
-def test_opponent_target_from_another_concept_is_caught(pack):
-    habitat(pack, "ash-dunes")["opponent_targets"].append("codominance-is-blending")
-    assert "belongs to 'codominance'" in messages(validate_pack(pack, ROOT))
+def test_signature_that_is_actually_correct_is_caught(snapdragon):
+    misconception = next(m for m in snapdragon["misconceptions"] if m["id"] == "heterozygote-blends-permanently")
+    misconception["signature"]["wrong_answer"] = {"red": "1/4", "pink": "1/2", "white": "1/4"}
+    assert "actually correct" in messages(validate_concepts(snapdragon, ROOT, FakeAdapters()))
 
 
-def test_required_phenotype_must_exist(pack):
-    habitat(pack, "tall-grass")["required_phenotype"] = "medium tail"
-    assert "not a viable phenotype" in messages(validate_pack(pack, ROOT))
+def test_unknown_adapter_is_caught(snapdragon):
+    concept(snapdragon, "incomplete-dominance")["adapter"] = "blending_adapter"
+    assert "unknown adapter 'blending_adapter'" in messages(validate_concepts(snapdragon, ROOT, FakeAdapters()))
 
 
-def test_lethal_starting_colony_is_caught(pack):
-    pack["starting_colonies"]["student"].append({"gene": "whisker-shape", "genotype": "Cw/Cw"})
-    assert "lethal before birth" in messages(validate_pack(pack, ROOT))
+def test_template_that_adapter_cannot_answer_is_caught(snapdragon):
+    concept(snapdragon, "incomplete-dominance")["problem_templates"][0]["ask"] = "phenotype_ratio_by_sex"
+    assert "cannot be answered" in messages(validate_concepts(snapdragon, ROOT, FakeAdapters()))
 
 
-def test_concept_neither_used_nor_excused_is_caught(pack):
-    pack["habitats"] = [h for h in pack["habitats"] if h["id"] != "old-grove"]
-    pack["trade_offers"] = [t for t in pack["trade_offers"] if t["gene"] != "vigor"]
-    for hex_ in pack["map"]["hexes"]:
-        if hex_["terrain"] == "old-grove":
-            hex_["terrain"] = "landing"
-    assert "'dominant-lethal' has an adapter but the pack neither uses it" in messages(validate_pack(pack, ROOT))
-    pack["concepts_not_used"] = [{"concept": "dominant-lethal", "reason": "testing"}]
-    assert not errors(validate_pack(pack, ROOT))
-
-
-def test_map_hole_is_caught(pack):
-    pack["map"]["hexes"] = pack["map"]["hexes"][1:]
-    assert "holes" in messages(validate_pack(pack, ROOT))
-
-
-def test_harbor_must_be_a_harbor_hex(pack):
-    pack["map"]["harbors"]["student"] = "0,0"
-    assert "not a harbor" in messages(validate_pack(pack, ROOT))
-
-
-def test_broken_concept_map_fails_the_pack(pack, tmp_path, concepts):
-    concept(concepts, "codominance")["passages"].append("fs-id0000000")
-    (tmp_path / "packs/concepts").mkdir(parents=True)
-    (tmp_path / "content/extracted").mkdir(parents=True)
-    (tmp_path / pack["concepts"]).write_text(json.dumps(concepts), encoding="utf-8")
-    extract = ROOT / pack["source"]["extract"]
-    (tmp_path / pack["source"]["extract"]).write_text(extract.read_text(encoding="utf-8"), encoding="utf-8")
-    assert "unknown passage" in messages(validate_pack(pack, tmp_path))
-
-
-# --------------------------------------------------------------------------- solvability helper
-
-
-def test_reachability_respects_x_linked_sexes():
-    gene = G.TEXTBOOK_EXAMPLES["drosophila_eye_color"]
-    reached = reachable_genotypes(gene, [], ["W/w", "W/Y"])
-    assert {"w/Y", "w/w"} <= reached  # w/Y first, then w/Y x W/w gives w/w
-
-
-def test_single_starting_colony_cannot_breed_with_itself():
-    gene = G.TEXTBOOK_EXAMPLES["pea_seed_shape"]
-    assert "r/r" not in reachable_genotypes(gene, ["R/r"], [])
-    assert "r/r" in reachable_genotypes(gene, ["R/r", "R/r"], [])
+def test_adapter_failure_is_caught(snapdragon):
+    concept(snapdragon, "incomplete-dominance")["textbook_checks"][0]["gene"] = "unknown_gene"
+    assert "adapter 'incomplete_dominance' failed" in messages(validate_concepts(snapdragon, ROOT, FakeAdapters()))
 
 
 # --------------------------------------------------------------------------- explanation schema
