@@ -92,13 +92,13 @@ This needs Claude credentials on the server. If the server has none, the **Gener
 
 The page has three parts:
 
-**1. Textbook section.** Type a section number (for example `10.2`) and click **Preview concepts**. Any section of the book works. The first preview of a section takes a few minutes while Claude maps it; after that it is instant. The page then lists the section's concepts, each with badges:
+**1. Textbook section.** Type a section number (for example `10.2`) and click **Preview concepts**. Any section of the book works. The first preview of a section takes a few minutes (3 to 7 for the sections of chapter 10) while Claude maps it; after that it is instant until the server restarts. The page then lists the section's concepts, each with badges:
 
 - **N facts** (blue): how many textbook facts Claude found for the concept, each checked against a word-for-word quote. Every answer in a game is one of these facts.
 - **calculator** (green): the concept's answers can also be computed, for example a Punnett-square cross. Only a few topics have one.
 - **no facts** (grey): nothing a game can ask about. These can't be selected.
 
-Every concept with facts or a calculator can be played, and all of them start selected. The line above the list counts them and the section's facts (for §10.2, 7 of 7 concepts and 49 facts). Untick the concepts you don't want; **Select all playable** ticks them all again. Founders needs at least two concepts with a calculator. Any warnings from the concept map are listed under the concepts.
+Every concept with facts or a calculator can be played, and all of them start selected. The line above the list counts them and the section's facts (for example, 7 of 7 concepts and 82 facts for §10.2; the counts differ a little each time Claude maps a section). Untick the concepts you don't want; **Select all playable** ticks them all again. Founders needs at least two concepts with a calculator. Any warnings from the concept map are listed under the concepts.
 
 **2. Kind of game.** Choose **An existing engine** (Founders, or an engine Claude wrote earlier), or **A new kind of game** (see [below](#creating-a-new-kind-of-game)). Not sure which? See [Finding the best kind of game](#finding-the-best-kind-of-game).
 
@@ -143,7 +143,7 @@ When the server has Claude credentials, Claude also judges the ranking (the **As
 Pick the section to **Build it for** (a game covers one section; it starts on the best match), then:
 
 - **Approve and generate** starts a run for a new kind of game built to that brief, using the settings, title, and species in the form (the title defaults to the design's name and the section). The run page opens, and the run goes through the usual checks for new engines, plus one more: the example game may use only the kinds of facts the brief names. Nothing is built until you approve.
-- **Edit it in the form first** copies the design into "A new kind of game" so you can change it before starting the run yourself.
+- **Edit it in the form first** copies the design into "A new kind of game" so you can change it before starting the run yourself. It also switches part 1 to the **Build it for** section, so click **Preview concepts** for that section before you start.
 
 If an engine does fit, you can still click **Research a new kind of game anyway**.
 
@@ -288,6 +288,7 @@ curl -X POST http://127.0.0.1:8000/api/instructor/runs -H "Content-Type: applica
 | What you see | What to do |
 |---|---|
 | The AI rival toggle is greyed out | The server has no Anthropic credentials, or `FOUNDERS_LLM=0` is set. Hover over the toggle for the reason. |
+| **Preview concepts** still says "Mapping the section…" after about 10 minutes | The browser may have given up waiting for the answer. Reload the page and preview the section again: once Claude has mapped it, the server keeps the map, so the second preview is instant. |
 | The Generate page (or a run's page) says it can't call Claude | The server has no Anthropic credentials, or `FOUNDERS_PIPELINE=0` is set. The banner gives the reason. Restart the server with credentials to generate or to see runs; the library, pairing, and settings still work. |
 | A game isn't on the start page | It, or one of its parts, is still a draft. Click **Approve all** on its run page, or approve each part on the Library page. |
 | "approve these before game ..." | Approve the listed engine, pack, or settings version first. |
