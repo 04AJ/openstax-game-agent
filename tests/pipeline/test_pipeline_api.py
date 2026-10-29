@@ -63,12 +63,14 @@ def test_pipeline_unavailable_without_an_llm(tmp_path):
     assert status["pipeline"] is False and status["reason"]
     responses = [
         client.post("/api/instructor/runs", json=request()),
-        client.get("/api/instructor/runs"),
         client.post("/api/instructor/preview-concepts", json={"section": "12.2"}),
         client.get("/api/instructor/preview-concepts/abc"),
     ]
     for response in responses:
         assert response.status_code == 503 and response.json()["detail"]["message"] == status["reason"]
+    # Run pages need no Claude: they are where library versions are reviewed and approved.
+    listed = client.get("/api/instructor/runs").json()
+    assert [r["kind"] for r in listed] == ["built-in"] and client.get(f"/api/instructor/runs/{listed[0]['id']}").status_code == 200
 
 
 def test_status_reports_the_model(tmp_path):
@@ -157,7 +159,7 @@ def test_run_executes_in_the_background_and_saves_drafts(tmp_path):
     assert [g["id"] for g in drafts] == ["demo"]
     game = client.post("/api/games", json={"game_data_id": "demo", "seed": 1}).json()  # the draft is playable as a preview
     assert game["game_data"]["status"] == "draft" and game["section"]["number"] == "12.2"
-    assert [r["id"] for r in client.get("/api/instructor/runs").json()] == [run["id"]]
+    assert [r["id"] for r in client.get("/api/instructor/runs", params={"kind": "generate"}).json()] == [run["id"]]
 
 
 def test_failed_run_is_reported(tmp_path):
@@ -172,7 +174,7 @@ def test_invalid_request_is_422_with_issues(tmp_path):
     client, _ = make_client(tmp_path)
     response = client.post("/api/instructor/runs", json={"section": "12.2"})
     assert response.status_code == 422 and response.json()["detail"]["issues"]
-    assert client.get("/api/instructor/runs").json() == []
+    assert client.get("/api/instructor/runs", params={"kind": "generate"}).json() == []
 
 
 def test_unknown_run_is_404(tmp_path):
@@ -209,10 +211,10 @@ def test_only_runs_whose_process_stopped_are_marked_failed(tmp_path):
     alive = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
     try:
         stopped_id, live_id, legacy_id = runner.create(request()), runner.create(request()), runner.create(request())
-        with runner.conn:
-            runner.conn.execute("UPDATE runs SET status = 'running', owner = ? WHERE id = ?", (999_999_999, stopped_id))
-            runner.conn.execute("UPDATE runs SET status = 'running', owner = ? WHERE id = ?", (alive.pid, live_id))
-            runner.conn.execute("UPDATE runs SET owner = NULL WHERE id = ?", (legacy_id,))  # a row from before owners
+        with runner.runs.conn:
+            runner.runs.conn.execute("UPDATE runs SET status = 'running', owner = ? WHERE id = ?", (999_999_999, stopped_id))
+            runner.runs.conn.execute("UPDATE runs SET status = 'running', owner = ? WHERE id = ?", (alive.pid, live_id))
+            runner.runs.conn.execute("UPDATE runs SET owner = NULL WHERE id = ?", (legacy_id,))  # a row from before owners
         assert finished.returncode == 0
         restarted = Runner(library, StructuredLLM(FakeClient()), tmp_path / "runs", tmp_path / "db.sqlite")
         assert restarted.get(stopped_id)["status"] == "failed" and "stopped" in restarted.get(stopped_id)["error"]
@@ -231,8 +233,8 @@ def test_success_clears_an_earlier_error(tmp_path):
     library = open_library(tmp_path / "library", tmp_path / "db.sqlite")
     runner = Runner(library, StructuredLLM(FakeClient(GOLD_CONCEPTS, GOLD_PACK)), tmp_path / "runs", tmp_path / "db.sqlite")
     run_id = runner.create(request())
-    with runner.conn:
-        runner.conn.execute("UPDATE runs SET error = 'stale' WHERE id = ?", (run_id,))
+    with runner.runs.conn:
+        runner.runs.conn.execute("UPDATE runs SET error = 'stale' WHERE id = ?", (run_id,))
     runner.execute(run_id)
     assert runner.get(run_id)["status"] == "succeeded" and runner.get(run_id)["error"] is None
 

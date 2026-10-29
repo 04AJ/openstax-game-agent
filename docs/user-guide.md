@@ -17,7 +17,7 @@ Open http://127.0.0.1:8000.
 To use Claude, give the server Anthropic credentials before starting it: set `ANTHROPIC_API_KEY`, or run `ant auth login`. Claude powers two things:
 
 - the **AI rival** in games (without credentials, students play the scripted rival);
-- the **pipeline** that builds new games from a textbook section (without credentials, instructors can still manage the library, edit settings, pair games, and rank engines by score, but can't generate games or open the Runs pages).
+- the **pipeline** that builds new games from a textbook section (without credentials, instructors can still manage the library, open and approve runs, edit settings, pair games, and rank engines by score, but can't generate games).
 
 Everything the server stores is in the `data/` folder: the event log, the library of games, and pipeline runs.
 
@@ -56,7 +56,7 @@ Open http://127.0.0.1:8000/instructor, or click **Instructor** on the start page
 |---|---|
 | **Library** | See everything the server has, every version of it, and approve drafts. |
 | **Generate** | Build a new game from a textbook section with Claude. |
-| **Runs** | Follow generation runs, check their results, preview and approve them. |
+| **Runs** | Every run: how each library version was made, its results, a preview, and approval. |
 | **Settings** | Create settings presets (game length, supplies, the claim-evidence-reasoning check, misconception focus). |
 | **Pair** | Combine an engine, a pack, and a settings preset into a game, without Claude. |
 
@@ -82,9 +82,10 @@ The server always has a built-in, approved Founders game for §12.2 (Characteris
 
 The **Library** tab has four lists: **Game data**, **Packs**, **Settings**, and **Engines**. Each row shows the newest version, whether it is a draft or approved, and a short summary (for a game, which engine, pack, and settings versions it pins).
 
+- **The name** links to the run that made that version, the same page the Runs tab opens. Everything that needs approving can be approved there: a game's run lists its engine, pack, and settings too, and **Approve all** approves every draft among them.
 - **Play** opens an approved game; **Preview** opens a draft one, so you can try it before students see it.
 - **Approve** publishes the newest version if it is a draft.
-- **Versions** lists every version, newest first, with its date and which version it was made from. Older drafts can be approved from there too.
+- **Versions** lists every version, newest first, with its date and which version it was made from. Each version number links to its own run, and older drafts can be approved from there too.
 
 A game can only be approved after its engine, pack, and settings versions are approved; if one isn't, the error names it.
 
@@ -163,7 +164,19 @@ Any part of the book can become a game, since every section states facts. Only a
 
 ### Following a run
 
-A run's page updates by itself while the run works. Each step takes a few minutes. It shows:
+Every library version has a run, so every one has a page. The **Runs** tab lists them, newest first, with a filter by kind (generated runs are shown first):
+
+| Kind | Made by | Its page shows |
+|---|---|---|
+| **Generated** | the Generate page | the stages, cost, drafts, **Preview the game**, and **Approve all** |
+| **Paired** | the Pair page | the engine, pack, and settings it pins, **Preview the game**, and **Approve all** |
+| **Settings** | the Settings page | the preset's rules and reasoning mode, and **Approve it** |
+| **Imported** | anything saved another way (a script, for example), or before runs were kept | what was saved, **Preview the game** for a game, and **Approve all** |
+| **Built in** | the server, from the repository | Founders' engine, pack, settings, and game, already approved |
+
+Only generated runs need Claude; the others finish the moment their parts are saved, and every run page opens without credentials. A part that came from another run (for example the default settings in a paired game) says so, with a link to that run.
+
+A generated run's page updates by itself while the run works. Each step takes a few minutes. It shows:
 
 - **The stages:** extract the section, map its concepts, write and check the new engine (new kinds of game only), build the pack, and save drafts to the library. Each stage shows how many attempts Claude needed and the problems its checks found. If the concept map was made earlier for this section, the page says it was reused at no new cost.
 - **Tokens and cost:** the tokens Claude used so far and an estimated cost in dollars.
@@ -218,7 +231,7 @@ The **Settings** tab lists the presets on the left. Click **New preset** to make
 - **Claim, evidence, reasoning:** the **Mode** is **Off** (not asked), **Optional** (earns a bonus; the default), or **Mandatory** (required to predict). **Minimum characters per part** (default 15) and **Bonus** (default 1) set the check. It is a length check only; it does not grade what students write.
 - **Misconception focus** (optional): misconception ids, separated by commas. The rival's trades then target only those. The ids are in the concept map; they are checked when the preset is paired into a game.
 
-**Save preset** (or **Save a new version**) always creates a new draft version; **Approve it** publishes it. Approve a preset before using it in a game you want to publish.
+**Save preset** (or **Save a new version**) always creates a new draft version and a **Settings** run for it; **Approve it** publishes it. Approve a preset before using it in a game you want to publish.
 
 ### Pairing a game by hand
 
@@ -227,7 +240,7 @@ The **Pair** tab makes a game from parts already in the library, with no Claude 
 1. Pick the **Engine**. The **Pack** list shows only packs built for that engine.
 2. Pick the **Pack** and the **Settings** preset. The newest version of each is used.
 3. Give it a **Title**; the **Game id** fills itself in.
-4. Click **Create the game**. Then **Preview it**, and **Approve** it when it's ready.
+4. Click **Create the game**. Then **Preview it**, and **Approve** it when it's ready, or **Open its run** to approve it together with any parts that are still drafts.
 
 The game is refused if the settings focus on misconceptions the pack doesn't have, or if a rule isn't valid for the engine; the page lists each problem.
 
@@ -301,8 +314,8 @@ curl -X POST http://127.0.0.1:8000/api/instructor/runs -H "Content-Type: applica
 |---|---|
 | The AI rival toggle is greyed out | The server has no Anthropic credentials, or `FOUNDERS_LLM=0` is set. Hover over the toggle for the reason. |
 | A preview says it was forgotten when the server restarted | The server restarted while Claude was mapping the section. Click **Preview concepts** again. |
-| The Generate page (or a run's page) says it can't call Claude | The server has no Anthropic credentials, or `FOUNDERS_PIPELINE=0` is set. The banner gives the reason. Restart the server with credentials to generate or to see runs; the library, pairing, and settings still work. |
-| A game isn't on the start page | It, or one of its parts, is still a draft. Click **Approve all** on its run page, or approve each part on the Library page. |
+| The Generate page says it can't call Claude | The server has no Anthropic credentials, or `FOUNDERS_PIPELINE=0` is set. The banner gives the reason. Restart the server with credentials to generate; runs, the library, pairing, and settings still work. |
+| A game isn't on the start page | It, or one of its parts, is still a draft. Click its name in the Library to open its run, then **Approve all**. |
 | "approve these before game ..." | Approve the listed engine, pack, or settings version first. |
 | A run shows "the process running it stopped before it finished" | The server (or script) running it was stopped. Click **Duplicate and edit** and start it again. |
 | The Pack list on the Pair page is empty | No pack exists for that engine yet. Build one on the Generate page. |

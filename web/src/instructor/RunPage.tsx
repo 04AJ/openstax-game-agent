@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../api";
-import type { LibraryEntry, LibraryKind, Run, RunStage } from "../types";
-import { ProblemBanner, StatusBadge, estimatedCost, formatDate, useAction } from "./common";
+import type { LibraryEntry, LibraryKind, RecordedRequest, Ref, Run, RunStage } from "../types";
+import { ProblemBanner, StatusBadge, estimatedCost, formatDate, generation, runKindLabel, useAction } from "./common";
 
 const STAGE_LABELS: Record<string, string> = {
   extract: "Extract the section",
@@ -12,7 +12,19 @@ const STAGE_LABELS: Record<string, string> = {
   save: "Save drafts to the library",
 };
 
-/** /instructor/runs/:runId: one run, followed live, with its report, drafts, preview, and approval. */
+const OUTPUT_KINDS: [keyof Run["report"]["outputs"], LibraryKind][] = [
+  ["engine", "engines"],
+  ["pack", "packs"],
+  ["settings", "settings"],
+  ["game", "games"],
+];
+
+/**
+ * /instructor/runs/:runId: one run, followed live, with its report, drafts, preview, and approval.
+ * Every library version has a run (core/runs.py), so the Library links each name here. A run that
+ * made a game lists the engine, pack, and settings it pins too, wherever they came from, so
+ * Approve all makes the game playable.
+ */
 export default function RunPage() {
   const { runId = "" } = useParams();
   const [run, setRun] = useState<Run | null>(null);
@@ -33,6 +45,9 @@ export default function RunPage() {
         { kind: "settings", entry: p.settings },
         { kind: "games", entry: detail.entry },
       ]);
+    } else if (next.status === "succeeded") {
+      const made = OUTPUT_KINDS.filter(([key]) => next.report.outputs[key]).map(([key, kind]) => [kind, next.report.outputs[key] as Ref] as const);
+      setParts(await Promise.all(made.map(async ([kind, ref]) => ({ kind, entry: (await api.library.version(kind, ref.id, ref.version!)).entry }))));
     }
     return next;
   }, [runId]);
@@ -58,14 +73,15 @@ export default function RunPage() {
     return <section className="panel">{loadProblem ? <ProblemBanner problem={loadProblem} /> : <div className="spinner" />}</section>;
   }
 
-  const request = run.request;
+  const request = generation(run);
+  const recorded = run.request as RecordedRequest;
   const done = run.status === "succeeded" || run.status === "failed";
   const usage = run.report.stages.reduce<Record<string, number>>((sum, s) => {
     for (const [k, v] of Object.entries(s.usage)) sum[k] = (sum[k] ?? 0) + v;
     return sum;
   }, {});
   const drafts = parts.filter((p) => p.entry.status === "draft");
-  const planned = ["extract", "concepts", ...("new" in request.engine ? ["engine"] : []), "pack", "save"];
+  const planned = request ? ["extract", "concepts", ...("new" in request.engine ? ["engine"] : []), "pack", "save"] : [];
 
   function approveAll() {
     runApprove(async () => {
@@ -78,17 +94,24 @@ export default function RunPage() {
     <div className="run-page">
       <section className="panel">
         <div className="panel-head">
-          <h2>{request.title}</h2>
+          <h2>{run.request.title}</h2>
+          <span className="tag cited">{runKindLabel(run.kind)}</span>
           <StatusBadge status={run.status} />
         </div>
-        <p className="muted">
-          §{request.section} · {"existing" in request.engine ? `engine ${request.engine.existing}` : `new engine "${request.engine.new.name}"`} · settings{" "}
-          {request.settings?.id ?? "default"} · game id <code>{request.game_id}</code> · started {formatDate(run.created)} · run <code>{run.id}</code>
-        </p>
+        {request ? (
+          <p className="muted">
+            §{request.section} · {"existing" in request.engine ? `engine ${request.engine.existing}` : `new engine "${request.engine.new.name}"`} · settings{" "}
+            {request.settings?.id ?? "default"} · game id <code>{request.game_id}</code> · started {formatDate(run.created)} · run <code>{run.id}</code>
+          </p>
+        ) : (
+          <p className="muted">
+            {describeRecorded(run.kind, recorded)} · saved {formatDate(run.created)} · run <code>{run.id}</code>
+          </p>
+        )}
         {run.error && <p className="error">{run.error}</p>}
         {!done && <p className="muted">This page updates by itself. Claude's steps take a few minutes each.</p>}
         <div className="row">
-          <Link to={`/instructor/generate?from=${run.id}`}>Duplicate and edit</Link>
+          {request && <Link to={`/instructor/generate?from=${run.id}`}>Duplicate and edit</Link>}
           {Object.keys(usage).length > 0 && (
             <span className="muted small-text">
               Tokens: {Object.entries(usage)
@@ -100,16 +123,18 @@ export default function RunPage() {
         </div>
       </section>
 
-      <section className="panel">
-        <h2>Stages</h2>
-        <ol className="stage-list">
-          {planned.map((name) => {
-            const stage = run.report.stages.find((s) => s.name === name);
-            const active = !done && run.stage === name && !stage;
-            return <StageRow key={name} name={name} stage={stage} active={active} />;
-          })}
-        </ol>
-      </section>
+      {request && (
+        <section className="panel">
+          <h2>Stages</h2>
+          <ol className="stage-list">
+            {planned.map((name) => {
+              const stage = run.report.stages.find((s) => s.name === name);
+              const active = !done && run.stage === name && !stage;
+              return <StageRow key={name} name={name} stage={stage} active={active} />;
+            })}
+          </ol>
+        </section>
+      )}
 
       {run.status === "succeeded" && (
         <section className="panel">
@@ -128,7 +153,17 @@ export default function RunPage() {
                 {parts.map((p) => (
                   <tr key={p.kind}>
                     <td>{p.kind === "games" ? "Game" : p.kind === "packs" ? "Pack" : p.kind === "engines" ? "Engine" : "Settings"}</td>
-                    <td>{p.entry.name}</td>
+                    <td>
+                      {p.entry.name}
+                      {p.entry.run && p.entry.run !== run.id && (
+                        <>
+                          {" "}
+                          <Link className="small-text" to={`/instructor/runs/${p.entry.run}`}>
+                            (from another run)
+                          </Link>
+                        </>
+                      )}
+                    </td>
                     <td>
                       <code>
                         {p.entry.id} v{p.entry.version}
@@ -147,10 +182,12 @@ export default function RunPage() {
               <button onClick={approveAll} disabled={approving}>
                 {approving ? "Approving…" : `Approve ${drafts.length === 1 ? "it" : `all ${drafts.length}`}`}
               </button>
-              <span className="muted small-text">Play the preview first. Approved games appear on the students' start page.</span>
+              <span className="muted small-text">
+                {parts.some((p) => p.kind === "games") ? "Play the preview first. Approved games appear on the students' start page." : "Approved versions can be used in games students play."}
+              </span>
             </div>
           ) : (
-            <p className="muted">Everything is approved. Students can find the game on the start page.</p>
+            <p className="muted">{parts.some((p) => p.kind === "games") ? "Everything is approved. Students can find the game on the start page." : "Everything here is approved."}</p>
           )}
         </section>
       )}
@@ -235,4 +272,19 @@ function StageDetail({ detail }: { detail: Record<string, unknown> }) {
         `${games.length} simulated games played to the end (${games.map((g) => `${g.actions} moves, ${g.explanations} explanations`).join("; ")}).`}
     </p>
   );
+}
+
+/** One line about a run that wasn't generated. */
+function describeRecorded(kind: Run["kind"], request: RecordedRequest): string {
+  const ref = (r?: Ref) => (r ? `${r.id} v${r.version}` : "?");
+  switch (kind) {
+    case "pair":
+      return `Paired on the Pair page: engine ${ref(request.engine)}, pack ${ref(request.pack)}, settings ${ref(request.settings)}`;
+    case "settings": {
+      const rules = Object.entries(request.rules ?? {}).map(([k, v]) => `${k} ${String(v)}`);
+      return `Saved on the Settings page: ${rules.length ? rules.join(", ") : "default rules"} · claim, evidence, reasoning ${request.cer?.mode ?? "optional"}`;
+    }
+    default:
+      return request.note ?? runKindLabel(kind);
+  }
 }

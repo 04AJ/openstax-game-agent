@@ -1,7 +1,7 @@
 """The pipeline runner: generation request -> extract -> concept map -> [engine] -> pack -> library drafts.
 
 Each run gets a directory (request.json, extract.json, concepts.json, pack.json,
-report.json) and a row in the SQLite `runs` table, updated as stages finish. A run ends
+report.json) and a `generate` row in the runs table (core.runs.RunStore), updated as stages finish. A run ends
 "succeeded" (the pack and its game data are saved as library drafts for an instructor to
 review and approve) or "failed" (the report says which stage failed and why, including
 every validation problem from the last attempt).
@@ -16,17 +16,15 @@ from __future__ import annotations
 
 import json
 import os
-import sqlite3
 import threading
-import uuid
 from dataclasses import asdict
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
 from jsonschema import Draft202012Validator
 
 from core.library import Library, LibraryError
+from core.runs import RunStore
 from core.schema import load_schema
 
 from .builders import BuildError, get_builder
@@ -37,22 +35,6 @@ from .llm import GenerationError, StructuredLLM
 
 STAGES = ("extract", "concepts", "engine", "pack", "save")
 LOW_COVERAGE = 2  # fewer concepts with facts or a calculator than this gets a warning in the report
-
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS runs (
-    id TEXT PRIMARY KEY,
-    status TEXT NOT NULL,          -- queued, running, succeeded, failed
-    stage TEXT,                    -- the stage running now, or the one that failed
-    request TEXT NOT NULL,
-    report TEXT NOT NULL,
-    error TEXT,
-    created TEXT NOT NULL,
-    updated TEXT NOT NULL,
-    owner INTEGER                  -- process id executing the run; a dead owner means the run was interrupted
-);
-"""
-COLUMNS = "id, status, stage, request, report, error, created, updated"
-
 
 class RequestError(ValueError):
     """The generation request is invalid; no run is created."""
@@ -71,9 +53,11 @@ class Runner:
         db_path: str | Path = ":memory:",
         extract: Callable[..., dict[str, Any]] = extract_section,
         ui_builder: Callable[[Path], list[str]] | None | str = "auto",
+        runs: RunStore | None = None,
     ):
         """`ui_builder` builds generated engines' UIs: "auto" (core.sandbox.ui_build when Node.js
-        is available), None (no UI build), or a function engine_dir -> problems."""
+        is available), None (no UI build), or a function engine_dir -> problems. `runs` is the run
+        store to use (the server shares one with the library pages); by default one on `db_path`."""
         self.library = library
         self.llm = llm
         self.runs_root = Path(runs_root)
@@ -83,14 +67,10 @@ class Runner:
 
             ui_builder = None if ui_build_unavailable_reason() else build_ui
         self.ui_builder = ui_builder
-        self.conn = sqlite3.connect(str(db_path), check_same_thread=False)
-        self.conn.executescript(SCHEMA)
-        if "owner" not in {row[1] for row in self.conn.execute("PRAGMA table_info(runs)")}:  # databases from before owners
-            self.conn.execute("ALTER TABLE runs ADD COLUMN owner INTEGER")
-        self._lock = threading.Lock()  # one sqlite connection shared by request threads and run threads
+        self.runs = runs or RunStore(db_path)
         self._map_lock = threading.Lock()  # one concept map generation at a time, so a section is mapped once
         self._concept_cache: dict[tuple[str, str | None], ConceptMapResult] = {}
-        self._fail_interrupted()
+        self.runs.fail_interrupted(_alive)
 
     # ----------------------------------------------------------------------- runs
 
@@ -99,28 +79,17 @@ class Runner:
         problems = [e.message for e in Draft202012Validator(load_schema("generation-request")).iter_errors(request)]
         if problems:
             raise RequestError(problems)
-        run_id = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6]
+        run_id = self.runs.create("generate", request)
         folder = self.runs_root / run_id
         folder.mkdir(parents=True)
         _write(folder / "request.json", request)
-        report = {"stages": [], "outputs": {}}
-        now = _now()
-        with self._lock, self.conn:
-            self.conn.execute(
-                f"INSERT INTO runs ({COLUMNS}, owner) VALUES (?, 'queued', NULL, ?, ?, NULL, ?, ?, ?)",
-                (run_id, json.dumps(request), json.dumps(report), now, now, os.getpid()),
-            )
         return run_id
 
     def get(self, run_id: str) -> dict[str, Any] | None:
-        with self._lock:
-            row = self.conn.execute(f"SELECT {COLUMNS} FROM runs WHERE id = ?", (run_id,)).fetchone()
-        return _row(row) if row else None
+        return self.runs.get(run_id)
 
-    def list(self) -> list[dict[str, Any]]:
-        with self._lock:
-            rows = self.conn.execute(f"SELECT {COLUMNS} FROM runs ORDER BY created DESC, id DESC").fetchall()
-        return [_row(r) for r in rows]
+    def list(self, kind: str | None = None) -> list[dict[str, Any]]:
+        return self.runs.list(kind)
 
     def start(self, request: dict[str, Any]) -> dict[str, Any]:
         """Create a run and execute it in a background thread. Returns the queued run."""
@@ -253,17 +222,6 @@ class Runner:
         except Exception:  # already recorded on the run by execute(); nothing else to tell
             pass
 
-    def _fail_interrupted(self) -> None:
-        """Runs left queued or running by a process that has since stopped can never finish;
-        mark them failed. Runs owned by a live process (another server, a script) are left alone."""
-        with self._lock, self.conn:
-            rows = self.conn.execute("SELECT id, owner FROM runs WHERE status IN ('queued', 'running')").fetchall()
-            dead = [run_id for run_id, owner in rows if owner is None or not _alive(owner)]
-            self.conn.executemany(
-                "UPDATE runs SET status = 'failed', error = 'the process running it stopped before it finished', updated = ? WHERE id = ?",
-                [(_now(), run_id) for run_id in dead],
-            )
-
     def _stage(self, run_id: str, report: dict[str, Any], name: str, status: str, *, issues=(), warnings=(), attempts=(), usage=None, detail=None) -> None:
         entry = {
             "name": name,
@@ -278,20 +236,7 @@ class Runner:
         self._update(run_id, report=report)
 
     def _update(self, run_id: str, **fields: Any) -> None:
-        if "report" in fields:
-            fields["report"] = json.dumps(fields["report"])
-        fields["updated"] = _now()
-        sets = ", ".join(f"{k} = ?" for k in fields)
-        with self._lock, self.conn:
-            self.conn.execute(f"UPDATE runs SET {sets} WHERE id = ?", (*fields.values(), run_id))
-
-
-def _row(row: tuple) -> dict[str, Any]:
-    id, status, stage, request, report, error, created, updated = row
-    return {
-        "id": id, "status": status, "stage": stage, "request": json.loads(request), "report": json.loads(report),
-        "error": error, "created": created, "updated": updated,
-    }
+        self.runs.update(run_id, **fields)
 
 
 def _alive(pid: int) -> bool:
@@ -322,7 +267,3 @@ def _alive(pid: int) -> bool:
 
 def _write(path: Path, data: Any) -> None:
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
-
-
-def _now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")

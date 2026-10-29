@@ -135,7 +135,7 @@ The gates are the same checks generated engines pass:
 
 Fix whatever the report lists and run it again. Saving refuses a pack that fails its checks, and each save creates a new version, so running the script twice is safe.
 
-The script saves drafts to the same library the server uses (it can stay running). Open **Instructor → Library**, preview the game, and approve the engine, pack, settings, and game. After that, the engine appears under **An existing engine** on the Generate page, and the pipeline can build packs for other sections with it.
+The script saves drafts to the same library the server uses (it can stay running). Open **Instructor → Library**: the game's name links to an **Imported** run made for what the script saved, where you can preview the game and approve the engine, pack, settings, and game with **Approve all**. After that, the engine appears under **An existing engine** on the Generate page, and the pipeline can build packs for other sections with it.
 
 ## Tests
 

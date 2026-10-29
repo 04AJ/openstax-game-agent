@@ -122,6 +122,12 @@ export default function PairPage() {
           Created {created.id} v{created.version} <StatusBadge status={created.status} />. <Link to={`/instructor/preview/${created.id}`} state={{ from: "/instructor/pair" }}>
             Preview it
           </Link>
+          {created.run && (
+            <>
+              {" · "}
+              <Link to={`/instructor/runs/${created.run}`}>Open its run</Link> (approve it there with its engine, pack, and settings)
+            </>
+          )}
           {created.status === "draft" && (
             <>
               {" "}
@@ -136,7 +142,7 @@ export default function PairPage() {
         {busy ? "Working…" : "Create the game"}
       </button>
       <p className="muted small-text">
-        A game can only be approved once its engine, pack, and settings are approved; approve drafts on the Library page.
+        A game can only be approved once its engine, pack, and settings are approved. Its run page approves them all at once.
       </p>
     </section>
   );

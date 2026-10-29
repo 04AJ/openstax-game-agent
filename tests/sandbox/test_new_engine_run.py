@@ -58,6 +58,8 @@ def test_new_engine_from_request_to_play(server):
 
     engine = client.get("/api/library/engines/cross-duel/v/1").json()
     assert engine["entry"]["status"] == "draft" and engine["content"]["name"] == "Cross Duel" and engine["content"]["builtin"] is False
+    assert engine["entry"]["run"] == run["id"] and run["kind"] == "generate"  # the Library links the engine to this run
+    assert client.get("/api/library/games/cross-duel-12-2/v/1").json()["entry"]["run"] == run["id"]
     game_data = client.get("/api/library/games/cross-duel-12-2/v/1").json()
     assert game_data["parts"]["engine"]["id"] == "cross-duel" and game_data["parts"]["pack"]["id"] == "cross-duel-12-2"
 

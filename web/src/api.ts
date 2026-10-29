@@ -15,6 +15,7 @@ import type {
   ResearchJob,
   Ref,
   Run,
+  RunKind,
   SettingsPreset,
 } from "./types";
 
@@ -81,7 +82,7 @@ export const api = {
       request<PreviewJob>("/api/instructor/preview-concepts", { method: "POST", body: JSON.stringify({ section }) }),
     previewJob: (id: string) => request<PreviewJob>(`/api/instructor/preview-concepts/${encodeURIComponent(id)}`),
     startRun: (body: GenerationRequest) => request<Run>("/api/instructor/runs", { method: "POST", body: JSON.stringify(body) }),
-    runs: () => request<Run[]>("/api/instructor/runs"),
+    runs: (kind?: RunKind) => request<Run[]>(`/api/instructor/runs${kind ? `?kind=${kind}` : ""}`),
     run: (id: string) => request<Run>(`/api/instructor/runs/${encodeURIComponent(id)}`),
     suggestEngines: (query: string, claude: boolean) =>
       request<EngineSuggestions>("/api/instructor/suggest-engines", { method: "POST", body: JSON.stringify({ query, claude }) }),

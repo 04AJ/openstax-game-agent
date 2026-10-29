@@ -100,6 +100,14 @@ def seed_builtins(library: Library, pack_path: str | Path = DEFAULT_PACK, root: 
     return {"engine": engine, "pack": pack_entry, "settings": settings, "game": game}
 
 
+BUILT_IN_IDS = {"engines": "founders", "packs": DEFAULT_PACK_ID, "settings": "default", "games": DEFAULT_GAME_ID}
+
+
+def is_built_in(entry: Entry) -> bool:
+    """Whether a library version is one seed_builtins wrote (its run is a `built-in` run)."""
+    return BUILT_IN_IDS.get(entry.kind) == entry.id and entry.status == "approved"
+
+
 def _ensure(library: Library, kind: str, id: str, files: dict[str, Any], write) -> Entry:
     """The latest version if its files equal `files`, else a newly written (approved) one."""
     if library.exists(kind, id):

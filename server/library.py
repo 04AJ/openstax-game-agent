@@ -12,13 +12,14 @@ Packs and engines are added by the pipeline (later steps), not by hand through t
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Any, Callable, Literal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from core.instructions import shape_problems
-from core.library import KINDS, Library, LibraryError
+from core.library import KINDS, Entry, Library, LibraryError
+from core.runs import RunStore
 
 Kind = Literal["engines", "packs", "settings", "games"]
 Status = Literal["draft", "approved"]
@@ -38,7 +39,9 @@ class NewGameData(BaseModel):
     status: Status = "draft"
 
 
-def library_router(library: Library) -> APIRouter:
+def library_router(library: Library, runs: RunStore, built_in: Callable[[Entry], bool]) -> APIRouter:
+    """Every entry the router returns carries `run`: the id of the run that made that version.
+    Versions saved with no run (by a script, say) get an `import` run the next time they're listed."""
     router = APIRouter(prefix="/api/library", tags=["library"])
 
     def fail(err: LibraryError, status: int = 400) -> HTTPException:
@@ -50,8 +53,11 @@ def library_router(library: Library) -> APIRouter:
         except LibraryError as err:
             raise fail(err, 404) from None
 
+    def described(found: Entry) -> dict[str, Any]:
+        return {**found.to_dict(), "run": runs.run_for(found.kind, found.id, found.version)}
+
     def summarized(found) -> dict[str, Any]:
-        return {**found.to_dict(), "summary": summary(found)}
+        return {**described(found), "summary": summary(found)}
 
     def summary(found) -> dict[str, Any]:
         """What the instructor pages show in lists, without fetching every version's content."""
@@ -72,10 +78,12 @@ def library_router(library: Library) -> APIRouter:
 
     @router.get("/{kind}")
     def list_entries(kind: Kind, status: Status | None = None) -> list[dict[str, Any]]:
+        runs.adopt(library, built_in)
         return [summarized(e) for e in library.list(kind, status)]
 
     @router.get("/{kind}/{id}")
     def versions(kind: Kind, id: str) -> dict[str, Any]:
+        runs.adopt(library, built_in)
         found = library.versions(kind, id)
         if not found:
             raise HTTPException(404, {"message": f"no {kind} entry {id!r}", "issues": []})
@@ -84,39 +92,45 @@ def library_router(library: Library) -> APIRouter:
     @router.get("/{kind}/{id}/v/{version}")
     def version(kind: Kind, id: str, version: int) -> dict[str, Any]:
         found = entry(kind, id, version)
-        body: dict[str, Any] = {"entry": found.to_dict(), "content": library.read(found)}
+        runs.adopt(library, built_in)
+        body: dict[str, Any] = {"entry": described(found), "content": library.read(found)}
         if kind == "packs":
             body["concepts"] = library.read(found, "concepts.json")
         if kind == "games":
-            body["parts"] = {k: e.to_dict() for k, e in library.resolve_game(id, version).items() if k != "game"}
+            body["parts"] = {k: described(e) for k, e in library.resolve_game(id, version).items() if k != "game"}
         return body
 
     @router.post("/settings")
     def add_settings(settings: dict[str, Any], status: Status = "draft") -> dict[str, Any]:
         try:
-            return library.put_settings(settings, status).to_dict()
+            saved = library.put_settings(settings, status)
         except LibraryError as err:
             raise fail(err) from None
+        runs.record("settings", {"title": saved.name, **settings}, {"settings": saved.ref()})
+        return described(saved)
 
     @router.post("/games")
     def add_game_data(body: NewGameData) -> dict[str, Any]:
         try:
-            return library.pair(
+            saved = library.pair(
                 body.game_id,
                 body.title,
                 (body.engine.id, body.engine.version),
                 (body.pack.id, body.pack.version),
                 (body.settings.id, body.settings.version),
                 body.status,
-            ).to_dict()
+            )
         except LibraryError as err:
             raise fail(err) from None
+        pinned = library.read(saved)
+        runs.record("pair", {"title": body.title, "game_id": body.game_id, **{k: pinned[k] for k in ("engine", "pack", "settings")}}, {"game": saved.ref()})
+        return described(saved)
 
     @router.post("/{kind}/{id}/v/{version}/approve")
     def approve(kind: Kind, id: str, version: int) -> dict[str, Any]:
         entry(kind, id, version)
         try:
-            return library.approve(kind, id, version).to_dict()
+            return described(library.approve(kind, id, version))
         except LibraryError as err:
             raise fail(err) from None
 

@@ -190,6 +190,8 @@ export interface LibraryEntry {
   status: LibraryStatus;
   created: string;
   parent_version: number | null;
+  /** The run that made this version: its page is where it is reviewed and approved. */
+  run?: string | null;
   /** Lists only: engines {builtin, description}; packs {game, section, species}; settings {description, rules, cer, misconception_focus}; games {engine, pack, settings}. */
   summary?: Record<string, unknown>;
 }
@@ -379,12 +381,29 @@ export interface RunStage {
   detail?: Record<string, unknown>;
 }
 
+/** What made a run (core/runs.py): only generated runs call Claude; the others finish when their entries are saved. */
+export type RunKind = "generate" | "pair" | "settings" | "import" | "built-in";
+
+/** The request of a run that isn't generated: pair (title, game_id, engine, pack, settings), settings (the preset), import and built-in (title, note). */
+export interface RecordedRequest {
+  title: string;
+  note?: string;
+  game_id?: string;
+  engine?: Ref;
+  pack?: Ref;
+  settings?: Ref;
+  settings_id?: string;
+  rules?: Record<string, unknown>;
+  cer?: { mode?: string };
+}
+
 export interface Run {
   id: string;
+  kind: RunKind;
   status: "queued" | "running" | "succeeded" | "failed";
   stage: string | null;
-  request: GenerationRequest;
-  report: { stages: RunStage[]; outputs: { engine?: Ref; pack?: Ref; game?: Ref } };
+  request: GenerationRequest | RecordedRequest;
+  report: { stages: RunStage[]; outputs: { engine?: Ref; pack?: Ref; settings?: Ref; game?: Ref } };
   error: string | null;
   created: string;
   updated: string;

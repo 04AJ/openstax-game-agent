@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ApiError } from "../api";
+import type { GenerationRequest, Run, RunKind } from "../types";
 
 /** An error as the instructor pages show it: the message, plus each validation or pairing problem. */
 export interface Problem {
@@ -88,6 +89,24 @@ export async function finishJob<J extends { id: string; status: string; error: {
   if (!current()) return null;
   if (job.status === "failed") throw new ApiError(job.error?.message ?? "It failed.", 502, job.error?.issues ?? []);
   return job;
+}
+
+/** How the instructor pages name each kind of run. */
+export const RUN_KINDS: { kind: RunKind; label: string }[] = [
+  { kind: "generate", label: "Generated" },
+  { kind: "pair", label: "Paired" },
+  { kind: "settings", label: "Settings" },
+  { kind: "import", label: "Imported" },
+  { kind: "built-in", label: "Built in" },
+];
+
+export function runKindLabel(kind: RunKind): string {
+  return RUN_KINDS.find((k) => k.kind === kind)?.label ?? kind;
+}
+
+/** A generated run's request, or null for the other kinds. */
+export function generation(run: Run): GenerationRequest | null {
+  return run.kind === "generate" ? (run.request as GenerationRequest) : null;
 }
 
 export function estimatedCost(usage: Record<string, number>): number {

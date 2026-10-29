@@ -35,7 +35,8 @@ from pydantic import BaseModel
 from core.game_interface import EngineSpec, GameProtocol, PackProtocol
 from core.instructions import fill as fill_instructions
 from core.library import Entry, LibraryError
-from games.builtins import DEFAULT_GAME_ID, open_library
+from core.runs import RunStore
+from games.builtins import DEFAULT_GAME_ID, is_built_in, open_library
 from games.founders import DEFAULT_PACK
 from games.registry import EngineUnavailable, engine_for
 
@@ -105,6 +106,8 @@ def create_app(
     library_root = library_root or os.environ.get("FOUNDERS_LIBRARY") or db_path.parent / "library"
     log = EventLog(db_path)
     library = open_library(library_root, db_path, pack_path=pack_path)
+    runs = RunStore(db_path)  # every library version's run, with or without Claude
+    runs.adopt(library, is_built_in)
 
     pipeline_reason: str | None = None
     if pipeline_llm == "auto":
@@ -112,7 +115,7 @@ def create_app(
         pipeline_llm = None if pipeline_reason else create_pipeline_llm()
     elif pipeline_llm is None:
         pipeline_reason = "The pipeline is not configured on this server."
-    runner = Runner(library, pipeline_llm, db_path.parent / "runs", db_path) if pipeline_llm is not None else None
+    runner = Runner(library, pipeline_llm, db_path.parent / "runs", db_path, runs=runs) if pipeline_llm is not None else None
 
     llm_disabled = llm_opponent is None
     llm_fixed: Any = None if llm_opponent is None or llm_opponent == "auto" else llm_opponent  # passed in (tests)
@@ -275,8 +278,8 @@ def create_app(
         """A passage of the built-in game's pack. Games use /api/games/{id}/passages/{passage_id}."""
         return passage_from(default_data.pack, passage_id)
 
-    app.include_router(library_router(library))
-    app.include_router(instructor_router(runner, library, pipeline_reason, getattr(pipeline_llm, "model", None)))
+    app.include_router(library_router(library, runs, is_built_in))
+    app.include_router(instructor_router(runner, runs, library, pipeline_reason, getattr(pipeline_llm, "model", None)))
 
     @app.get("/engines/{engine_id}/v/{version}/{path:path}", include_in_schema=False)
     def engine_ui(engine_id: str, version: int, path: str) -> FileResponse:

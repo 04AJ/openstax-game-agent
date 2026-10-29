@@ -11,7 +11,11 @@ const KINDS: { kind: LibraryKind; label: string }[] = [
   { kind: "engines", label: "Engines" },
 ];
 
-/** /instructor: the latest version of every library entry; each opens its full version history. */
+/**
+ * /instructor: the latest version of every library entry; each opens its full version history.
+ * Every name links to the run that made that version (the same link as on the Runs tab), where
+ * it is reviewed and approved.
+ */
 export default function LibraryPage() {
   const [kind, setKind] = useState<LibraryKind>("games");
   const [entries, setEntries] = useState<LibraryEntry[] | null>(null);
@@ -103,7 +107,7 @@ export default function LibraryPage() {
               {entries.map((e) => (
                 <Fragment key={e.id}>
                   <tr>
-                    <td>{e.name}</td>
+                    <td>{e.run ? <Link to={`/instructor/runs/${e.run}`}>{e.name}</Link> : e.name}</td>
                     <td>
                       <code>{e.id}</code>
                     </td>
@@ -150,7 +154,7 @@ export default function LibraryPage() {
                           <ol className="version-list">
                             {history.map((v) => (
                               <li key={v.version}>
-                                <strong>v{v.version}</strong> <StatusBadge status={v.status} /> <span className="muted">{formatDate(v.created)}</span>
+                                <strong>{v.run ? <Link to={`/instructor/runs/${v.run}`}>v{v.version}</Link> : `v${v.version}`}</strong> <StatusBadge status={v.status} /> <span className="muted">{formatDate(v.created)}</span>
                                 {v.parent_version && <span className="muted small-text"> · after v{v.parent_version}</span>}
                                 <span className="muted small-text"> · {summaryText(v)}</span>
                                 {v.status === "draft" && (

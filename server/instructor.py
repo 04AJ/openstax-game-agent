@@ -4,7 +4,7 @@
     POST /api/instructor/preview-concepts       {section, ref?} -> a preview job (done at once when the section is already mapped)
     GET  /api/instructor/preview-concepts/{id}  one preview job: working, done (with the summarized concept map), or failed
     POST /api/instructor/runs                   a generation request -> a queued run (runs in the background)
-    GET  /api/instructor/runs                   every run, newest first
+    GET  /api/instructor/runs                   every run, newest first (?kind=generate, pair, settings, import, built-in); no Claude needed
     GET  /api/instructor/runs/{id}              one run: status, stage, report, outputs
     POST /api/instructor/runs/{id}/duplicate    a copy of the run's request to edit and resubmit
     POST /api/instructor/suggest-engines        {query, claude?} -> engines ranked by fit for a section, chapter, unit, or topic
@@ -38,6 +38,7 @@ from core.pipeline.book_index import load_index
 from core.pipeline.engine_fit import PATTERN_LABELS, ScopeError, claude_ranking, rank_engines, resolve_scope
 from core.pipeline.game_research import research_new_game
 from core.pipeline.instructions_gen import write_instructions
+from core.runs import KINDS as RUN_KINDS, RunStore
 
 from .jobs import JobBoard, JobFailed
 
@@ -60,7 +61,7 @@ class Research(BaseModel):
     query: str
 
 
-def instructor_router(runner: Runner | None, library: Library, unavailable_reason: str | None, model: str | None) -> APIRouter:
+def instructor_router(runner: Runner | None, runs: RunStore, library: Library, unavailable_reason: str | None, model: str | None) -> APIRouter:
     router = APIRouter(prefix="/api/instructor", tags=["instructor"])
 
     def need_runner() -> Runner:
@@ -69,7 +70,7 @@ def instructor_router(runner: Runner | None, library: Library, unavailable_reaso
         return runner
 
     def find(run_id: str) -> dict[str, Any]:
-        run = need_runner().get(run_id)
+        run = runs.get(run_id)
         if run is None:
             raise HTTPException(404, {"message": f"no run {run_id!r}", "issues": []})
         return run
@@ -256,8 +257,12 @@ def instructor_router(runner: Runner | None, library: Library, unavailable_reaso
             raise HTTPException(422, {"message": "invalid generation request", "issues": err.problems}) from None
 
     @router.get("/runs")
-    def runs() -> list[dict[str, Any]]:
-        return need_runner().list()
+    def list_runs(kind: str | None = None) -> list[dict[str, Any]]:
+        """Every run, newest first (`?kind=generate` for one kind). Needs no Claude: the run
+        pages are where every library version is reviewed and approved."""
+        if kind is not None and kind not in RUN_KINDS:
+            raise HTTPException(400, {"message": f"unknown run kind {kind!r}", "issues": list(RUN_KINDS)})
+        return runs.list(kind)
 
     @router.get("/runs/{run_id}")
     def run(run_id: str) -> dict[str, Any]:
@@ -266,7 +271,10 @@ def instructor_router(runner: Runner | None, library: Library, unavailable_reaso
     @router.post("/runs/{run_id}/duplicate")
     def duplicate(run_id: str) -> dict[str, Any]:
         """The run's request with a game id and title not yet in the library, ready to edit and submit."""
-        request = copy.deepcopy(find(run_id)["request"])
+        found = find(run_id)
+        if found["kind"] != "generate":
+            raise HTTPException(400, {"message": "only generated runs can be duplicated", "issues": []})
+        request = copy.deepcopy(found["request"])
         base, n = request["game_id"], 2
         while library.exists("games", f"{base}-{n}") or library.exists("packs", f"{base}-{n}"):
             n += 1

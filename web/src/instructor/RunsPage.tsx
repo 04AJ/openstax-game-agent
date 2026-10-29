@@ -1,19 +1,24 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
-import type { Run } from "../types";
-import { ProblemBanner, StatusBadge, formatDate, useAction } from "./common";
+import type { RecordedRequest, Run, RunKind } from "../types";
+import { ProblemBanner, RUN_KINDS, StatusBadge, formatDate, generation, runKindLabel, useAction } from "./common";
 
-/** /instructor/runs: every pipeline run, newest first. */
+/**
+ * /instructor/runs: every run, newest first. Generated runs (the pipeline) are shown by default;
+ * the filter shows the runs of the Pair and Settings pages, imports, and the built-ins too.
+ */
 export default function RunsPage() {
   const [runs, setRuns] = useState<Run[] | null>(null);
+  const [kind, setKind] = useState<RunKind | "all">("generate");
   const [, problem, load] = useAction();
 
   useEffect(() => {
     let stop = false;
+    setRuns(null);
     async function refresh() {
       await load(async () => {
-        const all = await api.instructor.runs();
+        const all = await api.instructor.runs(kind === "all" ? undefined : kind);
         if (!stop) setRuns(all);
       });
     }
@@ -23,7 +28,7 @@ export default function RunsPage() {
       stop = true;
       window.clearInterval(timer);
     };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [kind]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <section className="panel">
@@ -31,19 +36,33 @@ export default function RunsPage() {
         <h2>Runs</h2>
         <Link to="/instructor/generate">New run</Link>
       </div>
+      <div className="segmented">
+        {[{ kind: "all" as const, label: "All" }, ...RUN_KINDS].map((k) => (
+          <button key={k.kind} className={`small${kind === k.kind ? "" : " ghost"}`} onClick={() => setKind(k.kind)}>
+            {k.label}
+          </button>
+        ))}
+      </div>
       <ProblemBanner problem={problem} />
       {!runs ? (
         <div className="spinner" />
       ) : runs.length === 0 ? (
         <p className="muted">
-          No runs yet. <Link to="/instructor/generate">Generate a game</Link> to start one.
+          {kind === "generate" ? (
+            <>
+              No runs yet. <Link to="/instructor/generate">Generate a game</Link> to start one.
+            </>
+          ) : (
+            "No runs of this kind yet."
+          )}
         </p>
       ) : (
         <div className="table-wrap">
           <table className="table">
             <thead>
               <tr>
-                <th>Game</th>
+                <th>Name</th>
+                <th>Kind</th>
                 <th>Section</th>
                 <th>Engine</th>
                 <th>Status</th>
@@ -51,20 +70,33 @@ export default function RunsPage() {
               </tr>
             </thead>
             <tbody>
-              {runs.map((r) => (
-                <tr key={r.id}>
-                  <td>
-                    <Link to={`/instructor/runs/${r.id}`}>{r.request.title}</Link>
-                  </td>
-                  <td>§{r.request.section}</td>
-                  <td>{"existing" in r.request.engine ? r.request.engine.existing : `new: ${r.request.engine.new.name}`}</td>
-                  <td>
-                    <StatusBadge status={r.status} />
-                    {(r.status === "running" || r.status === "queued") && r.stage && <span className="muted small-text"> {r.stage}</span>}
-                  </td>
-                  <td className="muted">{formatDate(r.created)}</td>
-                </tr>
-              ))}
+              {runs.map((r) => {
+                const request = generation(r);
+                const recorded = r.request as RecordedRequest;
+                return (
+                  <tr key={r.id}>
+                    <td>
+                      <Link to={`/instructor/runs/${r.id}`}>{r.request.title}</Link>
+                    </td>
+                    <td className="muted small-text">{runKindLabel(r.kind)}</td>
+                    <td>{request ? `§${request.section}` : "—"}</td>
+                    <td>
+                      {request
+                        ? "existing" in request.engine
+                          ? request.engine.existing
+                          : `new: ${request.engine.new.name}`
+                        : recorded.engine
+                          ? recorded.engine.id
+                          : "—"}
+                    </td>
+                    <td>
+                      <StatusBadge status={r.status} />
+                      {(r.status === "running" || r.status === "queued") && r.stage && <span className="muted small-text"> {r.stage}</span>}
+                    </td>
+                    <td className="muted">{formatDate(r.created)}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
