@@ -108,8 +108,11 @@ def test_a_slow_preview_is_a_background_job_the_page_polls(tmp_path, monkeypatch
     assert client.post("/api/instructor/preview-concepts", json={"section": " 12.2 "}).json()["id"] == job["id"]
     assert client.get(f"/api/instructor/preview-concepts/{job['id']}").json()["status"] == "working"
     fake.release.set()
-    done = preview(client, "12.2")
-    assert done["id"] == job["id"] and done["status"] == "done" and done["preview"]["counts"]["concepts"] == 12
+    deadline = time.monotonic() + 20
+    while (done := client.get(f"/api/instructor/preview-concepts/{job['id']}").json())["status"] == "working":
+        assert time.monotonic() < deadline
+        time.sleep(0.02)
+    assert done["status"] == "done" and done["preview"]["counts"]["concepts"] == 12
     assert done["finished"] >= done["started"] and len(fake.requests) == 1
 
 

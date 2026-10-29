@@ -1,7 +1,6 @@
 import type {
   EngineGameView,
   EngineSuggestions,
-  GameResearch,
   GameView,
   GenerationRequest,
   LibraryEntry,
@@ -12,6 +11,7 @@ import type {
   Passage,
   PipelineStatus,
   PreviewJob,
+  ResearchJob,
   Ref,
   Run,
   SettingsPreset,
@@ -85,7 +85,8 @@ export const api = {
     suggestEngines: (query: string, claude: boolean) =>
       request<EngineSuggestions>("/api/instructor/suggest-engines", { method: "POST", body: JSON.stringify({ query, claude }) }),
     researchGame: (query: string) =>
-      request<GameResearch>("/api/instructor/research-game", { method: "POST", body: JSON.stringify({ query }) }),
+      request<ResearchJob>("/api/instructor/research-game", { method: "POST", body: JSON.stringify({ query }) }),
+    researchJob: (id: string) => request<ResearchJob>(`/api/instructor/research-game/${encodeURIComponent(id)}`),
     duplicate: (id: string) =>
       request<{ request: GenerationRequest; from_run: string }>(`/api/instructor/runs/${encodeURIComponent(id)}/duplicate`, { method: "POST" }),
   },

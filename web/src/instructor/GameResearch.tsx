@@ -1,8 +1,49 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { api } from "../api";
 import type { EngineSuggestions, GameProposal, GameResearch as Research } from "../types";
-import { estimatedCost, kindLabel } from "./common";
+import { type Problem, estimatedCost, finishJob, kindLabel, useAction } from "./common";
 
 type Section = EngineSuggestions["scope"]["sections"][number];
+
+/**
+ * Research a new kind of game for a part of the book. The server researches in the background
+ * (a minute or two) and the page polls it. Starting again, clearing, or leaving the page stops
+ * the polling; the server keeps researching, and asking again for the same sections joins it.
+ */
+export function useResearch(): {
+  research: Research | null;
+  researching: boolean;
+  problem: Problem | null;
+  start: (query: string) => void;
+  clear: () => void;
+} {
+  const [research, setResearch] = useState<Research | null>(null);
+  const [researching, problem, run, clearProblem] = useAction();
+  const token = useRef(0);
+  useEffect(
+    () => () => {
+      token.current++;
+    },
+    [],
+  );
+
+  function start(query: string) {
+    const mine = ++token.current;
+    setResearch(null);
+    run(async () => {
+      const job = await finishJob(await api.instructor.researchGame(query), api.instructor.researchJob, () => token.current === mine);
+      if (job?.research) setResearch(job.research);
+    });
+  }
+
+  function clear() {
+    token.current++;
+    setResearch(null);
+    clearProblem();
+  }
+
+  return { research, researching, problem, start, clear };
+}
 
 /**
  * Researched briefs for a new kind of game: gameplay, content, how answers are derived, the
@@ -14,11 +55,13 @@ export default function GameResearch({
   busy,
   onApprove,
   onEdit,
+  editLabel = "Edit it in the form first",
 }: {
   research: Research;
   busy: boolean;
   onApprove: (proposal: GameProposal, section: Section) => void;
   onEdit: (proposal: GameProposal, section: Section) => void;
+  editLabel?: string;
 }) {
   const labels = useMemo(() => Object.fromEntries(research.scope.patterns.map((p) => [p.adapter, p.label])), [research]);
   const sections = research.scope.sections.filter((s) => s.facts > 0 || s.patterns.length > 0);
@@ -31,7 +74,7 @@ export default function GameResearch({
       </p>
       <ol className="suggest-list">
         {research.proposals.map((p, i) => (
-          <Proposal key={p.name} proposal={p} best={i === 0} sections={sections} labels={labels} busy={busy} onApprove={onApprove} onEdit={onEdit} />
+          <Proposal key={p.name} proposal={p} best={i === 0} sections={sections} labels={labels} busy={busy} onApprove={onApprove} onEdit={onEdit} editLabel={editLabel} />
         ))}
       </ol>
     </div>
@@ -46,6 +89,7 @@ function Proposal({
   busy,
   onApprove,
   onEdit,
+  editLabel,
 }: {
   proposal: GameProposal;
   best: boolean;
@@ -54,6 +98,7 @@ function Proposal({
   busy: boolean;
   onApprove: (proposal: GameProposal, section: Section) => void;
   onEdit: (proposal: GameProposal, section: Section) => void;
+  editLabel: string;
 }) {
   // Default to the section that states the most of this design's objectives and content (then the most facts).
   const ranked = [...sections].sort((a, b) => overlap(b, proposal) - overlap(a, proposal) || b.facts - a.facts);
@@ -129,7 +174,7 @@ function Proposal({
             {busy ? "Starting…" : `Approve and generate for §${section.number}`}
           </button>
           <button className="small ghost" disabled={busy} onClick={() => onEdit(proposal, section)}>
-            Edit it in the form first
+            {editLabel}
           </button>
         </div>
       )}

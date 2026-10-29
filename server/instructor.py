@@ -8,22 +8,21 @@
     GET  /api/instructor/runs/{id}              one run: status, stage, report, outputs
     POST /api/instructor/runs/{id}/duplicate    a copy of the run's request to edit and resubmit
     POST /api/instructor/suggest-engines        {query, claude?} -> engines ranked by fit for a section, chapter, unit, or topic
-    POST /api/instructor/research-game          {query} -> engine briefs for a new kind of game, researched on the web (when no engine fits)
+    POST /api/instructor/research-game          {query} -> a research job: engine briefs for a new kind of game, researched on the web
+    GET  /api/instructor/research-game/{id}     one research job: working, done (with the briefs), or failed
 
 A run that succeeds leaves its pack and game data as library drafts; approve them through
 the library API. Previews and runs share the runner's concept map cache, so previewing a
-section first makes its run faster. Mapping a section takes minutes, so a preview is a background
-job that the page polls, like a run: no request stays open long enough for a browser to give up.
-Jobs live in memory, as the concept map cache does.
+section first makes its run faster, and ranking and research read a previewed section's concept
+map instead of estimating its facts. Mapping a section and researching games take minutes, so
+both are background jobs (server/jobs.py) that the page polls, like a run: no request stays open
+long enough for a browser to give up. Jobs live in memory, as the concept map cache does.
 """
 
 from __future__ import annotations
 
 import copy
 import re
-import threading
-import time
-import uuid
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
@@ -35,6 +34,8 @@ from core.pipeline.book_index import load_index
 from core.pipeline.engine_fit import PATTERN_LABELS, ScopeError, claude_ranking, rank_engines, resolve_scope
 from core.pipeline.game_research import research_new_game
 
+from .jobs import JobBoard, JobFailed
+
 
 class Preview(BaseModel):
     section: str
@@ -42,7 +43,7 @@ class Preview(BaseModel):
 
 
 PREVIEW_WAIT = 1.0  # seconds a preview request waits for its job, so an already-mapped section answers at once
-PREVIEW_JOBS_KEPT = 50
+RESEARCH_WAIT = 1.0
 
 
 class Suggest(BaseModel):
@@ -72,9 +73,15 @@ def instructor_router(runner: Runner | None, library: Library, unavailable_reaso
     def status() -> dict[str, Any]:
         return {"pipeline": runner is not None, "reason": None if runner else unavailable_reason, "model": model}
 
-    previews: dict[str, dict[str, Any]] = {}  # job id -> job, oldest first
-    working: dict[tuple[str, str | None], str] = {}  # (section, ref) -> the job mapping it now
-    preview_lock = threading.Lock()
+    previews = JobBoard("preview", "preview")
+    researches = JobBoard("research", "research")
+
+    def failure(err: GenerationError) -> JobFailed:
+        return JobFailed(str(err).split("\n")[0], err.attempts[-1].issues if err.attempts else [])
+
+    def mapped_now() -> dict[str, dict[str, Any]]:
+        """Concept maps the runner already holds (previews and runs), by section number."""
+        return runner.cached_concept_maps() if runner is not None else {}
 
     def summarize(extract: dict[str, Any], mapped: Any) -> dict[str, Any]:
         concepts = mapped.concepts
@@ -109,60 +116,36 @@ def instructor_router(runner: Runner | None, library: Library, unavailable_reaso
             "warnings": mapped.warnings,
         }
 
-    def map_in_background(job_id: str, key: tuple[str, str | None]) -> None:
-        try:
-            extract, mapped = need_runner().concept_map(*key)
-            outcome: dict[str, Any] = {"status": "done", "preview": summarize(extract, mapped)}
-        except ExtractStageError as err:
-            outcome = {"status": "failed", "error": {"message": str(err), "issues": []}}
-        except GenerationError as err:
-            issues = err.attempts[-1].issues if err.attempts else []
-            outcome = {"status": "failed", "error": {"message": str(err).split("\n")[0], "issues": issues}}
-        except Exception as err:  # noqa: BLE001 - reported to the page instead of lost in a thread
-            outcome = {"status": "failed", "error": {"message": f"the preview failed: {err}", "issues": []}}
-        with preview_lock:
-            previews[job_id].update(outcome, finished=time.time())
-            working.pop(key, None)
-
-    def preview_job(job_id: str) -> dict[str, Any]:
-        with preview_lock:
-            return copy.deepcopy(previews[job_id])
+    def job_or_404(board: JobBoard, job_id: str) -> dict[str, Any]:
+        need_runner()
+        job = board.get(job_id)
+        if job is None:
+            raise HTTPException(404, {"message": f"no {board.name} {job_id!r} ({board.name} jobs are forgotten when the server restarts)", "issues": []})
+        return job
 
     @router.post("/preview-concepts")
     def preview(body: Preview) -> dict[str, Any]:
         """Start mapping the section's concepts in the background (or join the job already
         mapping it). Waits briefly, so a section that's already mapped comes back done."""
-        need_runner()
+        runner_ = need_runner()
         section = body.section.strip()
         if not re.fullmatch(r"\d+\.\d+", section):
             raise HTTPException(400, {"message": f'section must look like "12.2", not {body.section!r}', "issues": []})
-        key = (section, body.ref)
-        with preview_lock:
-            job_id = working.get(key)
-            if job_id is None:
-                job_id = uuid.uuid4().hex[:12]
-                previews[job_id] = {"id": job_id, "section": section, "ref": body.ref, "status": "working",
-                                    "started": time.time(), "finished": None, "preview": None, "error": None}
-                working[key] = job_id
-                while len(previews) > PREVIEW_JOBS_KEPT:
-                    oldest = next((i for i, job in previews.items() if job["status"] != "working"), None)
-                    if oldest is None:
-                        break
-                    del previews[oldest]
-                thread = threading.Thread(target=map_in_background, args=(job_id, key), daemon=True, name=f"preview-{section}")
-                thread.start()
-        deadline = time.time() + PREVIEW_WAIT
-        while time.time() < deadline and preview_job(job_id)["status"] == "working":
-            time.sleep(0.02)
-        return preview_job(job_id)
+
+        def work() -> dict[str, Any]:
+            try:
+                return summarize(*runner_.concept_map(section, body.ref))
+            except ExtractStageError as err:
+                raise JobFailed(str(err)) from None
+            except GenerationError as err:
+                raise failure(err) from None
+
+        return previews.start((section, body.ref), work, wait=PREVIEW_WAIT, section=section, ref=body.ref)
 
     @router.get("/preview-concepts/{job_id}")
     def preview_status(job_id: str) -> dict[str, Any]:
         """One preview job, for the page to poll until it's done or failed."""
-        need_runner()
-        if job_id not in previews:
-            raise HTTPException(404, {"message": f"no preview {job_id!r} (previews are forgotten when the server restarts)", "issues": []})
-        return preview_job(job_id)
+        return job_or_404(previews, job_id)
 
     @router.post("/suggest-engines")
     def suggest(body: Suggest) -> dict[str, Any]:
@@ -174,7 +157,7 @@ def instructor_router(runner: Runner | None, library: Library, unavailable_reaso
             scope = resolve_scope(body.query, load_index())
         except ScopeError as err:
             raise HTTPException(400, {"message": str(err), "issues": []}) from None
-        result = rank_engines(scope, library)
+        result = rank_engines(scope, library, mapped_now())
         ask = body.claude if body.claude is not None else runner is not None
         if ask and result["engines"] and result["note"] is None:
             try:
@@ -186,23 +169,33 @@ def instructor_router(runner: Runner | None, library: Library, unavailable_reaso
 
     @router.post("/research-game")
     def research(body: Research) -> dict[str, Any]:
-        """Two or three engine briefs for a new kind of game for this part of the book, researched
-        by Claude with web search (a minute or two). Approving one starts a new-engine run that
-        carries the brief."""
+        """Start researching two or three engine briefs for a new kind of game for this part of
+        the book (Claude with web search, a minute or two), or join the research already running
+        for it. Returns the job; the page polls it. Approving a brief starts a new-engine run that
+        carries it. A previewed section is judged by its concept map."""
         runner_ = need_runner()
         try:
             scope = resolve_scope(body.query, load_index())
         except ScopeError as err:
             raise HTTPException(400, {"message": str(err), "issues": []}) from None
-        ranking = rank_engines(scope, library)
+        ranking = rank_engines(scope, library, mapped_now())
         if ranking["note"]:
             raise HTTPException(400, {"message": ranking["note"], "issues": []})
-        try:
-            found = research_new_game(runner_.llm, scope, ranking)
-        except GenerationError as err:
-            issues = err.attempts[-1].issues if err.attempts else []
-            raise HTTPException(502, {"message": str(err).split("\n")[0], "issues": issues}) from None
-        return {"scope": ranking["scope"], **found.to_dict()}
+
+        def work() -> dict[str, Any]:
+            try:
+                found = research_new_game(runner_.llm, scope, ranking)
+            except GenerationError as err:
+                raise failure(err) from None
+            return {"scope": ranking["scope"], **found.to_dict()}
+
+        key = tuple(s["number"] for s in scope.sections)
+        return researches.start(key, work, wait=RESEARCH_WAIT, query=body.query.strip(), label=scope.label)
+
+    @router.get("/research-game/{job_id}")
+    def research_status(job_id: str) -> dict[str, Any]:
+        """One research job, for the page to poll until it's done or failed."""
+        return job_or_404(researches, job_id)
 
     @router.post("/runs")
     def start(request: dict[str, Any]) -> dict[str, Any]:

@@ -129,18 +129,22 @@ def _resolve(query: str, index: dict[str, Any]) -> Scope:
     return Scope("search", f'Sections about "{q}"', found)
 
 
-def mapped_sections(library: Library) -> dict[str, dict[str, Any]]:
-    """Sections with a pack in the library -> their content from its concept map."""
+def mapped_sections(library: Library, extra: dict[str, dict[str, Any]] | None = None) -> dict[str, dict[str, Any]]:
+    """Sections with a concept map -> their content from it: the maps of the library's packs, and
+    `extra` maps by section number (for example a section the instructor just previewed), which
+    take precedence."""
     out: dict[str, dict[str, Any]] = {}
     for entry in library.list("packs"):
         concepts = library.read(entry, "concepts.json")
         out[concepts["section"]["number"]] = mapped_section(concepts)
+    for number, concepts in (extra or {}).items():
+        out[number] = mapped_section(concepts)
     return out
 
 
-def fill_needs(scope: Scope, library: Library) -> Scope:
+def fill_needs(scope: Scope, library: Library, extra: dict[str, dict[str, Any]] | None = None) -> Scope:
     """Each section's content, and the scope's calculator needs and fact kinds in total."""
-    mapped = mapped_sections(library)
+    mapped = mapped_sections(library, extra)
     scope.content, scope.needs, scope.kinds = {}, {}, {}
     for s in scope.sections:
         content = mapped.get(s["number"]) or estimate_section(s)
@@ -197,11 +201,12 @@ def topic_overlap(scope: Scope, sections: list[str]) -> float:
     return len(mine & theirs) / min(len(mine), len(theirs)) if mine and theirs else 0.0
 
 
-def rank_engines(scope: Scope, library: Library) -> dict[str, Any]:
+def rank_engines(scope: Scope, library: Library, extra: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
     """Every engine, best fit first, with its pre-score (0-100), how much of a pack the scope's
     sections can supply for it, the scope's calculators and fact kinds it plays and misses,
-    the scope's sections it already has packs for, and a one-line reason."""
-    fill_needs(scope, library)
+    the scope's sections it already has packs for, and a one-line reason. `extra` concept maps
+    (by section number) are used for their sections instead of estimates."""
+    fill_needs(scope, library, extra)
     in_scope = {s["number"] for s in scope.sections}
     ranked = []
     for e in engine_profiles(library):

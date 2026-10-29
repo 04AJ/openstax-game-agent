@@ -122,7 +122,7 @@ On the Generate page, open **Find the best-fitting kind of game** (under "2. Kin
 
 The box starts with the section from part 1. The answer is instant and free. It shows:
 
-- **What this part of the book offers a game.** Every answer in a game comes from the textbook: facts it states (definitions, stage orders, categories, functions, causes and effects, and so on), and, for a few topics such as inheritance, a calculator that computes outcomes. A section that already has a pack is judged by its concept map; other sections are estimated from their glossary terms and learning objectives.
+- **What this part of the book offers a game.** Every answer in a game comes from the textbook: facts it states (definitions, stage orders, categories, functions, causes and effects, and so on), and, for a few topics such as inheritance, a calculator that computes outcomes. A section that already has a pack, or that you've previewed since the server started, is judged by its concept map; other sections are estimated from their glossary terms and learning objectives.
 - **Every engine, best fit first**, with a fit score out of 100: how much of a pack each section here could supply for the engine (the kinds of facts or the calculator its games are made of), plus a bonus when the engine was built for similar topics and another when it already has a pack for a section here.
 
 Each engine shows its genre, its fit score, what its games are made of (fact kinds in blue when this part of the book states them, grey when it doesn't; **calculator** for engines that compute answers), and, for a chapter or unit, which sections could supply a game.
@@ -143,7 +143,7 @@ When the server has Claude credentials, Claude also judges the ranking (the **As
 Pick the section to **Build it for** (a game covers one section; it starts on the best match), then:
 
 - **Approve and generate** starts a run for a new kind of game built to that brief, using the settings, title, and species in the form (the title defaults to the design's name and the section). The run page opens, and the run goes through the usual checks for new engines, plus one more: the example game may use only the kinds of facts the brief names. Nothing is built until you approve.
-- **Edit it in the form first** copies the design into "A new kind of game" so you can change it before starting the run yourself. It also switches part 1 to the **Build it for** section, so click **Preview concepts** for that section before you start.
+- **Edit it in the form first** copies the design into "A new kind of game" so you can change it before starting the run yourself, and keeps the design's brief with it (see [Creating a new kind of game](#creating-a-new-kind-of-game)). It also switches part 1 to the **Build it for** section, so click **Preview concepts** for that section before you start.
 
 If an engine does fit, you can still click **Research a new kind of game anyway**.
 
@@ -179,6 +179,13 @@ Every pack the pipeline builds passes the same checks as the hand-built §12.2 p
 Instead of building another Founders island, a run can ask Claude to write a new kind of game (a new **engine**) from your description of the gameplay. On the Generate page, choose **A new kind of game**, give it a **Name**, and describe the **Gameplay** in plain terms: what the student does each turn, what the rival does, and how points are scored. For example:
 
 > Each round, three question cards are on the table: a stage's place in mitosis, what a term means, or where a structure is found. The student picks one and answers from the choices; the rival then claims one of the remaining cards.
+
+**Not sure what kind of game to make?** Click **💡 Suggest a game** (above Gameplay). Claude searches the web for game genres and gameplay that suit the section in part 1, and proposes 2 or 3 designs, best first, as cards like the ones in [Finding the best kind of game](#finding-the-best-kind-of-game). It takes a minute or two and costs about $0.50 (the cards show what it cost), needs Claude credentials, and doesn't need the concept preview first, though a previewed section gets designs matched to its real facts. On a card:
+
+- **Use this design** fills in the Name and Gameplay, and attaches the design's **brief**: what the game is made of, how answers are found, what it teaches, and its screen. A note under Gameplay shows it. You can still edit the name and gameplay; the brief goes with the run, and the example game must use only the kinds of facts it names. **Remove** detaches it. If you change the section afterwards, the note says the design was researched for another section.
+- **Approve and generate** starts the run straight away with the form's settings and title.
+
+**Suggest again** searches again (and costs again). Changing the section clears the designs. You can leave the page while Claude searches; click **Suggest a game** again later for the same section to pick up the search still running, without paying twice.
 
 The run gets an extra stage before the pack. Claude writes the game's rules, its screen, and a pack for the section. Before anything is saved, the new engine must pass automatic checks:
 
@@ -234,7 +241,7 @@ Everything the instructor pages do goes through the server's API, which is usefu
 | Start, list, and follow runs | `POST /api/instructor/runs`, `GET /api/instructor/runs`, `GET /api/instructor/runs/{id}` |
 | Copy a run's request to edit | `POST /api/instructor/runs/{id}/duplicate` |
 | Rank engines for part of the book | `POST /api/instructor/suggest-engines` `{"query": "chapter 10"}` (add `"claude": false` for the free score alone) |
-| Research designs for a new kind of game | `POST /api/instructor/research-game` `{"query": "chapter 10"}` |
+| Research designs for a new kind of game | `POST /api/instructor/research-game` `{"query": "chapter 10"}` starts a research job; poll `GET /api/instructor/research-game/{id}` until its `status` is `done` (the designs are in `research`) or `failed` |
 
 A settings preset:
 

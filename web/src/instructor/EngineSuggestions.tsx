@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
-import type { GameProposal, GameResearch as Research, EngineSuggestions as Suggestions } from "../types";
+import type { GameProposal, EngineSuggestions as Suggestions } from "../types";
 import { ProblemBanner, StatusBadge, estimatedCost, kindLabel, useAction } from "./common";
-import GameResearch from "./GameResearch";
+import GameResearch, { useResearch } from "./GameResearch";
 
 type Section = Suggestions["scope"]["sections"][number];
 
@@ -33,8 +33,7 @@ export default function EngineSuggestions({
   const [askClaude, setAskClaude] = useState(true);
   const [result, setResult] = useState<Suggestions | null>(null);
   const [busy, problem, run, clear] = useAction();
-  const [research, setResearch] = useState<Research | null>(null);
-  const [researching, researchProblem, runResearch, clearResearch] = useAction();
+  const { research, researching, problem: researchProblem, start: researchFor, clear: clearResearch } = useResearch();
   const [approving, approveProblem, runApprove, clearApprove] = useAction();
 
   useEffect(() => {
@@ -43,7 +42,6 @@ export default function EngineSuggestions({
 
   function search() {
     setResult(null);
-    setResearch(null);
     clearResearch();
     run(async () => setResult(await api.instructor.suggestEngines(query.trim(), askClaude && claudeAvailable)));
   }
@@ -54,9 +52,8 @@ export default function EngineSuggestions({
   const calculatorLabel = (a: string) => result?.scope.patterns.find((p) => p.adapter === a)?.label ?? a.replace(/_/g, " ");
 
   function startResearch() {
-    setResearch(null);
     clear();
-    runResearch(async () => setResearch(await api.instructor.researchGame(query.trim())));
+    researchFor(query.trim());
   }
 
   const researchButton = (label: string, primary: boolean) => (

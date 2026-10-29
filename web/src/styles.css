@@ -3095,3 +3095,24 @@ a.home-button:focus-visible {
 .build-for {
   flex: 1 1 240px;
 }
+
+/* "Suggest a game" under A new kind of game: the button, its note, and the researched designs. */
+.suggest-game {
+  display: grid;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin: 4px 0 12px;
+  background: var(--panel-2);
+}
+
+.suggest-game > .row {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.attached-brief {
+  margin: 4px 0 8px;
+  overflow-wrap: anywhere;
+}

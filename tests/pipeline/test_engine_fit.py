@@ -3,6 +3,7 @@ ranking, Claude's fit judgment, web research for an engine brief when nothing fi
 
 import copy
 import json
+import time
 from pathlib import Path
 from types import SimpleNamespace as NS
 
@@ -402,8 +403,75 @@ def test_searched_urls_ignore_the_models_own_text():
 def test_research_endpoint(tmp_path):
     objective = next(s for s in INDEX["sections"] if s["number"] == "12.3")["learning_objectives"][0]
     client, fake = make_client(tmp_path, searching({"proposals": [design("tile-laying puzzle game", (), objectives=(objective,))]}))
-    body = client.post("/api/instructor/research-game", json={"query": "12.3"}).json()
+    job = research_job(client, "12.3")
+    assert job["status"] == "done" and job["label"].startswith("§12.3") and job["error"] is None
+    body = job["research"]
     assert body["scope"]["label"].startswith("§12.3") and body["proposals"][0]["genre"] == "tile-laying puzzle game" and body["searches"] == 2
     assert body["proposals"][0]["content"]["fact_kinds"] == ["definition"] and body["proposals"][0]["ui"]
     offline, _ = make_client(tmp_path / "off", pipeline=False)
     assert offline.post("/api/instructor/research-game", json={"query": "12.3"}).status_code == 503
+    assert offline.get(f"/api/instructor/research-game/{job['id']}").status_code == 503
+    missing = client.get("/api/instructor/research-game/nope")
+    assert missing.status_code == 404 and "restarts" in missing.json()["detail"]["message"]
+    assert client.post("/api/instructor/research-game", json={"query": "99.9"}).status_code == 400
+
+
+def poll(client, path, timeout=20.0):
+    """GET a job until it's no longer working."""
+    deadline = time.monotonic() + timeout
+    while (job := client.get(path).json())["status"] == "working":
+        assert time.monotonic() < deadline, f"{path} still working after {timeout}s"
+        time.sleep(0.02)
+    return job
+
+
+def research_job(client, query, timeout=20.0):
+    """Start research and poll it, as the Generate page does, until it's done or failed."""
+    job = client.post("/api/instructor/research-game", json={"query": query}).json()
+    deadline = time.monotonic() + timeout
+    while job["status"] == "working":
+        assert time.monotonic() < deadline, f"research for {query} still working after {timeout}s"
+        time.sleep(0.02)
+        job = client.get(f"/api/instructor/research-game/{job['id']}").json()
+    return job
+
+
+def test_research_that_fails_its_checks_fails_the_job(tmp_path):
+    bad = searching({"proposals": []})
+    client, fake = make_client(tmp_path, bad, bad)
+    job = research_job(client, "12.3")
+    assert job["status"] == "failed" and job["research"] is None
+    assert job["error"]["message"] and job["error"]["issues"] and len(fake.requests) == 2
+
+
+def test_research_already_running_for_the_same_sections_is_joined(tmp_path, monkeypatch):
+    from server import instructor
+    from test_pipeline_api import SlowClient
+
+    monkeypatch.setattr(instructor, "RESEARCH_WAIT", 0.05)
+    objective = next(s for s in INDEX["sections"] if s["number"] == "12.3")["learning_objectives"][0]
+    fake = SlowClient(searching({"proposals": [design("tile-laying puzzle game", (), objectives=(objective,))]}))
+    client = TestClient(create_app(db_path=tmp_path / "db.sqlite", llm_opponent=None, web_dist=tmp_path / "x", pipeline_llm=StructuredLLM(fake)))
+    first = client.post("/api/instructor/research-game", json={"query": "12.3"}).json()
+    assert first["status"] == "working" and first["research"] is None
+    assert client.post("/api/instructor/research-game", json={"query": "section 12.3"}).json()["id"] == first["id"]
+    fake.release.set()
+    done = poll(client, f"/api/instructor/research-game/{first['id']}")
+    assert done["status"] == "done" and len(fake.requests) == 1
+
+
+def test_ranking_and_research_read_a_previewed_section_s_concept_map(tmp_path):
+    concepts = json.loads(Path("packs/concepts/bio2e-10-2.concepts.json").read_text(encoding="utf-8"))
+    objective = concepts["learning_objectives"][0]
+    client, fake = make_client(tmp_path, concepts, searching({"proposals": [design("tile-laying puzzle game", (), objectives=(objective,))]}))
+    rank = lambda: client.post("/api/instructor/suggest-engines", json={"query": "10.2", "claude": False}).json()["scope"]["sections"][0]
+    before = rank()
+    from test_pipeline_api import preview
+
+    assert preview(client, "10.2")["status"] == "done"
+    after = rank()
+    assert after["source"] == "concept map" and after["facts"] == len(concepts["facts"])
+    assert before["source"] != "concept map" or before["facts"] == after["facts"]
+    job = research_job(client, "10.2")
+    assert job["research"]["scope"]["sections"][0]["source"] == "concept map"
+    assert "exact (concept map)" in json.dumps(fake.requests[-1]["messages"])

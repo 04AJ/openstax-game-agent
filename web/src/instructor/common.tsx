@@ -71,6 +71,25 @@ export function slugify(text: string): string {
 // and web searches at $10 per 1,000 (per million: 10,000).
 const PRICE: Record<string, number> = { input_tokens: 4, output_tokens: 20, cache_read_input_tokens: 0.2, cache_creation_input_tokens: 5, web_search_requests: 10_000 };
 
+/**
+ * Poll a background job (a concept preview, game research) every 2 seconds until it's done.
+ * Returns null if `current()` turns false first (the page moved on); throws the job's error if it failed.
+ */
+export async function finishJob<J extends { id: string; status: string; error: { message: string; issues: string[] } | null }>(
+  job: J,
+  poll: (id: string) => Promise<J>,
+  current: () => boolean,
+): Promise<J | null> {
+  while (job.status === "working") {
+    await new Promise((resolve) => window.setTimeout(resolve, 2000));
+    if (!current()) return null;
+    job = await poll(job.id);
+  }
+  if (!current()) return null;
+  if (job.status === "failed") throw new ApiError(job.error?.message ?? "It failed.", 502, job.error?.issues ?? []);
+  return job;
+}
+
 export function estimatedCost(usage: Record<string, number>): number {
   return Object.entries(usage).reduce((sum, [k, n]) => sum + ((PRICE[k] ?? 0) * n) / 1e6, 0);
 }

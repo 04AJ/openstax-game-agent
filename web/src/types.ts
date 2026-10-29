@@ -248,6 +248,18 @@ export interface PreviewJob {
   error: { message: string; issues: string[] } | null;
 }
 
+/** Game research runs in the background on the server, like a concept preview; the page polls it. */
+export interface ResearchJob {
+  id: string;
+  query: string;
+  label: string;
+  status: "working" | "done" | "failed";
+  started: number;
+  finished: number | null;
+  research: GameResearch | null;
+  error: { message: string; issues: string[] } | null;
+}
+
 export interface EnginePattern {
   adapter: string;
   label: string;

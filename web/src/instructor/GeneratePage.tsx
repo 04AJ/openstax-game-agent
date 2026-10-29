@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ApiError, api } from "../api";
+import { api } from "../api";
 import type { ConceptPreview, EngineSuggestions as Suggestions, EngineBrief, GameProposal, GenerationRequest, LibraryEntry, PipelineStatus } from "../types";
-import { ProblemBanner, slugify, useAction } from "./common";
+import { ProblemBanner, finishJob, kindLabel, slugify, useAction } from "./common";
 import EngineSuggestions from "./EngineSuggestions";
+import GameResearch, { useResearch } from "./GameResearch";
 
 type EngineChoice = "existing" | "new";
 
@@ -25,6 +26,8 @@ export default function GeneratePage() {
   const [engineId, setEngineId] = useState("founders");
   const [newName, setNewName] = useState("");
   const [newDescription, setNewDescription] = useState("");
+  // A researched design's brief, kept with a new engine's request so generation builds to it (and checks its fact kinds).
+  const [brief, setBrief] = useState<{ name: string; brief: EngineBrief; section: string } | null>(null);
   const [settingsId, setSettingsId] = useState("default");
   const [title, setTitle] = useState("");
   const [gameId, setGameId] = useState("");
@@ -37,6 +40,9 @@ export default function GeneratePage() {
   const [previewing, previewProblem, runPreview, clearPreviewProblem] = useAction();
   const [submitting, submitProblem, runSubmit, clearSubmitProblem] = useAction();
   const [, loadProblem, runLoad] = useAction();
+  const [approvingDesign, designProblem, runDesign, clearDesignProblem] = useAction();
+  const suggestion = useResearch();
+  const [suggestedFor, setSuggestedFor] = useState<string | null>(null);
   // Each preview gets a token; polling stops when a newer preview, a section change, or leaving the page replaces it.
   const previewToken = useRef(0);
   useEffect(
@@ -71,6 +77,7 @@ export default function GeneratePage() {
         setEngineChoice("new");
         setNewName(request.engine.new.name);
         setNewDescription(request.engine.new.description);
+        setBrief(request.engine.new.brief ? { name: request.engine.new.name, brief: request.engine.new.brief, section: request.section } : null);
       }
       setSettingsId(request.settings?.id ?? "default");
       setTitle(request.title);
@@ -92,14 +99,8 @@ export default function GeneratePage() {
     const token = ++previewToken.current;
     runPreview(async () => {
       // Mapping a new section takes minutes, so the server maps it in the background and the page polls.
-      let job = await api.instructor.preview(section.trim());
-      while (job.status === "working") {
-        await new Promise((resolve) => window.setTimeout(resolve, 2000));
-        if (token !== previewToken.current) return;
-        job = await api.instructor.previewJob(job.id);
-      }
-      if (token !== previewToken.current) return;
-      if (job.status === "failed" || !job.preview) throw new ApiError(job.error?.message ?? "The preview failed.", 502, job.error?.issues ?? []);
+      const job = await finishJob(await api.instructor.preview(section.trim()), api.instructor.previewJob, () => token === previewToken.current);
+      if (!job?.preview) return;
       const result = job.preview;
       setPreview(result);
       const ids = result.concepts.filter(isPlayable).map((c) => c.id);
@@ -141,12 +142,28 @@ export default function GeneratePage() {
     navigate(`/instructor/runs/${started.id}`);
   }
 
+  /** Fill "A new kind of game" from a researched design, keeping its brief with the request. */
   function editDesign(proposal: GameProposal, target: Suggestions["scope"]["sections"][number]) {
     pickSection(target.number);
     setEngineChoice("new");
     setNewName(proposal.name);
     setNewDescription(proposal.description);
+    setBrief({ name: proposal.name, brief: briefOf(proposal), section: target.number });
     setNotes((prev) => prev || `Genre: ${proposal.genre}. Why it fits: ${proposal.why}`);
+  }
+
+  // Suggestions are for one section: a different section clears them.
+  useEffect(() => {
+    if (suggestedFor !== null && suggestedFor !== section.trim()) {
+      suggestion.clear();
+      setSuggestedFor(null);
+    }
+  }, [section]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function suggestGame() {
+    setSuggestedFor(section.trim());
+    clearDesignProblem();
+    suggestion.start(section.trim());
   }
 
   function toggle(id: string) {
@@ -167,7 +184,10 @@ export default function GeneratePage() {
       schema_version: "0.1",
       section: section.trim(),
       concepts: selected,
-      engine: engineChoice === "existing" ? { existing: engineId } : { new: { name: newName.trim(), description: newDescription.trim() } },
+      engine:
+        engineChoice === "existing"
+          ? { existing: engineId }
+          : { new: { name: newName.trim(), description: newDescription.trim(), ...(brief && { brief: brief.brief }) } },
       settings: { id: settingsId },
       game_id: gameId,
       title: title.trim(),
@@ -308,6 +328,35 @@ export default function GeneratePage() {
               <span>Name</span>
               <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Stage Race" />
             </label>
+            <div className="suggest-game">
+              <div className="row">
+                <button
+                  className="ghost"
+                  onClick={suggestGame}
+                  disabled={suggestion.researching || !/^\d+\.\d+$/.test(section.trim()) || status?.pipeline !== true}
+                  title={status?.pipeline === false ? "Needs Claude on the server" : undefined}
+                >
+                  {suggestion.researching ? "Searching the web…" : suggestion.research ? "Suggest again" : "💡 Suggest a game"}
+                </button>
+                <span className="muted small-text">
+                  {status?.pipeline === false
+                    ? "Needs Claude on the server."
+                    : `Claude searches the web for game genres and gameplay that fit §${section.trim() || "…"} and proposes 2 or 3 designs. About $0.50 and a minute or two.`}
+                </span>
+              </div>
+              {suggestion.researching && <p className="muted small-text">Claude is searching for game genres and designs that fit §{section.trim()}…</p>}
+              <ProblemBanner problem={suggestion.problem} onDismiss={suggestion.clear} />
+              <ProblemBanner problem={designProblem} onDismiss={clearDesignProblem} />
+              {suggestion.research && (
+                <GameResearch
+                  research={suggestion.research}
+                  busy={approvingDesign}
+                  onApprove={(proposal, target) => runDesign(() => approveDesign(proposal, target))}
+                  onEdit={editDesign}
+                  editLabel="Use this design"
+                />
+              )}
+            </div>
             <label className="field">
               <span>Gameplay</span>
               <textarea
@@ -317,6 +366,16 @@ export default function GeneratePage() {
                 placeholder="What the student does each turn, what the rival does, and how points are scored."
               />
             </label>
+            {brief && (
+              <p className="small-text attached-brief">
+                <span className="tag cited">brief</span> Built to the researched design <strong>{brief.name}</strong> ({brief.brief.genre}): the example game may use only{" "}
+                {[...brief.brief.content.fact_kinds.map((k) => `${kindLabel(k)} facts`), ...brief.brief.content.calculators].join(", ")}. Your edits to the name and gameplay
+                still apply.{brief.section !== section.trim() && ` It was researched for §${brief.section}, so it may not fit this section.`}{" "}
+                <button className="link small-text" onClick={() => setBrief(null)}>
+                  Remove
+                </button>
+              </p>
+            )}
             <p className="muted small-text">
               Claude writes the rules and the screen; every answer still comes from the section's textbook facts (or a calculator, where one applies). The new engine must pass automatic
               checks (it runs, its pack is sound, and simulated games play to the end) before it is saved as a draft.

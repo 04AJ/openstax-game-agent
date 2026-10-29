@@ -136,6 +136,11 @@ class Runner:
 
     # ----------------------------------------------------------------------- stages
 
+    def cached_concept_maps(self) -> dict[str, dict[str, Any]]:
+        """The concept maps already made (by previews and runs), by section number. Never maps
+        anything, and doesn't wait for a mapping in progress."""
+        return {section: result.concepts for (section, _commit), result in list(self._concept_cache.items())}
+
     def concept_map(self, section: str, ref: str | None = None) -> tuple[dict[str, Any], ConceptMapResult]:
         """Extract + concept map for a section, cached per (section, commit). Also used for previews."""
         extract = self.extract(section, ref)
