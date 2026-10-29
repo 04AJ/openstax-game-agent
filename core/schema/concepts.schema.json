@@ -2,12 +2,12 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://openstax-game-agent/schema/concepts.schema.json",
   "title": "Concept map",
-  "description": "Game-agnostic map of what one textbook section teaches: its concepts, where the book teaches each one, how answers about each are checked (an adapter or quote-checked facts), and common misconceptions. Contains no answer keys: numbers come from adapters checked against results the book states, and facts are exact quotes.",
+  "description": "Game-agnostic map of what one textbook section teaches: its concepts, where the book teaches each one, and how answers about each are checked (an adapter, or quote-checked facts). Contains no answer keys: numbers come from adapters checked against results the book states, and facts are exact quotes.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "section", "source", "license", "learning_objectives", "concepts", "misconceptions"],
+  "required": ["schema_version", "section", "source", "license", "learning_objectives", "concepts"],
   "properties": {
-    "schema_version": { "const": "0.2" },
+    "schema_version": { "const": "0.3" },
     "section": {
       "type": "object",
       "additionalProperties": false,
@@ -41,8 +41,7 @@
       "minItems": 1,
       "items": { "type": "string" }
     },
-    "concepts": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/concept" } },
-    "misconceptions": { "type": "array", "items": { "$ref": "#/$defs/misconception" } }
+    "concepts": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/concept" } }
   },
   "$defs": {
     "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
@@ -81,12 +80,17 @@
       }
     },
     "textbook_check": {
-      "description": "A result the textbook states. Every key except `passage` and `expect` is an adapter input. Validation runs the adapter on those inputs and compares each dotted path in `expect` against its output.",
+      "description": "A result the textbook states. Every key except `passage`, `expect` and `tolerance` is an adapter input. Validation runs the adapter on those inputs and compares each dotted path in `expect` against its output.",
       "type": "object",
       "required": ["passage", "expect"],
       "properties": {
         "passage": { "$ref": "#/$defs/passage_id" },
-        "expect": { "type": "object", "minProperties": 1 }
+        "expect": { "type": "object", "minProperties": 1 },
+        "tolerance": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Only when the book's result is approximate (\"about 3:1\", a measured value): numbers within this absolute difference count as equal. Omit it for exact results."
+        }
       }
     },
     "problem_template": {
@@ -125,7 +129,11 @@
         "example_gene": { "type": "string", "description": "Name of an example the adapter defines (for genetics, a textbook gene)." },
         "problem_templates": { "type": "array", "items": { "$ref": "#/$defs/problem_template" } },
         "textbook_checks": { "type": "array", "items": { "$ref": "#/$defs/textbook_check" } },
-        "facts": { "type": "array", "items": { "$ref": "#/$defs/fact" } }
+        "facts": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/fact" },
+          "description": "Every factual claim the section states about this concept: the supporting material games draw on. Any concept may have facts; a facts concept needs at least one."
+        }
       },
       "allOf": [
         {
@@ -150,29 +158,6 @@
           "then": { "required": ["needs_adapter"] }
         }
       ]
-    },
-    "signature": {
-      "description": "The answer a student holding this misconception would give. Every key except `field` and `wrong_answer` is an adapter input. Validation confirms the answer differs from the adapter's.",
-      "type": "object",
-      "required": ["field", "wrong_answer"],
-      "properties": {
-        "field": { "type": "string", "description": "Dotted path into the adapter output." },
-        "wrong_answer": {}
-      }
-    },
-    "misconception": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["id", "concept", "wrong_idea", "correction", "passages"],
-      "properties": {
-        "id": { "$ref": "#/$defs/id" },
-        "concept": { "$ref": "#/$defs/id" },
-        "wrong_idea": { "type": "string" },
-        "correction": { "type": "string" },
-        "passages": { "$ref": "#/$defs/passages" },
-        "fact": { "$ref": "#/$defs/id", "description": "Optional fact (in the same concept) that supports the correction." },
-        "signature": { "$ref": "#/$defs/signature" }
-      }
     }
   }
 }

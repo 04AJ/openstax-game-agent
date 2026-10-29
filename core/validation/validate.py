@@ -3,9 +3,10 @@
 Checks, in order:
     schema       the file matches core/schema
     provenance   every cited passage ID exists in the extract the file names
-    structure    ids, objectives, prerequisites, and misconception references are consistent
-    facts        every fact's quote appears word for word in its passage
-    answers      every textbook claim and misconception signature is rerun through an adapter
+    structure    ids, objectives, and prerequisites are consistent
+    facts        every fact's quote appears word for word in its passage; body paragraphs
+                 no fact quotes from are listed in a warning
+    answers      every textbook claim is rerun through an adapter (within its tolerance, if any)
     scope        none of the section's excluded topics appear outside exact quotes
 
 The answers check needs an AdapterProvider (core/adapters.py). If the concept map names
@@ -21,6 +22,7 @@ import json
 import re
 from collections import Counter
 from dataclasses import dataclass
+from fractions import Fraction
 from pathlib import Path
 from typing import Any, Iterable, Iterator
 
@@ -30,8 +32,7 @@ from core.adapters import AdapterError, AdapterProvider
 from core.runtime import REGISTRY, RuntimeProvider
 from core.schema import load_schema
 
-CHECK_FIELDS = {"passage", "expect"}  # textbook-check keys that are not adapter inputs
-SIGNATURE_FIELDS = {"field", "wrong_answer"}  # signature keys that are not adapter inputs
+CHECK_FIELDS = {"passage", "expect", "tolerance"}  # textbook-check keys that are not adapter inputs
 UNSCANNED_KEYS = {"scope", "quote"}  # the scope terms themselves, and the book's own words
 
 
@@ -104,8 +105,9 @@ def _check_concepts(data: dict[str, Any], root: Path, adapters: AdapterProvider 
     by_id = {c["id"]: c for c in concepts}
     covered_objectives: set[int] = set()
     cited: set[str] = set()
+    quoted: set[str] = set()  # passages some fact quotes from
     available = adapters.list() if adapters is not None else None
-    not_run = {"checks": 0, "signatures": 0, "adapters": set()}  # adapter runs skipped without a provider
+    not_run = {"checks": 0, "adapters": set()}  # adapter runs skipped without a provider
 
     for i, concept in enumerate(concepts):
         where = f"concepts[{i}]({concept['id']})"
@@ -127,6 +129,7 @@ def _check_concepts(data: dict[str, Any], root: Path, adapters: AdapterProvider 
                 err(f"{where}.prerequisites", "a concept cannot be its own prerequisite")
 
         for j, fact in enumerate(concept.get("facts", [])):
+            quoted.add(fact["passage"])
             _check_fact(fact, concept, passages, f"{where}.facts[{j}]", err)
 
         checks = concept.get("textbook_checks", [])
@@ -168,47 +171,16 @@ def _check_concepts(data: dict[str, Any], root: Path, adapters: AdapterProvider 
     for cycle_start in _prerequisite_cycles(by_id):
         err(f"concepts({cycle_start})", "prerequisites form a cycle")
 
-    _duplicates([m["id"] for m in data["misconceptions"]], "misconceptions", err)
-    for i, misconception in enumerate(data["misconceptions"]):
-        where = f"misconceptions[{i}]({misconception['id']})"
-        cited.update(misconception["passages"])
-        for pid in misconception["passages"]:
-            if pid not in passages:
-                err(f"{where}.passages", f"unknown passage {pid!r}")
-        concept = by_id.get(misconception["concept"])
-        if concept is None:
-            err(f"{where}.concept", f"unknown concept {misconception['concept']!r}")
-            continue
-        fact = misconception.get("fact")
-        if fact is not None and fact not in {f["id"] for f in concept.get("facts", [])}:
-            err(f"{where}.fact", f"{fact!r} is not a fact of concept {concept['id']!r}")
-        signature = misconception.get("signature")
-        if signature is None:
-            continue
-        if concept["answer_source"] != "adapter":
-            err(f"{where}.signature", "the concept has no adapter to check the signature against")
-            continue
-        if available is None:
-            not_run["signatures"] += 1
-            continue
-        if concept["adapter"] not in available:
-            continue  # already reported on the concept
-        check_signature(adapters, concept["adapter"], signature, f"{where}.signature", err)
+    body = [pid for pid, p in passages.items() if p["role"] == "body" and p["kind"] == "paragraph" and len(p["text"]) > 80]
+    for pid in body:
+        if pid not in cited:
+            warn("concepts", f"body paragraph {pid} is not cited by any concept")
+    unquoted = [pid for pid in body if pid in cited and pid not in quoted]
+    if unquoted:
+        warn("facts", f"{len(unquoted)} cited body paragraphs have no fact quoting them: {', '.join(unquoted)}")
 
-    uncited = [
-        pid
-        for pid, p in passages.items()
-        if p["role"] == "body" and p["kind"] == "paragraph" and len(p["text"]) > 80 and pid not in cited
-    ]
-    for pid in uncited:
-        warn("concepts", f"body paragraph {pid} is not cited by any concept or misconception")
-
-    if not_run["checks"] or not_run["signatures"]:
-        warn(
-            "concepts",
-            f"{not_run['checks']} textbook checks and {not_run['signatures']} misconception signatures were not run "
-            f"({reason}): adapters {sorted(not_run['adapters'])}",
-        )
+    if not_run["checks"]:
+        warn("concepts", f"{not_run['checks']} textbook checks were not run ({reason}): adapters {sorted(not_run['adapters'])}")
 
     issues += scope_issues(data, data.get("scope", {}).get("exclude", []))
     return issues
@@ -229,24 +201,14 @@ def check_expected(adapters: AdapterProvider, name: str, check: dict[str, Any], 
     output = run_adapter(adapters, name, adapter_inputs(check, CHECK_FIELDS), where, err)
     if output is None:
         return
+    tolerance = check.get("tolerance", 0)
     for field, expected in check["expect"].items():
         found, actual = get_path(output, field)
         if not found:
             err(f"{where}.expect.{field}", "not in the adapter output")
-        elif not same_value(actual, expected):
-            err(f"{where}.expect.{field}", f"textbook says {expected!r}, adapter computes {actual!r}")
-
-
-def check_signature(adapters: AdapterProvider, name: str, signature: dict[str, Any], where: str, err) -> None:
-    """A misconception signature: the adapter must disagree with the 'wrong' answer."""
-    output = run_adapter(adapters, name, adapter_inputs(signature, SIGNATURE_FIELDS), where, err)
-    if output is None:
-        return
-    found, actual = get_path(output, signature["field"])
-    if not found:
-        err(f"{where}.field", f"{signature['field']!r} is not in the adapter output")
-    elif same_value(actual, signature["wrong_answer"]):
-        err(where, "the 'wrong' answer is actually correct")
+        elif not same_value(actual, expected, tolerance):
+            within = f" (tolerance {tolerance:g})" if tolerance else ""
+            err(f"{where}.expect.{field}", f"textbook says {expected!r}, adapter computes {actual!r}{within}")
 
 
 def adapter_inputs(entry: dict[str, Any], skip: set[str]) -> dict[str, Any]:
@@ -320,11 +282,36 @@ def get_path(output: Any, dotted: str) -> tuple[bool, Any]:
     return True, current
 
 
-def same_value(actual: Any, expected: Any) -> bool:
-    """Equality, treating ratio lists [[label, n], ...] as unordered."""
+def same_value(actual: Any, expected: Any, tolerance: float = 0) -> bool:
+    """Equality, treating ratio lists [[label, n], ...] as unordered.
+
+    With a tolerance, numbers (including fraction strings such as "1/4") within it of each
+    other count as equal, anywhere inside dicts and lists.
+    """
     if _is_ratio(actual) and _is_ratio(expected):
-        return dict(map(tuple, actual)) == dict(map(tuple, expected))
+        actual, expected = dict(map(tuple, actual)), dict(map(tuple, expected))
+    if tolerance:
+        a, e = _number(actual), _number(expected)
+        if a is not None and e is not None:
+            return abs(a - e) <= tolerance
+        if isinstance(actual, dict) and isinstance(expected, dict):
+            return actual.keys() == expected.keys() and all(same_value(actual[k], expected[k], tolerance) for k in expected)
+        if isinstance(actual, list) and isinstance(expected, list):
+            return len(actual) == len(expected) and all(same_value(a, e, tolerance) for a, e in zip(actual, expected))
     return actual == expected
+
+
+def _number(value: Any) -> Fraction | float | None:
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return value
+    if isinstance(value, str):
+        try:
+            return Fraction(value)
+        except (ValueError, ZeroDivisionError):
+            return None
+    return None
 
 
 def _is_ratio(value: Any) -> bool:

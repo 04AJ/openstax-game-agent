@@ -1,6 +1,6 @@
 ---
 name: concept-mapper
-description: Turn one extracted OpenStax section (content/extracted/<book>-<sec>.json) into a validated concept map (packs/concepts/<book>-<sec>.concepts.json) listing the section's concepts, their prerequisites and cited passages, how answers about each are checked (an adapter, or facts with exact quotes), the book's own worked examples as textbook checks, misconceptions, and out-of-scope topics. Use after the section is extracted and before writing adapters or designing a game.
+description: Turn one extracted OpenStax section (content/extracted/<book>-<sec>.json) into a validated concept map (packs/concepts/<book>-<sec>.concepts.json) listing the section's concepts, their prerequisites and cited passages, every fact the section states (each with an exact quote), how answers about each concept are checked (an adapter, or its facts), the book's own worked examples as textbook checks, and out-of-scope topics. Use after the section is extracted and before writing adapters or designing a game.
 ---
 
 # Concept Mapper
@@ -10,11 +10,12 @@ A concept map is a study guide for one section, written as data. Games, adapters
 **Golden example:** [packs/concepts/bio2e-12-2.concepts.json](../../packs/concepts/bio2e-12-2.concepts.json) (§12.2, built by hand). **Format:** [core/schema/concepts.schema.json](../../core/schema/concepts.schema.json).
 
 ## Rules
-1. **Never invent a number.** Every value under `textbook_checks[].expect` must be a result the cited passage states. If the book gives no worked result, write no check.
+1. **Never invent a number.** Every value under `textbook_checks[].expect` must be a result the cited passage states. If the book gives no worked result, write no check. Add a `tolerance` only when the book itself gives the result as approximate ("approximately 3:1", a measured count); never to make a check easier to pass.
 2. **Quote exactly.** A fact's `quote` is copied character for character from its passage's text, as printed by `show_passages.py`, including curly quotes (’ “ ”) and notation such as `C^RC^W`. Only whitespace may differ. Pick a short span: one clause or sentence.
 3. **Cite only this section.** Every passage ID must come from this section's extract.
 4. **Copy the learning objectives** from the extract, in order.
 5. **Stay in scope.** Teach only what this section teaches. Topics later sections teach go in `scope.exclude`, and the map must not mention them.
+6. **No misconceptions.** Don't list wrong ideas students might hold. They vary between schools, the book rarely states them, and invented ones would mislead the games. A wrong answer is simply one that doesn't match the adapter or the facts.
 
 ## Steps
 
@@ -45,27 +46,24 @@ A concept map is a study guide for one section, written as data. Games, adapters
    | involves a calculation, but no adapter exists | `answer_source: "facts"`, `needs_adapter: "<snake_case_name>"`, `textbook_checks`, `facts`, `no_adapter_reason`. The adapter-writer picks this up |
    | is explained in words only | `answer_source: "facts"`, `facts`, `no_adapter_reason` |
 
-   **Textbook checks.** One per result the book states. Every key except `passage` and `expect` is an adapter input. Make inputs **self-contained** (for genetics, give the gene inline: `{"name", "alleles", "phenotypes"}`), so the adapter-writer doesn't have to guess anything. Under `expect`, use dotted paths into the result (`phenotype_ratio`, `by_sex.male.phenotypes`). For an existing adapter, use its output fields. For `needs_adapter`, choose clear names, which the adapter must then produce. Write fractions as strings (`"1/4"`) and ratios as `[[label, count], …]`.
+   **Textbook checks.** One per result the book states. Every key except `passage`, `expect` and `tolerance` is an adapter input. Make inputs **self-contained** (for genetics, give the gene inline: `{"name", "alleles", "phenotypes"}`), so the adapter-writer doesn't have to guess anything. Under `expect`, use dotted paths into the result (`phenotype_ratio`, `by_sex.male.phenotypes`). For an existing adapter, use its output fields. For `needs_adapter`, choose clear names, which the adapter must then produce. Write fractions as strings (`"1/4"`) and ratios as `[[label, count], …]`.
 
-5. **Write facts.** Give each facts concept 2–5 facts (adapter concepts may have some too): `{id, claim, passage, quote}`. Keep the `claim` close to the `quote`; the claim is what a game asks about, and the quote is the evidence shown to the student.
+5. **Write every fact.** Go through the section paragraph by paragraph and record **every factual claim it states**, each attached to the concept it supports, as `{id, claim, passage, quote}`. Facts are the concept's supporting material, so calculation concepts get facts too (definitions, conditions, examples), not only facts concepts. There's no target count: a long paragraph may give several facts, a short one none. Keep the `claim` close to the `quote`; the claim is what a game asks about, and the quote is the evidence shown to the student.
 
-6. **Write misconceptions.** Cover the wrong ideas the section warns against or that students commonly hold: `{id, concept, wrong_idea, correction, passages}`.
-   - For an **adapter** concept, add a `signature`: the inputs plus the `wrong_answer` a student holding the idea would give for one `field`. Validation confirms it really is wrong.
-   - For a **facts** concept, add `fact`: the id of the fact that corrects it.
-
-7. **Fill in the header.**
-   - `schema_version: "0.2"`, `section` (number and title, from the extract);
+6. **Fill in the header.**
+   - `schema_version: "0.3"`, `section` (number and title, from the extract);
    - `source`: the extract path, and `commit` from the extract's `source.commit`;
    - `license`: CC BY-NC-SA 4.0, with the extract's attribution;
    - `adapters: "packs/adapters/<book>"`;
    - `scope.exclude`: case-insensitive regexes for topics neighbouring sections teach, plus a `note` saying which sections.
 
-8. **Validate until there are no errors.**
+7. **Validate until there are no errors.**
    ```
    validate-pack packs/concepts/<book>-<sec>.concepts.json
    ```
    Fix every error. Read the warnings:
    - "body paragraph … is not cited": cite it, or leave it if it really isn't teaching content;
+   - "cited body paragraphs have no fact quoting them": go back to step 5 for each one listed. Leave it only if the paragraph states no fact (for example, it only introduces the next heading);
    - "facts only until adapter … exists": expected for `needs_adapter` concepts;
    - "checks were not run": expected until those adapters exist.
 

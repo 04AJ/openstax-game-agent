@@ -1,8 +1,8 @@
 """The adapter interface: how validation runs a concept's calculations without knowing the subject.
 
 A concept map names an adapter for each calculation concept, and gives textbook checks
-(results the book states) and misconception signatures (wrong answers) as adapter
-inputs. Validation reruns those through an AdapterProvider, so `core/` never imports
+(results the book states) as adapter inputs and expected outputs. Validation reruns
+those through an AdapterProvider, so `core/` never imports
 subject code. The planned provider is core/runtime, backed by the adapters the
 adapter-writer skill generates into packs/adapters/<book>/.
 """

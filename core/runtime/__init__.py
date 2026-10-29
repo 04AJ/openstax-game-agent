@@ -9,9 +9,13 @@ A book's adapters live in one directory:
 The adapter-writer skill writes them; core/validation accepts one only if it reproduces
 every textbook check for the concepts it serves. RuntimeProvider implements
 core.adapters.AdapterProvider. Each run happens in a separate isolated Python process
-with a timeout, and the code is scanned first: standard-library maths imports only, no
-file, network, or dynamic-code access. Unapproved adapters are hidden unless
-`include_unapproved` is set (validation sets it; anything serving students must not).
+with a timeout, and the code is scanned first: only the maths modules in ALLOWED_IMPORTS
+(the standard library's, plus numpy and scipy), and no file, network, or dynamic-code
+access. An adapter that simulates (`random`, `numpy.random`) must seed itself so the same
+inputs always give the same result; the gate runs each check twice to confirm. Results
+must be plain JSON, so convert numpy values with `.item()` or `.tolist()`.
+Unapproved adapters are hidden unless `include_unapproved` is set (validation sets it;
+anything serving students must not).
 """
 
 from __future__ import annotations
@@ -29,7 +33,11 @@ REGISTRY = "registry.json"
 RUNNER = Path(__file__).with_name("_runner.py")
 TIMEOUT_SECONDS = 5.0
 ALLOWED_IMPORTS = frozenset(
-    {"__future__", "collections", "dataclasses", "fractions", "functools", "itertools", "math", "re", "typing"}
+    {
+        "__future__", "collections", "dataclasses", "fractions", "functools", "itertools", "math", "random",
+        "re", "statistics", "typing",
+        "numpy", "scipy",  # for statistics and simulation; install them where adapters run
+    }
 )
 BANNED_NAMES = frozenset(
     {

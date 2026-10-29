@@ -1,0 +1,12 @@
+{
+  "name": "openstax-game-desktop",
+  "private": true,
+  "description": "Electron wrapper for a generated game. Copied unchanged into games/<id>/desktop/.",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "44.7.0"
+  }
+}

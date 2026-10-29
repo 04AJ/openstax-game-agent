@@ -17,7 +17,6 @@ KEEP = ("incomplete-dominance", "haploid-inheritance")  # the concepts the examp
 def cut_concept_map(data: dict, keep=KEEP) -> dict:
     """The concept map reduced to `keep`, still valid: prerequisites cleared, every objective covered."""
     data["concepts"] = [c for c in data["concepts"] if c["id"] in keep]
-    data["misconceptions"] = [m for m in data["misconceptions"] if m["concept"] in keep]
     for concept in data["concepts"]:
         concept["prerequisites"] = []
     data["concepts"][0]["objectives"] = list(range(len(data["learning_objectives"])))

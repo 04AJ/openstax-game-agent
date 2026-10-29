@@ -1,9 +1,17 @@
 """Validate game designs (packs/designs/*.design.json) and generated games (games/<id>/game.json).
 
-A design is checked against its concept map: every level's concept, adapter, facts, and
-misconception must exist, and its scores must meet the concept-game-mapper's selection
-rule. A game is checked against its design, and its files are scanned so that answers,
-chance, and logging only go through the game SDK.
+A design is checked against its concept map: every level's concept, adapter, and facts
+must exist, and its scores must meet the concept-game-mapper's selection rule. A game is
+checked against its design, and its own files are scanned so that answers, chance, and
+the network only go through the game SDK. Two folders are exempt from the scan:
+    vendor/   third-party libraries (game engines, charting), copied in rather than loaded
+              from the internet. Libraries are allowed freely; the game's own code still may
+              not use their randomness or networking.
+    desktop/  the Electron wrapper, which must be an unchanged copy of core/desktop/
+              (platform "desktop")
+
+An error about another file is reported as "<that file>#<where>", so the pipeline can
+send it to the skill that owns that file.
 """
 
 from __future__ import annotations
@@ -16,18 +24,21 @@ from typing import Any
 from .validate import Issue, concept_map_adapters, errors, load_extract, schema_issues, scope_issues, validate_concepts
 
 SDK_SRC = "/sdk/game-sdk.js"
-TEXT_SUFFIXES = {".html", ".js", ".mjs", ".css", ".json", ".svg", ".txt", ".md"}
+DESKTOP_TEMPLATE = Path(__file__).resolve().parents[1] / "desktop"
+DESKTOP_FILES = ("package.json", "main.cjs", "preload.cjs")
+TEXT_SUFFIXES = {".html", ".js", ".mjs", ".cjs", ".css", ".json", ".svg", ".txt", ".md"}
 FORBIDDEN_CODE = [
-    (re.compile(r"\bMath\.random\b"), "Math.random: every chance outcome must come from sdk.run"),
-    (re.compile(r"\bgetRandomValues\b"), "crypto.getRandomValues: every chance outcome must come from sdk.run"),
+    (re.compile(r"\bMath\.random\b(?!\s*\()"), "Math.random: use sdk.random for game chance, or sdk.run samples for outcomes"),
     (re.compile(r"\bfetch\s*\("), "fetch(): reach the server only through the game SDK"),
     (re.compile(r"\bXMLHttpRequest\b"), "XMLHttpRequest: reach the server only through the game SDK"),
     (re.compile(r"\bWebSocket\b"), "WebSocket: reach the server only through the game SDK"),
     (re.compile(r"\beval\s*\("), "eval(): no dynamic code"),
     (re.compile(r"\bnew\s+Function\b"), "new Function: no dynamic code"),
     (re.compile(r"\bimport\s*\("), "import(): no dynamic code"),
-    (re.compile(r"<script[^>]*\bsrc\s*=\s*[\"']?(?:https?:)?//", re.IGNORECASE), "external script: games may load only their own files and the SDK"),
+    (re.compile(r"<script[^>]*\bsrc\s*=\s*[\"']?(?:https?:)?//", re.IGNORECASE), "remote script: copy the library into vendor/ so the game also works offline"),
 ]
+CALL = re.compile(r"([A-Za-z_$][\w$]*(?:\s*\.\s*[A-Za-z_$][\w$]*)*)\s*\(")
+RANDOMISH = re.compile(r"random|shuffle|^rnd$|^(?:float)?between$", re.IGNORECASE)
 
 
 # --------------------------------------------------------------------------- designs
@@ -42,7 +53,7 @@ def validate_design(data: dict[str, Any], root: Path, path: Path | None = None) 
 
     if path is not None and path.name != f"{data['id']}.design.json":
         warn("id", f"file is {path.name}; expected {data['id']}.design.json")
-    concept_map = _concept_map(root, data["concept_map"], "concept_map", err)
+    concept_map = _concept_map(root, data["concept_map"], issues)
     if concept_map is None:
         return issues
 
@@ -55,7 +66,6 @@ def validate_design(data: dict[str, Any], root: Path, path: Path | None = None) 
         err("scores", f"total {sum(scores.values())}/10 is below the selection threshold of 8")
 
     concepts = {c["id"]: c for c in concept_map["concepts"]}
-    misconceptions = {m["id"]: m for m in concept_map["misconceptions"]}
     provider, _ = concept_map_adapters(concept_map, root)
     adapters = provider.list() if provider is not None else None
     seen: list[str] = []
@@ -89,12 +99,6 @@ def validate_design(data: dict[str, Any], root: Path, path: Path | None = None) 
             for fact in answer["facts"]:
                 if fact not in facts:
                     err(f"{where}.answer.facts", f"{fact!r} is not a fact of concept {concept['id']!r}")
-        misconception = level.get("misconception")
-        if misconception is not None:
-            if misconception not in misconceptions:
-                err(f"{where}.misconception", f"no misconception {misconception!r} in the concept map")
-            elif misconceptions[misconception]["concept"] != concept["id"]:
-                err(f"{where}.misconception", f"{misconception!r} belongs to concept {misconceptions[misconception]['concept']!r}")
 
     total = sum(level["minutes"] for level in data["levels"])
     if abs(total - data["minutes"]) > 0.25 * data["minutes"]:
@@ -122,7 +126,9 @@ def validate_game(data: dict[str, Any], root: Path, path: Path) -> list[Issue]:
     design = json.loads(design_path.read_text(encoding="utf-8"))
     design_errors = errors(validate_design(design, root, design_path))
     if design_errors:
-        return [*issues, *(Issue("error", f"{data['design']}#{i.where}", i.message) for i in design_errors)]
+        return [*issues, *(Issue("error", _owned(data["design"], i.where), i.message) for i in design_errors)]
+    if data["platform"] != design["platform"]:
+        err("platform", f"{data['platform']!r}, but the design chose {design['platform']!r}")
     concept_map = json.loads((root / design["concept_map"]).read_text(encoding="utf-8"))
     extract = load_extract(root, concept_map["source"]["extract"]) or {"passages": []}
 
@@ -168,18 +174,30 @@ def validate_game(data: dict[str, Any], root: Path, path: Path) -> list[Issue]:
     for extra in sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file()):
         if extra not in listed:
             warn("files", f"{extra} is in the folder but not listed")
+    if data["platform"] == "desktop":
+        for template in DESKTOP_FILES:
+            if f"desktop/{template}" not in data["files"]:
+                err("files", f"a desktop game must include desktop/{template} (copy core/desktop/)")
     exclude = concept_map.get("scope", {}).get("exclude", [])
     for name in data["files"]:
         file = folder / name
         if not file.is_file():
             err("files", f"{name} is missing")
             continue
+        if name.startswith("vendor/"):
+            continue  # third-party libraries are allowed as they are
+        if name.startswith("desktop/"):
+            template = name.removeprefix("desktop/")
+            if data["platform"] != "desktop":
+                err(f"files/{name}", "desktop/ files belong only to desktop games")
+            elif template not in DESKTOP_FILES or _lines(DESKTOP_TEMPLATE / template) != _lines(file):
+                err(f"files/{name}", f"must be an unchanged copy of core/desktop/{template}")
+            continue
         if file.suffix not in TEXT_SUFFIXES:
             continue
         text = file.read_text(encoding="utf-8")
-        for pattern, why in FORBIDDEN_CODE:
-            for match in pattern.finditer(text):
-                err(f"files/{name}:{text.count(chr(10), 0, match.start()) + 1}", f"not allowed: {why}")
+        for problem_where, message in _code_problems(text):
+            err(f"files/{name}:{problem_where}", message)
         issues += [Issue(i.level, f"files/{name}", i.message) for i in scope_issues(text, exclude)]
         if name == data["entry"] and SDK_SRC not in text:
             err(f"files/{name}", f"the entry page must load the game SDK from {SDK_SRC}")
@@ -190,14 +208,36 @@ def validate_game(data: dict[str, Any], root: Path, path: Path) -> list[Issue]:
     return issues
 
 
-def _concept_map(root: Path, relative: str, where: str, err) -> dict[str, Any] | None:
+def _code_problems(text: str) -> list[tuple[int, str]]:
+    """(line, message) for each forbidden construct, including any chance not drawn from sdk.random."""
+    line = lambda pos: text.count("\n", 0, pos) + 1  # noqa: E731
+    problems = [(line(m.start()), f"not allowed: {why}") for pattern, why in FORBIDDEN_CODE for m in pattern.finditer(text)]
+    for match in CALL.finditer(text):
+        callee = re.sub(r"\s+", "", match.group(1))
+        if callee.startswith("sdk.random.") or not any(RANDOMISH.search(part) for part in callee.split(".")):
+            continue
+        problems.append((line(match.start()), f"not allowed: {callee}(): draw game chance from sdk.random, and outcomes from sdk.run samples"))
+    return problems
+
+
+def _lines(path: Path) -> bytes:
+    """File contents with line endings normalised, since Git may check text out with CRLF."""
+    return path.read_bytes().replace(b"\r\n", b"\n")
+
+
+def _owned(file: str, where: str) -> str:
+    """Prefix an error's location with the file that owns it, unless it already names one."""
+    return where if "#" in where else f"{file}#{where}"
+
+
+def _concept_map(root: Path, relative: str, issues: list[Issue]) -> dict[str, Any] | None:
     path = root / relative
     if not path.is_file():
-        err(where, f"concept map not found: {relative}")
+        issues.append(Issue("error", "concept_map", f"concept map not found: {relative}"))
         return None
     concept_map = json.loads(path.read_text(encoding="utf-8"))
     problems = errors(validate_concepts(concept_map, root))
     if problems:
-        err(where, f"the concept map has {len(problems)} errors; run validate-pack on {relative}")
+        issues += [Issue("error", _owned(relative, i.where), i.message) for i in problems]
         return None
     return concept_map

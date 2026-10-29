@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://openstax-game-agent/schema/explanation.schema.json",
-  "title": "Opponent explanation",
-  "description": "Structured output the LLM opponent returns after a turn. The Grounding post-check verifies every citation and claim against the extract, the concept map, and the adapter result before the student sees it.",
+  "title": "Explanation",
+  "description": "Feedback a game shows that states a result: its text, the passages it cites, and each checkable claim as a dotted path into the adapter result. Carried over from the Founders prototype; `habitat` becomes `concept` when the game SDK defines explanation events.",
   "type": "object",
   "additionalProperties": false,
   "required": ["habitat", "text", "citations", "claims"],
@@ -27,7 +27,6 @@
           "value": {}
         }
       }
-    },
-    "misconception": { "type": "string", "description": "Optional misconception id the explanation addresses." }
+    }
   }
 }

@@ -76,7 +76,6 @@ def test_adapter_for_a_needs_adapter_concept_is_gated_before_the_concept_switche
         {"id": "pink-snapdragons", "claim": "Red and white snapdragons give pink offspring.", "passage": "fs-id1871522",
          "quote": "a cross between a homozygous parent with white flowers"}
     ]
-    data["misconceptions"] = [m for m in data["misconceptions"] if "signature" not in m]
     world.write(world.concepts, data)
     assert not errors(check(world, world.concepts)), messages(check(world, world.concepts))
     assert not errors(check(world, world.registry)), messages(check(world, world.registry))
@@ -120,11 +119,29 @@ def test_design_prerequisite_must_be_an_earlier_level(world):
     assert "is not an earlier level" in messages(check(world, world.design))
 
 
-def test_design_misconception_from_another_concept_is_caught(world):
+def test_design_must_choose_a_platform(world):
     design = world.read(world.design)
-    design["levels"][2]["misconception"] = "heterozygote-blends-permanently"
+    design["platform"] = "mobile"
     world.write(world.design, design)
-    assert "belongs to concept 'incomplete-dominance'" in messages(check(world, world.design))
+    assert "schema" in messages(check(world, world.design))
+
+
+def test_concept_map_errors_are_reported_against_the_concept_map(world):
+    data = world.read(world.concepts)
+    data["concepts"][1]["facts"][0]["quote"] = "not in the book"
+    world.write(world.concepts, data)
+    design_errors = errors(check(world, world.design))
+    assert design_errors and all(i.where.startswith("packs/concepts/bio2e-12-2.concepts.json#") for i in design_errors)
+    game_errors = errors(check(world, world.game))
+    assert game_errors and all(i.where.startswith("packs/concepts/bio2e-12-2.concepts.json#") for i in game_errors)
+
+
+def test_design_errors_are_reported_against_the_design(world):
+    design = world.read(world.design)
+    design["levels"][0]["answer"]["adapter"] = "codominance"
+    world.write(world.design, design)
+    game_errors = errors(check(world, world.game))
+    assert game_errors and all(i.where.startswith("packs/designs/snapdragon-litters.design.json#") for i in game_errors)
 
 
 # --------------------------------------------------------------------------- games
@@ -178,3 +195,95 @@ def test_game_id_must_match_its_folder(world):
     game["id"] = "other-game"
     world.write(world.game, game)
     assert "does not match the folder name" in messages(check(world, world.game))
+
+
+# --------------------------------------------------------------------------- randomness and libraries
+
+
+def add_file(world, name, text):
+    path = world.game.parent / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    game = world.read(world.game)
+    game["files"].append(name)
+    world.write(world.game, game)
+
+
+def append_js(world, code):
+    js = world.game.parent / "game.js"
+    js.write_text(js.read_text(encoding="utf-8") + "\n" + code + "\n", encoding="utf-8")
+
+
+def test_sdk_random_is_the_allowed_source_of_game_chance(world):
+    append_js(world, 'const card = sdk.random.pick("deck", ["a", "b"]);\nconst n = sdk.random.int("dice", 1, 6);')
+    assert not errors(check(world, world.game)), messages(check(world, world.game))
+
+
+def test_a_librarys_random_helpers_are_caught_in_game_code(world):
+    append_js(world, "const n = Phaser.Math.Between(1, 6);\nconst order = deck.shuffle();\nconst r = Phaser.Math.RND.frac();")
+    found = messages(check(world, world.game))
+    assert "Phaser.Math.Between()" in found and "deck.shuffle()" in found and "Phaser.Math.RND.frac()" in found
+
+
+def test_vendored_libraries_are_allowed_and_not_scanned(world):
+    add_file(world, "vendor/engine.min.js", "!function(){var r=Math.random();fetch('/x');window.Engine={}}();")
+    assert not errors(check(world, world.game)), messages(check(world, world.game))
+
+
+def test_remote_scripts_are_still_caught(world):
+    html = world.game.parent / "index.html"
+    remote = '<script src="https://cdn.example.com/engine.js"></script>\n'
+    html.write_text(html.read_text(encoding="utf-8").replace("</head>", remote + "</head>"), encoding="utf-8")
+    assert "copy the library into vendor/" in messages(check(world, world.game))
+
+
+def test_simulating_adapter_that_is_not_seeded_fails_the_gate(world):
+    source = world.adapter.read_text(encoding="utf-8")
+    unseeded = source.replace("from math import gcd", "from math import gcd\nimport random").replace(
+        '        "phenotype_ratio": _ratio(phenotypes),', '        "phenotype_ratio": _ratio(phenotypes),\n        "noise": random.random(),'
+    )
+    world.adapter.write_text(unseeded, encoding="utf-8")
+    assert "seed the adapter's randomness" in messages(check(world, world.registry))
+
+
+def test_numpy_and_scipy_adapters_pass_the_code_scan():
+    from core.runtime import scan_source
+
+    assert scan_source("import numpy as np\nfrom scipy import stats\ndef run(inputs):\n    return {'x': float(np.mean([1, 2]))}") == []
+
+
+# --------------------------------------------------------------------------- platform
+
+
+def make_desktop(world, copy_wrapper=True):
+    design, game = world.read(world.design), world.read(world.game)
+    design["platform"] = game["platform"] = "desktop"
+    world.write(world.design, design)
+    world.write(world.game, game)
+    if copy_wrapper:
+        for name in ("package.json", "main.cjs", "preload.cjs"):
+            add_file(world, f"desktop/{name}", (ROOT / "core/desktop" / name).read_text(encoding="utf-8"))
+
+
+def test_desktop_game_with_the_wrapper_validates(world):
+    make_desktop(world)
+    assert not errors(check(world, world.game)), messages(check(world, world.game))
+
+
+def test_desktop_game_without_the_wrapper_is_caught(world):
+    make_desktop(world, copy_wrapper=False)
+    assert "a desktop game must include desktop/main.cjs" in messages(check(world, world.game))
+
+
+def test_edited_desktop_wrapper_is_caught(world):
+    make_desktop(world)
+    main_cjs = world.game.parent / "desktop/main.cjs"
+    main_cjs.write_text(main_cjs.read_text(encoding="utf-8") + "\n// tweak\n", encoding="utf-8")
+    assert "must be an unchanged copy of core/desktop/main.cjs" in messages(check(world, world.game))
+
+
+def test_game_platform_must_match_its_design(world):
+    game = world.read(world.game)
+    game["platform"] = "desktop"
+    world.write(world.game, game)
+    assert "but the design chose 'web'" in messages(check(world, world.game))

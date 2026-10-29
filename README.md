@@ -49,7 +49,7 @@ section → extract → concept map → adapters → game design → game
 | Map what the section teaches | the `concept-mapper` skill | `packs/concepts/bio2e-<sec>.concepts.json` |
 | Write a calculator for each calculation concept | the `adapter-writer` skill | `packs/adapters/bio2e/` |
 | Choose a game mechanic that needs the concept | the `concept-game-mapper` skill (with `game-idea-scout` when nothing fits) | `packs/designs/<id>.design.json` |
-| Build the game | the `game-builder` skill | `games/<id>/` |
+| Build the game, as a web game or a desktop (Electron) app, whichever you choose | the `game-builder` skill | `games/<id>/` |
 
 The `game-pack-pipeline` skill runs all of these in order, pausing for review after the concept map, the adapters and the design.
 

@@ -63,23 +63,22 @@ async function renderChoices() {
     const facts = await Promise.all(level().answer.facts.map((id) => sdk.fact(id)));
     const options = [facts[0].claim, "A haploid parasite needs two drug-resistant alleles to be resistant."];
     box.append(legend("Which statement does the textbook support?"));
-    options.sort().forEach((text) => box.append(radioField(text)));
+    sdk.random.shuffle("options", options).forEach((text) => box.append(radioField(text)));
   }
 }
 
 async function commit() {
   attempts += 1;
   const lv = level();
-  let correct, misconception = null, answer;
+  let correct, answer;
   if ("adapter" in lv.answer) {
     const inputs = currentInputs();
     answer = [...$("choices").querySelectorAll("input")]
       .filter((el) => Number(el.value) > 0)
       .map((el) => [el.name, Number(el.value)]);
     ({ correct } = await sdk.check(lv.answer.adapter, inputs, "phenotype_ratio", answer));
-    if (!correct) misconception = await sdk.diagnose(lv.concept, inputs, "phenotypes", answer);
     // Graded before sampling: the litter only illustrates chance.
-    sdk.log("prediction", { level: lv.id, concept: lv.concept, answer, correct, misconception: misconception?.misconception ?? null });
+    sdk.log("prediction", { level: lv.id, concept: lv.concept, answer, correct });
     const { samples } = await sdk.run(lv.answer.adapter, inputs, { samples: LITTER_SIZE });
     $("litter").textContent = `A litter of ${LITTER_SIZE}: ${samples.join(", ")}`;
     await cite("fs-id1871522");
@@ -88,14 +87,14 @@ async function commit() {
     answer = chosen ? chosen.value : null;
     const fact = await sdk.fact(lv.answer.facts[0]);
     correct = answer === fact.claim;
-    sdk.log("prediction", { level: lv.id, concept: lv.concept, answer, correct, misconception: null });
+    sdk.log("prediction", { level: lv.id, concept: lv.concept, answer, correct });
     $("source").textContent = `“${fact.quote}” (${fact.passage})`;
     $("source").hidden = false;
   }
-  feedback(correct, misconception);
+  feedback(correct);
 }
 
-function feedback(correct, misconception) {
+function feedback(correct) {
   const lv = level();
   const box = $("feedback");
   box.className = correct ? "correct" : "wrong";
@@ -104,7 +103,7 @@ function feedback(correct, misconception) {
     sdk.log("level_complete", { level: lv.id, attempts });
     $("next").hidden = false;
   } else {
-    box.textContent = misconception ? `${misconception.correction} ${lv.retry_feedback}` : lv.retry_feedback;
+    box.textContent = lv.retry_feedback;
     renderChoices();
   }
 }

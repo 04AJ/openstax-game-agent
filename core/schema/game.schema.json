@@ -5,12 +5,16 @@
   "description": "Manifest of a game the game-builder wrote (games/<id>/game.json). Validation checks the files only use the game SDK for answers, randomness, and logging, and that everything the game names exists in its design and concept map.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["kind", "schema_version", "id", "title", "design", "entry", "files", "uses", "license", "generated"],
+  "required": ["kind", "schema_version", "id", "title", "platform", "design", "entry", "files", "uses", "license", "generated"],
   "properties": {
     "kind": { "const": "game" },
-    "schema_version": { "const": "0.1" },
+    "schema_version": { "const": "0.2" },
     "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "Must match the folder name." },
     "title": { "type": "string", "minLength": 1 },
+    "platform": {
+      "enum": ["web", "desktop"],
+      "description": "Must match the design. desktop games also include desktop/ (an unchanged copy of core/desktop/)."
+    },
     "design": { "type": "string", "description": "Repo-relative path to the design this game implements." },
     "entry": { "type": "string", "description": "The HTML page to open, relative to the game folder." },
     "files": {
@@ -18,7 +22,7 @@
       "minItems": 1,
       "uniqueItems": true,
       "items": { "type": "string", "pattern": "^[A-Za-z0-9_][A-Za-z0-9_./-]*$" },
-      "description": "Every file of the game, relative to its folder."
+      "description": "Every file of the game, relative to its folder. Third-party libraries go under vendor/."
     },
     "uses": {
       "type": "object",

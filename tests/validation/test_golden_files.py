@@ -7,7 +7,8 @@ import pytest
 from jsonschema import Draft202012Validator
 
 from core.schema import load_schema
-from core.validation import errors, validate_concepts, validate_file
+from core.validation import errors, same_value, validate_concepts, validate_file
+from core.validation.validate import CHECK_FIELDS, adapter_inputs
 
 from fake_adapters import FakeAdapters  # tests/validation is on sys.path (pytest rootdir-relative import)
 
@@ -24,7 +25,6 @@ def concepts():
 def snapdragon(concepts):
     """The concept map cut down to the one concept FakeAdapters can compute."""
     concepts["concepts"] = [c for c in concepts["concepts"] if c["id"] == "incomplete-dominance"]
-    concepts["misconceptions"] = [m for m in concepts["misconceptions"] if m["concept"] == "incomplete-dominance"]
     concepts["concepts"][0]["prerequisites"] = []  # its prerequisites were cut with the other concepts
     return concepts
 
@@ -57,7 +57,7 @@ def test_adapter_checks_are_reported_as_not_run_without_adapters(concepts):
     issues = validate_concepts(concepts, ROOT)
     not_run = [i for i in issues if "were not run" in i.message]
     assert len(not_run) == 1 and not_run[0].level == "warning"
-    assert "22 textbook checks and 7 misconception signatures" in not_run[0].message
+    assert "22 textbook checks were not run" in not_run[0].message
     assert "packs/adapters/bio2e/registry.json does not exist yet" in not_run[0].message
 
 
@@ -97,7 +97,6 @@ def test_invalid_scope_pattern_is_caught(concepts):
 
 def test_uncovered_learning_objective_is_caught(concepts):
     concepts["concepts"] = [c for c in concepts["concepts"] if c["id"] != "test-cross"]
-    concepts["misconceptions"] = [m for m in concepts["misconceptions"] if m["concept"] != "test-cross"]
     assert "objective 2 has no concept" in messages(validate_concepts(concepts, ROOT))
 
 
@@ -151,23 +150,25 @@ def test_textbook_checks_on_a_facts_concept_need_a_planned_adapter(concepts):
     assert "needs_adapter" in messages(validate_concepts(concepts, ROOT))
 
 
-def test_signature_on_a_facts_concept_is_caught(concepts):
-    concepts["misconceptions"].append(
-        {
-            "id": "birds-like-mammals",
-            "concept": "zw-sex-linkage",
-            "wrong_idea": "Females are XX in every species.",
-            "correction": "In birds, females carry the non-homologous sex chromosomes.",
-            "passages": ["fs-id1967538"],
-            "signature": {"field": "x", "wrong_answer": 1},
-        }
-    )
-    assert "no adapter to check the signature against" in messages(validate_concepts(concepts, ROOT))
+def unquoted(issues):
+    found = [i for i in issues if "have no fact quoting them" in i.message]
+    assert len(found) <= 1 and all(i.level == "warning" for i in found)
+    return set(found[0].message.split(": ")[1].split(", ")) if found else set()
 
 
-def test_misconception_citing_an_unknown_fact_is_caught(concepts):
-    concepts["misconceptions"][0]["fact"] = "no-such-fact"
-    assert "'no-such-fact' is not a fact of concept" in messages(validate_concepts(concepts, ROOT))
+def test_every_paragraph_that_states_a_fact_has_one(concepts):
+    assert unquoted(validate_concepts(concepts, ROOT)) == {"fs-id1703217"}  # only a review question
+
+
+def test_paragraph_whose_facts_are_removed_is_listed(concepts):
+    snapdragon = concept(concepts, "incomplete-dominance")
+    snapdragon["facts"] = [f for f in snapdragon["facts"] if f["passage"] != "fs-id1871522"]
+    assert unquoted(validate_concepts(concepts, ROOT)) == {"fs-id1703217", "fs-id1871522"}
+
+
+def test_misconceptions_are_no_longer_part_of_a_concept_map(concepts):
+    concepts["misconceptions"] = []
+    assert "schema" in messages(validate_concepts(concepts, ROOT))
 
 
 # --------------------------------------------------------------------------- answer mistakes (through an adapter provider)
@@ -183,10 +184,26 @@ def test_wrong_textbook_claim_is_caught(snapdragon):
     assert "adapter computes" in messages(validate_concepts(snapdragon, ROOT, FakeAdapters()))
 
 
-def test_signature_that_is_actually_correct_is_caught(snapdragon):
-    misconception = next(m for m in snapdragon["misconceptions"] if m["id"] == "heterozygote-blends-permanently")
-    misconception["signature"]["wrong_answer"] = {"red": "1/4", "pink": "1/2", "white": "1/4"}
-    assert "actually correct" in messages(validate_concepts(snapdragon, ROOT, FakeAdapters()))
+def test_approximate_claim_passes_within_its_tolerance(snapdragon):
+    check = concept(snapdragon, "incomplete-dominance")["textbook_checks"][1]
+    check["expect"] = {"phenotypes": {"red": 0.26, "pink": 0.49, "white": 0.25}}
+    assert "adapter computes" in messages(validate_concepts(snapdragon, ROOT, FakeAdapters()))  # exact by default
+    check["tolerance"] = 0.02
+    assert not adapter_errors(validate_concepts(snapdragon, ROOT, FakeAdapters()))
+    check["tolerance"] = 0.005
+    assert "(tolerance 0.005)" in messages(validate_concepts(snapdragon, ROOT, FakeAdapters()))
+
+
+def test_passage_expect_and_tolerance_are_not_adapter_inputs():
+    check = {"passage": "p", "expect": {"x": 1}, "tolerance": 0.1, "gene": "g", "parent1": "A/a"}
+    assert adapter_inputs(check, CHECK_FIELDS) == {"gene": "g", "parent1": "A/a"}
+
+
+def test_same_value_with_tolerance_reads_fraction_strings():
+    assert same_value({"a": "1/4"}, {"a": 0.26}, tolerance=0.02)
+    assert not same_value({"a": "1/4"}, {"a": 0.26})
+    assert not same_value({"a": "1/4"}, {"b": "1/4"}, tolerance=1)  # labels must still match
+    assert same_value([["x", 3], ["y", 1]], [["y", 1], ["x", 3]])  # ratios in any order
 
 
 def test_unknown_adapter_is_caught(snapdragon):
@@ -213,7 +230,6 @@ def test_explanation_schema_accepts_a_grounded_explanation():
         "text": "Gray x gray gives 1 black : 2 gray : 1 white, because the alleles never blended (fs-id1871522).",
         "citations": ["fs-id1871522"],
         "claims": [{"field": "phenotype_ratio", "value": [["black coat", 1], ["gray coat", 2], ["white coat", 1]]}],
-        "misconception": "heterozygote-blends-permanently",
     }
     assert not list(Draft202012Validator(load_schema("explanation")).iter_errors(explanation))
 

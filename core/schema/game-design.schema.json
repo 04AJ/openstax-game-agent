@@ -2,18 +2,22 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://openstax-game-agent/schema/game-design.schema.json",
   "title": "Game design",
-  "description": "What the concept-game-mapper chose and why, as an editable file (packs/designs/<id>.design.json). Its fields follow skills/concept-game-mapper/references/design-contract.md. game-builder builds a game from it; validation checks every concept, adapter, fact, and misconception it names against the concept map.",
+  "description": "What the concept-game-mapper chose and why, as an editable file (packs/designs/<id>.design.json). Its fields follow skills/concept-game-mapper/references/design-contract.md. game-builder builds a game from it; validation checks every concept, adapter, and fact it names against the concept map.",
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "kind", "schema_version", "id", "title", "concept_map", "objective", "transfer_task",
+    "kind", "schema_version", "id", "title", "platform", "concept_map", "objective", "transfer_task",
     "minutes", "mechanic", "scores", "bypass_audit", "levels"
   ],
   "properties": {
     "kind": { "const": "game-design" },
-    "schema_version": { "const": "0.1" },
+    "schema_version": { "const": "0.2" },
     "id": { "$ref": "#/$defs/slug" },
     "title": { "type": "string", "minLength": 1 },
+    "platform": {
+      "enum": ["web", "desktop"],
+      "description": "Chosen by the person running the pipeline. web: a browser game served by our server. desktop: the same game files in an Electron app (skills/game-builder/templates/electron/)."
+    },
     "concept_map": { "type": "string", "description": "Repo-relative path to the concept map." },
     "objective": { "type": "string", "minLength": 1, "description": "One observable learning objective." },
     "transfer_task": { "type": "string", "minLength": 1, "description": "What the learner should do on an unfamiliar example after playing." },
@@ -107,7 +111,10 @@
             }
           ]
         },
-        "misconception": { "type": "string", "description": "Misconception id this level targets." },
+        "randomness": {
+          "type": "string",
+          "description": "Where and why chance is part of this level: sampled offspring (from the adapter, through sdk.run), or game mechanics such as shuffles and events (through sdk.random). Omit it for a level with no chance."
+        },
         "mastery_evidence": { "type": "string" },
         "retry_feedback": { "type": "string" },
         "transfer_variant": { "type": "string" },

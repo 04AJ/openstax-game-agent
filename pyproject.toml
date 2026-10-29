@@ -16,12 +16,14 @@ validate-pack = "core.validation.cli:main"
 [project.optional-dependencies]
 extract = ["lxml>=5"]
 server = ["fastapi>=0.110", "uvicorn>=0.29"]  # for the planned server that hosts generated games
+adapters = ["numpy>=1.26", "scipy>=1.11"]  # for adapters that use them (statistics, simulation)
 dev = ["pytest>=8", "lxml>=5"]
 
 [tool.setuptools.packages.find]
 include = ["core*"]
 
 [tool.setuptools.package-data]
+"core" = ["desktop/*"]
 "core.schema" = ["*.schema.json"]
 
 [tool.pytest.ini_options]

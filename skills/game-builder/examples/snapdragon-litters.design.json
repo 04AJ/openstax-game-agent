@@ -1,8 +1,9 @@
 {
   "kind": "game-design",
-  "schema_version": "0.1",
+  "schema_version": "0.2",
   "id": "snapdragon-litters",
   "title": "Snapdragon Litters",
+  "platform": "web",
   "concept_map": "packs/concepts/bio2e-12-2.concepts.json",
   "objective": "Predict the exact phenotype ratio of a single-gene cross with incomplete dominance before seeing any offspring.",
   "transfer_task": "Given a new incompletely dominant trait and two parents, write the offspring phenotype ratio and explain why pink x pink can give red and white.",
@@ -32,7 +33,7 @@
         "asks": ["phenotype_ratio"],
         "examples": [{ "gene": "snapdragon_flower_color", "parent1": "CR/CW", "parent2": "CR/CW" }]
       },
-      "misconception": "heterozygote-blends-permanently",
+      "randomness": "After grading, a litter of 4 is sampled from the adapter's genotype distribution to show chance; it never affects the grade.",
       "mastery_evidence": "Predicts 1 red : 2 pink : 1 white for CR/CW x CR/CW before sampling.",
       "retry_feedback": "Show each parent's two possible gametes and the four-cell Punnett square, then offer a fresh cross.",
       "transfer_variant": "Predict red x pink.",
@@ -49,6 +50,7 @@
         "asks": ["phenotype_ratio", "genotype_ratio"],
         "examples": [{ "gene": "snapdragon_flower_color", "parent1": "CR/CR", "parent2": "CW/CW" }]
       },
+      "randomness": "After grading, a litter of 4 is sampled from the adapter's genotype distribution.",
       "mastery_evidence": "Predicts all pink, and all CR/CW, for CR/CR x CW/CW.",
       "retry_feedback": "Point out that each parent can only pass on one kind of allele.",
       "transfer_variant": "Predict pink x white.",
@@ -60,6 +62,7 @@
       "concept": "haploid-inheritance",
       "task": "Decide whether a haploid malaria parasite with one drug-resistant allele is resistant, and pick the passage that says why.",
       "answer": { "facts": ["haploid-one-allele-expresses", "falciparum-haploid-when-infectious"] },
+      "randomness": "The order of the two statements is shuffled with sdk.random, so position gives nothing away.",
       "mastery_evidence": "Chooses 'resistant' and cites the haploid passage.",
       "retry_feedback": "Show the quoted passage and ask how many copies of the gene a haploid cell has.",
       "transfer_variant": "Would a diploid cell with one recessive resistance allele be resistant?",
