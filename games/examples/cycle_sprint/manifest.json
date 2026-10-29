@@ -17,5 +17,31 @@
   "pack_schema": "pack.schema.json",
   "example_pack": "example-pack.json",
   "score_field": "score",
-  "ui": "ui"
+  "ui": "ui",
+  "how_to_play": [
+    {
+      "title": "Your goal",
+      "body": "Score more points than your rival by answering question cards about this section. The game lasts {rounds} rounds."
+    },
+    {
+      "title": "Your turn",
+      "body": "Up to {offered} question cards are on the table. Pick one, choose your answer from the choices, and click Answer. Not sure? Click Pass this round instead."
+    },
+    {
+      "title": "Scoring",
+      "body": "A right answer scores +{correct_points}. A wrong answer gives your rival +{wrong_points}."
+    },
+    {
+      "title": "The rival",
+      "body": "After your turn, the rival claims one of the cards left on the table for +{claim_points}. Then it explains the answer to your card and quotes the textbook passage it comes from."
+    },
+    {
+      "title": "Winning",
+      "body": "After the last round, whoever has more points wins."
+    }
+  ],
+  "move_names": {
+    "answer": "Answer",
+    "pass": "Pass this round"
+  }
 }

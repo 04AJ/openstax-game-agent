@@ -8,6 +8,9 @@
        games         generic scripted rival, each run to game over without a crash, a hang,
                      or a refused legal move; unknown actions are refused with ValueError;
                      every explanation passes the grounding check, and there is at least one
+    4. instructions  the manifest's how_to_play steps and move_names (core.instructions):
+                     every move the games offered is described by its name, rule numbers
+                     are placeholders, and no step gives away a textbook answer
 
 The problems found are returned as plain sentences, which the engine generator sends back
 to Claude for the next attempt.
@@ -23,6 +26,7 @@ from pathlib import Path
 from typing import Any
 
 from core.engine_pack import generic_pack_issues
+from core.instructions import instruction_problems
 
 from .process import DEFAULT_TIMEOUT, EngineCrash, SandboxGame, SandboxProcess
 
@@ -33,7 +37,7 @@ MAX_ACTIONS = 200
 @dataclass
 class GateReport:
     issues: list[str]
-    games: list[dict[str, Any]] = field(default_factory=list)  # per simulated game: seed, actions, winner, explanations
+    games: list[dict[str, Any]] = field(default_factory=list)  # per simulated game: seed, actions, winner, explanations, move_types
 
     @property
     def passed(self) -> bool:
@@ -111,6 +115,12 @@ def run_gates(
                 break
     if not issues and not any(g["explanations"] for g in games):
         issues.append("the rival never explained a move: student actions with an answer must return an ExplanationRequest")
+
+    # 4. instructions on how to play
+    if not issues:
+        moves = {t for g in games for t in g["move_types"]}
+        rules = next((g["rules"] for g in games if g.get("rules")), {})
+        issues += instruction_problems(manifest, rules, moves, concepts, pack)
     return GateReport(list(dict.fromkeys(issues))[:30], games)
 
 
@@ -123,6 +133,8 @@ def _simulate(engine_dir: Path, pack_dir: Path, seed: int, score_field: str, max
     issues: list[str] = []
     rng = random.Random(seed)
     actions = 0
+    move_types: set[str] = set()
+    rules: dict[str, Any] = {}
     try:
         if game.missing:
             issues.append(f"the game lacks GameProtocol members: {game.missing}")
@@ -133,9 +145,11 @@ def _simulate(engine_dir: Path, pack_dir: Path, seed: int, score_field: str, max
             pass
         while actions < max_actions:
             view = game.view()
+            rules = rules or view.get("rules") or {}
             if view.get("over"):
                 break
             moves = view.get("student_moves") or []
+            move_types.update(str(m.get("type")) for m in moves if isinstance(m, dict))
             if not moves:
                 issues.append(f"{where}: round {view.get('round')} offers the student no moves, but the game is not over")
                 break
@@ -158,6 +172,8 @@ def _simulate(engine_dir: Path, pack_dir: Path, seed: int, score_field: str, max
             "over": game.over,
             "winner": over and over.get("winner"),
             "explanations": sum(1 for e in game.events if e["kind"] == "explanation"),
+            "move_types": sorted(move_types),
+            "rules": rules,
         })
     except EngineCrash as err:
         issues.append(f"{where}: the engine crashed after {actions} actions: {err}")

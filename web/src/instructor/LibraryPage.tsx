@@ -1,8 +1,8 @@
-import { Fragment, useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
 import type { LibraryEntry, LibraryKind } from "../types";
-import { ProblemBanner, StatusBadge, formatDate, useAction } from "./common";
+import { ProblemBanner, StatusBadge, finishJob, formatDate, useAction } from "./common";
 
 const KINDS: { kind: LibraryKind; label: string }[] = [
   { kind: "games", label: "Game data" },
@@ -18,6 +18,14 @@ export default function LibraryPage() {
   const [open, setOpen] = useState<string | null>(null);
   const [history, setHistory] = useState<LibraryEntry[]>([]);
   const [busy, problem, run, clear] = useAction();
+  const [instructing, setInstructing] = useState<string | null>(null);
+  const mounted = useRef(true);
+  useEffect(
+    () => () => {
+      mounted.current = false;
+    },
+    [],
+  );
 
   const load = useCallback(() => {
     setEntries(null);
@@ -44,6 +52,19 @@ export default function LibraryPage() {
       await api.library.approve(entry.kind, entry.id, entry.version);
       setEntries(await api.library.list(kind));
       if (open === entry.id) setHistory((await api.library.versions(entry.kind, entry.id)).versions.slice().reverse());
+    });
+  }
+
+  /** Claude writes the engine's instructions on how to play (a few cents); they become its next draft version. */
+  function addInstructions(entry: LibraryEntry) {
+    setInstructing(entry.id);
+    run(async () => {
+      try {
+        await finishJob(await api.instructor.addInstructions(entry.id, entry.version), api.instructor.instructionsJob, () => mounted.current);
+        if (mounted.current) setEntries(await api.library.list(kind));
+      } finally {
+        if (mounted.current) setInstructing(null);
+      }
     });
   }
 
@@ -90,12 +111,27 @@ export default function LibraryPage() {
                     <td>
                       <StatusBadge status={e.status} />
                     </td>
-                    <td className="muted small-text">{summaryText(e)}</td>
+                    <td className="muted small-text">
+                      {summaryText(e)}
+                      {e.kind === "engines" && e.summary?.instructions === false && (
+                        <>
+                          {" "}
+                          <span className="tag bad" title="Students need instructions on how to play; this engine can't be approved without them">
+                            no instructions
+                          </span>
+                        </>
+                      )}
+                    </td>
                     <td className="row-actions">
                       {e.kind === "games" && (
                         <Link to={e.status === "approved" ? `/play/${e.id}` : `/instructor/preview/${e.id}`} state={{ from: "/instructor" }}>{e.status === "approved" ? "Play" : "Preview"}</Link>
                       )}
-                      {e.status === "draft" && (
+                      {e.kind === "engines" && e.summary?.instructions === false && (
+                        <button className="small" onClick={() => addInstructions(e)} disabled={busy} title="Claude writes them from the engine's code (a few cents) as a new draft version">
+                          {instructing === e.id ? "Writing instructions…" : "Add instructions"}
+                        </button>
+                      )}
+                      {e.status === "draft" && (e.kind !== "engines" || e.summary?.instructions !== false) && (
                         <button className="small" onClick={() => approve(e)} disabled={busy}>
                           Approve
                         </button>

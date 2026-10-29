@@ -98,7 +98,16 @@ def test_selected_concepts_limit_the_facts_a_pack_uses():
 
 
 def document(**changes):
-    doc = {"score_field": "score", "engine_py": ENGINE_PY, "pack_schema": SCHEMA, "example_pack": copy.deepcopy(PACK), "ui_game_tsx": UI}
+    manifest = json.loads((SPRINT / "manifest.json").read_text(encoding="utf-8"))
+    doc = {
+        "score_field": "score",
+        "engine_py": ENGINE_PY,
+        "pack_schema": SCHEMA,
+        "example_pack": copy.deepcopy(PACK),
+        "ui_game_tsx": UI,
+        "how_to_play": manifest["how_to_play"],
+        "move_names": manifest["move_names"],
+    }
     return {**doc, **changes}
 
 

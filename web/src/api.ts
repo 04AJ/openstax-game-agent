@@ -2,6 +2,7 @@ import type {
   EngineGameView,
   EngineSuggestions,
   GameView,
+  InstructionsJob,
   GenerationRequest,
   LibraryEntry,
   LibraryKind,
@@ -87,6 +88,9 @@ export const api = {
     researchGame: (query: string) =>
       request<ResearchJob>("/api/instructor/research-game", { method: "POST", body: JSON.stringify({ query }) }),
     researchJob: (id: string) => request<ResearchJob>(`/api/instructor/research-game/${encodeURIComponent(id)}`),
+    addInstructions: (engineId: string, version: number) =>
+      request<InstructionsJob>(`/api/instructor/engines/${encodeURIComponent(engineId)}/v/${version}/instructions`, { method: "POST" }),
+    instructionsJob: (id: string) => request<InstructionsJob>(`/api/instructor/instructions/${encodeURIComponent(id)}`),
     duplicate: (id: string) =>
       request<{ request: GenerationRequest; from_run: string }>(`/api/instructor/runs/${encodeURIComponent(id)}/duplicate`, { method: "POST" }),
   },

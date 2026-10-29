@@ -1,7 +1,14 @@
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import Critter from "./Critter";
 
-const STEPS = [
+export interface WalkthroughStep {
+  title: string;
+  body: string;
+  art?: ReactNode;
+}
+
+/** Founders' own illustrated steps. Every other engine's come from its manifest (core/instructions.py). */
+const STEPS: WalkthroughStep[] = [
   {
     title: "Settle the island",
     body: "You and an AI rival each start with a few shorehopper colonies. Each habitat only accepts one look. Tall Grass, for example, only takes short tails. A settled colony that fits its habitat produces supplies every round.",
@@ -50,25 +57,30 @@ const STEPS = [
 ];
 
 export default function HowToPlay({ onClose }: { onClose: () => void }) {
+  return <Walkthrough steps={STEPS} onClose={onClose} />;
+}
+
+/** A step-by-step "How to play" dialog: Back and Next, dots to jump, arrow keys, Escape to close. */
+export function Walkthrough({ steps, onClose }: { steps: WalkthroughStep[]; onClose: () => void }) {
   const [i, setI] = useState(0);
-  const step = STEPS[i];
-  const last = i === STEPS.length - 1;
+  const step = steps[Math.min(i, steps.length - 1)];
+  const last = i >= steps.length - 1;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
-      if (e.key === "ArrowRight") setI((n) => Math.min(STEPS.length - 1, n + 1));
+      if (e.key === "ArrowRight") setI((n) => Math.min(steps.length - 1, n + 1));
       if (e.key === "ArrowLeft") setI((n) => Math.max(0, n - 1));
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, steps.length]);
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal howto" role="dialog" aria-modal="true" aria-label="How to play" onClick={(e) => e.stopPropagation()}>
         <span className="muted small-text">
-          How to play · {i + 1} of {STEPS.length}
+          How to play · {i + 1} of {steps.length}
         </span>
         <div key={i} className="howto-step">
           {step.art}
@@ -76,7 +88,7 @@ export default function HowToPlay({ onClose }: { onClose: () => void }) {
           <p>{step.body}</p>
         </div>
         <div className="dots">
-          {STEPS.map((_, n) => (
+          {steps.map((_, n) => (
             <button key={n} className={`dot-btn${n === i ? " on" : ""}`} onClick={() => setI(n)} aria-label={`Step ${n + 1}`} />
           ))}
         </div>

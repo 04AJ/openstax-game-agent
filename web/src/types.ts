@@ -135,6 +135,12 @@ export interface EngineInfo {
 }
 
 /** A generated engine's game state for the student (core/engine_base.py BaseGame.view). */
+/** One step of a game's instructions, with the game's own rules filled in (core/instructions.py fill). */
+export interface HowToPlayStep {
+  title: string;
+  body: string;
+}
+
 export interface EngineGameView {
   id: string;
   engine: string;
@@ -152,6 +158,8 @@ export interface EngineGameView {
   events: GameEvent[];
   game_data: { id: string; version: number; title: string; status: LibraryStatus };
   engine_info: EngineInfo;
+  /** The engine's instructions with this game's rules filled in, plus a reasoning step when the settings ask for one. */
+  how_to_play: HowToPlayStep[];
 }
 
 /** One library version with its content (GET /api/library/{kind}/{id}/v/{n}). */
@@ -245,6 +253,17 @@ export interface PreviewJob {
   started: number;
   finished: number | null;
   preview: ConceptPreview | null;
+  error: { message: string; issues: string[] } | null;
+}
+
+/** Claude writing how-to-play instructions for an engine that has none: the result is its next draft version. */
+export interface InstructionsJob {
+  id: string;
+  engine_id: string;
+  version: number;
+  name: string;
+  status: "working" | "done" | "failed";
+  engine: (LibraryEntry & { how_to_play: HowToPlayStep[] }) | null;
   error: { message: string; issues: string[] } | null;
 }
 

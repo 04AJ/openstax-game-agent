@@ -17,6 +17,7 @@ from typing import Any, Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
+from core.instructions import shape_problems
 from core.library import KINDS, Library, LibraryError
 
 Kind = Literal["engines", "packs", "settings", "games"]
@@ -56,7 +57,13 @@ def library_router(library: Library) -> APIRouter:
         """What the instructor pages show in lists, without fetching every version's content."""
         content = library.read(found)
         if found.kind == "engines":
-            return {"builtin": bool(content.get("builtin")), "description": content.get("description", "")}
+            builtin = bool(content.get("builtin"))
+            return {
+                "builtin": builtin,
+                "description": content.get("description", ""),
+                "instructions": builtin or not shape_problems(content),  # approval needs them (core.instructions)
+                "how_to_play": content.get("how_to_play") or [],
+            }
         if found.kind == "packs":
             return {"game": content.get("game"), "section": content.get("section"), "species": (content.get("species") or {}).get("name")}
         if found.kind == "settings":

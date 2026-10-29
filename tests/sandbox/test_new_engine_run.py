@@ -65,6 +65,7 @@ def test_new_engine_from_request_to_play(server):
     game = client.post("/api/games", json={"game_data_id": "cross-duel-12-2", "seed": 3}).json()
     assert game["engine_info"]["id"] == "cross-duel" and game["opponent"]["mode"] == "scripted"
     assert game["section"]["number"] == "12.2" and game["student_moves"]
+    assert [s["title"] for s in game["how_to_play"][:5]] == ["Your goal", "Your turn", "Scoring", "The rival", "Winning"]
     llm = next(m for m in game["opponent_modes"] if m["mode"] == "llm")
     assert not llm["available"] and "scripted rival" in llm["reason"]
     after = client.post(f"/api/games/{game['id']}/actions", json=game["student_moves"][0]).json()
@@ -126,3 +127,6 @@ def test_settings_are_checked_by_the_generated_engine(server):
     assert client.post("/api/library/games", json={**body, "game_id": "duel-short", "settings": {"id": "short"}}).status_code == 200
     game = client.post("/api/games", json={"game_data_id": "duel-short"}).json()
     assert game["rounds"] == 2
+    # The instructions show this game's own rules, and the reasoning step its settings ask for.
+    assert "2 rounds" in game["how_to_play"][0]["body"] and not any("{" in s["body"] for s in game["how_to_play"])
+    assert game["how_to_play"][-1]["title"] == "Explain your thinking"

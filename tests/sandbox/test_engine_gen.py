@@ -30,8 +30,19 @@ SCHEMA = json.loads((EXAMPLE / "pack.schema.json").read_text(encoding="utf-8"))
 UI = "export default function Game({ view }: { view: any }) {\n  return <pre>{JSON.stringify(view.state, null, 2)}</pre>;\n}\n" + "// " + "x" * 80 + "\n"
 
 
+MANIFEST = json.loads((EXAMPLE / "manifest.json").read_text(encoding="utf-8"))
+
+
 def document(**changes):
-    doc = {"score_field": "score", "engine_py": ENGINE_PY, "pack_schema": SCHEMA, "example_pack": copy.deepcopy(PACK), "ui_game_tsx": UI}
+    doc = {
+        "score_field": "score",
+        "engine_py": ENGINE_PY,
+        "pack_schema": SCHEMA,
+        "example_pack": copy.deepcopy(PACK),
+        "ui_game_tsx": UI,
+        "how_to_play": copy.deepcopy(MANIFEST["how_to_play"]),
+        "move_names": dict(MANIFEST["move_names"]),
+    }
     doc.update(changes)
     return doc
 

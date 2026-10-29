@@ -185,6 +185,8 @@ class Library:
         problems = [f"manifest needs {k!r}" for k in ("engine_id", "name") if not manifest.get(k)]
         if problems:
             raise LibraryError("invalid engine manifest", problems)
+        if status == "approved":
+            _check_instructions(manifest)
         contents: dict[str, Any] = {"manifest.json": manifest}
         for rel, data in (files or {}).items():
             parts = PurePosixPath(rel.replace("\\", "/"))
@@ -269,6 +271,8 @@ class Library:
     def approve(self, kind: str, id: str, version: int) -> Entry:
         """Mark a version approved. Game data needs its engine, pack, and settings approved first."""
         entry = self.get(kind, id, version)
+        if kind == "engines":
+            _check_instructions(json.loads((entry.path / "manifest.json").read_text(encoding="utf-8")))
         if kind == "games":
             parts = self.resolve_game(id, version)
             drafts = [f"{k} {p.id} v{p.version}" for k, p in parts.items() if k != "game" and p.status != "approved"]
@@ -349,3 +353,15 @@ def _write_json(path: Path, data: Any) -> None:
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def _check_instructions(manifest: dict[str, Any]) -> None:
+    """Students must be told how to play: an engine without instructions can't be approved
+    (built-in engines show their own walkthrough)."""
+    from core.instructions import shape_problems
+
+    if manifest.get("builtin"):
+        return
+    problems = shape_problems(manifest)
+    if problems:
+        raise LibraryError(f"engine {manifest.get('engine_id')!r} has no instructions on how to play; add them before approving it", problems)

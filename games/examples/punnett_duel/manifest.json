@@ -21,5 +21,31 @@
   "pack_schema": "pack.schema.json",
   "example_pack": "example-pack.json",
   "score_field": "score",
-  "ui": "ui"
+  "ui": "ui",
+  "how_to_play": [
+    {
+      "title": "Your goal",
+      "body": "Score more points than your rival by predicting the offspring of crosses. The game lasts {rounds} rounds."
+    },
+    {
+      "title": "Your turn",
+      "body": "Up to {offered} cross cards are on the table. Pick one, choose the chance that an offspring shows the trait asked about, and click Predict. Not sure? Click Pass this round instead."
+    },
+    {
+      "title": "Scoring",
+      "body": "A right prediction scores +{correct_points}. A wrong one gives your rival +{wrong_points}."
+    },
+    {
+      "title": "The rival",
+      "body": "After your turn, the rival claims one of the crosses left on the table for +{claim_points}. Then it works out your cross and cites the textbook passage that explains it."
+    },
+    {
+      "title": "Winning",
+      "body": "After the last round, whoever has more points wins."
+    }
+  ],
+  "move_names": {
+    "predict": "Predict",
+    "pass": "Pass this round"
+  }
 }

@@ -1,8 +1,9 @@
 """Generate a new engine from an instructor's description (development plan step 9).
 
 Claude writes one JSON document: engine.py (a core.engine_base.BaseGame subclass plus
-validate_pack), the engine's pack schema, an example pack for the requested section, and
-ui/Game.tsx (the engine's React component). Bookkeeping is filled in here: the engine id,
+validate_pack), the engine's pack schema, an example pack for the requested section,
+ui/Game.tsx (the engine's React component), and the instructions on how to play
+(how_to_play steps and move_names, checked by core.instructions and kept in the manifest). Bookkeeping is filled in here: the engine id,
 the manifest, and the example pack's envelope (game, pack id, title, section, source,
 license). The files are written to a scratch engine directory and must pass
 core.sandbox.gates (conformance, the example pack, simulated games) and, when a UI builder
@@ -48,13 +49,30 @@ CONTRACTS = ("core/engine_base.py", "core/engine_pack.py", "core/facts.py", "cor
 
 DOCUMENT_SCHEMA = {
     "type": "object",
-    "required": ["score_field", "engine_py", "pack_schema", "example_pack", "ui_game_tsx"],
+    "required": ["score_field", "engine_py", "pack_schema", "example_pack", "ui_game_tsx", "how_to_play", "move_names"],
     "properties": {
         "score_field": {"type": "string", "description": "The opponent_moves field the scripted rival maximizes."},
         "engine_py": {"type": "string", "minLength": 200, "description": "The complete engine.py source."},
         "pack_schema": {"type": "object", "description": "JSON Schema for the engine-specific part of a pack."},
         "example_pack": {"type": "object", "description": "A complete pack for the requested section."},
         "ui_game_tsx": {"type": "string", "minLength": 100, "description": "The complete ui/Game.tsx source."},
+        "how_to_play": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 6,
+            "description": "Instructions for students, step by step: the goal, a turn, scoring, the rival, how the game ends.",
+            "items": {
+                "type": "object",
+                "required": ["title", "body"],
+                "properties": {"title": {"type": "string"}, "body": {"type": "string"}},
+                "additionalProperties": False,
+            },
+        },
+        "move_names": {
+            "type": "object",
+            "description": "Each student move type (the action dict's type) -> the name the screen gives it.",
+            "additionalProperties": {"type": "string"},
+        },
     },
     "additionalProperties": {"type": "string"},  # free text the model may add (notes) is ignored
 }
@@ -100,6 +118,7 @@ never human.
 `view` is Game.view() (state is view.state, legal moves are view.student_moves), `act(action)` \
 sends one action, `passage(id)` resolves a citation to its text. Use plain React and inline \
 styles; import nothing except "react" and "./bridge" types.
+- how_to_play: 3 to 6 steps ({title, body}) that teach a student who has never seen the game: the goal, what they do on a turn (every kind of move, by the name its button has on your screen), how points are scored, what the rival does, and how the game ends and who wins. Short sentences in plain words. Every number that is a RULES value is a placeholder: "{rounds}", "+{correct_points}", never the number itself. Describe rules, never content: no textbook answer, quote, term meaning, or stage order, and no example taken from the section. Don't add a claim-evidence-reasoning step; the play page adds it when the settings turn it on. move_names maps every student move type in student_moves() to that button's name, for example {"answer": "Answer", "pass": "Pass this round"}. Both reference manifests show the style.
 - Keep it small and clear, like the reference."""
 
 
@@ -159,7 +178,7 @@ def generate_engine(
         doc["example_pack"].update(envelope)
         attempt[0] += 1
         engine_dir = work / f"attempt-{attempt[0]}"
-        files = _engine_files(manifest | {"score_field": doc["score_field"]}, doc)
+        files = _engine_files(manifest | _manifest_part(doc), doc)
         _write(engine_dir, files)
         problems = _static_problems(doc["engine_py"])
         problems += [f"example pack: {p}" for p in selection_problems(doc["example_pack"], selected, concepts)]
@@ -174,7 +193,7 @@ def generate_engine(
             if ui_problems:
                 return [f"ui/Game.tsx: {p}" for p in ui_problems]
         content = pack_content(doc["example_pack"], concepts, uses_calculator=bool(CALCULATOR_IMPORT.search(doc["engine_py"])))
-        final = manifest | {"score_field": doc["score_field"], "content": content}
+        final = manifest | _manifest_part(doc) | {"content": content}
         passed.update(dir=engine_dir, report=report, manifest=final)
         return []
 
@@ -191,6 +210,11 @@ def generate_engine(
         return EngineResult(engine_id, passed["manifest"], files, generated.data["example_pack"], passed["report"], generated.attempts, generated.usage)
     finally:
         shutil.rmtree(work, ignore_errors=True)
+
+
+def _manifest_part(doc: dict[str, Any]) -> dict[str, Any]:
+    """What the document adds to the manifest: the rival's score field and the instructions."""
+    return {"score_field": doc["score_field"], "how_to_play": doc["how_to_play"], "move_names": doc["move_names"]}
 
 
 def _doc_problems(doc: dict[str, Any]) -> list[str]:
@@ -255,7 +279,7 @@ def _reference_block() -> str:
     for rel in CONTRACTS:
         parts.append(f'<contract file="{rel}">\n' + (ROOT / rel).read_text(encoding="utf-8") + "\n</contract>")
     for name, folder in EXAMPLES.items():
-        for rel in ("engine.py", "pack.schema.json", "example-pack.json", "ui/Game.tsx"):
+        for rel in ("manifest.json", "engine.py", "pack.schema.json", "example-pack.json", "ui/Game.tsx"):
             path = folder / rel
             if path.is_file():
                 parts.append(f'<reference_engine name="{name}" file="{rel}">\n' + path.read_text(encoding="utf-8") + "\n</reference_engine>")
@@ -290,7 +314,7 @@ def _prompt(request: dict[str, Any], concepts: dict[str, Any], extract: dict[str
         "",
         f"The example pack's envelope is filled in for you; copy it as given:\n{json.dumps(envelope, indent=1)}",
         "",
-        "Reply with one JSON object with the keys score_field, engine_py, pack_schema, example_pack, ui_game_tsx.",
+        "Reply with one JSON object with the keys score_field, engine_py, pack_schema, example_pack, ui_game_tsx, how_to_play, move_names.",
         "",
         "<concept_map>\n" + json.dumps(concepts, indent=1) + "\n</concept_map>",
         "",

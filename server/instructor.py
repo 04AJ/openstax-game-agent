@@ -10,6 +10,9 @@
     POST /api/instructor/suggest-engines        {query, claude?} -> engines ranked by fit for a section, chapter, unit, or topic
     POST /api/instructor/research-game          {query} -> a research job: engine briefs for a new kind of game, researched on the web
     GET  /api/instructor/research-game/{id}     one research job: working, done (with the briefs), or failed
+    POST /api/instructor/engines/{id}/v/{n}/instructions  a job: Claude writes how-to-play instructions for an engine
+                                                that has none; the result is the engine's next draft version
+    GET  /api/instructor/instructions/{job id}  one instructions job: working, done (with the new version), or failed
 
 A run that succeeds leaves its pack and game data as library drafts; approve them through
 the library API. Previews and runs share the runner's concept map cache, so previewing a
@@ -28,11 +31,13 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from core.library import Library
+from core.instructions import shape_problems
+from core.library import Library, LibraryError
 from core.pipeline import ExtractStageError, GenerationError, RequestError, Runner
 from core.pipeline.book_index import load_index
 from core.pipeline.engine_fit import PATTERN_LABELS, ScopeError, claude_ranking, rank_engines, resolve_scope
 from core.pipeline.game_research import research_new_game
+from core.pipeline.instructions_gen import write_instructions
 
 from .jobs import JobBoard, JobFailed
 
@@ -75,6 +80,7 @@ def instructor_router(runner: Runner | None, library: Library, unavailable_reaso
 
     previews = JobBoard("preview", "preview")
     researches = JobBoard("research", "research")
+    instructing = JobBoard("instructions", "engine")
 
     def failure(err: GenerationError) -> JobFailed:
         return JobFailed(str(err).split("\n")[0], err.attempts[-1].issues if err.attempts else [])
@@ -196,6 +202,51 @@ def instructor_router(runner: Runner | None, library: Library, unavailable_reaso
     def research_status(job_id: str) -> dict[str, Any]:
         """One research job, for the page to poll until it's done or failed."""
         return job_or_404(researches, job_id)
+
+    @router.post("/engines/{engine_id}/v/{version}/instructions")
+    def add_instructions(engine_id: str, version: int) -> dict[str, Any]:
+        """Start writing instructions on how to play for an engine version that has none, checked
+        by the sandbox gates on the engine's latest pack. The job's result is the new draft version."""
+        runner_ = need_runner()
+        try:
+            engine = library.get("engines", engine_id, version)
+        except LibraryError as err:
+            raise HTTPException(404, {"message": str(err), "issues": []}) from None
+        manifest = library.read(engine)
+        if manifest.get("builtin"):
+            raise HTTPException(400, {"message": f"{engine.name} is built in and shows its own walkthrough", "issues": []})
+        if not shape_problems(manifest):
+            raise HTTPException(400, {"message": f"{engine.name} v{version} already has instructions on how to play", "issues": []})
+        packs = [p for p in library.list("packs") if library.read(p).get("game") == engine_id]
+        if not packs:
+            raise HTTPException(400, {"message": f"{engine.name} has no pack to check instructions against", "issues": []})
+        pack_entry = packs[0]
+
+        def work() -> dict[str, Any]:
+            try:
+                result = write_instructions(
+                    runner_.llm,
+                    engine.path,
+                    library.read(pack_entry),
+                    library.read(pack_entry, "concepts.json"),
+                    library.read(pack_entry, "extract.json"),
+                )
+            except GenerationError as err:
+                raise failure(err) from None
+            files = {
+                p.relative_to(engine.path).as_posix(): p.read_bytes()
+                for p in engine.path.rglob("*")
+                if p.is_file() and p.name not in ("manifest.json", "entry.json") and "__pycache__" not in p.parts
+            }
+            saved = library.put_engine(result.manifest, "draft", files=files)
+            return {**saved.to_dict(), "how_to_play": result.manifest["how_to_play"], "usage": result.usage, "attempts": len(result.attempts)}
+
+        return instructing.start((engine_id, version), work, engine_id=engine_id, version=version, name=engine.name)
+
+    @router.get("/instructions/{job_id}")
+    def instructions_status(job_id: str) -> dict[str, Any]:
+        """One instructions job, for the page to poll until it's done or failed."""
+        return job_or_404(instructing, job_id)
 
     @router.post("/runs")
     def start(request: dict[str, Any]) -> dict[str, Any]:

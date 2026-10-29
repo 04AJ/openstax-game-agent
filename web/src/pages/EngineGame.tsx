@@ -2,11 +2,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import HomeButton from "../components/HomeButton";
 import { ApiError, api } from "../api";
 import Citations from "../components/Citations";
+import { Walkthrough } from "../components/HowToPlay";
 import { SourceBadge } from "../components/OpponentFeed";
 import type { EngineGameView, EventSource, Explanation } from "../types";
 
 /** The game in progress for one game data entry, so each entry resumes separately. */
 const gameKey = (gameDataId: string) => `engine.game.${gameDataId}`;
+/** Set once a student has seen an engine's instructions, so they open by themselves only the first time. */
+const howtoKey = (engineId: string) => `engine.howto-seen.${engineId}`;
 
 function stored(key: string): string | null {
   try {
@@ -34,6 +37,7 @@ export default function EngineGame({ gameDataId, preview = false }: { gameDataId
   const [view, setView] = useState<EngineGameView | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [help, setHelp] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null);
   const viewRef = useRef<EngineGameView | null>(null);
   viewRef.current = view;
@@ -76,6 +80,18 @@ export default function EngineGame({ gameDataId, preview = false }: { gameDataId
     },
     [run],
   );
+
+  // A student's first game on an engine opens its instructions.
+  const engineId = view?.engine_info.id;
+  const hasSteps = Boolean(view?.how_to_play?.length);
+  useEffect(() => {
+    if (engineId && hasSteps && !stored(howtoKey(engineId))) setHelp(true);
+  }, [engineId, hasSteps]);
+
+  const closeHelp = useCallback(() => {
+    setHelp(false);
+    if (engineId) store(howtoKey(engineId), "1");
+  }, [engineId]);
 
   useEffect(() => {
     function onMessage(event: MessageEvent) {
@@ -129,6 +145,11 @@ export default function EngineGame({ gameDataId, preview = false }: { gameDataId
             You {view.scores.student} · Rival {view.scores.opponent}
           </strong>
           <div className="engine-buttons">
+            {view.how_to_play?.length > 0 && (
+              <button className="ghost" onClick={() => setHelp(true)}>
+                ❓ How to play
+              </button>
+            )}
             <HomeButton />
             <button className="ghost" disabled={busy} onClick={() => run(() => api.newEngineGame(gameDataId))}>
               ↻ New game
@@ -194,6 +215,7 @@ export default function EngineGame({ gameDataId, preview = false }: { gameDataId
       </div>
 
       <footer>{view.license.attribution}</footer>
+      {help && view.how_to_play?.length > 0 && <Walkthrough steps={view.how_to_play} onClose={closeHelp} />}
     </main>
   );
 }

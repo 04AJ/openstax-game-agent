@@ -20,6 +20,7 @@ scripted opponent on any failure. A game can switch opponent between rounds.
 
 from __future__ import annotations
 
+import json
 import os
 import threading
 from collections import defaultdict
@@ -32,6 +33,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from core.game_interface import EngineSpec, GameProtocol, PackProtocol
+from core.instructions import fill as fill_instructions
 from core.library import Entry, LibraryError
 from games.builtins import DEFAULT_GAME_ID, open_library
 from games.founders import DEFAULT_PACK
@@ -73,6 +75,12 @@ class GameData:
         e = self.engine_entry
         built = (e.path / "ui/dist/index.html").is_file()
         return {"id": e.id, "version": e.version, "name": e.name, "ui": f"/engines/{e.id}/v/{e.version}/index.html" if built else None}
+
+    def how_to_play(self, view: dict[str, Any]) -> list[dict[str, str]]:
+        """The engine's instructions for this game: its rules filled in, plus a claim-evidence-reasoning step when the settings ask for one."""
+        manifest_path = self.engine_entry.path / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.is_file() else {}
+        return fill_instructions(manifest.get("how_to_play"), view.get("rules") or {}, view.get("cer"))
 
 
 def create_app(
@@ -180,7 +188,8 @@ def create_app(
 
     def respond(game: GameProtocol) -> dict[str, Any]:
         data = game_data_of[game.id]
-        return {**game.view(), "game_data": data.describe(), "engine_info": data.engine_info(), "opponent_modes": modes(data)}
+        view = game.view()
+        return {**view, "game_data": data.describe(), "engine_info": data.engine_info(), "how_to_play": data.how_to_play(view), "opponent_modes": modes(data)}
 
     def flush(game: GameProtocol) -> None:
         new = game.events[saved.get(game.id, 0):]
