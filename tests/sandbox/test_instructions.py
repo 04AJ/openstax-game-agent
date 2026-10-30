@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 from core.instructions import fill, instruction_problems, shape_problems
 from core.library import LibraryError
 from core.pipeline import StructuredLLM
+from core.pipeline.instructions_gen import INSTRUCTION_KEYS
 from core.sandbox.gates import run_gates
 from games.builtins import open_library
 from server.app import create_app
@@ -44,6 +45,22 @@ def test_missing_or_misshapen_instructions():
     assert any("2 steps" in p for p in shape_problems(manifest(how_to_play=MANIFEST["how_to_play"][:2])))
     assert any("title" in p for p in shape_problems(manifest(how_to_play=[{"title": "", "body": "b"}] * 3)))
     assert any("move_names" in p for p in shape_problems(manifest(move_names={})))
+    assert any("needs gameplay_loop" in p for p in shape_problems(manifest(gameplay_loop=None)))
+    assert any("needs win_condition" in p for p in shape_problems(manifest(win_condition=" ")))
+    assert any("win_condition must be at most" in p for p in shape_problems(manifest(win_condition="x" * 400)))
+
+
+def test_the_gameplay_loop_and_win_condition_follow_the_same_rules():
+    numbers = manifest(win_condition="After 6 rounds, the higher score wins.", gameplay_loop="Score +{points} each round.")
+    problems = instruction_problems(numbers, RULES, MOVES)
+    assert "win_condition says 6, which is RULES['rounds']: write {rounds} so a settings preset can change it" in problems
+    assert any(p.startswith("gameplay_loop: {points} is not a RULES key") for p in problems)
+    fact = next(f for f in CONCEPTS["facts"] if len(f["quote"].split()) > 8)
+    answer = manifest(gameplay_loop=f"Remember: {' '.join(fact['quote'].split()[:8])}")
+    assert any("repeat the textbook's words" in p for p in instruction_problems(answer, RULES, MOVES, CONCEPTS))
+    term = next(t for t in CONCEPTS["out_of_scope"]["terms"] if not t.endswith("*"))
+    outside = manifest(win_condition=f"The first to explain {term} wins.")
+    assert any("outside this section" in p for p in instruction_problems(outside, RULES, MOVES, CONCEPTS))
 
 
 def test_rule_numbers_must_be_placeholders_that_exist():
@@ -63,7 +80,7 @@ def test_every_move_must_be_described_by_its_name():
 def test_instructions_may_not_give_away_textbook_answers():
     fact = next(f for f in CONCEPTS["facts"] if len(f["quote"].split()) > 8)
     quoted = manifest(how_to_play=MANIFEST["how_to_play"][:4] + steps(f"Remember: {' '.join(fact['quote'].split()[:8])}"))
-    assert any("repeats the textbook's words" in p for p in instruction_problems(quoted, RULES, MOVES, CONCEPTS))
+    assert any("repeat the textbook's words" in p for p in instruction_problems(quoted, RULES, MOVES, CONCEPTS))
     term = next(t for t in CONCEPTS["out_of_scope"]["terms"] if not t.endswith("*"))
     outside = manifest(how_to_play=MANIFEST["how_to_play"][:4] + steps(f"No {term} here."))
     assert any("outside this section" in p for p in instruction_problems(outside, RULES, MOVES, CONCEPTS))
@@ -72,7 +89,7 @@ def test_instructions_may_not_give_away_textbook_answers():
 def test_an_order_from_the_textbook_is_an_answer():
     concepts = {"facts": [{"id": "order", "kind": "ordering", "quote": "", "fields": {"sequence": "s", "items": ["alpha", "beta", "gamma"]}}]}
     told = manifest(how_to_play=MANIFEST["how_to_play"][:4] + steps("Alpha always comes before beta."))
-    assert instruction_problems(told, RULES, MOVES, concepts) == ["how_to_play gives away the order in fact 'order'"]
+    assert instruction_problems(told, RULES, MOVES, concepts) == ["the instructions give away the order in fact 'order'"]
 
 
 def test_fill_uses_the_games_rules_and_adds_the_reasoning_step():
@@ -102,6 +119,7 @@ def test_generation_sends_instruction_problems_back_and_keeps_the_instructions()
     result, client = generate(hardcoded, document())
     assert len(client.requests) == 2 and any("write {rounds}" in i for i in result.attempts[0].issues)
     assert result.manifest["how_to_play"] == MANIFEST["how_to_play"] and result.manifest["move_names"] == MANIFEST["move_names"]
+    assert result.manifest["gameplay_loop"] == MANIFEST["gameplay_loop"] and result.manifest["win_condition"] == MANIFEST["win_condition"]
 
 
 # --------------------------------------------------------------------------- approval and Add instructions
@@ -112,7 +130,7 @@ def old_engine(tmp_path):
     """A library holding a generated engine from before instructions were required, and a pack for it."""
     library = open_library(tmp_path / "library", tmp_path / "db.sqlite")
     files = {p.relative_to(EXAMPLE).as_posix(): p.read_bytes() for p in EXAMPLE.rglob("*") if p.is_file() and p.name != "manifest.json" and "__pycache__" not in p.parts}
-    bare = {k: v for k, v in MANIFEST.items() if k not in ("how_to_play", "move_names")}
+    bare = {k: v for k, v in MANIFEST.items() if k not in INSTRUCTION_KEYS}
     library.put_engine(bare, "draft", files=files)
     library.put_pack("punnett-duel-12-2", copy.deepcopy(PACK), CONCEPTS, EXTRACT)
     return tmp_path, library
@@ -128,8 +146,8 @@ def test_an_engine_without_instructions_cannot_be_approved(old_engine):
 
 def test_add_instructions_makes_the_next_version_which_can_be_approved(old_engine):
     tmp_path, _ = old_engine
-    hardcoded = {"how_to_play": steps("The game lasts 6 rounds.", "Click Predict or Pass this round.", "Win."), "move_names": MANIFEST["move_names"]}
-    good = {"how_to_play": MANIFEST["how_to_play"], "move_names": MANIFEST["move_names"]}
+    good = {k: MANIFEST[k] for k in INSTRUCTION_KEYS}
+    hardcoded = {**good, "how_to_play": steps("The game lasts 6 rounds.", "Click Predict or Pass this round.", "Win.")}
     fake = fake_client(hardcoded, good)
     client = TestClient(create_app(db_path=tmp_path / "db.sqlite", llm_opponent=None, web_dist=tmp_path / "x", pipeline_llm=StructuredLLM(fake)))
 

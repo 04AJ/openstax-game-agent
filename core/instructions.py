@@ -2,6 +2,8 @@
 
     "how_to_play": [{"title": "Your turn", "body": "Pick a card, then click Answer. A right answer scores +{correct_points}."}, ...]
     "move_names":  {"answer": "Answer", "pass": "Pass this round"}
+    "gameplay_loop": "Each round you ... The rival ... Right answers score +{correct_points}."
+    "win_condition": "After {rounds} rounds, the higher score wins."
 
 `how_to_play` is 3 to 6 steps: the goal, what the student does on a turn, scoring, what the
 rival does, and how the game ends. Numbers that are rules are placeholders (`{rounds}`), filled
@@ -10,6 +12,11 @@ from the game's own rules, so a settings preset that changes them shows the righ
 must be described in some step by that name. The steps describe rules, never content: no
 textbook answer, quote, or stage order. A claim-evidence-reasoning step is added when a game's
 settings turn it on (`fill`), so engines don't write one.
+
+`gameplay_loop` (two or three sentences: what the student does each round, what the rival does,
+how points are scored) and `win_condition` (one sentence: how the game ends and who wins, with
+any early end) describe the engine for instructors on the run page. They follow the same rules as
+the steps: placeholders for RULES numbers, no answers, no out-of-scope terms.
 
 `shape_problems` checks the manifest alone (approval uses it). `instruction_problems` is the full
 check the sandbox gates run, with the rules and move types a simulated game showed, and the
@@ -23,6 +30,7 @@ from typing import Any
 
 MIN_STEPS, MAX_STEPS = 3, 6
 TITLE_MAX, BODY_MAX = 60, 400
+LOOP_MAX, WIN_MAX = 600, 300  # characters of gameplay_loop and win_condition
 PLACEHOLDER = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
 NUMBER = re.compile(r"(?<![\w.])\d+(?:\.\d+)?(?![\w])")
 QUOTE_WINDOW = 6  # words: a step may not repeat this many consecutive words of a textbook quote
@@ -48,7 +56,24 @@ def shape_problems(manifest: dict[str, Any]) -> list[str]:
     names = manifest.get("move_names")
     if not isinstance(names, dict) or not names or not all(isinstance(k, str) and isinstance(v, str) and v.strip() for k, v in names.items()):
         problems.append('the manifest needs move_names: each student move type -> the name the screen gives it, e.g. {"pass": "Pass this round"}')
+    for key, most, what in (
+        ("gameplay_loop", LOOP_MAX, "two or three sentences on what happens each round: what the student does, what the rival does, how points are scored"),
+        ("win_condition", WIN_MAX, "one sentence on how the game ends and who wins, including any early end"),
+    ):
+        value = manifest.get(key)
+        if not isinstance(value, str) or not value.strip():
+            problems.append(f"the manifest needs {key}: {what}")
+        elif len(value) > most:
+            problems.append(f"{key} must be at most {most} characters")
     return problems
+
+
+def _texts(manifest: dict[str, Any]) -> list[tuple[str, str]]:
+    """(where, text) for every piece of instruction text."""
+    out = []
+    for i, step in enumerate(manifest["how_to_play"], 1):
+        out += [(f"how_to_play step {i}", step["title"]), (f"how_to_play step {i}", step["body"])]
+    return out + [("gameplay_loop", manifest["gameplay_loop"]), ("win_condition", manifest["win_condition"])]
 
 
 def instruction_problems(
@@ -67,16 +92,14 @@ def instruction_problems(
     names = manifest["move_names"]
     numbers = {_number(v): k for k, v in rules.items() if _is_number(v) and _number(v) >= 2}
 
-    for i, step in enumerate(steps, 1):
-        for part in ("title", "body"):
-            text = step[part]
-            for key in PLACEHOLDER.findall(text):
-                if key not in rules:
-                    problems.append(f"how_to_play step {i}: {{{key}}} is not a RULES key (RULES has {sorted(rules)})")
-            for found in NUMBER.findall(PLACEHOLDER.sub("", text)):
-                key = numbers.get(_number(found))
-                if key is not None:
-                    problems.append(f"how_to_play step {i} says {found}, which is RULES[{key!r}]: write {{{key}}} so a settings preset can change it")
+    for where, text in _texts(manifest):
+        for key in PLACEHOLDER.findall(text):
+            if key not in rules:
+                problems.append(f"{where}: {{{key}}} is not a RULES key (RULES has {sorted(rules)})")
+        for found in NUMBER.findall(PLACEHOLDER.sub("", text)):
+            key = numbers.get(_number(found))
+            if key is not None:
+                problems.append(f"{where} says {found}, which is RULES[{key!r}]: write {{{key}}} so a settings preset can change it")
 
     text = " ".join(f"{s['title']} {s['body']}" for s in steps).lower()
     for move in sorted(move_types):
@@ -86,19 +109,25 @@ def instruction_problems(
             problems.append(f"no how_to_play step describes the move {move!r} by its name {names[move]!r}")
 
     if concepts is not None:
-        problems += _answer_problems(text, concepts, pack)
+        everything = " ".join(t for _, t in _texts(manifest)).lower()
+        problems += _answer_problems(everything, concepts, pack)
         from core.validation.validate import scope_pattern
 
-        for term in sorted({m.group(0) for m in scope_pattern(concepts).finditer(text)}):
-            problems.append(f"how_to_play mentions {term!r}, which is outside this section")
+        for term in sorted({m.group(0) for m in scope_pattern(concepts).finditer(everything)}):
+            problems.append(f"the instructions mention {term!r}, which is outside this section")
     return list(dict.fromkeys(problems))
+
+
+def fill_text(text: str, rules: dict[str, Any]) -> str:
+    """Placeholders in one text replaced by the rules (unknown ones are left as they are)."""
+    return PLACEHOLDER.sub(lambda m: _show(rules[m.group(1)]) if m.group(1) in rules else m.group(0), text)
 
 
 def fill(steps: list[dict[str, Any]] | None, rules: dict[str, Any], cer: dict[str, Any] | None = None) -> list[dict[str, str]]:
     """The steps for one game: placeholders replaced by its rules, plus a claim-evidence-reasoning
     step when its settings turn that on."""
     def put(text: str) -> str:
-        return PLACEHOLDER.sub(lambda m: _show(rules[m.group(1)]) if m.group(1) in rules else m.group(0), text)
+        return fill_text(text, rules)
 
     out = [{"title": put(s["title"]), "body": put(s["body"])} for s in steps or []]
     mode = (cer or {}).get("mode", "off")
@@ -127,17 +156,17 @@ def _answer_problems(text: str, concepts: dict[str, Any], pack: dict[str, Any] |
         quote = re.findall(r"[a-z0-9']+", fact.get("quote", "").lower())
         for start in range(0, max(0, len(quote) - QUOTE_WINDOW + 1)):
             if f" {' '.join(quote[start:start + QUOTE_WINDOW])} " in joined:
-                problems.append(f"how_to_play repeats the textbook's words from fact {fact['id']!r}: describe the rules, not the content")
+                problems.append(f"the instructions repeat the textbook's words from fact {fact['id']!r}: describe the rules, not the content")
                 break
         for value in fact.get("fields", {}).values():
             if isinstance(value, str) and len(value) >= LONG_VALUE and value.lower() in text:
-                problems.append(f"how_to_play gives away an answer from fact {fact['id']!r} ({value!r})")
+                problems.append(f"the instructions give away an answer from fact {fact['id']!r} ({value!r})")
         items = fact.get("fields", {}).get("items")
         if fact.get("kind") == "ordering" and isinstance(items, list) and _in_order(text, items):
-            problems.append(f"how_to_play gives away the order in fact {fact['id']!r}")
+            problems.append(f"the instructions give away the order in fact {fact['id']!r}")
     for name, steps in _sequences(facts).items():
         if _in_order(text, steps):
-            problems.append(f"how_to_play gives away the order of {name!r}")
+            problems.append(f"the instructions give away the order of {name!r}")
     return problems
 
 

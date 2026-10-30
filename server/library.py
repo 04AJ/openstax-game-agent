@@ -6,6 +6,8 @@
     POST /api/library/settings                   a settings preset -> new version (draft)
     POST /api/library/games                      pair engine + pack + settings -> new game data (draft)
     POST /api/library/{kind}/{id}/v/{version}/approve
+    GET  /api/library/engines/{id}/v/{version}/overview   gameplay loop, win condition, origin, how to play (?settings=&settings_version=)
+    GET  /api/library/packs/{id}/v/{version}/overview     concepts applied and the passages the pack cites (core/overview.py)
 
 Packs and engines are added by the pipeline (later steps), not by hand through this API.
 """
@@ -19,6 +21,7 @@ from pydantic import BaseModel
 
 from core.instructions import shape_problems
 from core.library import KINDS, Entry, Library, LibraryError
+from core.overview import engine_origin, engine_overview, engine_rules, pack_overview
 from core.runs import RunStore
 
 Kind = Literal["engines", "packs", "settings", "games"]
@@ -98,6 +101,42 @@ def library_router(library: Library, runs: RunStore, built_in: Callable[[Entry],
             body["concepts"] = library.read(found, "concepts.json")
         if kind == "games":
             body["parts"] = {k: described(e) for k, e in library.resolve_game(id, version).items() if k != "game"}
+        return body
+
+    @router.get("/engines/{id}/v/{version}/overview")
+    def engine_panel(id: str, version: int, settings: str | None = None, settings_version: int | None = None) -> dict[str, Any]:
+        found = entry("engines", id, version)
+        manifest = library.read(found)
+        rules = engine_rules(manifest, found.path)
+        cer = None
+        if settings:
+            preset = library.read(entry("settings", settings, settings_version))
+            rules, cer = {**rules, **preset.get("rules", {})}, preset.get("cer")
+
+        def run_of(v: int) -> dict[str, Any] | None:
+            made = runs.run_for("engines", id, v)
+            return runs.get(made) if made else None
+
+        def parent_of(v: int) -> int | None:
+            try:
+                return library.get("engines", id, v).parent_version
+            except LibraryError:
+                return None
+
+        return engine_overview(manifest, rules, engine_origin(manifest, version, run_of, parent_of), cer)
+
+    @router.get("/packs/{id}/v/{version}/overview")
+    def pack_panel(id: str, version: int) -> dict[str, Any]:
+        found = entry("packs", id, version)
+        pack = library.read(found)
+        made = runs.run_for("packs", id, version)
+        run = runs.get(made) if made else None
+        selected = (run or {}).get("request", {}).get("concepts") if run and run.get("kind") == "generate" else None
+        body = pack_overview(pack, library.read(found, "concepts.json"), library.read(found, "extract.json"), selected or None)
+        try:  # what the engine's packs are made of, to match fact kinds against
+            body["engine_content"] = library.read(library.get("engines", pack.get("game", ""))).get("content")
+        except LibraryError:
+            body["engine_content"] = None
         return body
 
     @router.post("/settings")

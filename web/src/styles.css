@@ -3116,3 +3116,83 @@ a.home-button:focus-visible {
   margin: 4px 0 8px;
   overflow-wrap: anywhere;
 }
+
+/* Run page: the Engine and Pack panels in the Drafts box (DraftPanels.tsx) */
+.link-button {
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.draft-panel-row > td {
+  background: rgba(0, 0, 0, 0.025);
+  max-width: 0; /* the panel spans the row: its content (long passage lines) mustn't widen the table */
+  white-space: normal;
+}
+.draft-panel h4 {
+  margin: 14px 0 4px;
+}
+.draft-panel h4:first-child {
+  margin-top: 4px;
+}
+.draft-panel p {
+  margin: 4px 0;
+}
+.draft-panel .tag {
+  margin-left: 4px;
+}
+.origin-text {
+  margin: 4px 0 8px;
+  padding: 6px 10px;
+  border-left: 3px solid #c9c1b1;
+  white-space: pre-wrap;
+}
+.origin-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 6px 0;
+}
+.origin-facts dt {
+  font-weight: 700;
+}
+.origin-facts dd {
+  margin: 0;
+}
+.howto-list {
+  margin: 4px 0;
+  padding-left: 22px;
+}
+.passage-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.passage-fold > summary {
+  cursor: pointer;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  align-items: baseline;
+}
+.passage-where {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #8a6d3b;
+}
+.passage-first {
+  flex: 1 1 260px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.85rem;
+}
+.passage-fold[open] .passage-first {
+  display: none;
+}

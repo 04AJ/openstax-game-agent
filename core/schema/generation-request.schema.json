@@ -73,6 +73,12 @@
       "additionalProperties": false,
       "properties": {
         "genre": { "type": "string" },
+        "design": {
+          "description": "The researched design's name and gameplay as research wrote them, kept so the run page can show them when the instructor edited the gameplay first. Generation doesn't read it.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": { "name": { "type": "string" }, "description": { "type": "string" } }
+        },
         "content": {
           "type": "object",
           "additionalProperties": false,

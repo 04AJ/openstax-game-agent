@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../api";
 import type { LibraryEntry, LibraryKind, RecordedRequest, Ref, Run, RunStage } from "../types";
+import { EnginePanel, PackPanel } from "./DraftPanels";
 import { ProblemBanner, StatusBadge, estimatedCost, formatDate, generation, runKindLabel, useAction } from "./common";
 
 const STAGE_LABELS: Record<string, string> = {
@@ -29,6 +30,7 @@ export default function RunPage() {
   const { runId = "" } = useParams();
   const [run, setRun] = useState<Run | null>(null);
   const [parts, setParts] = useState<{ kind: LibraryKind; entry: LibraryEntry }[]>([]);
+  const [opened, setOpened] = useState<LibraryKind | null>(null); // the Engine or Pack row whose panel is open
   const [, loadProblem, load] = useAction();
   const [approving, approveProblem, runApprove, clearApprove] = useAction();
 
@@ -81,6 +83,8 @@ export default function RunPage() {
     return sum;
   }, {});
   const drafts = parts.filter((p) => p.entry.status === "draft");
+  const settingsPart = parts.find((p) => p.kind === "settings")?.entry;
+  const opens = (kind: LibraryKind) => kind === "engines" || kind === "packs";
   const planned = request ? ["extract", "concepts", ...("new" in request.engine ? ["engine"] : []), "pack", "save"] : [];
 
   function approveAll() {
@@ -151,10 +155,17 @@ export default function RunPage() {
             <table className="table">
               <tbody>
                 {parts.map((p) => (
-                  <tr key={p.kind}>
+                  <Fragment key={p.kind}>
+                  <tr className={opened === p.kind ? "opened" : undefined}>
                     <td>{p.kind === "games" ? "Game" : p.kind === "packs" ? "Pack" : p.kind === "engines" ? "Engine" : "Settings"}</td>
                     <td>
-                      {p.entry.name}
+                      {opens(p.kind) ? (
+                        <button className="link-button" aria-expanded={opened === p.kind} onClick={() => setOpened(opened === p.kind ? null : p.kind)}>
+                          {p.entry.name}
+                        </button>
+                      ) : (
+                        p.entry.name
+                      )}
                       {p.entry.run && p.entry.run !== run.id && (
                         <>
                           {" "}
@@ -172,7 +183,26 @@ export default function RunPage() {
                     <td>
                       <StatusBadge status={p.entry.status} />
                     </td>
+                    <td>
+                      {opens(p.kind) && (
+                        <button className="small ghost" aria-expanded={opened === p.kind} onClick={() => setOpened(opened === p.kind ? null : p.kind)}>
+                          {opened === p.kind ? "Close ▾" : "Open ▸"}
+                        </button>
+                      )}
+                    </td>
                   </tr>
+                  {opened === p.kind && (
+                    <tr className="draft-panel-row">
+                      <td colSpan={5}>
+                        {p.kind === "engines" ? (
+                          <EnginePanel entry={p.entry} settings={settingsPart && { id: settingsPart.id, version: settingsPart.version }} />
+                        ) : (
+                          <PackPanel entry={p.entry} />
+                        )}
+                      </td>
+                    </tr>
+                  )}
+                  </Fragment>
                 ))}
               </tbody>
             </table>

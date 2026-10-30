@@ -341,6 +341,8 @@ export interface EngineSuggestions {
 /** An engine brief from game research; an approved one rides along in engine.new.brief. */
 export interface EngineBrief {
   genre: string;
+  /** The researched name and gameplay as research wrote them (kept to show edits on the run page). */
+  design?: { name: string; description: string };
   content: { fact_kinds: string[]; calculators: string[] };
   answers: string;
   objectives: string[];
@@ -420,4 +422,51 @@ export interface LibraryVersions {
   kind: LibraryKind;
   latest: LibraryEntry;
   versions: LibraryEntry[];
+}
+
+/** GET /api/library/engines/{id}/v/{n}/overview (core/overview.py) */
+export interface EngineOverview {
+  name: string;
+  description: string;
+  genre: string | null;
+  gameplay_loop: string | null;
+  win_condition: string | null;
+  how_to_play: { title: string; body: string }[];
+  content: { fact_kinds: string[]; calculators: string[] } | null;
+  origin: GeneratedOrigin | WrittenOrigin;
+}
+
+/** An engine Claude generated: the instructor's gameplay text, or a researched brief (with any edit). */
+export interface GeneratedOrigin {
+  kind: "described" | "research";
+  run?: string;
+  name: string;
+  gameplay: string;
+  notes: string;
+  brief?: EngineBrief;
+  edited?: boolean;
+}
+
+export interface WrittenOrigin {
+  kind: "hand-written" | "built-in";
+  description: string;
+}
+
+/** GET /api/library/packs/{id}/v/{n}/overview (core/overview.py) */
+export interface PackOverview {
+  section: string;
+  concepts: {
+    id: string;
+    name: string;
+    selected: boolean;
+    items: string[];
+    facts_used: number;
+    facts_total: number;
+    fact_kinds: string[];
+    calculator: string | null;
+  }[];
+  unselected: { id: string; name: string }[];
+  passages: { id: string; heading_path: string[]; kind: string | null; text: string; cited_by: { concepts: string[]; items: string[] } }[];
+  counts: { items: number; concepts_used: number; concepts_total: number; passages_cited: number; passages_cited_by_items: number; passages_total: number };
+  engine_content: { fact_kinds: string[]; calculators: string[] } | null;
 }

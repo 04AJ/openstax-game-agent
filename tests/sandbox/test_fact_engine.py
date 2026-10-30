@@ -107,6 +107,8 @@ def document(**changes):
         "ui_game_tsx": UI,
         "how_to_play": manifest["how_to_play"],
         "move_names": manifest["move_names"],
+        "gameplay_loop": manifest["gameplay_loop"],
+        "win_condition": manifest["win_condition"],
     }
     return {**doc, **changes}
 

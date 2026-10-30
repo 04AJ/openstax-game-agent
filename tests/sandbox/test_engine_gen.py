@@ -42,6 +42,8 @@ def document(**changes):
         "ui_game_tsx": UI,
         "how_to_play": copy.deepcopy(MANIFEST["how_to_play"]),
         "move_names": dict(MANIFEST["move_names"]),
+        "gameplay_loop": MANIFEST["gameplay_loop"],
+        "win_condition": MANIFEST["win_condition"],
     }
     doc.update(changes)
     return doc

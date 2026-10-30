@@ -440,9 +440,10 @@ export default function GeneratePage() {
   );
 }
 
-/** The brief part of a research proposal (everything but its name and gameplay description). */
-function briefOf({ name: _name, description: _description, ...brief }: GameProposal): EngineBrief {
-  return brief;
+/** The brief part of a research proposal. Its name and gameplay ride along as `design`, so the run page
+ * can show them next to the instructor's edits; the request's own name and description are what's built. */
+function briefOf({ name, description, ...brief }: GameProposal): EngineBrief {
+  return { ...brief, design: { name, description } };
 }
 
 type PreviewConcept = ConceptPreview["concepts"][number];

@@ -37,6 +37,8 @@ FOUNDERS_ENGINE = {
         {"title": "Winning", "body": "Highest score after {rounds} rounds wins."},
     ],
     "move_names": {"breed": "Breed and settle", "test_cross": "Test cross"},
+    "gameplay_loop": "Each round you breed two of your colonies, predicting the offspring with a Punnett square first, or run a test cross to reveal hidden alleles. A right prediction earns +{prediction_bonus} supplies and settles a new colony; a wrong one pays the rival, which can contest the habitat. The rival breeds and settles too, offers trades, and explains every cross, citing the textbook; colonies whose animals fit their habitat produce supplies each round.",
+    "win_condition": "After {rounds} rounds, the higher score wins; equal scores are a tie.",
 }
 DEFAULT_PACK_ID = "founders-bio2e-12-2"
 DEFAULT_SETTINGS = {

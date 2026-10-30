@@ -43,5 +43,7 @@
   "move_names": {
     "answer": "Answer",
     "pass": "Pass this round"
-  }
+  },
+  "gameplay_loop": "Each round, up to {offered} question cards are on the table. You pick one and answer it (or pass): a right answer scores +{correct_points}, a wrong one gives the rival +{wrong_points}. Then the rival claims one of the cards left for +{claim_points} and explains your card, quoting the textbook passage.",
+  "win_condition": "After {rounds} rounds, the player with more points wins; equal scores are a tie."
 }

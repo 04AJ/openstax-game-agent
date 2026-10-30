@@ -1,7 +1,6 @@
 """Add instructions on how to play to an engine that has none (engines generated before they were required).
-
 Claude reads the engine (its manifest, engine.py, and ui/Game.tsx) and writes only the
-how_to_play steps and move_names, in the style of the reference engines. A copy of the engine
+how_to_play steps, move_names, gameplay_loop, and win_condition, in the style of the reference engines. A copy of the engine
 with those instructions must pass every sandbox gate, including the instructions gate, on a
 pack the engine already has; problems go back to Claude for another try. The result is the
 engine's manifest with the instructions added, saved by the caller as the engine's next draft
@@ -23,17 +22,19 @@ from core.sandbox.gates import run_gates
 from .engine_gen import DOCUMENT_SCHEMA, EXAMPLES
 from .llm import Attempt, StructuredLLM
 
+INSTRUCTION_KEYS = ("how_to_play", "move_names", "gameplay_loop", "win_condition")
+
 SCHEMA = {
     "type": "object",
-    "required": ["how_to_play", "move_names"],
-    "properties": {k: DOCUMENT_SCHEMA["properties"][k] for k in ("how_to_play", "move_names")},
+    "required": list(INSTRUCTION_KEYS),
+    "properties": {k: DOCUMENT_SCHEMA["properties"][k] for k in INSTRUCTION_KEYS},
     "additionalProperties": False,
 }
 
 SYSTEM = f"""\
 You write the instructions on how to play for an educational game engine built on OpenStax \
 Biology 2e: a turn-based game a student plays against a rival. You get the engine's code and \
-screen. Reply with how_to_play and move_names only.
+screen. Reply with how_to_play, move_names, gameplay_loop, and win_condition only.
 
 - how_to_play: {MIN_STEPS} to {MAX_STEPS} steps ({{title, body}}; titles up to {TITLE_MAX} \
 characters, bodies up to {BODY_MAX}) that teach a student who has never seen the game: the goal, \
@@ -47,13 +48,16 @@ example taken from the section.
 - Don't add a claim-evidence-reasoning step; the play page adds it when the settings turn it on.
 - move_names maps every student move type in student_moves() (the action's "type") to its \
 button's name on the screen.
+- gameplay_loop: two or three sentences for the instructor: what the student does each round, \
+what the rival does, and how points are scored. win_condition: one sentence on how the game ends \
+and who wins, including any early end. The same rules apply to both.
 
 Automatic checks enforce these rules; problems come back to you."""
 
 
 @dataclass
 class InstructionsResult:
-    manifest: dict[str, Any]  # the engine's manifest with how_to_play and move_names
+    manifest: dict[str, Any]  # the engine's manifest with the instructions added
     attempts: list[Attempt]
     usage: dict[str, int]
 
@@ -93,6 +97,6 @@ def _prompt(engine_dir: Path, manifest: dict[str, Any]) -> str:
             parts.append(f'<engine_file name="{rel}">\n{path.read_text(encoding="utf-8")}\n</engine_file>')
     for name, folder in EXAMPLES.items():
         ref = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
-        style = {"how_to_play": ref["how_to_play"], "move_names": ref["move_names"]}
+        style = {k: ref[k] for k in INSTRUCTION_KEYS}
         parts.append(f'<reference_instructions engine="{name}">\n{json.dumps(style, ensure_ascii=False, indent=1)}\n</reference_instructions>')
     return "\n\n".join(parts)

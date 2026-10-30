@@ -183,6 +183,22 @@ A generated run's page updates by itself while the run works. Each step takes a 
 
 When the run **succeeds**, a **Drafts** table lists what it saved (the pack and game, plus the engine for a new kind of game). Click **Preview the game** and play it through. When you're happy, click **Approve all**: it approves the engine, pack, settings, and game in that order, and the game appears on the students' start page.
 
+Before approving, open the **Engine** and **Pack** rows to see what you're approving. Click a name or **Open ▸**; one panel is open at a time. This works on every run page, for drafts and approved versions alike, and needs no Claude.
+
+- **The engine panel:**
+  - the **gameplay loop** (what happens each round);
+  - the **win condition**;
+  - **where it came from:**
+    - your own gameplay text and notes, word for word;
+    - or, for a researched design, its genre, what inspired it, why it fits, what it's made of, and its sources (if you edited the design before starting the run, both texts are shown);
+    - or "Written by hand" / "Built in";
+  - the **How to play** steps students see.
+
+  Numbers come from the game's settings, so a short preset shows its own round count. An engine made before these fields existed says "Not written yet"; use **Add instructions** in the Library.
+- **The pack panel:**
+  - **Concepts applied to the engine:** each concept, how many pack items use it, how many of its textbook facts the pack uses (for example "7 of 14"), and what kinds of facts they are. Kinds in blue are what this engine's packs are made of; computed concepts show their calculator. A concept you selected that nothing uses is marked **selected, not used**, and the section's other concepts are listed below.
+  - **Passages cited:** every textbook passage the pack draws on, in book order, with its heading and passage ID. Click one to unfold the textbook's own words, with what cites it: the pack items, and the concepts whose passages it belongs to.
+
 When the run **fails**, the error at the top says what went wrong, and the failed stage lists every problem from Claude's last attempt (earlier attempts are under **Earlier attempts**). Common causes are a section with too few concepts a game can use, or content that kept failing the textbook checks.
 
 **Duplicate and edit** opens the Generate page filled in with the run's choices and a new title and game id. Change what you need and start again.

@@ -4,7 +4,9 @@ import type {
   GameView,
   InstructionsJob,
   GenerationRequest,
+  EngineOverview,
   LibraryEntry,
+  PackOverview,
   LibraryKind,
   LibraryVersion,
   LibraryVersions,
@@ -70,6 +72,12 @@ export const api = {
       request<LibraryVersion>(`/api/library/${kind}/${encodeURIComponent(id)}/v/${version}`),
     approve: (kind: LibraryKind, id: string, version: number) =>
       request<LibraryEntry>(`/api/library/${kind}/${encodeURIComponent(id)}/v/${version}/approve`, { method: "POST" }),
+    engineOverview: (id: string, version: number, settings?: Ref) =>
+      request<EngineOverview>(
+        `/api/library/engines/${encodeURIComponent(id)}/v/${version}/overview` +
+          (settings ? `?settings=${encodeURIComponent(settings.id)}${settings.version ? `&settings_version=${settings.version}` : ""}` : ""),
+      ),
+    packOverview: (id: string, version: number) => request<PackOverview>(`/api/library/packs/${encodeURIComponent(id)}/v/${version}/overview`),
     addSettings: (settings: SettingsPreset) =>
       request<LibraryEntry>("/api/library/settings", { method: "POST", body: JSON.stringify(settings) }),
     pair: (body: { game_id: string; title: string; engine: Ref; pack: Ref; settings: Ref }) =>

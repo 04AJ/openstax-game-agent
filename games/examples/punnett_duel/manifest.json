@@ -47,5 +47,7 @@
   "move_names": {
     "predict": "Predict",
     "pass": "Pass this round"
-  }
+  },
+  "gameplay_loop": "Each round, up to {offered} cross cards are on the table. You pick one and predict the chance that an offspring shows the trait (or pass): a right prediction scores +{correct_points}, a wrong one gives the rival +{wrong_points}. Then the rival claims one of the crosses left for +{claim_points} and works out your cross with the calculator, citing the textbook passage.",
+  "win_condition": "After {rounds} rounds, the player with more points wins; equal scores are a tie."
 }
