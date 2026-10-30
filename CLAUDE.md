@@ -12,7 +12,7 @@ A pipeline (`core/pipeline`, run by the server) turns a textbook section into a 
 2. Map it to concepts and **textbook facts**.
 3. Pick an engine (an existing kind of game, or a new one Claude researches and writes), then build the game content from those concepts.
 
-**The textbook is the ground truth.** Every answer in every game is a fact the textbook states, stored with a word-for-word quote (`core/facts.py`), or, for the few topics that have one, an outcome a deterministic **calculator** computes (`core/calculators`; genetics is one plugin). The game never relies on the LLM to get the science right, and any chapter can become a game.
+**The textbook is the ground truth.** Every answer in every game is a fact the textbook states, stored with a word-for-word quote (`core/facts.py`), or, for the few topics that have one, an outcome a deterministic **calculator** computes (`core/calculators`; genetics is one plugin). The game never relies on the LLM to get the science right, and any chapter can become a game. `docs/agents.md` lists every Claude call (agent) with its checks and fallback, and diagrams the full data flow; add a row there for any new Claude call (a test enforces it).
 
 ## Founders (the game)
 

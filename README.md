@@ -10,6 +10,7 @@ Adharsh Vanchinathan, Alan Johnson, and Xinghe Chen.
 - [User guide](docs/user-guide.md): playing the games, and the instructor pages for building, previewing, and approving them.
 - [Developer documentation](docs/docs.md): how the framework is built, every API endpoint, and the tests.
 - [Adding an engine](docs/add-an-engine.md): writing a new kind of game by hand.
+- [Agents and data flow](docs/agents.md): every place Claude is called, what checks it, and a diagram of how a textbook section becomes a game.
 
 ## The framework
 

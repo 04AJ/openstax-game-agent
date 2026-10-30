@@ -6,7 +6,7 @@ The whole path has been run against the live API: on 2026-10-28, chapter 10 went
 
 ## Overview
 
-The framework turns a section of OpenStax Biology 2e into a turn-based game against an AI rival. Content flows through four layers:
+The framework turns a section of OpenStax Biology 2e into a turn-based game against an AI rival. [Agents and data flow](agents.md) lists every Claude call (what it reads and writes, what checks it, its fallback and cost) and draws the whole flow from the textbook to a student's screen. Content flows through four layers:
 
 ```
 textbook section ──pipeline──▶ concept map ──builder──▶ pack ─┐
@@ -578,7 +578,8 @@ Some embedded browsers refuse sandboxed iframes; regular browsers (Chrome, Edge,
 | `tests/pipeline/test_extractor.py` | Markup found across the whole book (empty labels, untitled sections, cross-module and broken links, subscripts in glossary terms). |
 | `tests/founders/` | Game rules, settings and CER modes, the AI rival and grounding, the game API. |
 | `tests/library/` | Versions, validation on write, pairing, approval, seeding. |
-| `tests/server/` | Games from game data, the library API, the web client fallback. |
+| `tests/server/` | Games from game data, the library API, the web client fallback, runs for every library version (`test_runs.py`), and the run page's engine and pack panels (`test_overview.py`). |
+| `tests/test_agents_doc.py` | `docs/agents.md` against the code: every module that calls Claude is in its table, every agent is in the data-flow diagram, the diagrams are well formed, and links resolve. |
 | `tests/test_game_interface.py` | Conformance, the registry, the generic opponent. |
 | `tests/test_fact_grounding.py` | Fact claims (each kind of wrong one), `fact_request` templates and misconceptions, and a tiny fact-based engine on §10.2 played to the end by the scripted rival with every explanation grounded. |
 | `tests/test_calculators.py` | The calculator registry: lookups, genetics through the registry, clashes, and a toy plugin that validation and the book index pick up with no genetics involved. |
@@ -592,5 +593,6 @@ Tests that need helpers from another test module import it by name (for example,
 - **Line endings:** the repository mixes LF and CRLF, and Git converts on commit. Scripted edits should keep each file's existing line endings.
 - **Commits:** one commit per change, on a branch (team work has been on `adharsh`; the default branch is `master`), ending with the co-author line when Claude helped.
 - **No hardcoded genetics:** genetics wording and logic live only in `core/genetics`, `core/calculators/genetics.py`, `games/founders/`, and `games/examples/punnett_duel/`. New code that needs a computed answer adds a calculator plugin (see Calculators); everything else works from textbook facts.
+- **New Claude calls:** add a row and a section to [agents.md](agents.md); `tests/test_agents_doc.py` fails until you do.
 - **Fake Claude in tests:** every LLM path (concept mapping, packs, engine generation, ranking, research, the opponent) is tested with a fake client. Live runs are manual and need the user's approval for the cost.
 - **License:** content derived from Biology 2e is CC BY-NC-SA 4.0. Packs and concept maps carry attribution and stay non-commercial and share-alike.

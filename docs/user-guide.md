@@ -50,7 +50,7 @@ Every game explains itself: the first time you play a kind of game, its **❓ Ho
 
 ## For instructors
 
-Open http://127.0.0.1:8000/instructor, or click **Instructor** on the start page. The tabs across the top are the five instructor pages:
+Open http://127.0.0.1:8000/instructor, or click **Instructor** on the start page. For a picture of what happens behind these pages, and of where Claude is used and how its work is checked against the textbook, see [Agents and data flow](agents.md). The tabs across the top are the five instructor pages:
 
 | Tab | What you do there |
 |---|---|
