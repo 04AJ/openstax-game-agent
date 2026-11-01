@@ -78,6 +78,7 @@ openstax-game-agent/
 ├── skills/openstax-section-extractor/              # the CNXML extractor (CLI and importable)
 ├── docs/                                           # docs.md, user-guide.md, add-an-engine.md
 ├── tests/
+├── Dockerfile, docker-compose.yml                 # the container image (see docs/docs.md, Docker)
 └── data/                                           # runtime state (gitignored)
 ```
 
@@ -144,6 +145,8 @@ cd web && npm install && npm run build && cd ..
 .venv/Scripts/python -m uvicorn server.main:app      # then open http://127.0.0.1:8000
 .venv/Scripts/python -m pytest
 ```
+
+Or, with Docker: `docker compose up --build` (data in the `founders-data` volume; see `docs/docs.md` → Docker).
 
 Set `ANTHROPIC_API_KEY` (or run `ant auth login`) before starting the server to enable the AI rival and the pipeline. Without credentials, the scripted rival, the library, settings, and pairing still work.
 

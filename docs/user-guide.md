@@ -14,6 +14,8 @@ Someone on the team runs the server once; everyone else uses it in a browser. Th
 
 Open http://127.0.0.1:8000.
 
+With Docker, `docker compose up --build` does the setup and starts the server in one step. In that case everything the server stores is in a Docker volume instead of `data/`; see the [README](../README.md#or-run-it-in-docker).
+
 To use Claude, give the server Anthropic credentials before starting it: set `ANTHROPIC_API_KEY`, or run `ant auth login`. Claude powers two things:
 
 - the **AI rival** in games (without credentials, students play the scripted rival);

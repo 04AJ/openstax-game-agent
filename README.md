@@ -89,6 +89,16 @@ export ANTHROPIC_API_KEY=sk-ant-...             # PowerShell: $env:ANTHROPIC_API
 .venv/Scripts/python -m uvicorn server.main:app
 ```
 
+### Or run it in Docker
+
+With Docker installed, one command builds and starts everything (Python, the built web client, and the Node.js that engine generation needs). No virtual environment or npm install is needed:
+
+```bash
+docker compose up --build
+```
+
+Then open http://127.0.0.1:8000. Set `ANTHROPIC_API_KEY` in your shell (or in a `.env` file next to `docker-compose.yml`) first to enable Claude. Games, the library, and runs are kept in the `founders-data` volume, so they survive restarts; `docker compose down -v` deletes them.
+
 The same credentials let instructors build new games at http://127.0.0.1:8000/instructor (see the [user guide](docs/user-guide.md#for-instructors)). Settings and development commands are in the [developer documentation](docs/docs.md#setup-and-commands).
 
 ### How to play

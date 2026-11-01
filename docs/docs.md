@@ -55,6 +55,7 @@ Two rules hold everywhere:
 | `tests/` | pytest suites, one folder per area. |
 | `docs/` | This document, the user guide, and the guide to adding an engine. |
 | `data/` | Runtime state: SQLite, the library, and pipeline runs. Gitignored. |
+| `Dockerfile`, `docker-compose.yml`, `.dockerignore` | The container image and how to run it (see Docker). |
 
 ## Setup and commands
 
@@ -74,6 +75,26 @@ cd web && npm install && npm run build && cd ..
 | Type-check and build the client | `npm run build` in `web/` |
 | Validate a concept map or pack | `.venv/Scripts/validate-pack <files>` |
 | Extract a section | `.venv/Scripts/python skills/openstax-section-extractor/scripts/extract.py 12.2 --ref <sha>` |
+
+### Docker
+
+`Dockerfile` builds one image in two stages:
+
+1. **web:** `node:22.11.0-bookworm-slim` runs `npm ci` and `npm run build` in `web/`.
+2. **runtime:** `python:3.11.10-slim-bookworm` installs the package editable with the `server`, `llm`, and `extract` extras (editable, so the code finds `content/`, `packs/`, and `web/` beside it). It also gets the Node.js binary, `web/node_modules`, and `web/dist` from the first stage. Node and `node_modules` are there at run time because engine generation builds each new engine's screen with the client's Vite (`core/sandbox/ui_build.py`).
+
+The server runs as a non-root `app` user on `0.0.0.0:8000`, with `FOUNDERS_DB=/app/data/founders.sqlite`, so all runtime state is in the `/app/data` volume. A health check polls `/api/opponents`. `.dockerignore` keeps `.git`, `.venv`, `.env`, `data/`, build output, and `tests/` out of the image. `docker-compose.yml` publishes port 8000 on 127.0.0.1 only, passes `ANTHROPIC_API_KEY` through from the shell or `.env`, and keeps `/app/data` in the named volume `founders-data`.
+
+The container also wraps the engine sandbox. A generated engine already runs in its own process with no Anthropic credentials; inside the container, that process can't reach the host's files either.
+
+| Task | Command |
+|---|---|
+| Build and start | `docker compose up --build` |
+| Stop (keep data) | `docker compose down` |
+| Stop and delete the data | `docker compose down -v` |
+| Logs | `docker compose logs -f app` |
+
+The image has no `tests/`; run the tests with the virtual environment.
 
 ### Environment variables
 
@@ -579,6 +600,7 @@ Some embedded browsers refuse sandboxed iframes; regular browsers (Chrome, Edge,
 | `tests/founders/` | Game rules, settings and CER modes, the AI rival and grounding, the game API. |
 | `tests/library/` | Versions, validation on write, pairing, approval, seeding. |
 | `tests/server/` | Games from game data, the library API, the web client fallback, runs for every library version (`test_runs.py`), and the run page's engine and pack panels (`test_overview.py`). |
+| `tests/test_container.py` | The Docker files: exact base image versions, `.dockerignore` covering everything `.gitignore` does plus `.git` and `.env`, copied paths that exist, and a non-root server on `0.0.0.0` with its data in `/app/data`. |
 | `tests/test_agents_doc.py` | `docs/agents.md` against the code: every module that calls Claude is in its table, every agent is in the data-flow diagram, the diagrams are well formed, and links resolve. |
 | `tests/test_game_interface.py` | Conformance, the registry, the generic opponent. |
 | `tests/test_fact_grounding.py` | Fact claims (each kind of wrong one), `fact_request` templates and misconceptions, and a tiny fact-based engine on §10.2 played to the end by the scripted rival with every explanation grounded. |

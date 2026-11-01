@@ -1,0 +1,16 @@
+# docker compose up --build    then open http://127.0.0.1:8000
+# The AI rival and the pipeline need ANTHROPIC_API_KEY set in your shell (or a .env file here).
+services:
+  app:
+    build: .
+    image: openstax-game-agent
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    volumes:
+      - founders-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  founders-data:
