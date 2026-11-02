@@ -97,7 +97,7 @@ With Docker installed, one command builds and starts everything (Python, the bui
 docker compose up --build
 ```
 
-Then open http://127.0.0.1:8000. Set `ANTHROPIC_API_KEY` in your shell (or in a `.env` file next to `docker-compose.yml`) first to enable Claude. Games, the library, and runs are kept in the `founders-data` volume, so they survive restarts; `docker compose down -v` deletes them.
+Then open http://127.0.0.1:8000. Set `ANTHROPIC_API_KEY` in your shell (or in a `.env` file next to `docker-compose.yml`) first to enable Claude. The library, pipeline runs, and the event log are kept in the `founders-data` volume, so they survive restarts (a game in progress does not: games in play live in the server's memory); `docker compose down -v` deletes them. On Windows, run the command in a WSL terminal with Docker Desktop's WSL integration on.
 
 The same credentials let instructors build new games at http://127.0.0.1:8000/instructor (see the [user guide](docs/user-guide.md#for-instructors)). Settings and development commands are in the [developer documentation](docs/docs.md#setup-and-commands).
 
