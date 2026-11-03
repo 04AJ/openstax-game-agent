@@ -1,0 +1,17 @@
+{
+  "schema_version": "0.1",
+  "game_id": "mendel-circuit",
+  "title": "Mendel Circuit",
+  "engine": {
+    "id": "mendel-circuit",
+    "version": 1
+  },
+  "pack": {
+    "id": "mendel-circuit",
+    "version": 1
+  },
+  "settings": {
+    "id": "default",
+    "version": 1
+  }
+}

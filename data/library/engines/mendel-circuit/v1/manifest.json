@@ -1,0 +1,63 @@
+{
+  "engine_id": "mendel-circuit",
+  "name": "Mendel Circuit",
+  "description": "The student runs a kennel of fictional racing hounds (an invented species, not real dogs) and races a rival kennel through a 12-round season. Each hound has four traits, such as leg length, muscle type, lung capacity and coat, and each trait is one gene following one inheritance pattern from the section. The student only sees each hound's phenotype. Each round has two parts. First the student either breeds two of their hounds or runs a test cross on one to reveal a hidden carrier. Before a breeding, the student picks one trait and predicts the offspring's phenotype ratio for that trait; a correct prediction earns a bonus point, and the puppy joins the kennel with its traits from the cross. Then the student picks their champion and it races the rival kennel's champion on the circuit. Each round's race is one event (top speed, strength or endurance, in turn), and a hound's racing score for that event comes from its phenotypes. The faster hound wins the race and 3 points. Early rounds use only dominant and recessive traits; later rounds add incomplete dominance, codominance, an X-linked trait and a lethal allele that can end a line. The rival kennel breeds and races the same way. The kennel with the most points after 12 rounds wins the season.",
+  "builtin": false,
+  "entry": "engine.py",
+  "pack_schema": "pack.schema.json",
+  "example_pack": "example-pack.json",
+  "score_field": "score",
+  "ui": "ui",
+  "how_to_play": [
+    {
+      "title": "Your goal",
+      "body": "Run a kennel of racing hounds and finish the season of {rounds} rounds with more points than the rival kennel. You see each hound's traits; a genotype shows under a trait once you know it. New traits arrive as the season goes on."
+    },
+    {
+      "title": "Pick your champion",
+      "body": "Click a hound card, then click Enter as champion. This is free and does not end your turn. Your champion races this round's event on the circuit."
+    },
+    {
+      "title": "Breed, test, or just race",
+      "body": "Then do one thing. Select a female and a male, pick a trait, fill in the Punnett grid by clicking its boxes, and click Breed. Or select one hound, pick a trait, and click Test cross to reveal its genotype. Or click Just race."
+    },
+    {
+      "title": "Scoring",
+      "body": "A right Punnett grid scores +{bonus_points}. The champion with the higher racing score for the event wins +{race_points}; equal scores give no points. Racing scores are a game rule: points for each trait the hound shows."
+    },
+    {
+      "title": "Your kennel",
+      "body": "A puppy joins your kennel unless its genotype is lethal, which ends that line. Some hounds fade and retire at age {onset_age}. A kennel holds {kennel_size} hounds; the oldest retire to make room, but never your champion."
+    },
+    {
+      "title": "The rival and the end",
+      "body": "Each round the rival kennel breeds its best pair and races its best hound. After your turn the rival explains your cross or test cross. After the last round, the kennel with more points wins."
+    }
+  ],
+  "move_names": {
+    "enter": "Enter as champion",
+    "breed": "Breed",
+    "test_cross": "Test cross",
+    "rest": "Just race"
+  },
+  "gameplay_loop": "Each round the student enters a champion, then breeds a female and a male after predicting one trait's Punnett grid (+{bonus_points} if right), test crosses one hound to reveal a genotype, or just races. The rival kennel breeds its best pair and explains the student's cross with the calculator and a textbook quote. The two champions race the round's event, and the higher racing score (a game rule) wins +{race_points}.",
+  "win_condition": "After {rounds} rounds, the kennel with more points wins; equal points are a tie.",
+  "content": {
+    "fact_kinds": [
+      "cause_effect",
+      "definition",
+      "function",
+      "property"
+    ],
+    "min_facts": 4,
+    "calculators": [
+      "codominance",
+      "dominant_lethal",
+      "incomplete_dominance",
+      "monohybrid_cross",
+      "recessive_lethal",
+      "test_cross",
+      "x_linked"
+    ]
+  }
+}

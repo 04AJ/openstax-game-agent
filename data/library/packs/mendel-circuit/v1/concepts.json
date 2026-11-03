@@ -1,0 +1,2785 @@
+{
+  "schema_version": "0.2",
+  "section": {
+    "number": "12.2",
+    "title": "Characteristics and Traits"
+  },
+  "source": {
+    "extract": "extract.json",
+    "commit": "89c14e6d065606fdbe1e696ce2e8d9612a080147"
+  },
+  "license": {
+    "name": "CC BY-NC-SA 4.0",
+    "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "attribution": "Derived from Biology 2e by Mary Ann Clark, Matthew Douglas, and Jung Choi, OpenStax. Access for free at https://openstax.org/books/biology-2e. Licensed under CC BY-NC-SA 4.0; this concept map is non-commercial and shared under the same license."
+  },
+  "out_of_scope": {
+    "topics": [
+      "dihybrid crosses",
+      "independent assortment",
+      "epistasis",
+      "gene linkage",
+      "recombination",
+      "pedigree charts"
+    ],
+    "terms": [
+      "dihybrid",
+      "epista*",
+      "independent assortment",
+      "recombina*",
+      "crossing over",
+      "linked genes",
+      "gene linkage",
+      "pedigree chart"
+    ]
+  },
+  "learning_objectives": [
+    "Explain the relationship between genotypes and phenotypes in dominant and recessive gene systems",
+    "Develop a Punnett square to calculate the expected proportions of genotypes and phenotypes in a monohybrid cross",
+    "Explain the purpose and methods of a test cross",
+    "Identify non-Mendelian inheritance patterns such as incomplete dominance, codominance, recessive lethals, multiple alleles, and sex linkage"
+  ],
+  "concepts": [
+    {
+      "id": "genotype-phenotype",
+      "name": "Genotype, phenotype, and dominant/recessive alleles",
+      "summary": "A genotype is the pair of alleles an organism carries; its phenotype is the trait you can observe. With a dominant and a recessive allele, homozygous dominant and heterozygous individuals look the same, and the recessive trait appears only in homozygous recessive individuals.",
+      "objectives": [
+        0
+      ],
+      "passages": [
+        "fs-id2315387",
+        "fs-id1386877",
+        "fs-id1983358",
+        "fs-id2121321",
+        "fs-id1432196",
+        "tab-ch12-02-01",
+        "fs-id2891392",
+        "fs-id2570415",
+        "fs-id1433200",
+        "fs-id1418594",
+        "fs-id1266118",
+        "fs-id2024502",
+        "fs-id1451758",
+        "fs-id2186982",
+        "fs-id1708092",
+        "fs-id2951937"
+      ],
+      "primary_passage": "fs-id1432196",
+      "prerequisites": [],
+      "adapter": "monohybrid_cross",
+      "example_gene": "pea_seed_color",
+      "problem_templates": [
+        {
+          "id": "phenotype-of-offspring",
+          "ask": "phenotype_ratio",
+          "prompt": "Two true-breeding parents, {parent1} and {parent2}, are crossed for {gene}. What phenotype will the offspring show?"
+        }
+      ],
+      "textbook_checks": [
+        {
+          "passage": "fs-id2121321",
+          "gene": "pea_seed_color",
+          "parent1": "Y/Y",
+          "parent2": "y/y",
+          "expect": {
+            "genotypes": {
+              "Y/y": "1"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "monohybrid-cross",
+      "name": "Monohybrid cross and the Punnett square",
+      "summary": "A Punnett square lists each parent's gametes along the top and side; every box is an equally likely offspring genotype. A cross between two heterozygotes gives a 1:2:1 genotypic ratio and, with complete dominance, a 3:1 phenotypic ratio.",
+      "objectives": [
+        1
+      ],
+      "passages": [
+        "fs-id2491691",
+        "fs-id1552731",
+        "fig-ch12_02_01",
+        "fs-id1780695",
+        "fs-id1883145",
+        "fs-id1208428",
+        "fs-id1358050",
+        "fs-id1479978",
+        "fs-id1560616",
+        "fs-id1305673"
+      ],
+      "primary_passage": "fs-id1780695",
+      "prerequisites": [
+        "genotype-phenotype"
+      ],
+      "adapter": "monohybrid_cross",
+      "example_gene": "pea_seed_color",
+      "problem_templates": [
+        {
+          "id": "predict-phenotype-ratio",
+          "ask": "phenotype_ratio",
+          "prompt": "You cross {parent1} with {parent2} for {gene}. Predict the phenotypic ratio of the offspring."
+        },
+        {
+          "id": "predict-genotype-ratio",
+          "ask": "genotype_ratio",
+          "prompt": "Draw the Punnett square for {parent1} x {parent2}. What is the genotypic ratio?"
+        },
+        {
+          "id": "phenotype-probability",
+          "ask": "phenotype_probability",
+          "prompt": "What is the probability that one offspring of {parent1} x {parent2} is {phenotype}?"
+        }
+      ],
+      "textbook_checks": [
+        {
+          "passage": "fs-id1780695",
+          "gene": "pea_seed_color",
+          "parent1": "Y/y",
+          "parent2": "Y/y",
+          "expect": {
+            "genotype_ratio": [
+              [
+                "Y/Y",
+                1
+              ],
+              [
+                "Y/y",
+                2
+              ],
+              [
+                "y/y",
+                1
+              ]
+            ],
+            "phenotype_ratio": [
+              [
+                "yellow",
+                3
+              ],
+              [
+                "green",
+                1
+              ]
+            ]
+          }
+        },
+        {
+          "passage": "fs-id1552731",
+          "gene": "pea_seed_color",
+          "parent1": "Y/Y",
+          "parent2": "y/y",
+          "expect": {
+            "phenotypes": {
+              "yellow": "1"
+            }
+          }
+        },
+        {
+          "passage": "fs-id1883145",
+          "gene": "pea_seed_color",
+          "parent1": "y/y",
+          "parent2": "y/y",
+          "expect": {
+            "phenotypes": {
+              "green": "1"
+            }
+          }
+        },
+        {
+          "passage": "fs-id1208428",
+          "gene": "pea_seed_color",
+          "parent1": "Y/y",
+          "parent2": "Y/y",
+          "expect": {
+            "genotypes": {
+              "Y/Y": "1/4",
+              "Y/y": "1/2",
+              "y/y": "1/4"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "test-cross",
+      "name": "Test cross",
+      "summary": "To find out whether an individual showing the dominant trait is homozygous or heterozygous, cross it with a homozygous recessive individual. All dominant offspring point to a homozygote; any recessive offspring prove a heterozygote, which gives a 1:1 ratio.",
+      "objectives": [
+        2
+      ],
+      "passages": [
+        "fs-id1404094",
+        "fig-ch12_02_02",
+        "fs-id2306577",
+        "fs-id1375603",
+        "eip-849",
+        "fs-idm50905248"
+      ],
+      "primary_passage": "fs-id1404094",
+      "prerequisites": [
+        "genotype-phenotype",
+        "monohybrid-cross"
+      ],
+      "adapter": "test_cross",
+      "example_gene": "pea_seed_shape",
+      "problem_templates": [
+        {
+          "id": "design-test-cross",
+          "ask": "test_cross_inference",
+          "prompt": "Your colony shows {phenotype} for {gene}, but you do not know its genotype. Which partner should you cross it with, and what offspring would each possible genotype produce?"
+        },
+        {
+          "id": "interpret-test-cross",
+          "ask": "test_cross_inference",
+          "prompt": "A {phenotype} parent was test-crossed and produced the offspring shown. Which genotypes could the parent have?"
+        }
+      ],
+      "textbook_checks": [
+        {
+          "passage": "fs-id1404094",
+          "gene": "pea_seed_shape",
+          "phenotype": "round",
+          "expect": {
+            "tester": "r/r",
+            "candidates.R/R.phenotypes": {
+              "round": "1"
+            },
+            "candidates.R/r.phenotype_ratio": [
+              [
+                "round",
+                1
+              ],
+              [
+                "wrinkled",
+                1
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "incomplete-dominance",
+      "name": "Incomplete dominance",
+      "summary": "Neither allele is completely dominant, so the heterozygote shows an intermediate phenotype, as with pink snapdragons from red and white parents. The alleles do not blend: a pink self-cross gives red, pink, and white offspring in a 1:2:1 ratio.",
+      "objectives": [
+        3
+      ],
+      "passages": [
+        "fs-id2951937",
+        "fs-id1871522",
+        "fig-ch12_02_04",
+        "fs-id1634454",
+        "fs-id2012396",
+        "fs-id889146"
+      ],
+      "primary_passage": "fs-id1871522",
+      "prerequisites": [
+        "monohybrid-cross"
+      ],
+      "adapter": "incomplete_dominance",
+      "example_gene": "snapdragon_flower_color",
+      "problem_templates": [
+        {
+          "id": "predict-phenotype-ratio",
+          "ask": "phenotype_ratio",
+          "prompt": "Neither {gene} allele is completely dominant. Predict the phenotypic ratio of {parent1} x {parent2}."
+        },
+        {
+          "id": "phenotype-probability",
+          "ask": "phenotype_probability",
+          "prompt": "What fraction of {parent1} x {parent2} offspring will be {phenotype}?"
+        }
+      ],
+      "textbook_checks": [
+        {
+          "passage": "fs-id1871522",
+          "gene": "snapdragon_flower_color",
+          "parent1": "CW/CW",
+          "parent2": "CR/CR",
+          "expect": {
+            "phenotypes": {
+              "pink": "1"
+            },
+            "genotypes": {
+              "CR/CW": "1"
+            }
+          }
+        },
+        {
+          "passage": "fs-id1871522",
+          "gene": "snapdragon_flower_color",
+          "parent1": "CR/CW",
+          "parent2": "CR/CW",
+          "expect": {
+            "genotype_ratio": [
+              [
+                "CR/CR",
+                1
+              ],
+              [
+                "CR/CW",
+                2
+              ],
+              [
+                "CW/CW",
+                1
+              ]
+            ],
+            "phenotype_ratio": [
+              [
+                "red",
+                1
+              ],
+              [
+                "pink",
+                2
+              ],
+              [
+                "white",
+                1
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "codominance",
+      "name": "Codominance",
+      "summary": "Both alleles are fully and simultaneously expressed in the heterozygote, as in the MN blood groups where heterozygotes carry both M and N antigens. The three genotypes look different, and a heterozygote cross still gives 1:2:1.",
+      "objectives": [
+        3
+      ],
+      "passages": [
+        "fs-id1684660",
+        "fs-id846953",
+        "eip-929",
+        "fs-id1209293",
+        "fs-id889146"
+      ],
+      "primary_passage": "fs-id1684660",
+      "prerequisites": [
+        "monohybrid-cross",
+        "incomplete-dominance"
+      ],
+      "adapter": "codominance",
+      "example_gene": "mn_blood_group",
+      "problem_templates": [
+        {
+          "id": "predict-phenotype-ratio",
+          "ask": "phenotype_ratio",
+          "prompt": "Both {gene} alleles are expressed in heterozygotes. Predict the phenotypic ratio of {parent1} x {parent2}."
+        },
+        {
+          "id": "phenotype-probability",
+          "ask": "phenotype_probability",
+          "prompt": "What is the probability that an offspring of {parent1} x {parent2} is {phenotype}?"
+        }
+      ],
+      "textbook_checks": [
+        {
+          "passage": "fs-id1684660",
+          "gene": "mn_blood_group",
+          "parent1": "LM/LN",
+          "parent2": "LM/LN",
+          "expect": {
+            "genotype_ratio": [
+              [
+                "LM/LM",
+                1
+              ],
+              [
+                "LM/LN",
+                2
+              ],
+              [
+                "LN/LN",
+                1
+              ]
+            ],
+            "phenotype_ratio": [
+              [
+                "M",
+                1
+              ],
+              [
+                "MN",
+                2
+              ],
+              [
+                "N",
+                1
+              ]
+            ]
+          }
+        },
+        {
+          "passage": "eip-929",
+          "gene": "chicken_feather_color",
+          "parent1": "FB/FB",
+          "parent2": "FW/FW",
+          "expect": {
+            "phenotypes": {
+              "black with white speckles": "1"
+            }
+          }
+        },
+        {
+          "passage": "eip-929",
+          "gene": "chicken_feather_color",
+          "parent1": "FB/FW",
+          "parent2": "FB/FW",
+          "expect": {
+            "phenotypes": {
+              "black": "1/4",
+              "black with white speckles": "1/2",
+              "white": "1/4"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multiple-alleles",
+      "name": "Multiple alleles",
+      "summary": "A population can hold more than two alleles of a gene, though each diploid individual carries only two. The alleles can form a dominance hierarchy, as in rabbit coat color, or include codominant pairs, as in ABO blood types.",
+      "objectives": [
+        3
+      ],
+      "passages": [
+        "fs-id1386877",
+        "fs-id1708092",
+        "fs-id1788534",
+        "fig-ch12_02_05",
+        "fs-id1627512",
+        "fs-id1407578",
+        "fig-ch12_02_06",
+        "fs-id1209293",
+        "fs-id889146"
+      ],
+      "primary_passage": "fs-id1708092",
+      "prerequisites": [
+        "monohybrid-cross",
+        "codominance"
+      ],
+      "adapter": "multiple_alleles",
+      "example_gene": "abo_blood_type",
+      "problem_templates": [
+        {
+          "id": "predict-phenotype-ratio",
+          "ask": "phenotype_ratio",
+          "prompt": "{gene} has more than two alleles in the population. Predict the phenotypic ratio of {parent1} x {parent2}."
+        },
+        {
+          "id": "phenotype-probability",
+          "ask": "phenotype_probability",
+          "prompt": "What is the probability that an offspring of {parent1} x {parent2} is {phenotype}?"
+        }
+      ],
+      "textbook_checks": [
+        {
+          "passage": "fs-id1209293",
+          "gene": "abo_blood_type",
+          "parent1": "IA/i",
+          "parent2": "IB/i",
+          "expect": {
+            "phenotypes.AB": "1/4"
+          }
+        },
+        {
+          "passage": "fs-id1788534",
+          "gene": "rabbit_coat_color",
+          "parent1": "C+/ch",
+          "parent2": "ch/c",
+          "expect": {
+            "phenotypes": {
+              "brown": "1/2",
+              "Himalayan": "1/2"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "x-linked",
+      "name": "X-linked inheritance",
+      "summary": "A gene on the X but not the Y chromosome is X-linked. Males are hemizygous, with one allele that always shows, so recessive X-linked traits appear more often in males, and reciprocal crosses give different results.",
+      "objectives": [
+        3
+      ],
+      "passages": [
+        "fs-id2626283",
+        "fs-id1837277",
+        "fig-ch12_02_09",
+        "fs-id2026183",
+        "fig-ch12_02_10",
+        "fs-id1703217",
+        "fs-id1281610",
+        "fs-id1805225",
+        "fig-ch12_02_11",
+        "fs-id787904",
+        "fs-id1341900",
+        "fs-id1272913",
+        "fs-id1435962",
+        "fs-id1788278",
+        "fs-idm23331376",
+        "fs-id889146"
+      ],
+      "primary_passage": "fs-id2026183",
+      "prerequisites": [
+        "monohybrid-cross"
+      ],
+      "adapter": "x_linked",
+      "example_gene": "drosophila_eye_color",
+      "problem_templates": [
+        {
+          "id": "predict-by-sex",
+          "ask": "phenotype_ratio_by_sex",
+          "prompt": "{gene} is X-linked. For {parent1} x {parent2}, predict the phenotypic ratio among {sex} offspring."
+        },
+        {
+          "id": "phenotype-probability",
+          "ask": "phenotype_probability",
+          "prompt": "What is the probability that an offspring of {parent1} x {parent2} is a {sex} with {phenotype}?"
+        }
+      ],
+      "textbook_checks": [
+        {
+          "passage": "fs-id2026183",
+          "gene": "drosophila_eye_color",
+          "parent1": "W/W",
+          "parent2": "w/Y",
+          "expect": {
+            "phenotypes": {
+              "red eyes": "1"
+            },
+            "genotypes": {
+              "W/w": "1/2",
+              "W/Y": "1/2"
+            }
+          }
+        },
+        {
+          "passage": "fs-id2026183",
+          "gene": "drosophila_eye_color",
+          "parent1": "W/w",
+          "parent2": "W/Y",
+          "expect": {
+            "by_sex.female.phenotypes": {
+              "red eyes": "1"
+            },
+            "by_sex.male.phenotype_ratio": [
+              [
+                "red eyes",
+                1
+              ],
+              [
+                "white eyes",
+                1
+              ]
+            ]
+          }
+        },
+        {
+          "passage": "fs-id2026183",
+          "gene": "drosophila_eye_color",
+          "parent1": "w/w",
+          "parent2": "W/Y",
+          "expect": {
+            "genotypes": {
+              "W/w": "1/2",
+              "w/Y": "1/2"
+            },
+            "by_sex.female.phenotypes": {
+              "red eyes": "1"
+            },
+            "by_sex.male.phenotypes": {
+              "white eyes": "1"
+            }
+          }
+        },
+        {
+          "passage": "fs-id2026183",
+          "gene": "drosophila_eye_color",
+          "parent1": "W/w",
+          "parent2": "w/Y",
+          "expect": {
+            "by_sex.female.phenotype_ratio": [
+              [
+                "red eyes",
+                1
+              ],
+              [
+                "white eyes",
+                1
+              ]
+            ],
+            "by_sex.male.phenotype_ratio": [
+              [
+                "red eyes",
+                1
+              ],
+              [
+                "white eyes",
+                1
+              ]
+            ]
+          }
+        },
+        {
+          "passage": "fig-ch12_02_11",
+          "gene": "drosophila_eye_color",
+          "parent1": "W/w",
+          "parent2": "W/Y",
+          "expect": {
+            "by_sex.male.phenotypes.white eyes": "1/2",
+            "by_sex.female.phenotypes": {
+              "red eyes": "1"
+            },
+            "genotypes.W/w": "1/4"
+          }
+        }
+      ]
+    },
+    {
+      "id": "recessive-lethal",
+      "name": "Recessive lethal alleles",
+      "summary": "A recessive lethal allele kills only when homozygous. In a cross between heterozygotes, the quarter of offspring that are homozygous recessive die, so the survivors show a 2:1 ratio of heterozygotes to wild-type homozygotes. The heterozygote may look normal or, as with Curly wings in Drosophila, have its own nonlethal phenotype.",
+      "objectives": [
+        3
+      ],
+      "passages": [
+        "fs-id1446426",
+        "fs-id1381737",
+        "fs-id1456791",
+        "fs-id1381227",
+        "fs-id889146"
+      ],
+      "primary_passage": "fs-id1381737",
+      "prerequisites": [
+        "monohybrid-cross"
+      ],
+      "adapter": "recessive_lethal",
+      "example_gene": "essential_gene",
+      "problem_templates": [
+        {
+          "id": "predict-surviving-ratio",
+          "ask": "genotype_ratio",
+          "prompt": "Two homozygous recessive {gene} alleles are lethal before birth. What genotypic ratio will you see among surviving offspring of {parent1} x {parent2}?"
+        },
+        {
+          "id": "lethal-fraction",
+          "ask": "lethal_fraction",
+          "prompt": "What fraction of conceptions from {parent1} x {parent2} will not survive?"
+        }
+      ],
+      "textbook_checks": [
+        {
+          "passage": "fs-id1446426",
+          "gene": "essential_gene",
+          "parent1": "A/a",
+          "parent2": "A/a",
+          "expect": {
+            "lethal_fraction": "1/4"
+          }
+        },
+        {
+          "passage": "fs-id1381737",
+          "gene": "essential_gene",
+          "parent1": "A/a",
+          "parent2": "A/a",
+          "expect": {
+            "genotype_ratio": [
+              [
+                "A/A",
+                1
+              ],
+              [
+                "A/a",
+                2
+              ]
+            ]
+          }
+        },
+        {
+          "passage": "fs-id1381737",
+          "gene": "drosophila_curly_wings",
+          "parent1": "Cy/+",
+          "parent2": "Cy/+",
+          "expect": {
+            "phenotype_ratio": [
+              [
+                "curly wings",
+                2
+              ],
+              [
+                "straight wings",
+                1
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "dominant-lethal",
+      "name": "Dominant lethal alleles",
+      "summary": "A dominant lethal allele kills even in heterozygotes, so it normally lasts only one generation. It can be passed on only when it acts after reproductive age, as in Huntington's disease, where a heterozygous parent passes the allele to half of their children.",
+      "objectives": [
+        3
+      ],
+      "passages": [
+        "fs-id1442169",
+        "fig-ch12_02_12",
+        "fs-id1386248",
+        "tab-ch12-02-01",
+        "eip-575",
+        "fs-id889146"
+      ],
+      "primary_passage": "fs-id1442169",
+      "prerequisites": [
+        "monohybrid-cross"
+      ],
+      "adapter": "dominant_lethal",
+      "example_gene": "huntington_disease",
+      "problem_templates": [
+        {
+          "id": "phenotype-probability",
+          "ask": "phenotype_probability",
+          "prompt": "One parent carries a late-acting dominant lethal {gene} allele ({parent1} x {parent2}). What fraction of offspring will eventually be {phenotype}?"
+        }
+      ],
+      "textbook_checks": [
+        {
+          "passage": "fs-id1442169",
+          "gene": "huntington_disease",
+          "parent1": "H/h",
+          "parent2": "h/h",
+          "expect": {
+            "phenotypes.Huntington disease (late onset)": "1/2",
+            "lethal_fraction": "0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "pedigree-analysis",
+      "name": "Pedigree analysis",
+      "summary": "Because test crosses in humans are unethical and impractical, geneticists infer genotypes and inheritance patterns from family pedigrees.",
+      "objectives": [
+        0
+      ],
+      "passages": [
+        "fs-id2072227",
+        "fig-ch12_02_03",
+        "fs-id1730970",
+        "fs-idm8187536"
+      ],
+      "primary_passage": "fs-id2072227",
+      "prerequisites": [
+        "genotype-phenotype",
+        "test-cross"
+      ],
+      "adapter": null,
+      "unsupported_reason": "Needs a multi-generation pedigree inference adapter; core.genetics only crosses two known parents."
+    },
+    {
+      "id": "zw-sex-linkage",
+      "name": "Sex linkage when females are hemizygous (birds)",
+      "summary": "In some groups, such as birds, the female has the non-homologous sex chromosomes, so sex-linked traits appear more often in females.",
+      "objectives": [
+        3
+      ],
+      "passages": [
+        "fs-id1967538"
+      ],
+      "primary_passage": "fs-id1967538",
+      "prerequisites": [
+        "x-linked"
+      ],
+      "adapter": null,
+      "unsupported_reason": "The x_linked adapter assumes XX females and XY males; a ZW variant is not implemented."
+    },
+    {
+      "id": "haploid-inheritance",
+      "name": "Alleles in haploid organisms (malaria drug resistance)",
+      "summary": "Haploid Plasmodium falciparum needs only one drug-resistant allele to express resistance, and multiple resistant alleles of the dhps gene have spread through populations.",
+      "objectives": [
+        3
+      ],
+      "passages": [
+        "fs-id2337029",
+        "fig-ch12_02_07",
+        "fs-id1568867",
+        "fs-id2177106"
+      ],
+      "primary_passage": "fs-id1568867",
+      "prerequisites": [
+        "multiple-alleles"
+      ],
+      "adapter": null,
+      "unsupported_reason": "Haploid inheritance and population-level spread have no adapter; all adapters model diploid crosses."
+    }
+  ],
+  "misconceptions": [
+    {
+      "id": "same-phenotype-same-genotype",
+      "concept": "genotype-phenotype",
+      "wrong_idea": "Individuals that look the same must have the same genotype, so a dominant-looking parent always breeds true.",
+      "correction": "Homozygous dominant and heterozygous individuals have the same phenotype but different genotypes; the heterozygote can pass on the hidden recessive allele.",
+      "passages": [
+        "fs-id1432196",
+        "fs-id1983358"
+      ],
+      "signature": {
+        "gene": "pea_seed_color",
+        "parent1": "Y/y",
+        "parent2": "Y/y",
+        "field": "phenotypes",
+        "wrong_answer": {
+          "yellow": "1"
+        }
+      }
+    },
+    {
+      "id": "dominant-means-common",
+      "concept": "genotype-phenotype",
+      "wrong_idea": "A dominant allele is the most common allele in a population.",
+      "correction": "Dominance describes how alleles interact in a heterozygote, not how common they are; the most common form is the wild type, and a variant can be dominant or recessive to it.",
+      "passages": [
+        "fs-id1708092",
+        "eip-575"
+      ],
+      "corrected_by": [
+        "wild-type-definition",
+        "variant-recessive-or-dominant"
+      ]
+    },
+    {
+      "id": "heterozygote-counted-once",
+      "concept": "monohybrid-cross",
+      "wrong_idea": "In Yy x Yy, the heterozygote appears once in the Punnett square, giving a 1:1:1 genotypic ratio.",
+      "correction": "There are two ways to get Yy (Y from the egg and y from the sperm, or the reverse); both are counted, giving 1:2:1.",
+      "passages": [
+        "fs-id1780695"
+      ],
+      "signature": {
+        "gene": "pea_seed_color",
+        "parent1": "Y/y",
+        "parent2": "Y/y",
+        "field": "genotype_ratio",
+        "wrong_answer": [
+          [
+            "Y/Y",
+            1
+          ],
+          [
+            "Y/y",
+            1
+          ],
+          [
+            "y/y",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "ratio-is-exact-count",
+      "concept": "monohybrid-cross",
+      "wrong_idea": "A 3:1 ratio means exactly three of every four offspring will show the dominant trait.",
+      "correction": "Punnett ratios are probabilities; Mendel saw approximately 3:1 only with large sample sizes, and small samples can differ.",
+      "passages": [
+        "fs-id1780695",
+        "fs-id2306577"
+      ],
+      "corrected_by": [
+        "ratio-needs-large-samples",
+        "fertilization-is-random"
+      ]
+    },
+    {
+      "id": "all-dominant-proves-homozygous",
+      "concept": "test-cross",
+      "wrong_idea": "If a test cross produces only dominant-phenotype offspring, the parent is definitely homozygous.",
+      "correction": "A heterozygote produces recessive offspring half the time, so a few dominant offspring cannot rule it out; only a recessive offspring is decisive.",
+      "passages": [
+        "fs-id2306577",
+        "fs-id1404094"
+      ],
+      "corrected_by": [
+        "test-cross-heterozygote-result"
+      ]
+    },
+    {
+      "id": "test-cross-with-dominant-partner",
+      "concept": "test-cross",
+      "wrong_idea": "Crossing the unknown with a homozygous dominant partner works just as well as a test cross.",
+      "correction": "A homozygous dominant partner masks the unknown parent's alleles, so every offspring shows the dominant trait; the homozygous recessive partner lets each allele from the unknown parent show.",
+      "passages": [
+        "fs-id1404094",
+        "eip-849"
+      ],
+      "corrected_by": [
+        "test-cross-partner"
+      ]
+    },
+    {
+      "id": "heterozygote-blends-permanently",
+      "concept": "incomplete-dominance",
+      "wrong_idea": "An intermediate heterozygote means the alleles blended, so pink x pink gives only pink.",
+      "correction": "Alleles keep their integrity; a pink self-cross gives red, pink, and white offspring in a 1:2:1 ratio.",
+      "passages": [
+        "fs-id2951937",
+        "fs-id1871522"
+      ],
+      "signature": {
+        "gene": "snapdragon_flower_color",
+        "parent1": "CR/CW",
+        "parent2": "CR/CW",
+        "field": "phenotypes",
+        "wrong_answer": {
+          "pink": "1"
+        }
+      }
+    },
+    {
+      "id": "codominance-is-blending",
+      "concept": "codominance",
+      "wrong_idea": "Codominance and incomplete dominance are the same thing: the heterozygote is in between.",
+      "correction": "In incomplete dominance the heterozygote is intermediate; in codominance both alleles are fully expressed at once, such as both M and N antigens.",
+      "passages": [
+        "fs-id1684660",
+        "fs-id846953",
+        "fs-id1634454"
+      ],
+      "corrected_by": [
+        "codominance-definition",
+        "mn-heterozygotes-express-both"
+      ]
+    },
+    {
+      "id": "individual-carries-many-alleles",
+      "concept": "multiple-alleles",
+      "wrong_idea": "When a gene has several alleles, one individual can carry three or more of them.",
+      "correction": "Multiple alleles exist at the population level; each diploid individual carries only two.",
+      "passages": [
+        "fs-id1708092",
+        "fs-id889146"
+      ],
+      "corrected_by": [
+        "two-alleles-per-individual",
+        "multiple-alleles-in-populations"
+      ]
+    },
+    {
+      "id": "wild-type-always-dominant",
+      "concept": "multiple-alleles",
+      "wrong_idea": "The wild-type allele is always dominant over mutant alleles.",
+      "correction": "Wild type is often dominant, but a mutant allele can be dominant over all others, as with Antennapedia in Drosophila.",
+      "passages": [
+        "fs-id1407578",
+        "fs-id1708092"
+      ],
+      "corrected_by": [
+        "mutant-can-dominate"
+      ]
+    },
+    {
+      "id": "sons-inherit-x-from-father",
+      "concept": "x-linked",
+      "wrong_idea": "Sons inherit X-linked traits from their father.",
+      "correction": "A son receives his only X from his mother and the Y from his father, so his X-linked phenotype comes from his mother's alleles.",
+      "passages": [
+        "fs-id2026183",
+        "fs-id1281610"
+      ],
+      "signature": {
+        "gene": "drosophila_eye_color",
+        "parent1": "W/W",
+        "parent2": "w/Y",
+        "field": "by_sex.male.phenotypes",
+        "wrong_answer": {
+          "white eyes": "1"
+        }
+      }
+    },
+    {
+      "id": "reciprocal-crosses-match",
+      "concept": "x-linked",
+      "wrong_idea": "Swapping which parent shows the trait does not change the offspring, just as in Mendel's pea crosses.",
+      "correction": "For a gene on the X chromosome, reciprocal crosses give different offspring ratios because males pass their X only to daughters.",
+      "passages": [
+        "fs-id1837277",
+        "fs-id2026183"
+      ],
+      "signature": {
+        "gene": "drosophila_eye_color",
+        "parent1": "w/w",
+        "parent2": "W/Y",
+        "field": "phenotypes",
+        "wrong_answer": {
+          "red eyes": "1"
+        }
+      }
+    },
+    {
+      "id": "males-can-be-carriers",
+      "concept": "x-linked",
+      "wrong_idea": "A male can be an unaffected carrier of an X-linked recessive allele.",
+      "correction": "Males are hemizygous: with only one X-linked allele, whatever they carry is expressed. Carriers are heterozygous females.",
+      "passages": [
+        "fs-id1837277",
+        "fs-id1341900",
+        "fs-id1805225"
+      ],
+      "corrected_by": [
+        "hemizygous-definition"
+      ]
+    },
+    {
+      "id": "lethal-ignored-in-ratio",
+      "concept": "recessive-lethal",
+      "wrong_idea": "A cross between carriers of a recessive lethal still gives the usual 1:2:1 or 3:1 among offspring you can observe.",
+      "correction": "Homozygous recessive offspring die before birth, so observed offspring are 1 homozygous dominant : 2 heterozygous.",
+      "passages": [
+        "fs-id1381737",
+        "fs-id1381227"
+      ],
+      "signature": {
+        "gene": "drosophila_curly_wings",
+        "parent1": "Cy/+",
+        "parent2": "Cy/+",
+        "field": "phenotype_ratio",
+        "wrong_answer": [
+          [
+            "curly wings",
+            3
+          ],
+          [
+            "straight wings",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "dominant-lethal-cannot-persist",
+      "concept": "dominant-lethal",
+      "wrong_idea": "A dominant lethal allele can never be passed to the next generation.",
+      "correction": "If it acts after reproductive age, carriers can have children first; a heterozygous Huntington's parent passes the allele to half of their offspring.",
+      "passages": [
+        "fs-id1442169"
+      ],
+      "signature": {
+        "gene": "huntington_disease",
+        "parent1": "H/h",
+        "parent2": "h/h",
+        "field": "phenotypes.Huntington disease (late onset)",
+        "wrong_answer": "0"
+      }
+    },
+    {
+      "id": "intermediate-looks-dominant",
+      "concept": "incomplete-dominance",
+      "wrong_idea": "A cross of two intermediate heterozygotes gives a 3:1 ratio, as with a dominant allele.",
+      "correction": "Neither allele is completely dominant, so each genotype has its own phenotype and the ratio is 1:2:1.",
+      "passages": [
+        "fs-id1871522"
+      ],
+      "signature": {
+        "gene": "snapdragon_flower_color",
+        "parent1": "CR/CW",
+        "parent2": "CR/CW",
+        "field": "phenotype_ratio",
+        "wrong_answer": [
+          [
+            "red",
+            3
+          ],
+          [
+            "white",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "carrier-mother-all-sons-affected",
+      "concept": "x-linked",
+      "wrong_idea": "Every son of a carrier mother shows the recessive X-linked trait.",
+      "correction": "A carrier mother passes the recessive allele to only half of her sons.",
+      "passages": [
+        "fs-id1281610",
+        "fig-ch12_02_11"
+      ],
+      "signature": {
+        "gene": "drosophila_eye_color",
+        "parent1": "W/w",
+        "parent2": "W/Y",
+        "field": "by_sex.male.phenotypes",
+        "wrong_answer": {
+          "white eyes": "1"
+        }
+      }
+    },
+    {
+      "id": "no-offspring-lost",
+      "concept": "recessive-lethal",
+      "wrong_idea": "No offspring are lost in a cross between two carriers of a recessive lethal allele.",
+      "correction": "One quarter of the offspring are homozygous for the lethal allele and do not survive.",
+      "passages": [
+        "fs-id1446426"
+      ],
+      "signature": {
+        "gene": "essential_gene",
+        "parent1": "A/a",
+        "parent2": "A/a",
+        "field": "lethal_fraction",
+        "wrong_answer": "0"
+      }
+    },
+    {
+      "id": "test-cross-heterozygote-all-dominant",
+      "concept": "test-cross",
+      "wrong_idea": "A heterozygous parent in a test cross gives only dominant-phenotype offspring.",
+      "correction": "A heterozygote test-crossed with a homozygous recessive gives dominant and recessive offspring 1:1.",
+      "passages": [
+        "fs-id1404094"
+      ],
+      "corrected_by": [
+        "test-cross-heterozygote-result"
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "id": "phenotype-definition",
+      "concept": "genotype-phenotype",
+      "kind": "definition",
+      "statement": "An organism's phenotype is the observable traits it expresses.",
+      "passage": "fs-id1983358",
+      "quote": "The observable traits expressed by an organism are referred to as its phenotype",
+      "fields": {
+        "term": "phenotype",
+        "meaning": "observable traits expressed by an organism"
+      }
+    },
+    {
+      "id": "genotype-definition",
+      "concept": "genotype-phenotype",
+      "kind": "definition",
+      "statement": "An organism's genotype is its underlying genetic makeup, including alleles that are not expressed.",
+      "passage": "fs-id1983358",
+      "quote": "An organism’s underlying genetic makeup, consisting of both physically visible and non-expressed alleles, is called its genotype",
+      "fields": {
+        "term": "genotype",
+        "meaning": "underlying genetic makeup"
+      }
+    },
+    {
+      "id": "allele-definition",
+      "concept": "genotype-phenotype",
+      "kind": "definition",
+      "statement": "Alleles are gene variants at the same location on homologous chromosomes.",
+      "passage": "fs-id1386877",
+      "quote": "Gene variants that arise by mutation and exist at the same relative locations on homologous chromosomes are called alleles",
+      "fields": {
+        "term": "allele",
+        "meaning": "gene variants"
+      }
+    },
+    {
+      "id": "homozygous-definition",
+      "concept": "genotype-phenotype",
+      "kind": "definition",
+      "statement": "A homozygous organism has two identical alleles for a gene.",
+      "passage": "fs-id2121321",
+      "quote": "Diploid organisms that are homozygous at a given gene, or locus, have two identical alleles for that gene on their homologous chromosomes",
+      "fields": {
+        "term": "homozygous",
+        "meaning": "two identical alleles"
+      }
+    },
+    {
+      "id": "heterozygous-definition",
+      "concept": "genotype-phenotype",
+      "kind": "definition",
+      "statement": "A heterozygous organism has two different alleles for a gene.",
+      "passage": "fs-id2121321",
+      "quote": "all of the offspring were heterozygous for the contrasting trait, meaning that their genotype reflected that they had different alleles for the gene being examined",
+      "fields": {
+        "term": "heterozygous",
+        "meaning": "different alleles for the gene"
+      }
+    },
+    {
+      "id": "dominant-and-heterozygous-look-alike",
+      "concept": "genotype-phenotype",
+      "kind": "property",
+      "statement": "Homozygous dominant and heterozygous organisms look the same: different genotypes, same phenotype.",
+      "passage": "fs-id1432196",
+      "quote": "homozygous dominant and heterozygous organisms will look identical (that is, they will have different genotypes but the same phenotype)",
+      "fields": {
+        "subject": "homozygous dominant and heterozygous organisms",
+        "property": "different genotypes but the same phenotype"
+      }
+    },
+    {
+      "id": "recessive-seen-only-in-homozygotes",
+      "concept": "genotype-phenotype",
+      "kind": "property",
+      "statement": "A recessive trait shows only in homozygous recessive individuals.",
+      "passage": "fs-id1432196",
+      "quote": "The traits of the recessive allele will only be observed in homozygous recessive individuals",
+      "fields": {
+        "subject": "traits of the recessive allele",
+        "property": "only be observed in homozygous recessive individuals"
+      }
+    },
+    {
+      "id": "wild-type-definition",
+      "concept": "genotype-phenotype",
+      "kind": "definition",
+      "statement": "The wild type is the most common phenotype or genotype among wild animals.",
+      "passage": "fs-id1708092",
+      "quote": "the convention is to denote the most common phenotype or genotype among wild animals as the wild type",
+      "fields": {
+        "term": "wild type",
+        "meaning": "most common phenotype or genotype among wild animals"
+      }
+    },
+    {
+      "id": "variant-recessive-or-dominant",
+      "concept": "genotype-phenotype",
+      "kind": "property",
+      "statement": "A variant can be either recessive or dominant to the wild-type allele.",
+      "passage": "fs-id1708092",
+      "quote": "The variant may be recessive or dominant to the wild-type allele",
+      "fields": {
+        "subject": "variant",
+        "property": "recessive or dominant to the wild-type allele"
+      }
+    },
+    {
+      "id": "monohybrid-cross-definition",
+      "concept": "monohybrid-cross",
+      "kind": "definition",
+      "statement": "A monohybrid cross is between two true-breeding parents that differ in one characteristic.",
+      "passage": "fs-id2491691",
+      "quote": "When fertilization occurs between two true-breeding parents that differ in only one characteristic, the process is called a monohybrid cross",
+      "fields": {
+        "term": "monohybrid cross",
+        "meaning": "two true-breeding parents that differ in only one characteristic"
+      }
+    },
+    {
+      "id": "punnett-square-purpose",
+      "concept": "monohybrid-cross",
+      "kind": "function",
+      "statement": "A Punnett square applies probability to predict the outcomes of a cross and how often each occurs.",
+      "passage": "fs-id1552731",
+      "quote": "A Punnett square, devised by the British geneticist Reginald Punnett, can be drawn that applies the rules of probability to predict the possible outcomes of a genetic cross or mating and their expected frequencies",
+      "fields": {
+        "structure": "Punnett square",
+        "function": "predict the possible outcomes of a genetic cross"
+      }
+    },
+    {
+      "id": "four-allele-combinations",
+      "concept": "monohybrid-cross",
+      "kind": "quantity",
+      "statement": "A self-cross of a heterozygote gives four possible allele combinations.",
+      "passage": "fs-id1780695",
+      "quote": "the offspring can potentially have one of four allele combinations",
+      "fields": {
+        "subject": "allele combinations",
+        "value": 4
+      }
+    },
+    {
+      "id": "ratio-needs-large-samples",
+      "concept": "monohybrid-cross",
+      "kind": "property",
+      "statement": "Mendel saw the expected ratio only approximately, and only with large samples.",
+      "passage": "fs-id1780695",
+      "quote": "working with large sample sizes, Mendel observed approximately this ratio",
+      "fields": {
+        "subject": "Mendel",
+        "property": "large sample sizes"
+      }
+    },
+    {
+      "id": "fertilization-is-random",
+      "concept": "monohybrid-cross",
+      "kind": "cause_effect",
+      "statement": "Fertilization is random, so each combination of alleles is equally likely.",
+      "passage": "fs-id1780695",
+      "quote": "Because fertilization is a random event, we expect each combination to be equally likely",
+      "fields": {
+        "cause": "fertilization is a random event",
+        "effect": "each combination to be equally likely"
+      }
+    },
+    {
+      "id": "test-cross-definition",
+      "concept": "test-cross",
+      "kind": "definition",
+      "statement": "A test cross crosses a dominant-expressing individual of unknown genotype with a homozygous recessive individual.",
+      "passage": "fs-id1375603",
+      "quote": "test cross: cross between a dominant expressing individual with an unknown genotype and a homozygous recessive individual",
+      "fields": {
+        "term": "test cross",
+        "meaning": "cross between a dominant expressing individual with an unknown genotype and a homozygous recessive individual"
+      }
+    },
+    {
+      "id": "test-cross-partner",
+      "concept": "test-cross",
+      "kind": "property",
+      "statement": "In a test cross, the partner is always homozygous recessive.",
+      "passage": "fs-id1404094",
+      "quote": "In a test cross, the dominant-expressing organism is crossed with an organism that is homozygous recessive for the same characteristic",
+      "fields": {
+        "subject": "dominant-expressing organism",
+        "property": "crossed with an organism that is homozygous recessive"
+      }
+    },
+    {
+      "id": "test-cross-homozygote-result",
+      "concept": "test-cross",
+      "kind": "cause_effect",
+      "statement": "If the unknown parent is homozygous, every offspring shows the dominant trait.",
+      "passage": "fs-id1404094",
+      "quote": "If the dominant-expressing organism is a homozygote, then all F₁ offspring will be heterozygotes expressing the dominant trait",
+      "fields": {
+        "cause": "the dominant-expressing organism is a homozygote",
+        "effect": "all F₁ offspring will be heterozygotes expressing the dominant trait"
+      }
+    },
+    {
+      "id": "test-cross-heterozygote-result",
+      "concept": "test-cross",
+      "kind": "cause_effect",
+      "statement": "If the unknown parent is heterozygous, half the offspring are recessive homozygotes.",
+      "passage": "fs-id1404094",
+      "quote": "if the dominant expressing organism is a heterozygote, the F₁ offspring will exhibit a 1:1 ratio of heterozygotes and recessive homozygotes",
+      "fields": {
+        "cause": "the dominant expressing organism is a heterozygote",
+        "effect": "1:1 ratio of heterozygotes and recessive homozygotes"
+      }
+    },
+    {
+      "id": "incomplete-dominance-definition",
+      "concept": "incomplete-dominance",
+      "kind": "definition",
+      "statement": "In incomplete dominance, the heterozygote shows an intermediate phenotype.",
+      "passage": "fs-id1634454",
+      "quote": "incomplete dominance: in a heterozygote, expression of two contrasting alleles such that the individual displays an intermediate phenotype",
+      "fields": {
+        "term": "incomplete dominance",
+        "meaning": "intermediate phenotype"
+      }
+    },
+    {
+      "id": "snapdragon-pink",
+      "concept": "incomplete-dominance",
+      "kind": "cause_effect",
+      "statement": "Crossing white and red snapdragons gives pink-flowered offspring.",
+      "passage": "fs-id1871522",
+      "quote": "a cross between a homozygous parent with white flowers (C^WC^W) and a homozygous parent with red flowers (C^RC^R) will produce offspring with pink flowers",
+      "fields": {
+        "cause": "a homozygous parent with white flowers",
+        "effect": "offspring with pink flowers"
+      }
+    },
+    {
+      "id": "codominance-definition",
+      "concept": "codominance",
+      "kind": "definition",
+      "statement": "In codominance, a heterozygote fully expresses both alleles at once.",
+      "passage": "fs-id846953",
+      "quote": "codominance: in a heterozygote, complete and simultaneous expression of both alleles for the same characteristic",
+      "fields": {
+        "term": "codominance",
+        "meaning": "complete and simultaneous expression of both alleles"
+      }
+    },
+    {
+      "id": "mn-blood-groups",
+      "concept": "codominance",
+      "kind": "example",
+      "statement": "Human MN blood groups are an example of codominance.",
+      "passage": "fs-id1684660",
+      "quote": "An example of codominance is the MN blood groups of humans",
+      "fields": {
+        "example": "MN blood groups",
+        "of": "codominance"
+      }
+    },
+    {
+      "id": "mn-heterozygotes-express-both",
+      "concept": "codominance",
+      "kind": "property",
+      "statement": "MN heterozygotes express both alleles equally.",
+      "passage": "fs-id1684660",
+      "quote": "heterozygotes (L^ML^N) express both alleles equally",
+      "fields": {
+        "subject": "heterozygotes",
+        "property": "express both alleles equally"
+      }
+    },
+    {
+      "id": "two-alleles-per-individual",
+      "concept": "multiple-alleles",
+      "kind": "quantity",
+      "statement": "A diploid individual has only two alleles for a gene.",
+      "passage": "fs-id1708092",
+      "quote": "individual humans (and all diploid organisms) can only have two alleles for a given gene",
+      "fields": {
+        "subject": "alleles for a given gene",
+        "value": 2
+      }
+    },
+    {
+      "id": "multiple-alleles-in-populations",
+      "concept": "multiple-alleles",
+      "kind": "location",
+      "statement": "Multiple alleles exist across a population, not within one individual.",
+      "passage": "fs-id1708092",
+      "quote": "multiple alleles may exist at the population level",
+      "fields": {
+        "item": "multiple alleles",
+        "place": "population level"
+      }
+    },
+    {
+      "id": "rabbit-coat-color",
+      "concept": "multiple-alleles",
+      "kind": "example",
+      "statement": "Rabbit coat color is an example of multiple alleles.",
+      "passage": "fs-id1788534",
+      "quote": "An example of multiple alleles is coat color in rabbits",
+      "fields": {
+        "example": "coat color in rabbits",
+        "of": "multiple alleles"
+      }
+    },
+    {
+      "id": "four-rabbit-alleles",
+      "concept": "multiple-alleles",
+      "kind": "quantity",
+      "statement": "The rabbit c gene has four alleles.",
+      "passage": "fs-id1788534",
+      "quote": "four alleles exist for the c gene",
+      "fields": {
+        "subject": "c gene",
+        "value": 4
+      }
+    },
+    {
+      "id": "mutant-can-dominate",
+      "concept": "multiple-alleles",
+      "kind": "property",
+      "statement": "A mutant allele can be dominant over every other allele, wild type included.",
+      "passage": "fs-id1407578",
+      "quote": "one mutant allele can be dominant over all other phenotypes, including the wild type",
+      "fields": {
+        "subject": "one mutant allele",
+        "property": "dominant over all other phenotypes"
+      }
+    },
+    {
+      "id": "hemizygous-definition",
+      "concept": "x-linked",
+      "kind": "definition",
+      "statement": "Males are hemizygous: they have only one allele for each X-linked characteristic.",
+      "passage": "fs-id1837277",
+      "quote": "Males are said to be hemizygous, because they have only one allele for any X-linked characteristic",
+      "fields": {
+        "term": "hemizygous",
+        "meaning": "only one allele for any X-linked characteristic"
+      }
+    },
+    {
+      "id": "reciprocal-crosses-differ",
+      "concept": "x-linked",
+      "kind": "cause_effect",
+      "statement": "For an X-linked gene, reciprocal crosses give different offspring ratios.",
+      "passage": "fs-id1837277",
+      "quote": "Because of the location of the eye-color gene, reciprocal crosses do not produce the same offspring ratios",
+      "fields": {
+        "cause": "location of the eye-color gene",
+        "effect": "reciprocal crosses do not produce the same offspring ratios"
+      }
+    },
+    {
+      "id": "human-sex-chromosomes",
+      "concept": "x-linked",
+      "kind": "comparison",
+      "statement": "Human females have two X chromosomes; males have an X and a Y.",
+      "passage": "fs-id2626283",
+      "quote": "human females have a homologous pair of X chromosomes, whereas human males have an XY chromosome pair",
+      "fields": {
+        "subject": "human females",
+        "other": "human males",
+        "difference": "homologous pair of X chromosomes"
+      }
+    },
+    {
+      "id": "recessive-lethal-definition",
+      "concept": "recessive-lethal",
+      "kind": "definition",
+      "statement": "A recessive lethal allele is lethal only when homozygous.",
+      "passage": "fs-id1456791",
+      "quote": "recessive lethal: inheritance pattern in which an allele is only lethal in the homozygous form",
+      "fields": {
+        "term": "recessive lethal",
+        "meaning": "only lethal in the homozygous form"
+      }
+    },
+    {
+      "id": "recessive-lethal-ratio",
+      "concept": "recessive-lethal",
+      "kind": "property",
+      "statement": "Among survivors of a cross between carriers of a recessive lethal, the genotypic ratio is 2:1.",
+      "passage": "fs-id1381737",
+      "quote": "The genotypic ratio would therefore be 2:1",
+      "fields": {
+        "subject": "genotypic ratio",
+        "property": "2:1"
+      }
+    },
+    {
+      "id": "dominant-lethal-definition",
+      "concept": "dominant-lethal",
+      "kind": "definition",
+      "statement": "A dominant lethal allele is lethal in both homozygotes and heterozygotes.",
+      "passage": "fs-id1386248",
+      "quote": "dominant lethal: inheritance pattern in which an allele is lethal both in the homozygote and the heterozygote",
+      "fields": {
+        "term": "dominant lethal",
+        "meaning": "lethal both in the homozygote and the heterozygote"
+      }
+    },
+    {
+      "id": "dominant-lethal-late-onset",
+      "concept": "dominant-lethal",
+      "kind": "cause_effect",
+      "statement": "A dominant lethal allele is passed on only if it kills after reproductive age.",
+      "passage": "fs-id1442169",
+      "quote": "this allele can only be transmitted if the lethality phenotype occurs after reproductive age",
+      "fields": {
+        "cause": "lethality phenotype occurs after reproductive age",
+        "effect": "this allele can only be transmitted"
+      }
+    },
+    {
+      "id": "pedigree-analysis-purpose",
+      "concept": "pedigree-analysis",
+      "kind": "function",
+      "statement": "Pedigree analysis is used to study how human genetic diseases are inherited.",
+      "passage": "fs-id2072227",
+      "quote": "geneticists use pedigree analysis to study the inheritance pattern of human genetic diseases",
+      "fields": {
+        "structure": "pedigree analysis",
+        "function": "study the inheritance pattern of human genetic diseases"
+      }
+    },
+    {
+      "id": "no-test-cross-in-humans",
+      "concept": "pedigree-analysis",
+      "kind": "property",
+      "statement": "Test crosses in humans are unethical and impractical.",
+      "passage": "fs-id2072227",
+      "quote": "doing a test cross in humans is unethical and impractical",
+      "fields": {
+        "subject": "test cross in humans",
+        "property": "unethical and impractical"
+      }
+    },
+    {
+      "id": "birds-female-heterogametic",
+      "concept": "zw-sex-linkage",
+      "kind": "example",
+      "statement": "In birds, the female is the sex with non-homologous sex chromosomes.",
+      "passage": "fs-id1967538",
+      "quote": "the sex with the non-homologous sex chromosomes is the female rather than the male. This is the case for all birds",
+      "fields": {
+        "example": "birds",
+        "of": "non-homologous sex chromosomes"
+      }
+    },
+    {
+      "id": "bird-sex-linked-in-females",
+      "concept": "zw-sex-linkage",
+      "kind": "cause_effect",
+      "statement": "In such groups, sex-linked traits appear more often in females, which are hemizygous.",
+      "passage": "fs-id1967538",
+      "quote": "sex-linked traits will be more likely to appear in the female, in which they are hemizygous",
+      "fields": {
+        "cause": "hemizygous",
+        "effect": "sex-linked traits will be more likely to appear in the female"
+      }
+    },
+    {
+      "id": "haploid-one-allele",
+      "concept": "haploid-inheritance",
+      "kind": "quantity",
+      "statement": "Because it is haploid, P. falciparum needs only one drug-resistant allele to be resistant.",
+      "passage": "fs-id1568867",
+      "quote": "Being haploid, P. falciparum needs only one drug-resistant allele to express this trait",
+      "fields": {
+        "subject": "drug-resistant allele",
+        "value": 1
+      }
+    },
+    {
+      "id": "diploid-two-copies",
+      "concept": "genotype-phenotype",
+      "kind": "property",
+      "statement": "Diploid organisms, such as peas, have two copies of each chromosome.",
+      "passage": "fs-id2315387",
+      "quote": "peas are diploid organisms in that they have two copies of each chromosome",
+      "fields": {
+        "subject": "peas",
+        "property": "two copies of each chromosome"
+      }
+    },
+    {
+      "id": "diploid-make-haploid-gametes",
+      "concept": "genotype-phenotype",
+      "kind": "property",
+      "statement": "Diploid organisms make haploid gametes.",
+      "passage": "fs-id2315387",
+      "quote": "Diploid organisms produce haploid gametes",
+      "fields": {
+        "subject": "Diploid organisms",
+        "property": "produce haploid gametes"
+      }
+    },
+    {
+      "id": "f1-pods-all-yellow",
+      "concept": "genotype-phenotype",
+      "kind": "cause_effect",
+      "statement": "Crossing true-breeding yellow-pod and green-pod plants gave only yellow-pod offspring.",
+      "passage": "fs-id1983358",
+      "quote": "When true-breeding plants in which one parent had yellow pods and one had green pods were cross-fertilized, all of the F₁ hybrid offspring had yellow pods",
+      "fields": {
+        "cause": "one parent had yellow pods and one had green pods",
+        "effect": "all of the F₁ hybrid offspring had yellow pods"
+      }
+    },
+    {
+      "id": "hidden-allele-reappears",
+      "concept": "genotype-phenotype",
+      "kind": "property",
+      "statement": "The hidden green allele was not lost: it showed up again in the F2 generation.",
+      "passage": "fs-id1983358",
+      "quote": "the allele donated by the parent with green pods was not simply lost because it reappeared in some of the F₂ offspring",
+      "fields": {
+        "subject": "the allele donated by the parent with green pods",
+        "property": "reappeared in some of the F₂ offspring"
+      }
+    },
+    {
+      "id": "one-dominant-one-recessive",
+      "concept": "genotype-phenotype",
+      "kind": "property",
+      "statement": "In each of Mendel's seven pea characteristics, one allele was dominant and the other recessive.",
+      "passage": "fs-id1432196",
+      "quote": "In all seven pea-plant characteristics, one of the two contrasting alleles was dominant, and the other was recessive",
+      "fields": {
+        "subject": "two contrasting alleles",
+        "property": "one of the two contrasting alleles was dominant, and the other was recessive"
+      }
+    },
+    {
+      "id": "latent-unit-factor",
+      "concept": "genotype-phenotype",
+      "kind": "definition",
+      "statement": "Mendel called the recessive allele the latent unit factor.",
+      "passage": "fs-id1432196",
+      "quote": "the recessive allele was referred to as the latent unit factor",
+      "fields": {
+        "term": "latent unit factor",
+        "meaning": "recessive allele"
+      }
+    },
+    {
+      "id": "expressed-unit-factor",
+      "concept": "genotype-phenotype",
+      "kind": "definition",
+      "statement": "Mendel called the dominant allele the expressed unit factor.",
+      "passage": "fs-id1432196",
+      "quote": "Mendel called the dominant allele the expressed unit factor",
+      "fields": {
+        "term": "expressed unit factor",
+        "meaning": "dominant allele"
+      }
+    },
+    {
+      "id": "allele-letter-case",
+      "concept": "genotype-phenotype",
+      "kind": "property",
+      "statement": "Uppercase letters stand for dominant alleles and lowercase letters for recessive alleles.",
+      "passage": "fs-id2891392",
+      "quote": "we will use uppercase and lowercase letters to represent dominant and recessive alleles, respectively",
+      "fields": {
+        "subject": "uppercase and lowercase letters",
+        "property": "represent dominant and recessive alleles"
+      }
+    },
+    {
+      "id": "heterozygous-violet-vv",
+      "concept": "genotype-phenotype",
+      "kind": "example",
+      "statement": "A heterozygous violet-flowered pea plant has the genotype Vv.",
+      "passage": "fs-id2891392",
+      "quote": "a heterozygous pea plant with violet flowers as Vv",
+      "fields": {
+        "example": "Vv",
+        "of": "heterozygous pea plant with violet flowers"
+      }
+    },
+    {
+      "id": "recessive-hidden-by-dominant",
+      "concept": "genotype-phenotype",
+      "kind": "property",
+      "statement": "When the dominant allele is present, the recessive allele is hidden and does not affect the phenotype.",
+      "passage": "fs-id2951937",
+      "quote": "in the presence of the dominant allele, the recessive allele is hidden and makes no contribution to the phenotype",
+      "fields": {
+        "subject": "the recessive allele",
+        "property": "hidden and makes no contribution to the phenotype"
+      }
+    },
+    {
+      "id": "carriers-definition",
+      "concept": "genotype-phenotype",
+      "kind": "definition",
+      "statement": "Heterozygous individuals that carry a hidden recessive allele are called carriers.",
+      "passage": "fs-id2951937",
+      "quote": "Such heterozygous individuals are sometimes referred to as “carriers.”",
+      "fields": {
+        "term": "carriers",
+        "meaning": "heterozygous individuals"
+      }
+    },
+    {
+      "id": "recessive-carried-not-expressed",
+      "concept": "genotype-phenotype",
+      "kind": "property",
+      "statement": "An individual can carry a recessive allele without showing its trait.",
+      "passage": "fs-id2951937",
+      "quote": "recessive alleles can be “carried” and not expressed by individuals",
+      "fields": {
+        "subject": "recessive alleles",
+        "property": "not expressed by individuals"
+      }
+    },
+    {
+      "id": "seven-monohybrid-crosses",
+      "concept": "monohybrid-cross",
+      "kind": "quantity",
+      "statement": "Mendel performed seven monohybrid crosses.",
+      "passage": "fs-id2491691",
+      "quote": "Mendel performed seven monohybrid crosses involving contrasting traits for each characteristic",
+      "fields": {
+        "subject": "monohybrid crosses",
+        "value": 7
+      }
+    },
+    {
+      "id": "one-factor-from-each-parent",
+      "concept": "monohybrid-cross",
+      "kind": "property",
+      "statement": "In a monohybrid cross, each parent gives each offspring one of its two paired unit factors.",
+      "passage": "fs-id2491691",
+      "quote": "each parent in the monohybrid cross contributed one of two paired unit factors to each offspring",
+      "fields": {
+        "subject": "each parent",
+        "property": "contributed one of two paired unit factors to each offspring"
+      }
+    },
+    {
+      "id": "yellow-seed-dominant",
+      "concept": "monohybrid-cross",
+      "kind": "property",
+      "statement": "In peas, yellow seed color is dominant.",
+      "passage": "fs-id1552731",
+      "quote": "The dominant seed color is yellow",
+      "fields": {
+        "subject": "dominant seed color",
+        "property": "yellow"
+      }
+    },
+    {
+      "id": "punnett-gametes-top-and-side",
+      "concept": "monohybrid-cross",
+      "kind": "location",
+      "statement": "Each parent's possible alleles are written along the top or the side of the Punnett square.",
+      "passage": "fs-id1552731",
+      "quote": "all possible combinations of the parental alleles are listed along the top (for one parent) and side (for the other parent) of a grid",
+      "fields": {
+        "item": "possible combinations of the parental alleles",
+        "place": "top (for one parent) and side (for the other parent) of a grid"
+      }
+    },
+    {
+      "id": "punnett-box-is-zygote",
+      "concept": "monohybrid-cross",
+      "kind": "property",
+      "statement": "Each box of a Punnett square is one possible offspring genotype.",
+      "passage": "fs-id1552731",
+      "quote": "Each box then represents the diploid genotype of a zygote, or fertilized egg, that could result from this mating",
+      "fields": {
+        "subject": "Each box",
+        "property": "diploid genotype of a zygote"
+      }
+    },
+    {
+      "id": "punnett-gives-genotypic-ratios",
+      "concept": "monohybrid-cross",
+      "kind": "cause_effect",
+      "statement": "Because every box is equally likely, a Punnett square gives the genotypic ratio.",
+      "passage": "fs-id1552731",
+      "quote": "Because each possibility is equally likely, genotypic ratios can be determined from a Punnett square",
+      "fields": {
+        "cause": "each possibility is equally likely",
+        "effect": "genotypic ratios can be determined from a Punnett square"
+      }
+    },
+    {
+      "id": "pattern-gives-phenotypic-ratios",
+      "concept": "monohybrid-cross",
+      "kind": "cause_effect",
+      "statement": "Knowing which allele is dominant lets you work out the phenotypic ratio too.",
+      "passage": "fs-id1552731",
+      "quote": "If the pattern of inheritance (dominant or recessive) is known, the phenotypic ratios can be inferred as well",
+      "fields": {
+        "cause": "the pattern of inheritance (dominant or recessive) is known",
+        "effect": "the phenotypic ratios can be inferred as well"
+      }
+    },
+    {
+      "id": "true-breeding-cross-all-yy",
+      "concept": "monohybrid-cross",
+      "kind": "property",
+      "statement": "Crossing YY with yy gives only Yy offspring with yellow seeds.",
+      "passage": "fs-id1552731",
+      "quote": "All offspring are Yy and have yellow seeds",
+      "fields": {
+        "subject": "All offspring",
+        "property": "Yy and have yellow seeds"
+      }
+    },
+    {
+      "id": "two-by-two-square",
+      "concept": "monohybrid-cross",
+      "kind": "cause_effect",
+      "statement": "A heterozygote self-cross fits in a 2 x 2 Punnett square because each parent can give one of two alleles.",
+      "passage": "fs-id1780695",
+      "quote": "A self-cross of one of the Yy heterozygous offspring can be represented in a 2 × 2 Punnett square because each parent can donate one of two different alleles",
+      "fields": {
+        "cause": "each parent can donate one of two different alleles",
+        "effect": "2 × 2 Punnett square"
+      }
+    },
+    {
+      "id": "two-ways-to-get-yy",
+      "concept": "monohybrid-cross",
+      "kind": "quantity",
+      "statement": "There are two ways to get the heterozygous Yy genotype, and both are counted.",
+      "passage": "fs-id1780695",
+      "quote": "there are two ways to obtain the Yy genotype",
+      "fields": {
+        "subject": "ways to obtain the Yy genotype",
+        "value": 2
+      }
+    },
+    {
+      "id": "heterozygote-genotypic-ratio",
+      "concept": "monohybrid-cross",
+      "kind": "property",
+      "statement": "A Yy x Yy cross gives YY, Yy and yy offspring in a 1:2:1 ratio.",
+      "passage": "fs-id1780695",
+      "quote": "for the offspring to exhibit a ratio of YY:Yy:yy genotypes of 1:2:1",
+      "fields": {
+        "subject": "YY:Yy:yy genotypes",
+        "property": "1:2:1"
+      }
+    },
+    {
+      "id": "heterozygote-phenotypic-ratio",
+      "concept": "monohybrid-cross",
+      "kind": "property",
+      "statement": "A Yy x Yy cross gives yellow and green offspring in a 3:1 ratio.",
+      "passage": "fs-id1780695",
+      "quote": "we expect the offspring to exhibit a phenotypic ratio of 3 yellow:1 green",
+      "fields": {
+        "subject": "phenotypic ratio",
+        "property": "3 yellow:1 green"
+      }
+    },
+    {
+      "id": "green-self-cross-breeds-true",
+      "concept": "monohybrid-cross",
+      "kind": "cause_effect",
+      "statement": "Self-crossing green-seeded plants gave only green-seeded offspring.",
+      "passage": "fs-id1883145",
+      "quote": "When he self-crossed the plants expressing green seeds, all of the offspring had green seeds",
+      "fields": {
+        "cause": "self-crossed the plants expressing green seeds",
+        "effect": "all of the offspring had green seeds"
+      }
+    },
+    {
+      "id": "yellow-f2-one-third-true",
+      "concept": "monohybrid-cross",
+      "kind": "property",
+      "statement": "Among yellow F2 plants, one third bred true and two thirds gave yellow and green offspring 3:1.",
+      "passage": "fs-id1883145",
+      "quote": "When he self-crossed the F₂ plants expressing yellow seeds, he found that one-third of the plants bred true, and two-thirds of the plants segregated at a 3:1 ratio of yellow:green seeds",
+      "fields": {
+        "subject": "F₂ plants expressing yellow seeds",
+        "property": "one-third of the plants bred true"
+      }
+    },
+    {
+      "id": "f2-quarter-half-quarter",
+      "concept": "monohybrid-cross",
+      "kind": "property",
+      "statement": "Offspring of two heterozygotes are one quarter homozygous dominant, half heterozygous and one quarter homozygous recessive.",
+      "passage": "fs-id1208428",
+      "quote": "one quarter are homozygous dominant, half are heterozygous, and one quarter are homozygous recessive",
+      "fields": {
+        "subject": "one quarter",
+        "property": "homozygous dominant, half are heterozygous"
+      }
+    },
+    {
+      "id": "f2-three-to-one",
+      "concept": "monohybrid-cross",
+      "kind": "property",
+      "statement": "F2 offspring of two heterozygotes show three dominant to one recessive.",
+      "passage": "fs-id1208428",
+      "quote": "the observed traits in the F₂ offspring will exhibit a ratio of three dominant to one recessive",
+      "fields": {
+        "subject": "observed traits in the F₂ offspring",
+        "property": "three dominant to one recessive"
+      }
+    },
+    {
+      "id": "punnett-square-definition",
+      "concept": "monohybrid-cross",
+      "kind": "definition",
+      "statement": "A Punnett square is a picture of a cross between two individuals.",
+      "passage": "fs-id1358050",
+      "quote": "Punnett square: visual representation of a cross between two individuals",
+      "fields": {
+        "term": "Punnett square",
+        "meaning": "visual representation of a cross between two individuals"
+      }
+    },
+    {
+      "id": "monohybrid-definition",
+      "concept": "monohybrid-cross",
+      "kind": "definition",
+      "statement": "A monohybrid is the offspring of true-breeding parents that differ in one characteristic.",
+      "passage": "fs-id1479978",
+      "quote": "monohybrid: result of a cross between two true-breeding parents that express different traits for only one characteristic",
+      "fields": {
+        "term": "monohybrid",
+        "meaning": "result of a cross between two true-breeding parents"
+      }
+    },
+    {
+      "id": "test-cross-used-by-breeders",
+      "concept": "test-cross",
+      "kind": "property",
+      "statement": "Plant and animal breeders still use the test cross.",
+      "passage": "fs-id1404094",
+      "quote": "Called the test cross, this technique is still used by plant and animal breeders",
+      "fields": {
+        "subject": "test cross",
+        "property": "still used by plant and animal breeders"
+      }
+    },
+    {
+      "id": "test-cross-purpose",
+      "concept": "test-cross",
+      "kind": "function",
+      "statement": "A test cross tells whether an organism with the dominant trait is homozygous or heterozygous.",
+      "passage": "fig-ch12_02_02",
+      "quote": "A test cross can be performed to determine whether an organism expressing a dominant trait is a homozygote or a heterozygote",
+      "fields": {
+        "structure": "test cross",
+        "function": "determine whether an organism expressing a dominant trait is a homozygote or a heterozygote"
+      }
+    },
+    {
+      "id": "test-cross-offspring-tell",
+      "concept": "test-cross",
+      "kind": "function",
+      "statement": "In a test cross, the offspring's phenotypes reveal the unknown parent's genotype.",
+      "passage": "fs-id1375603",
+      "quote": "the offspring phenotypes indicate whether the unknown parent is heterozygous or homozygous for the dominant trait",
+      "fields": {
+        "structure": "offspring phenotypes",
+        "function": "indicate whether the unknown parent is heterozygous or homozygous"
+      }
+    },
+    {
+      "id": "test-cross-equal-segregation",
+      "concept": "test-cross",
+      "kind": "property",
+      "statement": "Test-cross results support Mendel's idea that paired unit factors segregate equally.",
+      "passage": "fs-id1404094",
+      "quote": "The test cross further validates Mendel’s postulate that pairs of unit factors segregate equally",
+      "fields": {
+        "subject": "test cross",
+        "property": "pairs of unit factors segregate equally"
+      }
+    },
+    {
+      "id": "round-dominant-to-wrinkled",
+      "concept": "test-cross",
+      "kind": "property",
+      "statement": "In peas, round (R) is dominant to wrinkled (r).",
+      "passage": "fs-id2306577",
+      "quote": "In pea plants, round peas (R) are dominant to wrinkled peas (r)",
+      "fields": {
+        "subject": "round peas",
+        "property": "dominant to wrinkled peas"
+      }
+    },
+    {
+      "id": "no-blending",
+      "concept": "incomplete-dominance",
+      "kind": "property",
+      "statement": "Alleles keep their identity from generation to generation; they do not blend.",
+      "passage": "fs-id2951937",
+      "quote": "alleles maintain their integrity in each generation (no blending)",
+      "fields": {
+        "subject": "alleles",
+        "property": "maintain their integrity in each generation"
+      }
+    },
+    {
+      "id": "heterozygote-intermediate",
+      "concept": "incomplete-dominance",
+      "kind": "property",
+      "statement": "Sometimes the heterozygote looks intermediate between its two parents.",
+      "passage": "fs-id1871522",
+      "quote": "the heterozygote phenotype occasionally does appear to be intermediate between the two parents",
+      "fields": {
+        "subject": "the heterozygote phenotype",
+        "property": "intermediate between the two parents"
+      }
+    },
+    {
+      "id": "neither-allele-dominant",
+      "concept": "incomplete-dominance",
+      "kind": "property",
+      "statement": "In incomplete dominance, neither allele is completely dominant.",
+      "passage": "fs-id1871522",
+      "quote": "This is a form of gene interaction where neither allele is completely dominant over the other",
+      "fields": {
+        "subject": "gene interaction",
+        "property": "neither allele is completely dominant over the other"
+      }
+    },
+    {
+      "id": "incomplete-self-cross-predictable",
+      "concept": "incomplete-dominance",
+      "kind": "property",
+      "statement": "A heterozygote self-cross can still be predicted with a Punnett square.",
+      "passage": "fs-id1871522",
+      "quote": "the results of a heterozygote self-cross can still be predicted, just as with Mendelian dominant and recessive crosses",
+      "fields": {
+        "subject": "the results of a heterozygote self-cross",
+        "property": "can still be predicted"
+      }
+    },
+    {
+      "id": "snapdragon-ratio",
+      "concept": "incomplete-dominance",
+      "kind": "property",
+      "statement": "A pink snapdragon self-cross gives red, pink and white offspring 1:2:1.",
+      "passage": "fs-id1871522",
+      "quote": "the phenotypic ratio would be 1:2:1 for red:pink:white",
+      "fields": {
+        "subject": "phenotypic ratio",
+        "property": "1:2:1 for red:pink:white"
+      }
+    },
+    {
+      "id": "snapdragon-example",
+      "concept": "incomplete-dominance",
+      "kind": "example",
+      "statement": "Pink snapdragons are an example of incomplete dominance.",
+      "passage": "fig-ch12_02_04",
+      "quote": "These pink flowers of a heterozygote snapdragon result from incomplete dominance",
+      "fields": {
+        "example": "pink flowers of a heterozygote snapdragon",
+        "of": "incomplete dominance"
+      }
+    },
+    {
+      "id": "incomplete-summary",
+      "concept": "incomplete-dominance",
+      "kind": "property",
+      "statement": "In incomplete dominance, the heterozygote's phenotype lies between the two homozygous phenotypes.",
+      "passage": "fs-id889146",
+      "quote": "Incomplete dominance describes situations in which the heterozygote exhibits a phenotype that is intermediate between the homozygous phenotypes",
+      "fields": {
+        "subject": "Incomplete dominance",
+        "property": "intermediate between the homozygous phenotypes"
+      }
+    },
+    {
+      "id": "codominance-variation",
+      "concept": "codominance",
+      "kind": "property",
+      "statement": "In codominance, both alleles are expressed at the same time in the heterozygote.",
+      "passage": "fs-id1684660",
+      "quote": "A variation on incomplete dominance is codominance, in which both alleles for the same characteristic are simultaneously expressed in the heterozygote",
+      "fields": {
+        "subject": "codominance",
+        "property": "both alleles for the same characteristic are simultaneously expressed"
+      }
+    },
+    {
+      "id": "mn-antigens-location",
+      "concept": "codominance",
+      "kind": "location",
+      "statement": "The M and N alleles show up as M or N antigens on red blood cells.",
+      "passage": "fs-id1684660",
+      "quote": "The M and N alleles are expressed in the form of an M or N antigen present on the surface of red blood cells",
+      "fields": {
+        "item": "M or N antigen",
+        "place": "surface of red blood cells"
+      }
+    },
+    {
+      "id": "codominant-genotypes-distinct",
+      "concept": "codominance",
+      "kind": "property",
+      "statement": "With codominance, all three offspring genotypes of a heterozygote cross look different.",
+      "passage": "fs-id1684660",
+      "quote": "In a self-cross between heterozygotes expressing a codominant trait, the three possible offspring genotypes are phenotypically distinct",
+      "fields": {
+        "subject": "three possible offspring genotypes",
+        "property": "phenotypically distinct"
+      }
+    },
+    {
+      "id": "codominance-ratio-applies",
+      "concept": "codominance",
+      "kind": "property",
+      "statement": "A codominant heterozygote cross still gives the 1:2:1 genotypic ratio.",
+      "passage": "fs-id1684660",
+      "quote": "the 1:2:1 genotypic ratio characteristic of a Mendelian monohybrid cross still applies",
+      "fields": {
+        "subject": "1:2:1 genotypic ratio",
+        "property": "still applies"
+      }
+    },
+    {
+      "id": "more-than-two-in-nature",
+      "concept": "multiple-alleles",
+      "kind": "property",
+      "statement": "Natural populations often have more than two alleles of a gene.",
+      "passage": "fs-id1386877",
+      "quote": "it is common to encounter more than two alleles for any given gene in a natural population",
+      "fields": {
+        "subject": "alleles for any given gene",
+        "property": "more than two"
+      }
+    },
+    {
+      "id": "rabbit-wild-type-brown",
+      "concept": "multiple-alleles",
+      "kind": "property",
+      "statement": "Wild-type rabbits have brown fur.",
+      "passage": "fs-id1788534",
+      "quote": "The wild-type version, C^+C^+, is expressed as brown fur",
+      "fields": {
+        "subject": "wild-type version",
+        "property": "brown fur"
+      }
+    },
+    {
+      "id": "rabbit-chinchilla",
+      "concept": "multiple-alleles",
+      "kind": "property",
+      "statement": "Chinchilla rabbits have black-tipped white fur.",
+      "passage": "fs-id1788534",
+      "quote": "The chinchilla phenotype, c^{ch}c^{ch}, is expressed as black-tipped white fur",
+      "fields": {
+        "subject": "chinchilla phenotype",
+        "property": "black-tipped white fur"
+      }
+    },
+    {
+      "id": "rabbit-himalayan",
+      "concept": "multiple-alleles",
+      "kind": "property",
+      "statement": "Himalayan rabbits have black fur on the extremities and white fur elsewhere.",
+      "passage": "fs-id1788534",
+      "quote": "The Himalayan phenotype, c^hc^h, has black fur on the extremities and white fur elsewhere",
+      "fields": {
+        "subject": "Himalayan phenotype",
+        "property": "black fur on the extremities"
+      }
+    },
+    {
+      "id": "rabbit-albino",
+      "concept": "multiple-alleles",
+      "kind": "property",
+      "statement": "Albino rabbits have white fur.",
+      "passage": "fs-id1788534",
+      "quote": "the albino, or “colorless” phenotype, cc, is expressed as white fur",
+      "fields": {
+        "subject": "albino",
+        "property": "white fur"
+      }
+    },
+    {
+      "id": "dominance-hierarchies",
+      "concept": "multiple-alleles",
+      "kind": "property",
+      "statement": "Multiple alleles can form a dominance hierarchy.",
+      "passage": "fs-id1788534",
+      "quote": "In cases of multiple alleles, dominance hierarchies can exist",
+      "fields": {
+        "subject": "multiple alleles",
+        "property": "dominance hierarchies can exist"
+      }
+    },
+    {
+      "id": "rabbit-wild-type-dominant",
+      "concept": "multiple-alleles",
+      "kind": "property",
+      "statement": "In rabbits, the wild-type coat allele is dominant over all the others.",
+      "passage": "fs-id1788534",
+      "quote": "the wild-type allele is dominant over all the others",
+      "fields": {
+        "subject": "the wild-type allele",
+        "property": "dominant over all the others"
+      }
+    },
+    {
+      "id": "himalayan-over-albino",
+      "concept": "multiple-alleles",
+      "kind": "property",
+      "statement": "In rabbits, Himalayan is dominant over albino.",
+      "passage": "fs-id1788534",
+      "quote": "Himalayan is dominant over albino",
+      "fields": {
+        "subject": "Himalayan",
+        "property": "dominant over albino"
+      }
+    },
+    {
+      "id": "allelic-series-revealed",
+      "concept": "multiple-alleles",
+      "kind": "property",
+      "statement": "The allelic series was found by looking at the phenotype of every possible heterozygote.",
+      "passage": "fs-id1788534",
+      "quote": "This hierarchy, or allelic series, was revealed by observing the phenotypes of each possible heterozygote offspring",
+      "fields": {
+        "subject": "allelic series",
+        "property": "revealed by observing the phenotypes of each possible heterozygote offspring"
+      }
+    },
+    {
+      "id": "dosage-explains-dominance",
+      "concept": "multiple-alleles",
+      "kind": "cause_effect",
+      "statement": "The wild type is often completely dominant because of the dosage of its gene product.",
+      "passage": "fs-id1627512",
+      "quote": "The complete dominance of a wild-type phenotype over all other mutants often occurs as an effect of “dosage” of a specific gene product",
+      "fields": {
+        "cause": "“dosage” of a specific gene product",
+        "effect": "complete dominance of a wild-type phenotype"
+      }
+    },
+    {
+      "id": "himalayan-temperature",
+      "concept": "multiple-alleles",
+      "kind": "location",
+      "statement": "The Himalayan allele makes pigment only in the rabbit's cooler extremities.",
+      "passage": "fs-id1627512",
+      "quote": "the Himalayan phenotype is the result of an allele that produces a temperature-sensitive gene product that only produces pigment in the cooler extremities of the rabbit’s body",
+      "fields": {
+        "item": "pigment",
+        "place": "cooler extremities of the rabbit’s body"
+      }
+    },
+    {
+      "id": "antennapedia-legs",
+      "concept": "multiple-alleles",
+      "kind": "cause_effect",
+      "statement": "The dominant Antennapedia allele makes a fly grow legs on its head.",
+      "passage": "fs-id1407578",
+      "quote": "the mutant allele expands the distribution of the gene product, and as a result, the Antennapedia heterozygote develops legs on its head where its antennae should be",
+      "fields": {
+        "cause": "the mutant allele expands the distribution of the gene product",
+        "effect": "the Antennapedia heterozygote develops legs on its head"
+      }
+    },
+    {
+      "id": "x-linked-definition",
+      "concept": "x-linked",
+      "kind": "definition",
+      "statement": "A gene on the X chromosome but not the Y is X-linked.",
+      "passage": "fs-id2626283",
+      "quote": "When a gene being examined is present on the X chromosome, but not on the Y chromosome, it is said to be X-linked",
+      "fields": {
+        "term": "X-linked",
+        "meaning": "present on the X chromosome, but not on the Y chromosome"
+      }
+    },
+    {
+      "id": "sex-chromosomes-non-homologous",
+      "concept": "x-linked",
+      "kind": "property",
+      "statement": "The sex chromosomes are a non-homologous pair.",
+      "passage": "fs-id2626283",
+      "quote": "The sex chromosomes are one pair of non-homologous chromosomes",
+      "fields": {
+        "subject": "The sex chromosomes",
+        "property": "one pair of non-homologous chromosomes"
+      }
+    },
+    {
+      "id": "y-shorter",
+      "concept": "x-linked",
+      "kind": "property",
+      "statement": "The Y chromosome is much shorter than the X and has far fewer genes.",
+      "passage": "fs-id2626283",
+      "quote": "the Y chromosome is much shorter and contains many fewer genes",
+      "fields": {
+        "subject": "the Y chromosome",
+        "property": "much shorter and contains many fewer genes"
+      }
+    },
+    {
+      "id": "autosomes-definition",
+      "concept": "x-linked",
+      "kind": "definition",
+      "statement": "Autosomes are the chromosomes that are not sex chromosomes.",
+      "passage": "fs-id1435962",
+      "quote": "autosomes: any of the non-sex chromosomes",
+      "fields": {
+        "term": "autosomes",
+        "meaning": "non-sex chromosomes"
+      }
+    },
+    {
+      "id": "drosophila-eye-color-x-linked",
+      "concept": "x-linked",
+      "kind": "example",
+      "statement": "Fruit fly eye color was one of the first X-linked traits found.",
+      "passage": "fs-id1837277",
+      "quote": "Eye color in Drosophila was one of the first X-linked traits to be identified",
+      "fields": {
+        "example": "Eye color in Drosophila",
+        "of": "X-linked traits"
+      }
+    },
+    {
+      "id": "red-eye-dominant",
+      "concept": "x-linked",
+      "kind": "property",
+      "statement": "In fruit flies, red eyes are wild type and dominant to white eyes.",
+      "passage": "fs-id1837277",
+      "quote": "In flies, the wild-type eye color is red (X^W) and it is dominant to white eye color (X^w)",
+      "fields": {
+        "subject": "the wild-type eye color",
+        "property": "dominant to white eye color"
+      }
+    },
+    {
+      "id": "hemizygosity-dominance-irrelevant",
+      "concept": "x-linked",
+      "kind": "cause_effect",
+      "statement": "Because males have one X-linked allele, dominance and recessiveness do not apply to them.",
+      "passage": "fs-id1837277",
+      "quote": "Hemizygosity makes the descriptions of dominance and recessiveness irrelevant for XY males",
+      "fields": {
+        "cause": "Hemizygosity",
+        "effect": "descriptions of dominance and recessiveness irrelevant for XY males"
+      }
+    },
+    {
+      "id": "x-linked-depends-on-parent-sex",
+      "concept": "x-linked",
+      "kind": "property",
+      "statement": "In an X-linked cross, the offspring depend on whether the father or the mother showed the recessive trait.",
+      "passage": "fs-id2026183",
+      "quote": "the genotypes of F₁ and F₂ offspring depend on whether the recessive trait was expressed by the male or the female in the P₁ generation",
+      "fields": {
+        "subject": "the genotypes of F₁ and F₂ offspring",
+        "property": "depend on whether the recessive trait was expressed by the male or the female"
+      }
+    },
+    {
+      "id": "white-male-red-female-f1",
+      "concept": "x-linked",
+      "kind": "cause_effect",
+      "statement": "A white-eyed male crossed with a homozygous red-eyed female gives only red-eyed offspring.",
+      "passage": "fs-id2026183",
+      "quote": "when the P₁ male expresses the white-eye phenotype and the female is homozygous red-eyed, all members of the F₁ generation exhibit red eyes",
+      "fields": {
+        "cause": "the P₁ male expresses the white-eye phenotype and the female is homozygous red-eyed",
+        "effect": "all members of the F₁ generation exhibit red eyes"
+      }
+    },
+    {
+      "id": "white-female-red-male-f1",
+      "concept": "x-linked",
+      "kind": "cause_effect",
+      "statement": "A white-eyed female crossed with a red-eyed male gives red-eyed daughters and white-eyed sons.",
+      "passage": "fs-id2026183",
+      "quote": "consider a cross between a homozygous white-eyed female and a male with red eyes. The F₁ generation would exhibit only heterozygous red-eyed females (X^WX^w) and only white-eyed males (X^wY)",
+      "fields": {
+        "cause": "a homozygous white-eyed female and a male with red eyes",
+        "effect": "only heterozygous red-eyed females (X^WX^w) and only white-eyed males (X^wY)"
+      }
+    },
+    {
+      "id": "homozygous-mother-passes-all",
+      "concept": "x-linked",
+      "kind": "cause_effect",
+      "statement": "A mother homozygous for a recessive X-linked trait passes it to all of her offspring.",
+      "passage": "fs-id1281610",
+      "quote": "When a female parent is homozygous for a recessive X-linked trait, she will pass the trait on to 100 percent of her offspring",
+      "fields": {
+        "cause": "a female parent is homozygous for a recessive X-linked trait",
+        "effect": "pass the trait on to 100 percent of her offspring"
+      }
+    },
+    {
+      "id": "carrier-mother-half-sons",
+      "concept": "x-linked",
+      "kind": "property",
+      "statement": "A carrier mother passes the condition to half her sons and carrier status to half her daughters.",
+      "passage": "fs-id1281610",
+      "quote": "These females will pass the disease to half of their sons and will pass carrier status to half of their daughters",
+      "fields": {
+        "subject": "These females",
+        "property": "pass the disease to half of their sons"
+      }
+    },
+    {
+      "id": "x-linked-more-in-males",
+      "concept": "x-linked",
+      "kind": "comparison",
+      "statement": "Recessive X-linked traits show up more often in males than in females.",
+      "passage": "fs-id1281610",
+      "quote": "recessive X-linked traits appear more frequently in males than females",
+      "fields": {
+        "subject": "males",
+        "other": "females",
+        "difference": "appear more frequently"
+      }
+    },
+    {
+      "id": "hemophilia-x-linked",
+      "concept": "x-linked",
+      "kind": "example",
+      "statement": "Hemophilia is an X-linked condition in humans.",
+      "passage": "fs-id1281610",
+      "quote": "In humans, the alleles for certain conditions (some forms of color blindness, hemophilia, and muscular dystrophy) are X-linked",
+      "fields": {
+        "example": "hemophilia",
+        "of": "X-linked"
+      }
+    },
+    {
+      "id": "males-need-one-allele",
+      "concept": "x-linked",
+      "kind": "cause_effect",
+      "statement": "Males need only one recessive X-linked allele to be affected, so these disorders are more common in males.",
+      "passage": "fs-id1805225",
+      "quote": "Because human males need to inherit only one recessive mutant X allele to be affected, X-linked disorders are disproportionately observed in males",
+      "fields": {
+        "cause": "human males need to inherit only one recessive mutant X allele to be affected",
+        "effect": "X-linked disorders are disproportionately observed in males"
+      }
+    },
+    {
+      "id": "females-need-two-alleles",
+      "concept": "x-linked",
+      "kind": "property",
+      "statement": "A female shows a recessive X-linked trait only if she inherits the allele from both parents.",
+      "passage": "fs-id1805225",
+      "quote": "Females must inherit recessive X-linked alleles from both of their parents in order to express the trait",
+      "fields": {
+        "subject": "Females",
+        "property": "inherit recessive X-linked alleles from both of their parents"
+      }
+    },
+    {
+      "id": "carrier-females-unaffected",
+      "concept": "x-linked",
+      "kind": "cause_effect",
+      "statement": "A female with one recessive and one wild-type X-linked allele is a carrier and is usually unaffected.",
+      "passage": "fs-id1805225",
+      "quote": "When they inherit one recessive X-linked mutant allele and one dominant X-linked wild-type allele, they are carriers of the trait and are typically unaffected",
+      "fields": {
+        "cause": "one recessive X-linked mutant allele and one dominant X-linked wild-type allele",
+        "effect": "carriers of the trait and are typically unaffected"
+      }
+    },
+    {
+      "id": "carrier-sons-50-percent",
+      "concept": "x-linked",
+      "kind": "quantity",
+      "statement": "Each son of a carrier mother has a 50 percent chance of being affected.",
+      "passage": "fig-ch12_02_11",
+      "quote": "The male offspring of a person who is a carrier of a recessive X-linked disorder will have a 50 percent chance of being affected",
+      "fields": {
+        "subject": "chance of being affected",
+        "value": 50,
+        "unit": "percent"
+      }
+    },
+    {
+      "id": "sex-linked-definition",
+      "concept": "x-linked",
+      "kind": "definition",
+      "statement": "A sex-linked gene is any gene on a sex chromosome.",
+      "passage": "fs-id1272913",
+      "quote": "sex-linked: any gene on a sex chromosome",
+      "fields": {
+        "term": "sex-linked",
+        "meaning": "any gene on a sex chromosome"
+      }
+    },
+    {
+      "id": "genes-essential-for-survival",
+      "concept": "recessive-lethal",
+      "kind": "property",
+      "statement": "Many genes are essential for survival.",
+      "passage": "fs-id1446426",
+      "quote": "A large proportion of genes in an individual’s genome are essential for survival",
+      "fields": {
+        "subject": "A large proportion of genes",
+        "property": "essential for survival"
+      }
+    },
+    {
+      "id": "wild-type-sustains-life",
+      "concept": "recessive-lethal",
+      "kind": "cause_effect",
+      "statement": "One working wild-type copy is enough to live, so it counts as dominant over the nonfunctional allele.",
+      "passage": "fs-id1446426",
+      "quote": "The wild-type allele functions at a capacity sufficient to sustain life and is therefore considered to be dominant over the nonfunctional allele",
+      "fields": {
+        "cause": "functions at a capacity sufficient to sustain life",
+        "effect": "dominant over the nonfunctional allele"
+      }
+    },
+    {
+      "id": "one-quarter-homozygous-lethal",
+      "concept": "recessive-lethal",
+      "kind": "property",
+      "statement": "One quarter of the offspring of two carriers are homozygous for the nonfunctional allele.",
+      "passage": "fs-id1446426",
+      "quote": "In one quarter of their offspring, we would expect to observe individuals that are homozygous recessive for the nonfunctional allele",
+      "fields": {
+        "subject": "one quarter of their offspring",
+        "property": "homozygous recessive for the nonfunctional allele"
+      }
+    },
+    {
+      "id": "lethal-timing-varies",
+      "concept": "recessive-lethal",
+      "kind": "cause_effect",
+      "statement": "When homozygous lethal offspring die depends on the life stage that needs the gene.",
+      "passage": "fs-id1446426",
+      "quote": "these individuals might fail to develop past fertilization, die in utero, or die later in life, depending on what life stage requires this gene",
+      "fields": {
+        "cause": "what life stage requires this gene",
+        "effect": "fail to develop past fertilization, die in utero, or die later in life"
+      }
+    },
+    {
+      "id": "only-two-genotypes-observed",
+      "concept": "recessive-lethal",
+      "kind": "property",
+      "statement": "Only wild-type homozygotes and heterozygotes survive to be seen.",
+      "passage": "fs-id1381737",
+      "quote": "only wild-type homozygotes and heterozygotes would be observed",
+      "fields": {
+        "subject": "only wild-type homozygotes and heterozygotes",
+        "property": "observed"
+      }
+    },
+    {
+      "id": "curly-wing-heterozygote",
+      "concept": "recessive-lethal",
+      "kind": "property",
+      "statement": "The Curly allele changes wing shape in heterozygous flies and kills homozygous flies.",
+      "passage": "fs-id1381737",
+      "quote": "the recessive lethal Curly allele in Drosophila affects wing shape in the heterozygote form but is lethal in the homozygote",
+      "fields": {
+        "subject": "recessive lethal Curly allele",
+        "property": "affects wing shape in the heterozygote form but is lethal in the homozygote"
+      }
+    },
+    {
+      "id": "lethal-heterozygote-phenotype",
+      "concept": "recessive-lethal",
+      "kind": "property",
+      "statement": "A heterozygote for a recessive lethal may look normal or have a changed, nonlethal phenotype.",
+      "passage": "fs-id1456791",
+      "quote": "the heterozygote may be normal or have some altered, nonlethal phenotype",
+      "fields": {
+        "subject": "the heterozygote",
+        "property": "normal or have some altered, nonlethal phenotype"
+      }
+    },
+    {
+      "id": "dominant-lethal-rare",
+      "concept": "dominant-lethal",
+      "kind": "cause_effect",
+      "statement": "Dominant lethal alleles are very rare because they usually last only one generation.",
+      "passage": "fs-id1442169",
+      "quote": "Dominant lethal alleles are very rare because, as you might expect, the allele only lasts one generation and is not transmitted",
+      "fields": {
+        "cause": "the allele only lasts one generation and is not transmitted",
+        "effect": "Dominant lethal alleles are very rare"
+      }
+    },
+    {
+      "id": "huntington-nervous-system",
+      "concept": "dominant-lethal",
+      "kind": "property",
+      "statement": "In Huntington's disease, the nervous system gradually wastes away.",
+      "passage": "fs-id1442169",
+      "quote": "Huntington’s disease, in which the nervous system gradually wastes away",
+      "fields": {
+        "subject": "Huntington’s disease",
+        "property": "nervous system gradually wastes away"
+      }
+    },
+    {
+      "id": "huntington-heterozygotes-affected",
+      "concept": "dominant-lethal",
+      "kind": "property",
+      "statement": "Everyone heterozygous (Hh) for the Huntington allele develops the disease.",
+      "passage": "fs-id1442169",
+      "quote": "People who are heterozygous for the dominant Huntington allele (Hh) will inevitably develop the fatal disease",
+      "fields": {
+        "subject": "heterozygous for the dominant Huntington allele (Hh)",
+        "property": "inevitably develop the fatal disease"
+      }
+    },
+    {
+      "id": "huntington-onset-age",
+      "concept": "dominant-lethal",
+      "kind": "quantity",
+      "statement": "Huntington's disease may not begin until age 40.",
+      "passage": "fs-id1442169",
+      "quote": "the onset of Huntington’s disease may not occur until age 40",
+      "fields": {
+        "subject": "onset of Huntington’s disease",
+        "value": 40
+      }
+    },
+    {
+      "id": "huntington-half-offspring",
+      "concept": "dominant-lethal",
+      "kind": "quantity",
+      "statement": "By the time symptoms start, a Huntington parent may have passed the allele to 50 percent of their children.",
+      "passage": "fs-id1442169",
+      "quote": "the afflicted persons may have already passed the allele to 50 percent of their offspring",
+      "fields": {
+        "subject": "offspring",
+        "value": 50,
+        "unit": "percent"
+      }
+    },
+    {
+      "id": "huntington-dominant-allele",
+      "concept": "dominant-lethal",
+      "kind": "cause_effect",
+      "statement": "Huntington's disease is caused by an abnormal dominant allele.",
+      "passage": "fig-ch12_02_12",
+      "quote": "Huntington’s disease occurs when an abnormal dominant allele for the Huntington gene is present",
+      "fields": {
+        "cause": "an abnormal dominant allele for the Huntington gene is present",
+        "effect": "Huntington’s disease occurs"
+      }
+    },
+    {
+      "id": "lethal-alleles-compared",
+      "concept": "dominant-lethal",
+      "kind": "comparison",
+      "statement": "Recessive lethal alleles kill only homozygotes; dominant lethal alleles also kill heterozygotes.",
+      "passage": "fs-id889146",
+      "quote": "Recessive lethal alleles are only lethal in homozygotes, but dominant lethal alleles are fatal in heterozygotes as well",
+      "fields": {
+        "subject": "dominant lethal alleles",
+        "other": "Recessive lethal alleles",
+        "difference": "fatal in heterozygotes as well"
+      }
+    },
+    {
+      "id": "unaffected-parents-affected-child",
+      "concept": "pedigree-analysis",
+      "kind": "cause_effect",
+      "statement": "If two unaffected parents have an affected child, both parents must be heterozygous.",
+      "passage": "fig-ch12_02_03",
+      "quote": "if neither parent has the disorder but their child does, they must be heterozygous",
+      "fields": {
+        "cause": "neither parent has the disorder but their child does",
+        "effect": "they must be heterozygous"
+      }
+    },
+    {
+      "id": "alkaptonuria-recessive",
+      "concept": "pedigree-analysis",
+      "kind": "example",
+      "statement": "Alkaptonuria is a recessive genetic disorder.",
+      "passage": "fig-ch12_02_03",
+      "quote": "Alkaptonuria is a recessive genetic disorder",
+      "fields": {
+        "example": "Alkaptonuria",
+        "of": "recessive genetic disorder"
+      }
+    },
+    {
+      "id": "falciparum-most-deadly",
+      "concept": "haploid-inheritance",
+      "kind": "property",
+      "statement": "P. falciparum is the deadliest malaria parasite.",
+      "passage": "fs-id2337029",
+      "quote": "P. falciparum is the most deadly",
+      "fields": {
+        "subject": "P. falciparum",
+        "property": "most deadly"
+      }
+    },
+    {
+      "id": "dhps-resistant-alleles",
+      "concept": "haploid-inheritance",
+      "kind": "property",
+      "statement": "P. falciparum has evolved several drug-resistant alleles of the dhps gene.",
+      "passage": "fs-id1568867",
+      "quote": "has evolved multiple drug-resistant mutant alleles of the dhps gene",
+      "fields": {
+        "subject": "dhps gene",
+        "property": "multiple drug-resistant mutant alleles"
+      }
+    }
+  ]
+}
