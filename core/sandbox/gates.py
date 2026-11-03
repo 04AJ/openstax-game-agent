@@ -25,6 +25,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from core.calculators import allow_unapproved
 from core.engine_pack import generic_pack_issues
 from core.instructions import instruction_problems
 
@@ -54,7 +55,7 @@ def write_pack_dir(pack: dict[str, Any], concepts: dict[str, Any], extract: dict
     return folder
 
 
-def check_pack(engine_dir: Path, pack: dict[str, Any], concepts: dict[str, Any], extract: dict[str, Any], timeout: float = DEFAULT_TIMEOUT) -> list[str]:
+def _check_pack(engine_dir: Path, pack: dict[str, Any], concepts: dict[str, Any], extract: dict[str, Any], timeout: float = DEFAULT_TIMEOUT) -> list[str]:
     """Problems with a pack for this engine: the generic checks, then the engine's validate_pack."""
     manifest = json.loads((engine_dir / "manifest.json").read_text(encoding="utf-8"))
     schema = json.loads((engine_dir / manifest.get("pack_schema", "pack.schema.json")).read_text(encoding="utf-8"))
@@ -73,7 +74,7 @@ def check_pack(engine_dir: Path, pack: dict[str, Any], concepts: dict[str, Any],
     return [f"validate_pack: {i}" for i in issues]
 
 
-def run_gates(
+def _run_gates(
     engine_dir: str | Path,
     pack: dict[str, Any],
     concepts: dict[str, Any],
@@ -180,3 +181,17 @@ def _simulate(engine_dir: Path, pack_dir: Path, seed: int, score_field: str, max
     finally:
         game.close()
     return issues
+
+
+def check_pack(*args: Any, **kwargs: Any) -> list[str]:
+    """Problems with a pack for this engine: the generic checks, then the engine's validate_pack.
+    Checking may run generated adapters no one has approved yet (core/calculators/generated.py)."""
+    with allow_unapproved():
+        return _check_pack(*args, **kwargs)
+
+
+def run_gates(*args: Any, **kwargs: Any) -> GateReport:
+    """Every gate (see the module docstring), allowed to run generated adapters no one has approved
+    yet: gating an engine is not serving it to a student."""
+    with allow_unapproved():
+        return _run_gates(*args, **kwargs)

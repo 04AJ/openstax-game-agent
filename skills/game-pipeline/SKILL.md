@@ -1,6 +1,6 @@
 ---
 name: game-pipeline
-description: Turn an OpenStax Biology 2e section into a game in this repo's library without the Anthropic API, by orchestrating the agent skills (concept-mapper, pack-builder, engine-generator, instructions-writer), each in its own subagent, with the pipeline's deterministic checks between them and review checkpoints for the user. The run appears on the instructor Runs page as drafts to preview and approve. Use when asked to make, generate or build a game for a section in Claude Code, or to resume such a run.
+description: Turn an OpenStax Biology 2e section into a game in this repo's library without the Anthropic API, by orchestrating the agent skills (concept-mapper, adapter-writer, pack-builder, engine-generator, instructions-writer), each in its own subagent, with the pipeline's deterministic checks between them and review checkpoints for the user. The run appears on the instructor Runs page as drafts to preview and approve. Use when asked to make, generate or build a game for a section in Claude Code, or to resume such a run.
 ---
 
 # Game Pipeline (in Claude Code)
@@ -25,6 +25,7 @@ Run the command as `.venv/Scripts/run-pipeline` on Windows (`.venv/bin/run-pipel
 | 1 | request | `run-pipeline new` | `request.json` | the generation-request schema |
 | 2 | extract | `run-pipeline step` (no agent) | `rehearsal/extract.json` | the extractor |
 | 3 | concepts | the **concept-mapper** skill | `concepts.response.json` | `validate_concepts` |
+| 3a | adapters (only for concepts marked `needs_adapter`) | the **adapter-writer** skill, one task per adapter | `adapter-<name>.response.json`; the pipeline saves the adapter to `packs/adapters/bio2e/`, unapproved | the adapter gate (every textbook check, twice; no copied answers) |
 | 4 | engine (a new kind of game only) | the **engine-generator** skill | `engine.response.json`, `engine.py`, `Game.tsx` | static checks, the sandbox gates, the screen build |
 | 5 | pack (an existing engine only; a new engine's example pack is the pack) | the **pack-builder** skill | `pack.response.json` | `validate_pack`, or the engine's own gates |
 | 6 | save | `run-pipeline save` | a run, and draft engine, pack and game in the library | every check again |
@@ -37,23 +38,24 @@ Run the command as `.venv/Scripts/run-pipeline` on Windows (`.venv/bin/run-pipel
    ```
    Add `--species-name`, `--species-description`, `--setting`, `--settings`, `--notes` as given.
 2. **Find the next task:** `run-pipeline step <job>`. It prints `WAITING <task>` with the task file, or `READY`.
-3. **Hand the task to its agent skill** (`concepts` → **concept-mapper**, `engine` → **engine-generator**, `pack` → **pack-builder**) in a subagent: the Agent tool, type `general-purpose`, with this prompt:
+3. **Hand the task to its agent skill** (`concepts` → **concept-mapper**, `adapter-<name>` → **adapter-writer**, `engine` → **engine-generator**, `pack` → **pack-builder**) in a subagent: the Agent tool, type `general-purpose`, with this prompt:
    > Follow the `<skill>` skill: read `skills/<skill>/SKILL.md` in full and do what it says. Job: `<job>`, in `<job folder>`. Your task file is `<task>.task.md`; write `<task>.response.json`. Check it with `.venv/Scripts/run-pipeline step <job>` and keep fixing it until the `<task>` stage passes or no attempts are left. Write nothing for any other task. Reply with the skill's Report.
 
    Wait for it, then run `step` yourself to confirm the stage passed and see the next task.
 4. **Checkpoint: the concept map.** When `concepts` passes, run `run-pipeline concepts <job>`, show the user the concepts (facts, calculators, which are playable) with the subagent's report, and ask which to include; by default every playable one is. Record a choice with `run-pipeline edit <job> --concepts id1,id2`. Founders needs at least two concepts with a calculator.
-5. **Checkpoint: a new engine.** When `engine` passes, show the user the engine-generator's report (the gameplay as built, the moves, the example game) and wait.
-6. **Repeat 2–3** until `step` prints `READY`.
-7. **Save:** `run-pipeline save <job>`. On `FAILED`, report the stage and its problems.
+5. **Checkpoint: adapters.** When the adapters stage passes (`step` lists each adapter as accepted, reused, rejected or skipped), run `run-pipeline adapters <job>` and show the user each adapter, its file, and the adapter-writer's report. A rejected or skipped adapter isn't a failure: its concepts stay facts-only. The run may go on with unapproved adapters: the game can be previewed, but neither its pack nor the game can be approved until a person approves each adapter, by reading its code against the cited passages and setting `"approved": true` and `"approved_by"` in `packs/adapters/bio2e/registry.json`. That is the user's job, never yours.
+6. **Checkpoint: a new engine.** When `engine` passes, show the user the engine-generator's report (the gameplay as built, the moves, the example game) and wait.
+7. **Repeat 2–3** until `step` prints `READY`.
+8. **Save:** `run-pipeline save <job>`. On `FAILED`, report the stage and its problems.
 
 ## When a check fails: send it back to the owner
-A task belongs to the agent skill that wrote it. If a later stage fails because of an earlier document (the pack builder reports the concept map has too few calculator concepts, say), tell the user and, if they agree, start the owner's task over: `run-pipeline reset <job> concepts` (this also resets every task after it), then hand it to its skill again with the problem to fix. Never edit a response yourself, and never reset a task the user hasn't agreed to redo: resetting also resets its attempts.
+A task belongs to the agent skill that wrote it. If a later stage fails because of an earlier document (the pack builder reports the concept map has too few calculator concepts, say), tell the user and, if they agree, start the owner's task over: `run-pipeline reset <job> concepts` (this also resets every task after it), then hand it to its skill again with the problem to fix. An adapter-writer that reports a textbook check misreads the book goes back to the **concept-mapper** the same way; never to the adapter-writer, which may not change a check. `run-pipeline reset <job> adapters` redoes every adapter task; an adapter a person has approved is reused as it is unless they withdraw its approval first. Never edit a response yourself, and never reset a task the user hasn't agreed to redo: resetting also resets its attempts.
 
 ## Rules
 1. **Only orchestrate.** Don't write responses yourself; each one is its agent skill's job.
 2. **The textbook is the ground truth.** No document may invent a fact, number or answer, and no check, quote or expected value is ever edited to make something pass.
 3. **Only `run-pipeline` writes the request, the library and the runs.** Change the request with `run-pipeline edit`; never write to `data/library`, `data/runs` or the database.
-4. **Never approve anything.** Approval is a person's job, on the instructor pages.
+4. **Never approve anything.** Approval is a person's job: on the instructor pages for drafts, and in `packs/adapters/bio2e/registry.json` for generated adapters. Never edit that file or anything else in `packs/adapters/`.
 
 ## Hard stops
 Stop and report when:
@@ -65,4 +67,4 @@ Stop and report when:
 A generated engine can't be approved without instructions on how to play; the engine-generator writes them. For an older engine without them, run `run-pipeline instructions <engine-id>`, then hand the `instructions` task to the **instructions-writer** skill the same way, telling it to check with `run-pipeline instructions <engine-id>`. The result is the engine's next draft version.
 
 ## Report
-Give the run id and its link (`http://127.0.0.1:8000/instructor/runs/<id>`), each stage with its attempts, the drafts saved (engine, pack, game with versions), and any warnings (for example an engine screen that wasn't built because Node.js is missing). End with what the user does next: start the server (`.venv/Scripts/python -m uvicorn server.main:app`), open the run, **Preview the game**, and **Approve all** so students see it.
+Give the run id and its link (`http://127.0.0.1:8000/instructor/runs/<id>`), each stage with its attempts, the drafts saved (engine, pack, game with versions), each generated adapter with its approval status, and any warnings (for example an engine screen that wasn't built because Node.js is missing). End with what the user does next: approve any generated adapters in `packs/adapters/bio2e/registry.json` (after reading their code), start the server (`.venv/Scripts/python -m uvicorn server.main:app`), open the run, **Preview the game**, and **Approve all** so students see it.

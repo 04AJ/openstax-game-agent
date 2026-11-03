@@ -15,6 +15,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from core.genetics import ADAPTERS as GENETICS
 from core.schema import load_schema
 from core.validation import validate_pack
 
@@ -38,7 +39,7 @@ def build_founders_pack(
     max_retries: int = 2,
 ) -> BuildResult:
     """A validated Founders pack for the request's selected concepts (all computable ones if none selected)."""
-    computed = [c["id"] for c in concepts["concepts"] if c.get("adapter")]
+    computed = [c["id"] for c in concepts["concepts"] if c.get("adapter") in GENETICS]  # habitats need a genetics calculator
     selected = request.get("concepts") or computed
     unknown = [c for c in selected if c not in {x["id"] for x in concepts["concepts"]}]
     if unknown:
@@ -46,8 +47,8 @@ def build_founders_pack(
     usable = [c for c in selected if c in computed]
     if len(usable) < MIN_COMPUTED:
         raise BuildError(
-            f"Founders needs at least {MIN_COMPUTED} selected concepts that an adapter can compute; "
-            f"this selection has {len(usable)} ({', '.join(usable) or 'none'}). Concepts without an adapter "
+            f"Founders needs at least {MIN_COMPUTED} selected concepts that the genetics calculator computes; "
+            f"this selection has {len(usable)} ({', '.join(usable) or 'none'}). Other concepts "
             "cannot be habitats."
         )
     fixed = _fixed_fields(concepts, request)

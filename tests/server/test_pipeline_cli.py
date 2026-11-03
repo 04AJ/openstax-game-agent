@@ -100,3 +100,36 @@ def test_reset_starts_a_task_over_with_the_ones_after_it(data, capsys):
     assert (job / "engine.py").is_file() and (job / "request.json").is_file()  # only handoff files go
     capsys.readouterr()
     assert main(["step", "island-genetics"]) == WAITING and "WAITING concepts" in capsys.readouterr().out
+
+
+EXAMPLE = ROOT / "skills/adapter-writer/examples"
+
+
+def test_adapters_are_written_listed_and_reset(data, capsys, _own_adapters_dir):
+    """§12.3: the concept map needs an adapter; step hands it over, `adapters` shows what awaits approval."""
+    job = data / "skill-jobs/laws"
+    assert main(["new", "--section", "12.3", "--engine", "founders", "--title", "Laws", "--job", "laws"]) == DONE
+    (job / "concepts.response.json").write_text((EXAMPLE / "bio2e-12-3.concepts.json").read_text(encoding="utf-8"), encoding="utf-8")
+    assert main(["step", "laws"]) == WAITING and "WAITING adapter-two_gene_cross" in capsys.readouterr().out
+    assert main(["concepts", "laws"]) == DONE and "needs adapter two_gene_cross (3 textbook checks)" in capsys.readouterr().out
+    (job / "two_gene_cross.py").write_text((EXAMPLE / "two_gene_cross.py").read_text(encoding="utf-8"), encoding="utf-8")
+    entry = json.loads((EXAMPLE / "registry.json").read_text(encoding="utf-8"))["adapters"][0]
+    (job / "adapter-two_gene_cross.response.json").write_text(json.dumps({
+        "name": "two_gene_cross", **{k: entry[k] for k in ("description", "asks", "inputs")}, "code": {"$file": "two_gene_cross.py"},
+        "problem_templates": [
+            {"concept": c, "id": "ratio", "ask": "phenotype_ratio", "prompt": "What does {parent1} x {parent2} give?"}
+            for c in ("independent-assortment", "epistasis")
+        ],
+    }), encoding="utf-8")
+    assert main(["step", "laws"]) == FAILED  # Founders can't use §12.3: no genetics calculator concepts
+    out = capsys.readouterr().out
+    assert "adapter two_gene_cross: accepted (awaiting approval), for independent-assortment, epistasis" in out
+    assert "genetics calculator" in out
+    assert main(["adapters", "laws"]) == DONE
+    out = capsys.readouterr().out
+    assert "two_gene_cross: awaiting approval" in out and '"approved": true' in out
+    assert (_own_adapters_dir / "registry.json").is_file()
+
+    assert main(["reset", "laws", "adapters"]) == DONE
+    assert not (job / "adapter-two_gene_cross.response.json").exists() and (job / "two_gene_cross.py").exists()
+    assert (job / "concepts.response.json").exists()

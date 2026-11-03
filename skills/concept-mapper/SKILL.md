@@ -13,7 +13,7 @@ The first agent of a run. Games answer only from this map's facts (or a calculat
 From the **game-pipeline** skill: the job id and its folder, `data/skill-jobs/<job>/`. The task file `concepts.task.md` holds the same instructions, then the **Request**: every passage of the section with its ID, the calculators `core/calculators` offers, the fields code fills in, and two worked examples (§10.2 facts only; §12.2 facts plus the genetics calculator). The schema is `concepts.schema.json`.
 
 ## Steps
-1. **Read** [prompt.md](prompt.md) and the whole task file. It is about 130 KB, so read it in parts. Study the worked examples: they are what a passing map looks like.
+1. **Read** [prompt.md](prompt.md) and the whole task file. It is about 130 KB, so read it in parts. Study the worked examples: they are what a passing map looks like. To reread passages later, use the helper instead of the task file: `python skills/concept-mapper/scripts/show_passages.py <job folder>/rehearsal/extract.json --id <ids>` (or `--grep "<words>"`, or `--objectives`). `python skills/concept-mapper/scripts/list_adapters.py` lists every calculator operation and generated adapter. [skills/adapter-writer/examples/bio2e-12-3.concepts.json](../adapter-writer/examples/bio2e-12-3.concepts.json) shows `needs_adapter` concepts with their textbook checks.
 2. **Map the section.** Concepts first (one per teachable idea, each citing its passages and learning objectives), then the facts for every paragraph that states one, then `out_of_scope`. No misconceptions (the instructions say why).
 3. **Quote exactly.** Copy each quote from the passage text in the task file, character for character, including curly quotes (’ “ ”). Every value in a fact's `fields` must appear inside its quote.
 4. **Write** `concepts.response.json`: one JSON object, the whole map. Leave out the fields the Request says code fills in.
@@ -21,4 +21,4 @@ From the **game-pipeline** skill: the job id and its folder, `data/skill-jobs/<j
 6. **Stop** when the concepts stage passes, or on `FAILED` (no attempts left). Never write another task's response.
 
 ## Report
-To the orchestrator: passed or failed, attempts used, the number of concepts and facts, which concepts have a calculator, any warnings `step` printed, and anything a person should look at (a paragraph you were unsure how to quote, a concept with no facts).
+To the orchestrator: passed or failed, attempts used, the number of concepts and facts, which concepts have a calculator, which need an adapter (with how many textbook checks each), any warnings `step` printed, and anything a person should look at (a paragraph you were unsure how to quote, a concept with no facts).

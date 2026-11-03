@@ -142,7 +142,7 @@ def test_a_trade_offer_names_a_calculator_concept_that_fits_its_gene(pack):
     offer["concept"] = "no-such-concept"
     assert "unknown concept 'no-such-concept'" in messages(validate_pack(pack, ROOT))
     offer["concept"] = "pedigree-analysis"
-    assert "has no adapter, so no trade can test it" in messages(validate_pack(pack, ROOT))
+    assert "has no genetics calculator, so no trade can test it" in messages(validate_pack(pack, ROOT))
     offer["concept"] = "x-linked"  # tail-length follows complete dominance
     assert "does not fit 'x-linked'" in messages(validate_pack(pack, ROOT))
     del offer["concept"]
@@ -165,7 +165,7 @@ def test_concept_neither_used_nor_excused_is_caught(pack):
     for hex_ in pack["map"]["hexes"]:
         if hex_["terrain"] == "old-grove":
             hex_["terrain"] = "landing"
-    assert "'dominant-lethal' has an adapter but the pack neither uses it" in messages(validate_pack(pack, ROOT))
+    assert "'dominant-lethal' has a genetics calculator but the pack neither uses it" in messages(validate_pack(pack, ROOT))
     pack["concepts_not_used"] = [{"concept": "dominant-lethal", "reason": "testing"}]
     assert not errors(validate_pack(pack, ROOT))
 
@@ -222,3 +222,14 @@ def test_explanation_schema_accepts_a_grounded_explanation():
 def test_explanation_schema_rejects_uncited_prose():
     explanation = {"habitat": "ash-dunes", "text": "Trust me.", "citations": [], "claims": []}
     assert list(Draft202012Validator(load_schema("explanation")).iter_errors(explanation))
+
+
+def test_the_repositorys_generated_adapters_pass_the_gate():
+    """packs/adapters/bio2e/ (once the pipeline has written any): every adapter reproduces its checks."""
+    registry = ROOT / "packs/adapters/bio2e/registry.json"
+    if not registry.is_file():
+        pytest.skip("no generated adapters yet")
+    from core.validation import validate_file
+
+    issues = validate_file(registry, ROOT)
+    assert not errors(issues), messages(issues)

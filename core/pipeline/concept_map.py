@@ -1,8 +1,9 @@
 """Pipeline stage 2: the concept map for a section (what the concept-mapper skill does by hand).
 
-The model reads every passage of the extract, the calculators core/calculators offers, and two
-worked examples (§10.2, taught through facts alone, and §12.2, facts plus the genetics
-calculator), and writes a concept map following core/schema/concepts.schema.json (v0.2). Fields that come
+The model reads every passage of the extract, the calculators core/calculators offers, and three
+worked examples (§10.2, taught through facts alone; §12.2, facts plus the genetics calculator;
+and an excerpt of §12.3 whose calculations need a generated adapter, `needs_adapter`), and writes
+a concept map following core/schema/concepts.schema.json (v0.3). Fields that come
 straight from the extract (section, source, license, learning objectives) are filled in here,
 not by the model. The map is accepted only when core/validation finds no errors: every passage
 id exists, every fact's quote is word for word in its passage with its field values inside the
@@ -26,10 +27,12 @@ from .llm import Attempt, Generated, StructuredLLM
 from .prompts import skill_prompt
 
 ROOT = Path(__file__).resolve().parents[2]
-EXAMPLES = {  # two worked examples: facts alone, and facts plus a calculator
+EXAMPLES = {  # worked examples: facts alone, facts plus a calculator, and concepts that need an adapter
     "10.2": ROOT / "packs/concepts/bio2e-10-2.concepts.json",
     "12.2": ROOT / "packs/concepts/bio2e-12-2.concepts.json",
+    "12.3": ROOT / "skills/adapter-writer/examples/bio2e-12-3.concepts.json",
 }
+EXAMPLE_NOTES = {"12.3": "an excerpt: three of the section's concepts, two of them needs_adapter with their textbook checks"}
 
 SYSTEM = skill_prompt("concept-mapper")  # the agent's instructions: skills/concept-mapper/prompt.md
 
@@ -104,11 +107,13 @@ def teachable_concepts(concepts: dict[str, Any]) -> list[str]:
 
 
 def _reference_block() -> str:
-    """Stable reference material (cached across sections): the calculators and two worked examples,
-    §10.2 (facts only) and §12.2 (facts plus the genetics calculator). A concept's `adapter` names
-    a calculator operation from the list."""
+    """Stable reference material (cached across sections): the calculators (with any generated
+    adapters) and three worked examples, §10.2 (facts only), §12.2 (facts plus the genetics
+    calculator), and an excerpt of §12.3 (concepts that need an adapter). A concept's `adapter`
+    names a calculator operation from the list."""
     examples = "\n\n".join(
-        f'<example_concept_map section="{number}">\n' + path.read_text(encoding="utf-8") + "\n</example_concept_map>"
+        f'<example_concept_map section="{number}"' + (f' note="{EXAMPLE_NOTES[number]}"' if number in EXAMPLE_NOTES else "") + ">\n"
+        + path.read_text(encoding="utf-8") + "\n</example_concept_map>"
         for number, path in EXAMPLES.items()
     )
     return "<calculators>\n" + json.dumps(calculators.describe(), indent=1) + "\n</calculators>\n\n" + examples

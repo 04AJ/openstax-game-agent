@@ -1,8 +1,11 @@
-"""Validation for concept maps and game packs: schema, provenance, answers, and solvability."""
+"""Validation for concept maps, game packs, and generated adapters: schema, provenance, answers, and solvability."""
 
 from .validate import (
+    CHECK_FIELDS,
     NO_SCOPE,
     Issue,
+    check_inputs,
+    compare_expected,
     errors,
     get_path,
     reachable_genotypes,
@@ -15,7 +18,10 @@ from .validate import (
 )
 
 __all__ = [
+    "CHECK_FIELDS",
     "NO_SCOPE",
+    "check_inputs",
+    "compare_expected",
     "Issue",
     "errors",
     "get_path",

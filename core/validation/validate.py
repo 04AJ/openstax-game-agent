@@ -6,7 +6,9 @@ Checks, in order:
     facts        (concept map v0.2) every fact's quote is word for word in its passage and every
                  field value is in the quote (core/facts.py)
     answers      every textbook claim is rerun through the concept's calculator (core/calculators;
-                 genetics is the plugin Founders uses), as is a v0.1/v0.2 map's misconception signature
+                 genetics is the plugin Founders uses, generated adapters another), as is a v0.1/v0.2
+                 map's misconception signature. A `needs_adapter` concept is facts-only until the
+                 pipeline's adapter-writer writes its adapter: its checks are recorded, not run.
     coverage     every learning objective has a concept with a fact or a calculator
     structure    ids, references, tiers, and the map are consistent
     solvability  the student can breed every habitat's required phenotype
@@ -21,6 +23,7 @@ import json
 import re
 from collections import Counter
 from dataclasses import dataclass
+from fractions import Fraction
 from itertools import combinations_with_replacement
 from pathlib import Path
 from typing import Any, Iterable, Iterator
@@ -28,11 +31,12 @@ from typing import Any, Iterable, Iterator
 from jsonschema import Draft202012Validator
 
 from core import calculators
-from core.calculators import CalculatorError
+from core.calculators import CalculatorError, allow_unapproved
 from core.facts import FactBook, fact_issues
 from core.genetics import ADAPTERS, Gene, GeneticsError, cross, load_gene, tester  # Founders packs only
 from core.schema import load_schema
 
+CHECK_FIELDS = frozenset({"passage", "expect", "tolerance"})  # textbook-check keys that are not calculator inputs
 NO_SCOPE = re.compile(r"(?!x)x")  # matches nothing: a concept map without out_of_scope has no scope terms
 NON_HABITAT_TERRAIN = {"harbor", "landing"}
 
@@ -55,22 +59,32 @@ def errors(issues: Iterable[Issue]) -> list[Issue]:
 
 
 def validate_file(path: str | Path, root: str | Path | None = None) -> list[Issue]:
-    """Validate a concept map or a Founders pack, detected from its contents."""
+    """Validate a concept map, a Founders pack, or an adapter registry, detected from its contents."""
     path = Path(path)
     root = Path(root) if root else _find_root(path)
-    data = json.loads(path.read_text(encoding="utf-8"))
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as e:
+        return [Issue("error", str(path), f"not valid JSON: {e}")]
+    if not isinstance(data, dict):
+        return [Issue("error", str(path), "not a JSON object")]
+    if data.get("kind") == "adapter-registry":
+        from .registry import validate_registry
+
+        return validate_registry(data, root, path)
     if data.get("game") == "founders":
         return validate_pack(data, root)
     if "concepts" in data and isinstance(data["concepts"], list):
         return validate_concepts(data, root)
-    return [Issue("error", str(path), "not a concept map or a Founders pack")]
+    return [Issue("error", str(path), "not a concept map, a Founders pack, or an adapter registry")]
 
 
 def validate_concepts(data: dict[str, Any], root: Path) -> list[Issue]:
     issues = _schema_issues(data, "concepts")
     if issues:
         return issues
-    issues += _check_concepts(data, root)
+    with allow_unapproved():  # checking a generated adapter is not serving it to a student
+        issues += _check_concepts(data, root)
     return issues
 
 
@@ -138,6 +152,8 @@ def _check_concepts(data: dict[str, Any], root: Path) -> list[Issue]:
                 err(f"{where}.prerequisites", "a concept cannot be its own prerequisite")
 
         if not concept.get("adapter"):
+            if concept.get("needs_adapter"):
+                _check_needs_adapter(concept, where, err, warn)
             if data["schema_version"] == "0.1" and "unsupported_reason" not in concept:
                 err(where, "a concept with adapter null needs unsupported_reason")
             if not facts.for_concept(concept["id"]):
@@ -150,6 +166,8 @@ def _check_concepts(data: dict[str, Any], root: Path) -> list[Issue]:
             err(f"{where}.adapter", f"unknown adapter {concept['adapter']!r}; adapters are {sorted(calculators.operations())}")
             continue
         covered_objectives.update(concept["objectives"])
+        if getattr(calculator, "approved", None) and not calculator.approved(op.name):
+            warn(f"{where}.adapter", f"generated adapter {op.name!r} is not approved yet, so no game using it can be approved for students")
         for field, message in calculator.concept_issues(op.name, concept):
             err(f"{where}.{field}", message)
         _duplicates([t["id"] for t in concept.get("problem_templates", [])], f"{where}.problem_templates", err)
@@ -159,14 +177,8 @@ def _check_concepts(data: dict[str, Any], root: Path) -> list[Issue]:
             if check["passage"] not in concept["passages"]:
                 err(f"{cwhere}.passage", f"{check['passage']!r} is not one of the concept's passages")
             output = _run_check(op.name, check, cwhere, err)
-            if output is None:
-                continue
-            for field, expected in check["expect"].items():
-                found, actual = get_path(output, field)
-                if not found:
-                    err(f"{cwhere}.expect.{field}", "not in the adapter output")
-                elif not same_value(actual, expected):
-                    err(f"{cwhere}.expect.{field}", f"textbook says {expected!r}, adapter computes {actual!r}")
+            if output is not None:
+                compare_expected(output, check, cwhere, err)
 
     for where, message in fact_issues(data.get("facts", []), passages, {c["id"]: c["passages"] for c in concepts}):
         err(where, message)
@@ -232,13 +244,51 @@ def _check_concepts(data: dict[str, Any], root: Path) -> list[Issue]:
     return issues
 
 
+def _check_needs_adapter(concept: dict[str, Any], where: str, err, warn) -> None:
+    """A facts concept waiting for a generated adapter: it stays facts-only until the adapter exists."""
+    name = concept["needs_adapter"]
+    checks = concept.get("textbook_checks", [])
+    for j, check in enumerate(checks):
+        if check["passage"] not in concept["passages"]:
+            err(f"{where}.textbook_checks[{j}].passage", f"{check['passage']!r} is not one of the concept's passages")
+    try:
+        calculator, _ = calculators.operation(name)
+    except CalculatorError:
+        calculator = None
+    if calculator is not None and calculator.name != "generated":
+        err(f"{where}.needs_adapter", f"{name!r} is already a {calculator.name} calculator operation: name it as the concept's `adapter`")
+    elif not checks:
+        warn(where, f"needs adapter {name!r} but states no textbook checks, so no adapter can be verified: it stays facts-only")
+    elif calculator is not None:
+        warn(where, f"facts only for now: adapter {name!r} is registered, and the pipeline's adapters stage checks it against these {len(checks)} textbook checks")
+    else:
+        warn(where, f"facts only until adapter {name!r} exists: {len(checks)} textbook checks recorded for the adapter-writer, not run")
+
+
 def _run_check(operation: str, inputs: dict[str, Any], where: str, err) -> dict[str, Any] | None:
     """The calculator's result for a textbook check or a misconception signature (None, with an error, if it fails)."""
     try:
-        return calculators.run(operation, {k: v for k, v in inputs.items() if k not in ("passage", "expect", "field", "wrong_answer")})
+        return calculators.run(operation, check_inputs(inputs))
     except CalculatorError as e:
         err(where, str(e))
         return None
+
+
+def check_inputs(check: dict[str, Any]) -> dict[str, Any]:
+    """A textbook check's (or signature's) calculator inputs: every key but the check's own."""
+    return {k: v for k, v in check.items() if k not in CHECK_FIELDS | {"field", "wrong_answer"}}
+
+
+def compare_expected(output: dict[str, Any], check: dict[str, Any], where: str, err) -> None:
+    """Every result the book states (`expect`, a dotted path -> value) must be in the output, within any tolerance."""
+    tolerance = check.get("tolerance", 0)
+    for field, expected in check["expect"].items():
+        found, actual = get_path(output, field)
+        if not found:
+            err(f"{where}.expect.{field}", "not in the adapter output")
+        elif not same_value(actual, expected, tolerance):
+            within = f" (tolerance {tolerance:g})" if tolerance else ""
+            err(f"{where}.expect.{field}", f"textbook says {expected!r}, adapter computes {actual!r}{within}")
 
 
 # --------------------------------------------------------------------------- Founders pack
@@ -310,8 +360,8 @@ def _check_pack(pack: dict[str, Any], concepts: dict[str, Any], root: Path) -> l
             concept = concept_by_id.get(offer["concept"])
             if concept is None:
                 err(f"trade_offers[{i}].concept", f"unknown concept {offer['concept']!r}")
-            elif not concept.get("adapter"):
-                err(f"trade_offers[{i}].concept", f"{concept['id']!r} has no adapter, so no trade can test it")
+            elif concept.get("adapter") not in ADAPTERS:
+                err(f"trade_offers[{i}].concept", f"{concept['id']!r} has no genetics calculator, so no trade can test it")
             else:
                 used_concepts.add(concept["id"])
                 gene = genes.get(offer["gene"])
@@ -337,8 +387,8 @@ def _check_pack(pack: dict[str, Any], concepts: dict[str, Any], root: Path) -> l
             err(f"{where}.concept", f"unknown concept {habitat['concept']!r}")
             continue
         used_concepts.add(concept["id"])
-        if not concept.get("adapter"):
-            err(f"{where}.concept", f"{concept['id']!r} has no adapter, so it cannot be a habitat")
+        if concept.get("adapter") not in ADAPTERS:
+            err(f"{where}.concept", f"{concept['id']!r} has no genetics calculator, so it cannot be a habitat")
             continue
         for pid in habitat["passages"]:
             if pid not in passages:
@@ -403,8 +453,8 @@ def _check_pack(pack: dict[str, Any], concepts: dict[str, Any], root: Path) -> l
         elif concept_id in used_concepts:
             err("concepts_not_used", f"{concept_id!r} is listed as unused but the pack uses it")
     for concept in concepts["concepts"]:
-        if concept.get("adapter") and concept["id"] not in used_concepts | left_out:
-            err("concepts_not_used", f"{concept['id']!r} has an adapter but the pack neither uses it nor explains why not")
+        if concept.get("adapter") in ADAPTERS and concept["id"] not in used_concepts | left_out:
+            err("concepts_not_used", f"{concept['id']!r} has a genetics calculator but the pack neither uses it nor explains why not")
 
     issues += _map_issues(pack, set(habitat_ids))
     issues += _scope_issues(pack, scope_pattern(concepts))
@@ -535,11 +585,36 @@ def get_path(output: Any, dotted: str) -> tuple[bool, Any]:
     return True, current
 
 
-def same_value(actual: Any, expected: Any) -> bool:
-    """Equality, treating ratio lists [[label, n], ...] as unordered."""
+def same_value(actual: Any, expected: Any, tolerance: float = 0) -> bool:
+    """Equality, treating ratio lists [[label, n], ...] as unordered.
+
+    With a tolerance, numbers (including fraction strings such as "1/4") within it of each
+    other count as equal, anywhere inside dicts and lists.
+    """
     if _is_ratio(actual) and _is_ratio(expected):
-        return dict(map(tuple, actual)) == dict(map(tuple, expected))
+        actual, expected = dict(map(tuple, actual)), dict(map(tuple, expected))
+    if tolerance:
+        a, e = _number(actual), _number(expected)
+        if a is not None and e is not None:
+            return abs(a - e) <= tolerance
+        if isinstance(actual, dict) and isinstance(expected, dict):
+            return actual.keys() == expected.keys() and all(same_value(actual[k], expected[k], tolerance) for k in expected)
+        if isinstance(actual, list) and isinstance(expected, list):
+            return len(actual) == len(expected) and all(same_value(a, e, tolerance) for a, e in zip(actual, expected))
     return actual == expected
+
+
+def _number(value: Any) -> Fraction | float | None:
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return value
+    if isinstance(value, str):
+        try:
+            return Fraction(value)
+        except (ValueError, ZeroDivisionError):
+            return None
+    return None
 
 
 def _is_ratio(value: Any) -> bool:

@@ -7,8 +7,9 @@ Usage:
     run-pipeline edit JOB --concepts interphase,mitosis-phases                (change the request)
     run-pipeline step JOB          the next document to write, or READY
     run-pipeline concepts JOB      the job's concept map: concepts, facts, calculators
+    run-pipeline adapters JOB      the job's generated adapters, and whether a person approved them
     run-pipeline save JOB          run it for real: drafts in the library, a run on the Runs page
-    run-pipeline reset JOB TASK    start a task (concepts, engine, pack) over, with every task after it
+    run-pipeline reset JOB TASK    start a task (concepts, adapters, engine, pack) over, with every task after it
     run-pipeline rank "chapter 10" [--claude]   engines ranked for a section, chapter, unit, or topic
     run-pipeline research "chapter 10"          two or three briefs for a new kind of game
     run-pipeline instructions ENGINE_ID         how-to-play instructions for an engine that has none
@@ -36,6 +37,7 @@ from typing import Any
 
 from jsonschema import Draft202012Validator
 
+from core.calculators.generated import GENERATED, adapters_dir
 from core.instructions import shape_problems
 from core.library import Library, LibraryError
 from core.pipeline import ExtractStageError, GenerationError, RequestError, Runner
@@ -54,7 +56,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SERVER = "http://127.0.0.1:8000"
 
 DONE, REJECTED, WAITING, FAILED = 0, 1, 2, 3
-TASKS = ("concepts", "engine", "pack")  # a run's documents, in the order its stages ask for them
+TASKS = ("concepts", "adapters", "engine", "pack")  # a run's documents, in the order its stages ask for them
+TASK_FILES = {"adapters": "adapter-*"}  # one task file per adapter: adapter-<name>.task.md
 
 
 # --------------------------------------------------------------------------- places
@@ -127,6 +130,10 @@ def show_stages(report: dict[str, Any]) -> None:
     for stage in report["stages"]:
         tries = f", {len(stage['attempts'])} attempt(s)" if stage["attempts"] else ""
         print(f"  {stage['name']:<9} {stage['status']}{tries}")
+        for outcome in (stage.get("detail") or {}).get("adapters", []):
+            approval = "approved" if outcome["approved"] else "awaiting approval"
+            state = outcome["status"] + (f" ({approval})" if outcome["status"] in ("accepted", "reused") else "")
+            print(f"    adapter {outcome['name']}: {state}, for {', '.join(outcome['concepts'])}")
         for warning in stage["warnings"]:
             print(f"    warning: {warning}")
 
@@ -267,10 +274,49 @@ def cmd_concepts(args: argparse.Namespace) -> int:
         badges = [f"{facts.get(c['id'], 0)} facts"]
         if c["id"] in computed:
             badges.append(f"calculator: {PATTERN_LABELS.get(c['adapter'], c['adapter'])}")
+        elif c.get("needs_adapter"):
+            badges.append(f"needs adapter {c['needs_adapter']} ({len(c.get('textbook_checks', []))} textbook checks)")
         if c["id"] not in teachable:
             badges = ["no facts: can't be played"]
         mark = "x" if (c["id"] in chosen if chosen else c["id"] in teachable) else " "
         print(f"  [{mark}] {c['id']}: {c['name']} ({', '.join(badges)})")
+    return DONE
+
+
+def cmd_adapters(args: argparse.Namespace) -> int:
+    """The generated adapters this job's concept map uses or needs, and how a person approves them."""
+    path = job_folder(args.job) / "rehearsal/concepts.json"
+    if not path.is_file():
+        raise SystemExit("no concept map yet: run `run-pipeline step " + args.job + "` until the concepts stage passes")
+    concepts = json.loads(path.read_text(encoding="utf-8"))
+    entries = GENERATED.entries()
+    wanted: dict[str, list[str]] = {}
+    for c in concepts["concepts"]:
+        name = c.get("needs_adapter") or (c.get("adapter") if c.get("adapter") in entries else None)
+        if name:
+            wanted.setdefault(name, []).append(c["id"])
+    if not wanted:
+        print("This job's concept map needs no generated adapters.")
+        return DONE
+    registry = adapters_dir() / "registry.json"
+    waiting = []
+    for name, ids in wanted.items():
+        entry = entries.get(name)
+        if entry is None:
+            state = "not written (its concepts are facts-only)"
+        elif entry.get("approved"):
+            state = f"approved by {entry.get('approved_by', 'someone')}"
+        else:
+            state = "awaiting approval"
+            waiting.append(name)
+        where = f" ({adapters_dir() / entry['file']})" if entry else ""
+        print(f"  {name}: {state}, for {', '.join(ids)}{where}")
+    if waiting:
+        print(
+            f"To approve one, read its code against the cited passages (it must compute the rule, not look answers up), then set "
+            f'"approved": true and "approved_by": "<your name>" for it in {registry}. Until then the game can be previewed '
+            "but not approved for students."
+        )
     return DONE
 
 
@@ -307,7 +353,10 @@ def cmd_reset(args: argparse.Namespace) -> int:
     load_request(args.job)
     later = TASKS[TASKS.index(args.task):]
     handoff = re.compile(r"(task\.md|schema\.json|response(-\d+)?\.json|feedback\.md|attempts\.json|searched\.json)")
-    removed = [p for t in later for p in folder.glob(f"{t}.*") if handoff.fullmatch(p.name[len(t) + 1 :])]  # not engine.py and the like
+    removed = [
+        p for t in later for p in folder.glob(TASK_FILES.get(t, t) + ".*")
+        if handoff.fullmatch(p.name.split(".", 1)[1])  # not engine.py and the like
+    ]
     for path in removed:
         path.unlink()
     print(f"reset {', '.join(later)} in job {args.job}: {len(removed)} file(s) removed. Run `run-pipeline step {args.job}` next.")
@@ -417,7 +466,10 @@ def main(argv: list[str] | None = None) -> int:
     request_args(edit)
     edit.set_defaults(run=cmd_edit)
 
-    for name, run, text in (("step", cmd_step, "the next document to write"), ("concepts", cmd_concepts, "the job's concepts"), ("save", cmd_save, "run the job for real")):
+    for name, run, text in (
+        ("step", cmd_step, "the next document to write"), ("concepts", cmd_concepts, "the job's concepts"),
+        ("adapters", cmd_adapters, "the job's generated adapters"), ("save", cmd_save, "run the job for real"),
+    ):
         p = sub.add_parser(name, help=text)
         p.add_argument("job")
         p.set_defaults(run=run)

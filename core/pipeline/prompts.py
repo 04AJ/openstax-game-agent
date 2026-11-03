@@ -5,6 +5,7 @@ followed directly (core/pipeline/handoff.py writes the text into the task file t
 to an agent's rules is made once, in its skill folder, and both paths get it.
 
     skills/concept-mapper/prompt.md       core/pipeline/concept_map.py
+    skills/adapter-writer/prompt.md       core/pipeline/adapter_writer.py
     skills/pack-builder/founders.md       core/pipeline/builders/founders.py
     skills/pack-builder/generated.md      core/pipeline/builders/generated.py
     skills/engine-generator/prompt.md     core/pipeline/engine_gen.py

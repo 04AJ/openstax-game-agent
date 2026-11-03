@@ -1,6 +1,6 @@
 # Agents and data flow
 
-Claude is called from eight places. This page lists them together and shows how a textbook section becomes a game a student plays. It also shows where Claude's output is checked before anything is saved or shown.
+Claude is called from nine places. This page lists them together and shows how a textbook section becomes a game a student plays. It also shows where Claude's output is checked before anything is saved or shown.
 
 The rule behind every row: **the textbook is the ground truth.** Claude writes structure, wording, and design. Every answer a student is marked on is either a textbook fact, stored with a word-for-word quote, or the result of a deterministic calculator. Every Claude output passes a deterministic check (no LLM) before it is saved or shown.
 
@@ -11,6 +11,7 @@ For how each module works inside, see [docs.md](docs.md). For the instructor's s
 | Agent | Module | Runs when |
 |---|---|---|
 | Concept mapper | `core/pipeline/concept_map.py` | A run, or the concept preview, needs a section's concept map that the server doesn't already hold. |
+| Adapter writer | `core/pipeline/adapter_writer.py` | A run's concept map marks a concept `needs_adapter` and no approved adapter by that name fits it. |
 | Founders pack builder | `core/pipeline/builders/founders.py` | A run uses the Founders engine. |
 | Generated pack builder | `core/pipeline/builders/generated.py` | A run uses a generated engine that is already in the library. |
 | Engine fit judge | `core/pipeline/engine_fit.py` | The instructor ranks engines for a section, chapter, unit, or topic, and the server has credentials. |
@@ -19,25 +20,42 @@ For how each module works inside, see [docs.md](docs.md). For the instructor's s
 | Instructions writer | `core/pipeline/instructions_gen.py` | The instructor clicks **Add instructions** on an engine that has none. |
 | Founders AI rival | `games/founders/llm_opponent.py` | Each round of a Founders game played against the AI rival. |
 
-All eight use `claude-opus-5-5`. The pipeline agents go through `core/pipeline/llm.py` (`StructuredLLM`): one JSON document per call, with high effort and streaming. The caller checks the document, and any problems go back to Claude as the next turn, up to the retry limit. The rival uses tool use at low effort, to keep rounds quick.
+All nine use `claude-opus-5-5`. The pipeline agents go through `core/pipeline/llm.py` (`StructuredLLM`): one JSON document per call, with high effort and streaming. The caller checks the document, and any problems go back to Claude as the next turn, up to the retry limit. The rival uses tool use at low effort, to keep rounds quick.
 
 Costs below are from the live runs (2026-10-26 to 2026-10-28), priced the way the run page estimates them. They vary with the section and the number of attempts.
 
 ### Concept mapper
 
-- **Reads:** every passage of the section's extract (with passage IDs), the calculators `core/calculators` offers, and two worked examples: §10.2 (facts only) and §12.2 (facts and the genetics calculator).
+- **Reads:** every passage of the section's extract (with passage IDs), the calculators `core/calculators` offers (genetics, and the generated adapters already in `packs/adapters/bio2e/`), and two worked examples: §10.2 (facts only) and §12.2 (facts and the genetics calculator).
 - **Writes:** a concept map (`core/schema/concepts.schema.json`, v0.3) with concepts, textbook facts, and out-of-scope terms. It has no misconceptions: wrong ideas vary by school, the book rarely states them, and invented ones would mislead. Code, not Claude, fills in the section, source, license, and learning objectives.
 - **Tools:** none.
 - **Checked by:** `validate_concepts`:
   - every passage ID exists;
   - every fact's quote appears word for word in its passage, with its field values inside the quote;
   - every textbook check reruns correctly through its calculator;
+  - a concept whose calculation no calculator offers is marked `needs_adapter`, with the results the book states as textbook checks (inputs spelled out); it is facts-only until the adapter writer's adapter passes the gate;
   - every learning objective has a concept with a fact or a calculator;
   - the section's scope holds.
 - **Retries:** 2, with the problems sent back each time.
 - **Never decides:** what the textbook says. A fact is only accepted when its quote is the book's own words.
 - **Without Claude, or if it fails:** a run can't start without credentials. A failed run shows Claude's last attempt and its problems. A map made earlier for the same section is reused at no cost.
 - **Cost:** about $0.62 for §10.2 (one attempt) and $0.83 for §12.2 (two attempts).
+
+### Adapter writer
+
+- **Reads:** the concepts marked `needs_adapter: <name>`, their textbook checks and cited passages, the adapters already registered, and the worked example (`skills/adapter-writer/examples/`, §12.3's `two_gene_cross`).
+- **Writes:** one adapter: Python code (`def run(inputs) -> dict`), its registry entry (description, asks, inputs, sample field), and problem templates for each concept it serves.
+- **Tools:** none.
+- **Checked by:** the gate (`core/validation/registry.py`), the same one `validate-pack packs/adapters/bio2e/registry.json` runs:
+  - the code scan: only maths imports (standard library, numpy, scipy), no files, network, or dynamic code;
+  - every textbook check of every concept it serves reproduced, run twice in an isolated process (a simulation must be seeded);
+  - none of the book's stated results written into the code as literals (a lookup table is not a calculation);
+  - its name isn't a hand-written calculator's;
+  - templates ask only what it answers, with its inputs as placeholders, and stay in scope.
+- **Retries:** 2.
+- **Never decides:** a result. The book's stated results are the gate; the adapter only reproduces them, and a person approves it (`"approved": true` in `registry.json`) before any student plays a game that uses it. The library refuses to approve a pack or game that needs an unapproved one, and new code withdraws an approval.
+- **Without Claude, or if it fails:** its concepts stay facts-only and the run goes on. A concept without textbook checks is never sent: nothing could verify its adapter. An approved adapter that fits is reused at no cost.
+- **Cost:** not yet measured live.
 
 ### Founders pack builder
 
@@ -205,6 +223,9 @@ flowchart TB
     MAPPER["Concept mapper"]
     VCONCEPTS{{"validate_concepts<br/>quotes, fields, calculators,<br/>coverage, scope"}}
     CONCEPTMAP[("Concept map<br/>concepts, facts, scope")]
+    ADAPTERWRITER["Adapter writer"]
+    VGATE{{"Adapter gate<br/>code scan, every textbook check twice,<br/>no copied answers"}}
+    ADAPTERS[("Generated adapters<br/>packs/adapters/bio2e, approved by a person")]
     ENGINEGEN["Engine generator"]
     GATES{{"Sandbox gates<br/>conformance, example pack,<br/>simulated games, instructions, UI build"}}
     PACKBUILDER["Pack builder<br/>Founders or generated"]
@@ -213,6 +234,10 @@ flowchart TB
     EXTRACT --> MAPPER --> VCONCEPTS
     VCONCEPTS -- "problems, up to 2 retries" --> MAPPER
     VCONCEPTS -- "passes" --> CONCEPTMAP
+    CONCEPTMAP -. "needs_adapter" .-> ADAPTERWRITER --> VGATE
+    VGATE -- "problems, up to 2 retries" --> ADAPTERWRITER
+    VGATE -- "passes: the concept switches over" --> ADAPTERS
+    ADAPTERS -.-> CONCEPTMAP
     REQUEST -- "a new kind of game" --> ENGINEGEN
     CONCEPTMAP --> ENGINEGEN --> GATES
     GATES -- "problems, up to 2 retries" --> ENGINEGEN
@@ -266,10 +291,10 @@ flowchart TB
   classDef check fill:#dcf3e5,stroke:#2f8a57,color:#123d25
   classDef truth fill:#fff3cc,stroke:#c08a00,color:#4a3600
   classDef store fill:#eef1f5,stroke:#5c6b7a,color:#1f2a35
-  class MAPPER,PACKBUILDER,ENGINEGEN,FIT,RESEARCH,INSTRUCTIONS,RIVAL agent
-  class VCONCEPTS,GATES,VPACK,PRESCORE,ANSWERS,GROUNDING check
+  class MAPPER,ADAPTERWRITER,PACKBUILDER,ENGINEGEN,FIT,RESEARCH,INSTRUCTIONS,RIVAL agent
+  class VCONCEPTS,VGATE,GATES,VPACK,PRESCORE,ANSWERS,GROUNDING check
   class CNXML,EXTRACT,CONCEPTMAP,TEMPLATE truth
-  class DRAFTS,RUNREC,APPROVED,FILES,SQLITE,BOOKINDEX store
+  class DRAFTS,RUNREC,APPROVED,FILES,SQLITE,BOOKINDEX,ADAPTERS store
   classDef plain fill:#ffffff,stroke:#8c8c8c,color:#1f1f1f
   class EXTRACTOR,SCOPE,BRIEF,REQUEST,RUNPAGE,ENGINE,STUDENT plain
   style TB1 fill:#fafafa,stroke:#bdbdbd
@@ -302,6 +327,15 @@ sequenceDiagram
     Claude-->>Runner: concept map
     Runner->>Checks: validate_concepts
     Checks-->>Runner: problems, sent back with the next attempt
+  end
+  opt a concept needs an adapter
+    loop until it passes, at most 3 attempts
+      Runner->>Claude: adapter writer with the concept's textbook checks and passages
+      Claude-->>Runner: adapter code, registry entry, problem templates
+      Runner->>Checks: the adapter gate
+      Checks-->>Runner: problems
+    end
+    Runner->>Library: save the adapter to packs/adapters, unapproved, and switch its concepts over
   end
   opt a new kind of game
     loop until it passes, at most 3 attempts

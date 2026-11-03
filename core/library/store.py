@@ -269,15 +269,20 @@ class Library:
         return self._write("games", game_id, title, status, {"game.json": data})
 
     def approve(self, kind: str, id: str, version: int) -> Entry:
-        """Mark a version approved. Game data needs its engine, pack, and settings approved first."""
+        """Mark a version approved. Game data needs its engine, pack, and settings approved first,
+        and neither a pack nor a game is approved while its concept map needs a generated adapter
+        a person hasn't approved (packs/adapters/<book>/registry.json)."""
         entry = self.get(kind, id, version)
         if kind == "engines":
             _check_instructions(json.loads((entry.path / "manifest.json").read_text(encoding="utf-8")))
+        if kind == "packs":
+            _check_adapters(entry.path / "concepts.json", f"pack {id!r}")
         if kind == "games":
             parts = self.resolve_game(id, version)
             drafts = [f"{k} {p.id} v{p.version}" for k, p in parts.items() if k != "game" and p.status != "approved"]
             if drafts:
                 raise LibraryError(f"approve these before game {id!r}", drafts)
+            _check_adapters(parts["pack"].path / "concepts.json", f"game {id!r}")
         meta = json.loads((entry.path / "entry.json").read_text(encoding="utf-8"))
         meta["status"] = "approved"
         _write_json(entry.path / "entry.json", meta)
@@ -353,6 +358,29 @@ def _write_json(path: Path, data: Any) -> None:
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def unapproved_adapters(concepts: dict[str, Any]) -> list[str]:
+    """The generated adapters this concept map's concepts compute with that no person has approved."""
+    from core.calculators.generated import GENERATED
+
+    entries = GENERATED.entries()
+    return sorted({
+        c["adapter"] for c in concepts.get("concepts", [])
+        if c.get("adapter") in entries and not entries[c["adapter"]].get("approved")
+    })
+
+
+def _check_adapters(concepts_path: Path, what: str) -> None:
+    if not concepts_path.is_file():
+        return
+    waiting = unapproved_adapters(json.loads(concepts_path.read_text(encoding="utf-8")))
+    if waiting:
+        raise LibraryError(
+            f"{what} uses generated adapters no one has approved yet: review each one's code against the textbook, "
+            "then set \"approved\": true and \"approved_by\" in packs/adapters/bio2e/registry.json",
+            [f"adapter {name!r} is not approved" for name in waiting],
+        )
 
 
 def _check_instructions(manifest: dict[str, Any]) -> None:

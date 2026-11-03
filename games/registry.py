@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 from typing import Any, Callable
 
+from core.calculators import allow_unapproved
 from core.engine_pack import load_engine_pack
 from core.game_interface import EngineSpec
 from core.sandbox import EngineCrash, SandboxGame, SandboxProcess
@@ -94,7 +95,8 @@ _SCRIPTED = _Scripted()
 
 def _sandbox_settings_check(engine_dir: Path, settings: dict[str, Any]) -> Any:
     """The engine's rules with these settings; ValueError if it cannot use them (or cannot run)."""
-    process = SandboxProcess(engine_dir)
+    with allow_unapproved():  # checking settings while pairing is an instructor's action, not play
+        process = SandboxProcess(engine_dir)
     try:
         return process.call("check_settings", settings=settings)[0]  # raises ValueError on bad settings
     except EngineCrash as err:

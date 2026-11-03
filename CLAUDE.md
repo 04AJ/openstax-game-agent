@@ -12,7 +12,7 @@ A pipeline (`core/pipeline`, run by the server) turns a textbook section into a 
 2. Map it to concepts and **textbook facts**.
 3. Pick an engine (an existing kind of game, or a new one Claude researches and writes), then build the game content from those concepts.
 
-**The textbook is the ground truth.** Every answer in every game is a fact the textbook states, stored with a word-for-word quote (`core/facts.py`), or, for the few topics that have one, an outcome a deterministic **calculator** computes (`core/calculators`; genetics is one plugin). The game never relies on the LLM to get the science right, and any chapter can become a game. `docs/agents.md` lists every Claude call (agent) with its checks and fallback, and diagrams the full data flow; add a row there for any new Claude call (a test enforces it).
+**The textbook is the ground truth.** Every answer in every game is a fact the textbook states, stored with a word-for-word quote (`core/facts.py`), or, for the few topics that have one, an outcome a deterministic **calculator** computes (`core/calculators`; genetics is one plugin). A calculation no calculator offers gets a **generated adapter** (`packs/adapters/bio2e/`), kept only if it reproduces every result the book states for it, and served to students only after a person approves it. The game never relies on the LLM to get the science right, and any chapter can become a game. `docs/agents.md` lists every Claude call (agent) with its checks and fallback, and diagrams the full data flow; add a row there for any new Claude call (a test enforces it).
 
 ## Founders (the game)
 
@@ -60,9 +60,11 @@ openstax-game-agent/
 ├── packs/
 │   ├── concepts/bio2e-12-2.concepts.json           # golden concept maps (§12.2 facts + genetics,
 │   ├── concepts/bio2e-10-2.concepts.json           #   §10.2 facts only)
+│   ├── adapters/bio2e/                             # generated adapters, registry.json (a person approves each)
 │   └── founders/bio2e-12-2.json                    # golden Founders pack
 ├── core/                                           # shared logic, pip-installable
 │   ├── facts.py, calculators/, genetics/           # where answers come from
+│   ├── adapters.py, runtime/                       # generated adapters: code scan, isolated runs
 │   ├── schema/, validation/                        # JSON Schemas, validate-pack
 │   ├── grounding.py                                # the explanation check
 │   ├── game_interface.py, engine_base.py, engine_pack.py   # the engine contract
@@ -91,6 +93,7 @@ Keep `games/`, `server/`, and `web/` thin; shared logic lives in `core/`. Claude
 - **Coverage:** every learning objective in a concept map needs a concept with a fact or a calculator.
 - **No misconceptions:** concept maps from v0.3 have none (wrong ideas vary by school, the book rarely states them, and invented ones mislead). Older v0.1/v0.2 maps that list them still load, so library versions made from them keep working.
 - **Provenance:** every concept, fact, and habitat cites a passage ID that exists in the section's extract. Research sources must be pages its own web searches returned.
+- **Generated adapters:** a concept whose calculation no calculator offers is `needs_adapter` (facts-only) until the adapter writer's code passes the gate (`core/validation/registry.py`: every textbook check reproduced twice, no answers copied in, safe imports only). Only a person sets `"approved": true` in `packs/adapters/bio2e/registry.json`; the library won't approve a pack or game that needs an unapproved adapter.
 - **Validation:** `core/validation` checks schema, provenance, facts (quote and fields), calculator answers (recomputed), coverage, scope, and solvability. The pipeline must pass it, and the server runs it when loading a pack. Generated engines must also pass the sandbox gates.
 - **License:** Biology 2e is CC BY-NC-SA 4.0. Packs derived from it carry attribution and stay non-commercial and share-alike.
 - **Fallback opponent:** the game must still work with a scripted opponent if the LLM is unavailable.

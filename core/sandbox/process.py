@@ -54,8 +54,13 @@ class SandboxProcess:
         _LIVE.add(self)
         env = {k: os.environ[k] for k in KEEP_ENV if k in os.environ}
         env.update(PYTHONIOENCODING="utf-8", PYTHONDONTWRITEBYTECODE="1")
+        from core.calculators.generated import adapters_dir, unapproved_allowed
+
+        # The generated adapters the engine may compute with, and whether this game may run ones a
+        # person hasn't approved (only inside calculators.allow_unapproved(): gates and previews).
+        adapters = [str(adapters_dir().resolve()), "unapproved" if unapproved_allowed() else "approved"]
         self.proc = subprocess.Popen(
-            [sys.executable, "-I", "-B", str(WORKER), str(ROOT), str(self.engine_dir)],
+            [sys.executable, "-I", "-B", str(WORKER), str(ROOT), str(self.engine_dir), *adapters],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,

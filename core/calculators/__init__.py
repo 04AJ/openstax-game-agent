@@ -16,6 +16,10 @@ counts them). Operation names are unique across plugins, so concept maps name th
 
 genetics (core/calculators/genetics.py, wrapping core/genetics) is the first plugin; Founders
 uses it. Nothing outside a plugin and the engines built on it should import its package.
+
+generated (core/calculators/generated.py) holds the adapters Claude wrote for concepts no plugin
+computes (packs/adapters/<book>/), each kept only if it reproduces every textbook check. Running
+one a person hasn't approved needs `allow_unapproved()`, which validation and the pipeline use.
 """
 
 from __future__ import annotations
@@ -96,5 +100,7 @@ def describe() -> list[dict[str, Any]]:
 
 
 from . import genetics as _genetics  # noqa: E402  (registers the built-in plugin)
+from . import generated as _generated  # noqa: E402  (registers generated adapters, after the hand-written plugins)
+from .generated import allow_unapproved  # noqa: E402
 
-__all__ = ["REGISTRY", "Calculator", "CalculatorError", "Operation", "describe", "labels", "operation", "operations", "register", "run", "signals"]
+__all__ = ["REGISTRY", "allow_unapproved", "Calculator", "CalculatorError", "Operation", "describe", "labels", "operation", "operations", "register", "run", "signals"]

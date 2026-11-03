@@ -24,6 +24,7 @@ import json
 import os
 import threading
 from collections import defaultdict
+from contextlib import nullcontext
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
@@ -32,6 +33,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
+from core.calculators import allow_unapproved
 from core.game_interface import EngineSpec, GameProtocol, PackProtocol
 from core.instructions import fill as fill_instructions
 from core.library import Entry, LibraryError
@@ -220,8 +222,12 @@ def create_app(
         body = body or NewGame()
         data = load_game_data(body.game_data_id, body.game_data_version)
         opponent = opponent_for(body.opponent, data)
+        # A draft is an instructor's preview, which may compute with generated adapters no one has
+        # approved yet; an approved game never does (the library refuses to approve one that needs them).
+        preview = allow_unapproved() if data.entry.status != "approved" else nullcontext()
         try:
-            game = data.engine.create_game(data.pack, seed=body.seed, opponent=opponent, settings=data.settings)
+            with preview:
+                game = data.engine.create_game(data.pack, seed=body.seed, opponent=opponent, settings=data.settings)
         except ValueError as err:
             raise HTTPException(400, str(err)) from None
         with locks[game.id]:

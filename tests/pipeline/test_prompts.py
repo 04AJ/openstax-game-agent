@@ -12,6 +12,7 @@ from core.pipeline.prompts import SKILLS, skill_prompt
 ROOT = Path(__file__).resolve().parents[2]
 PROMPTS = {  # skill folder -> its instructions files
     "concept-mapper": ["prompt.md"],
+    "adapter-writer": ["prompt.md"],
     "pack-builder": ["founders.md", "generated.md"],
     "engine-generator": ["prompt.md"],
     "instructions-writer": ["prompt.md"],

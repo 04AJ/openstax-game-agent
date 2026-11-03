@@ -1,6 +1,9 @@
 """Runs one generated engine in its own process. Started by core.sandbox.process; not imported.
 
-    python -I -B worker.py <repo root> <engine dir>
+    python -I -B worker.py <repo root> <engine dir> [<adapters dir> approved|unapproved]
+
+The last two arguments say where the generated adapters are (core/calculators/generated.py) and
+whether this game may run ones a person hasn't approved yet (gates and instructor previews only).
 
 Protocol: one JSON object per line on stdin, one reply per line on stdout.
 
@@ -25,6 +28,14 @@ from pathlib import Path
 
 REPO, ENGINE_DIR = Path(sys.argv[1]), Path(sys.argv[2])
 sys.path.insert(0, str(REPO))
+if len(sys.argv) > 4:
+    import os
+
+    os.environ["OPENSTAX_ADAPTERS_DIR"] = sys.argv[3]
+    if sys.argv[4] == "unapproved":
+        from core.calculators.generated import allow_unapproved_in_this_process
+
+        allow_unapproved_in_this_process()
 PROTOCOL = sys.stdout
 sys.stdout = sys.stderr  # print() in engine code must not corrupt the protocol
 

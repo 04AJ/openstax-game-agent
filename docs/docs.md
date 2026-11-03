@@ -30,10 +30,11 @@ Two rules hold everywhere:
 | Path | What it holds |
 |---|---|
 | `core/facts.py` | Textbook facts: the fact kinds, the checks that tie each fact to its passage, and `FactBook` lookups. |
-| `core/calculators/` | The calculator registry: optional plugins that compute answers, each checked against what the textbook states. `genetics.py` is the first plugin. |
+| `core/calculators/` | The calculator registry: optional plugins that compute answers, each checked against what the textbook states. `genetics.py` is the first plugin; `generated.py` serves the generated adapters. |
+| `core/runtime/`, `core/adapters.py` | Generated adapters: loading `packs/adapters/<book>/registry.json`, the code scan, and running each adapter in its own isolated process. |
 | `core/genetics/` | Genetics adapters (Punnett squares, test crosses, lethal alleles, X-linked traits), wrapped by the genetics calculator. Founders uses them directly. |
-| `core/schema/` | JSON Schemas: concept map, Founders pack, explanation, game settings, game data, generation request. |
-| `core/validation/` | `validate-pack` and the checks behind it: schema, provenance, facts, recomputed answers, objective coverage, solvability, scope. |
+| `core/schema/` | JSON Schemas: concept map, adapter registry, Founders pack, explanation, game settings, game data, generation request. |
+| `core/validation/` | `validate-pack` and the checks behind it: schema, provenance, facts, recomputed answers, objective coverage, solvability, scope, and the generated-adapter gate (`registry.py`). |
 | `core/library/` | The versioned library of engines, packs, settings, and game data. |
 | `core/pipeline/` | The content pipeline: extract, concept map, pack builders, and the runner. |
 | `core/game_interface.py` | The contract between the server and any engine. |
@@ -49,9 +50,9 @@ Two rules hold everywhere:
 | `server/` | The FastAPI server: games, the library API, and the instructor API. |
 | `web/` | The React client: game picker, Founders game, generated engines' play page, instructor pages. `web/engine-host/` hosts generated engines' UIs. |
 | `skills/openstax-section-extractor/` | The CNXML extractor (command line and importable). |
-| `content/extracted/` | Extracts committed to the repository (§12.2 and §10.2), so tests and those sections need no network. |
+| `content/extracted/` | Extracts committed to the repository (§12.2, §10.2 and §12.3), so tests and those sections need no network. |
 | `content/bio2e-index.json` | An index of every section in the book, for engine suggestions. |
-| `packs/` | Hand-built golden files: concept maps for §12.2 (facts plus the genetics calculator) and §10.2 (facts only), and the Founders pack for §12.2. |
+| `packs/` | Hand-built golden files: concept maps for §12.2 (facts plus the genetics calculator) and §10.2 (facts only), and the Founders pack for §12.2. `packs/adapters/bio2e/` holds the generated adapters, their registry, and the concept maps whose checks gate them. |
 | `tests/` | pytest suites, one folder per area. |
 | `docs/` | This document, the user guide, and the guide to adding an engine. |
 | `data/` | Runtime state: SQLite, the library, and pipeline runs. Gitignored. |
@@ -216,6 +217,17 @@ Some content is better computed than quoted, like every outcome of a Punnett cro
 
   Founders and Punnett Duel import `core/genetics` directly, since they are genetics games.
 
+### Generated adapters
+
+A concept whose answers are a calculation no plugin offers is marked `needs_adapter: <name>` in its concept map (v0.3), with the results the book states as `textbook_checks` whose inputs are spelled out in full (and an optional `tolerance` when the book's result is approximate). Until its adapter exists the concept is facts-only, and validation warns that its checks were recorded but not run. A concept that names a calculation without any stated result gets `no_adapter_reason` instead: nothing could verify an adapter. `needs_adapter` may not name a hand-written operation (use `adapter` for that).
+
+- **The registry** (`packs/adapters/<book>/registry.json`, `core/schema/adapters.schema.json`) lists each adapter: `name`, `file`, `description`, `asks`, `inputs`, an optional `sample_field`, `used_by` (concept map and concept), `generated`, `approved`, and `approved_by`. The adapters stage keeps a copy of each concept map whose checks gate an adapter under `packs/adapters/<book>/concepts/`, named by its content.
+- **The runtime** (`core/runtime`) scans an adapter's code (only `fractions`, `math`, `statistics`, `random`, `itertools`, `collections`, `functools`, `dataclasses`, `re`, `typing`, `numpy` and `scipy`; no `open`, `eval`, `getattr`, dunder attributes, or other imports) and runs it in a separate `python -I` process with a 10-second limit. Its result must be a JSON object.
+- **The gate** (`core/validation/registry.py`, `validate-pack packs/adapters/bio2e/registry.json`): every textbook check of every concept an adapter serves is reproduced, run twice with the same result; no stated result appears in the code as a literal (a lookup table); the name isn't a hand-written operation's; and at least one check exists.
+- **The plugin** (`core/calculators/generated.py`) makes every registered adapter an operation (its label is its name in words), so validation, prompts and engines use them like genetics. Results are cached by code and inputs. Running one a person hasn't approved raises `CalculatorError`, except inside `calculators.allow_unapproved()`: validation, the pipeline, the sandbox gates, settings checks while pairing, and the instructor's preview of a draft game. A sandbox worker is started with the adapters folder and whether it may run unapproved ones, so a student's game never does. `OPENSTAX_ADAPTERS_DIR` points it elsewhere (the tests use a temporary folder).
+- **Approval** is a person's: read the code against the cited passages, then set `"approved": true` and `"approved_by"`. `Library.approve` refuses a pack, or a game, whose concept map uses an unapproved generated adapter and names it. When the adapter-writer's code changes, the approval is withdrawn.
+- **Founders** uses only genetics concepts: a habitat or trade offer naming a concept computed by a generated adapter is an error, and its builder counts only genetics concepts.
+
 ## Library
 
 `core/library/store.py` stores four kinds of entries, each versioned:
@@ -241,7 +253,7 @@ Main methods:
 | `put_settings(settings, status)` | Stores a preset after checking its schema. |
 | `put_engine(manifest, status, files)` | Stores an engine manifest and files. Paths that escape the version folder are refused. |
 | `pair(game_id, title, engine, pack, settings, status)` | Creates game data. Each part is `(id, version)`, where a version of `None` means the latest. |
-| `approve(kind, id, version)` | Marks a version approved. Game data needs its three parts approved first. |
+| `approve(kind, id, version)` | Marks a version approved. Game data needs its three parts approved first. A pack or game whose concept map uses a generated adapter no person has approved is refused. |
 | `get`, `versions`, `list(kind, status)`, `read`, `resolve_game` | Read entries. `list` returns the latest version of each ID (or the latest with that status). |
 
 `pair` refuses game data when the pack is for a different engine, when the settings focus on concepts the pack's concept map doesn't define, or when the engine's settings check rejects the preset.
@@ -372,10 +384,11 @@ Founders (`games/founders/`) is the built-in engine, for §12.2. It predates `Ba
 | Stage | Module | What happens |
 |---|---|---|
 | 1. Extract | `extract.py` | Reuses `content/extracted/bio2e-<section>.json` when its commit matches the request, so §12.2 needs no network. Otherwise fetches the section from the OpenStax bundle repository with `extract_section()`. |
-| 2. Concept map | `concept_map.py` | Claude reads every passage, the calculators (`core/calculators` `describe()`), and two worked examples: §10.2 (facts only) and §12.2 (facts plus the genetics calculator). The prompt makes the textbook the ground truth: thorough facts quoted word for word, field values taken from the quote, `ordering` vs. `sequence`, no misconceptions, and calculators only for content they compute. The fields that come from the extract (section, source, license, learning objectives) are filled in by code. A map is accepted only if `validate_concepts` finds no errors. |
-| 3. Engine (new engines only) | `engine_gen.py` | See Generated engines. |
-| 4. Pack | `builders/` | One builder per built-in engine (`get_builder`), and one shared by generated engines (`builders/generated.py`). The Founders builder needs at least 2 selected concepts that an adapter can compute, and refuses before calling Claude otherwise. Habitats may use only selected concepts. IDs, paths, license, theme, and `concepts_not_used` are filled in by code. `validate_pack`, including solvability, must pass. |
-| 5. Save | `runner.py` | The pack and its paired game data are saved to the library as drafts. |
+| 2. Concept map | `concept_map.py` | Claude reads every passage, the calculators (`core/calculators` `describe()`, generated adapters included), and three worked examples: §10.2 (facts only), §12.2 (facts plus the genetics calculator), and an excerpt of §12.3 with `needs_adapter` concepts. The prompt makes the textbook the ground truth: thorough facts quoted word for word, field values taken from the quote, `ordering` vs. `sequence`, no misconceptions, and calculators only for content they compute. The fields that come from the extract (section, source, license, learning objectives) are filled in by code. A map is accepted only if `validate_concepts` finds no errors. |
+| 3. Adapters (only when a concept is `needs_adapter`) | `adapter_writer.py` | For each adapter the map needs: an approved one that passes the gate is reused at no cost; otherwise Claude writes it (task `adapter-<name>`, instructions in `skills/adapter-writer/prompt.md`) and the gate is its check, with up to 2 retries. It is saved to `packs/adapters/bio2e/`, unapproved, even in a rehearsal (later stages need it), and its concepts switch to `adapter: <name>` with the writer's problem templates. A concept without textbook checks, or whose adapter is rejected, stays facts-only and the run goes on. Every later stage uses the switched map. The whole run runs inside `allow_unapproved()`. |
+| 4. Engine (new engines only) | `engine_gen.py` | See Generated engines. |
+| 5. Pack | `builders/` | One builder per built-in engine (`get_builder`), and one shared by generated engines (`builders/generated.py`). The Founders builder needs at least 2 selected concepts the genetics calculator computes, and refuses before calling Claude otherwise. Habitats may use only selected concepts. IDs, paths, license, theme, and `concepts_not_used` are filled in by code. `validate_pack`, including solvability, must pass. |
+| 6. Save | `runner.py` | The pack and its paired game data are saved to the library as drafts. |
 
 ### Claude calls (`llm.py`)
 
@@ -385,7 +398,7 @@ Founders (`games/founders/`) is the built-in engine, for §12.2. It predates `Ba
 - **Structured output:** used only when `api_schema(schema)` can express the schema in the subset the API accepts: a `$ref` must stand alone, and free-form values (`{}`), free-form objects, and maps are not allowed. Neither real schema qualifies (concept maps hold free-form adapter outputs in textbook checks and signatures; Founders packs use maps), so both ask Claude for JSON in text. Correctness never depends on this: every document is checked against the full schema and core/validation.
 - **Retries:** every problem from `check` goes back to Claude, up to 2 retries. Output cut off at the token limit is retried. A refusal stops immediately with `GenerationError`.
 - **Server tools:** `generate(..., tools=[...], structured=False, on_response=...)` offers server tools such as web search. A response that stops with `pause_turn` is sent back as is (up to 5 times per attempt) so the server resumes it, and retries keep the whole turn. `structured=False` asks for JSON in the text, since search results come back with citations. `on_response` sees each raw response before `check`. Usage includes `web_search_requests`.
-- **Task names:** every caller passes `task=` (`concepts`, `pack`, `engine`, `fit`, `research`, `instructions`). The API ignores it; the Claude Code handoff names its files by it.
+- **Task names:** every caller passes `task=` (`concepts`, `adapter-<name>`, `pack`, `engine`, `fit`, `research`, `instructions`). The API ignores it; the Claude Code handoff names its files by it.
 
 ### Claude Code instead of the API (`handoff.py`, `server/pipeline_cli.py`)
 
@@ -398,7 +411,7 @@ Without an API key, the same pipeline runs inside Claude Code: the orchestrator 
 - **Research:** Claude Code logs every URL its searches returned in `research.searched.json`, and `HandoffLLM` passes them to `on_response` as search result blocks. The "sources come from your searches" check then trusts that log rather than the API's own blocks.
 - **Usage** is empty: the run page shows the attempts but no cost.
 
-`Runner.rehearse(request, folder)` runs a request's stages (the same `_stages` as `execute`) with no run record and nothing saved, and returns the report and the error that stopped it. `run-pipeline` (`server/pipeline_cli.py`) drives it: `new`/`edit` write the request, `step` rehearses and prints the next document to write (`WAITING`, exit 2), its problems (`REJECTED`, exit 1) or `READY` (exit 0), and `save` runs `Runner.submit` with the documents replayed, on the server's own database and library (`FOUNDERS_DB`, `FOUNDERS_LIBRARY`). The run, its drafts and `run_outputs` then show on the instructor pages like any other. `rank`, `research` and `instructions` do the same for the engine fit judge, the game researcher and the instructions writer. `reset JOB TASK` starts a task over (its attempts too) along with every task after it, for sending a problem back to the agent that owns it.
+`Runner.rehearse(request, folder)` runs a request's stages (the same `_stages` as `execute`) with no run record and nothing saved, and returns the report and the error that stopped it. `run-pipeline` (`server/pipeline_cli.py`) drives it: `new`/`edit` write the request, `step` rehearses and prints the next document to write (`WAITING`, exit 2), its problems (`REJECTED`, exit 1) or `READY` (exit 0), and `save` runs `Runner.submit` with the documents replayed, on the server's own database and library (`FOUNDERS_DB`, `FOUNDERS_LIBRARY`). The run, its drafts and `run_outputs` then show on the instructor pages like any other. `rank`, `research` and `instructions` do the same for the engine fit judge, the game researcher and the instructions writer. `adapters JOB` lists the generated adapters the job's concept map uses or needs, with their approval and how to give it. `reset JOB TASK` starts a task over (its attempts too) along with every task after it, for sending a problem back to the agent that owns it (`adapters` resets every `adapter-*` task).
 
 ### Runs
 
@@ -619,6 +632,8 @@ Some embedded browsers refuse sandboxed iframes; regular browsers (Chrome, Edge,
 | `tests/test_game_interface.py` | Conformance, the registry, the generic opponent. |
 | `tests/test_fact_grounding.py` | Fact claims (each kind of wrong one), `fact_request` templates, and a tiny fact-based engine on §10.2 played to the end by the scripted rival with every explanation grounded. |
 | `tests/test_calculators.py` | The calculator registry: lookups, genetics through the registry, clashes, and a toy plugin that validation and the book index pick up with no genetics involved. |
+| `tests/runtime/` | Generated adapters: the code scan, isolated runs and the time limit, the calculator plugin (unapproved ones refused outside `allow_unapproved`, the cache), the gate (wrong answers, lookup tables, unseeded simulations, unsafe code, missing evidence), and the sandbox worker's approval mode. `tests/conftest.py` gives every test its own empty adapters folder. |
+| `tests/pipeline/test_adapter_stage.py` | The adapters stage through the handoff on §12.3: the task, gating, saving, switching concepts, reuse of approved adapters, approval kept or withdrawn, rejected and skipped adapters, and the library refusing to approve a pack that needs an unapproved adapter. |
 | `tests/pipeline/` | Structured-output schemas, retries, each stage, runs, the instructor API, and engine suggestions (`test_engine_fit.py`: the committed index, scopes, content manifests and section estimates, ranking for genetics and for chapter 10, Claude's fit judgment and its checks, `pause_turn` resumption, research briefs and their source, objective, and calculator checks, the endpoints). |
 | `tests/sandbox/` | The sandbox, the gates (against deliberately broken copies of the example engine), engine generation, UI builds (skipped without Node.js), and a new engine end to end through the server. `test_fact_engine.py` covers Cycle Sprint: its gates, sandbox play with quoted explanations, its own pack checks, fact provenance and selection, generating a fact-based engine for §10.2 (with and without an approved brief, and the brief's content check), its pack builder, and its UI build. |
 

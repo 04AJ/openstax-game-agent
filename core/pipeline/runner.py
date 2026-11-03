@@ -1,10 +1,16 @@
-"""The pipeline runner: generation request -> extract -> concept map -> [engine] -> pack -> library drafts.
+"""The pipeline runner: generation request -> extract -> concept map -> [adapters] -> [engine] -> pack -> library drafts.
 
 Each run gets a directory (request.json, extract.json, concepts.json, pack.json,
 report.json) and a `generate` row in the runs table (core.runs.RunStore), updated as stages finish. A run ends
 "succeeded" (the pack and its game data are saved as library drafts for an instructor to
 review and approve) or "failed" (the report says which stage failed and why, including
 every validation problem from the last attempt).
+
+A concept map with `needs_adapter` concepts adds an "adapters" stage: core.pipeline.adapter_writer
+writes, gates and saves each generated adapter (packs/adapters/<book>/, unapproved until a person
+approves it) and switches its concepts over; every later stage uses that concept map. The whole
+run may use unapproved adapters (calculators.allow_unapproved); students can't, and the library
+refuses to approve a pack or game that needs one.
 
 A request for a new engine adds an "engine" stage: core.pipeline.engine_gen writes and gates the
 engine (and its UI, when Node.js is available), it is saved as a draft engine, and its validated
@@ -23,17 +29,19 @@ from typing import Any, Callable
 
 from jsonschema import Draft202012Validator
 
+from core.calculators import allow_unapproved
 from core.library import Library, LibraryError
 from core.runs import RunStore
 from core.schema import load_schema
 
+from .adapter_writer import needed_adapters, write_adapters
 from .builders import BuildError, get_builder
 from .engine_gen import generate_engine, slugify
 from .concept_map import ConceptMapResult, adapter_concepts, build_concept_map, teachable_concepts
 from .extract import ExtractStageError, extract_section
 from .llm import GenerationError, StructuredLLM
 
-STAGES = ("extract", "concepts", "engine", "pack", "save")
+STAGES = ("extract", "concepts", "adapters", "engine", "pack", "save")
 LOW_COVERAGE = 2  # fewer concepts with facts or a calculator than this gets a warning in the report
 
 class RequestError(ValueError):
@@ -185,7 +193,12 @@ class Runner:
         save: bool,
     ) -> None:
         """Every stage of a run, in order. `start` is told each stage as it begins and `record`
-        gets each result; with save=False nothing is written to the library."""
+        gets each result; with save=False nothing is written to the library (generated adapters
+        are still saved to packs/adapters/, unapproved: later stages need them)."""
+        with allow_unapproved():
+            self._run_stages(request, report, folder, start, record, save)
+
+    def _run_stages(self, request, report, folder, start, record, save) -> None:
         stage = "extract"
         start(stage)
         extract = self.extract(request["section"], request.get("ref"))
@@ -212,12 +225,24 @@ class Runner:
             },
         )
 
+        concepts = mapped.concepts
+        if needed_adapters(concepts):
+            stage = "adapters"
+            start(stage)
+            made = write_adapters(self.llm, concepts, extract)
+            concepts = made.concepts
+            _write(folder / "concepts.json", concepts)
+            record(
+                stage, "ok", warnings=made.warnings, attempts=made.attempts, usage=made.usage,
+                detail={"adapters": [asdict(o) for o in made.outcomes], "switched": made.switched},
+            )
+
         engine = request["engine"]
         if "new" in engine:
             stage = "engine"
             start(stage)
             engine_id = self._free_engine_id(engine["new"]["name"])
-            made = generate_engine(self.llm, request, mapped.concepts, extract, engine_id, ui_builder=self.ui_builder)
+            made = generate_engine(self.llm, request, concepts, extract, engine_id, ui_builder=self.ui_builder)
             warnings = [] if self.ui_builder else ["the engine's UI was not built (Node.js or web/node_modules is missing); it plays in the generic view"]
             detail: dict[str, Any] = {"engine_id": engine_id, "simulated_games": made.report.games}
             if save:
@@ -236,7 +261,7 @@ class Runner:
             stage = "pack"
             start(stage)
             builder = get_builder(engine["existing"], generated=generated)
-            built = builder(self.llm, mapped.concepts, extract, request, engine_dir=engine_entry.path if generated else None)
+            built = builder(self.llm, concepts, extract, request, engine_dir=engine_entry.path if generated else None)
             pack_data = built.pack
             _write(folder / "pack.json", pack_data)
             record(stage, "ok", warnings=built.warnings, attempts=built.attempts, usage=built.usage)
@@ -246,7 +271,7 @@ class Runner:
         stage = "save"
         start(stage)
         settings = request.get("settings") or {"id": "default"}
-        pack = self.library.put_pack(request["game_id"], pack_data, mapped.concepts, extract, "draft")
+        pack = self.library.put_pack(request["game_id"], pack_data, concepts, extract, "draft")
         game = self.library.pair(
             request["game_id"], request["title"], (engine_entry.id, engine_entry.version), (pack.id, pack.version),
             (settings["id"], settings.get("version")), "draft",

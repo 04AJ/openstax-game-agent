@@ -106,12 +106,17 @@
       }
     },
     "textbook_check": {
-      "description": "A result the textbook states. Every other key is an input to the concept's calculator operation (for genetics: gene, a key in core.genetics.TEXTBOOK_EXAMPLES, plus parent1 and parent2, or phenotype for test_cross). Validation reruns the calculator and compares each dotted path in `expect` against its output.",
+      "description": "A result the textbook states. Every key except `passage`, `expect` and `tolerance` is an input to the concept's calculator operation (for a `needs_adapter` concept, inputs spelled out in full, such as the genes and parents themselves) (for genetics: gene, a key in core.genetics.TEXTBOOK_EXAMPLES, plus parent1 and parent2, or phenotype for test_cross). Validation reruns the calculator and compares each dotted path in `expect` against its output.",
       "type": "object",
       "required": ["passage", "expect"],
       "properties": {
         "passage": { "$ref": "#/$defs/passage_id" },
-        "expect": { "type": "object", "minProperties": 1 }
+        "expect": { "type": "object", "minProperties": 1 },
+        "tolerance": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Only when the book's result is approximate (\"about 3:1\", a measured value): numbers within this absolute difference count as equal. Omit it for exact results."
+        }
       }
     },
     "problem_template": {
@@ -147,6 +152,12 @@
           "type": ["string", "null"]
         },
         "unsupported_reason": { "type": "string" },
+        "needs_adapter": {
+          "description": "v0.3: a concept taught through facts whose answers are a calculation no calculator offers yet. Names (snake_case) the adapter the pipeline's adapter-writer should write. Its textbook_checks, with every input spelled out, are the gate: the adapter is kept only if it reproduces all of them. Until then the concept is facts-only.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "no_adapter_reason": { "type": "string", "description": "Why a concept that involves a calculation has no adapter (for example: the book states no result to check one against)." },
         "example_gene": { "type": "string", "description": "Genetics calculator: key in core.genetics.TEXTBOOK_EXAMPLES." },
         "problem_templates": { "type": "array", "items": { "$ref": "#/$defs/problem_template" } },
         "textbook_checks": { "type": "array", "items": { "$ref": "#/$defs/textbook_check" } }
@@ -154,8 +165,12 @@
       "allOf": [
         {
           "if": { "required": ["adapter"], "properties": { "adapter": { "type": "string" } } },
-          "then": { "required": ["textbook_checks"] },
-          "else": { "properties": { "example_gene": false, "problem_templates": { "maxItems": 0 }, "textbook_checks": { "maxItems": 0 } } }
+          "then": { "required": ["textbook_checks"], "properties": { "needs_adapter": false } },
+          "else": {
+            "properties": { "example_gene": false, "problem_templates": { "maxItems": 0 } },
+            "if": { "not": { "required": ["needs_adapter"] } },
+            "then": { "properties": { "textbook_checks": { "maxItems": 0 } } }
+          }
         }
       ]
     },

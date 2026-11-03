@@ -12,6 +12,8 @@ Concepts:
 
 Calculators (only for content they compute):
 - Set a concept's adapter to a calculator operation from the list only when that operation computes the concept (for example, a genetics cross). Otherwise leave adapter null and teach the concept through facts. For a calculator concept, textbook_checks record results the passages themselves state, with the passage id, in the calculator's input and output format; they are re-run, so they must be exact.
+- When a concept's answers are a calculation that no listed operation computes (a ratio, probability, or quantity worked out from inputs the section gives), still teach it through facts, and also set needs_adapter to a snake_case name for the calculation (for example two_gene_cross). The pipeline then has an adapter written for it and keeps that adapter only if it reproduces the concept's textbook_checks, so record every result the passages state for it, each with its passage id: every input spelled out in full (the parents, the genes, the phenotype of each class; never a name to look up), and expect holding the stated results under readable keys ("phenotype_ratio": [["agouti", 9], ["solid color", 3], ["albino", 4]], or "phenotypes.round yellow": "9/16"). Add tolerance only when the book's own result is approximate. One adapter can serve several concepts: give them the same needs_adapter and the same input and output names.
+- A calculation the section names but gives no result for can't be checked, so no adapter can be trusted: leave needs_adapter out and say why in no_adapter_reason.
 
 Scope:
 - List topics from other sections, even closely related ones, in out_of_scope (topics, and the terms that would reveal them), and never use those terms anywhere else in the map.

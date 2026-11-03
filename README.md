@@ -32,6 +32,9 @@ flowchart TB
   RANK --> REQ[/"Run request: section, concepts, engine, title"/]
   REQ --> EX["Extract the section"] --> CM["Concept mapper"] --> V1{{"validate_concepts"}}
   V1 -- "problems, up to 2 retries" --> CM
+  V1 -. "a calculation no calculator offers" .-> AW["Adapter writer"] --> VA{{"Adapter gate: every textbook check"}}
+  VA -- "problems" --> AW
+  VA -. "passes: unapproved until a person approves it" .-> ADP[("packs/adapters")]
   V1 -- "a new kind of game" --> EG["Engine generator"] --> V2{{"Sandbox gates and screen build"}}
   V2 -- "problems" --> EG
   V1 -- "an existing engine" --> PB["Pack builder"] --> V3{{"validate_pack or the engine's gates"}}
@@ -42,15 +45,15 @@ flowchart TB
 
   classDef agent fill:#ece3ff,stroke:#6b4fbb,color:#24164d
   classDef check fill:#dcf3e5,stroke:#2f8a57,color:#123d25
-  class FIT,RES,CM,EG,PB agent
-  class RANK,V1,V2,V3 check
+  class FIT,RES,CM,AW,EG,PB agent
+  class RANK,V1,VA,V2,V3 check
 ```
 
-Purple boxes are Claude API calls; green hexagons are deterministic checks.
+Purple boxes are Claude API calls; green hexagons are deterministic checks. When a concept's answers are a calculation no calculator offers (a dihybrid cross, say), the concept mapper marks it `needs_adapter` with the results the book states; the adapter writer's Python adapter is kept only if it reproduces every one of them, and students never get it until a person approves it in `packs/adapters/bio2e/registry.json`.
 
 ### In Claude Code, with skills (no API key)
 
-The same stages, in the same order, run as a flow of skills. Two orchestrator skills only coordinate: `/game-research` drives the choice of a kind of game, and `/game-pipeline` drives the run. Each document is written by its agent skill in a fresh subagent, and `run-pipeline` (`server/pipeline_cli.py`) runs the server's own checks on it, then saves the run where the instructor pages see it. The only additions are the two checkpoints where `/game-pipeline` stops for you.
+The same stages, in the same order, run as a flow of skills. Two orchestrator skills only coordinate: `/game-research` drives the choice of a kind of game, and `/game-pipeline` drives the run. Each document is written by its agent skill in a fresh subagent, and `run-pipeline` (`server/pipeline_cli.py`) runs the server's own checks on it, then saves the run where the instructor pages see it. The only additions are the checkpoints where `/game-pipeline` stops for you.
 
 ```mermaid
 flowchart TB
@@ -66,6 +69,9 @@ flowchart TB
     CM["concept-mapper skill"]
     V1{{"validate_concepts"}}
     C1(["Checkpoint: you choose concepts"])
+    AW["adapter-writer skill"]
+    VA{{"Adapter gate"}}
+    CA(["Checkpoint: adapters to approve"])
     EG["engine-generator skill"]
     V2{{"Sandbox gates and screen build"}}
     C2(["Checkpoint: you review the engine"])
@@ -80,6 +86,9 @@ flowchart TB
   REQ --> EX --> CM --> V1
   V1 -- "problems, up to 2 retries" --> CM
   V1 -- "passes" --> C1
+  C1 -. "needs_adapter" .-> AW --> VA
+  VA -- "problems" --> AW
+  VA -- "passes" --> CA
   C1 -- "a new kind of game" --> EG --> V2
   V2 -- "problems" --> EG
   V2 -- "passes" --> C2 --> SAVE
@@ -91,9 +100,9 @@ flowchart TB
   classDef agent fill:#ece3ff,stroke:#6b4fbb,color:#24164d
   classDef check fill:#dcf3e5,stroke:#2f8a57,color:#123d25
   classDef stop fill:#fff3cc,stroke:#c08a00,color:#4a3600
-  class FIT,RES,CM,EG,PB agent
-  class RANK,V1,V2,V3 check
-  class C1,C2 stop
+  class FIT,RES,CM,AW,EG,PB agent
+  class RANK,V1,VA,V2,V3 check
+  class C1,CA,C2 stop
 ```
 
 It is the server diagram with three differences: each purple box is an **agent skill** run in its own subagent instead of an API call; the outlines show which **orchestrator skill** drives each part; and the yellow **checkpoints** are where `/game-pipeline` stops for you. The green checks are the same code as on the server, run by `run-pipeline step`. Each agent skill keeps fixing its own document until its check passes (3 attempts at most), and `run-pipeline reset` sends a problem back to the agent that owns it. See [Running the agents in Claude Code](docs/agents.md#running-the-agents-in-claude-code).

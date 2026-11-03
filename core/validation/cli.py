@@ -1,8 +1,11 @@
-"""validate-pack: check concept maps and Founders packs.
+"""validate-pack: check concept maps, Founders packs, and adapter registries.
 
 Usage:
     validate-pack packs/concepts/bio2e-12-2.concepts.json packs/founders/bio2e-12-2.json
+    validate-pack packs/adapters/bio2e/registry.json      (the gate for generated adapters)
     python -m core.validation <files...> [--root DIR] [--quiet]
+
+Each file is recognised from its contents.
 
 Exits 1 if any file has errors. Warnings are printed but do not fail.
 """
