@@ -97,7 +97,7 @@ An engine can only be approved if it has instructions on how to play. Engines ma
 
 This needs Claude credentials on the server. If the server has none, the **Generate** page says why and points you to **Pair** instead, or to Claude Code.
 
-**Without credentials, in Claude Code:** open this repository in Claude Code and run `/game-pipeline` (and `/game-research` to find or research a kind of game first). It asks for the same choices as this page (section, concepts, kind of game, settings, title), stops after the concept map so you can choose concepts, and stops again after writing a new kind of game. Each document passes the same checks as on this page. When it's done, the run appears on the **Runs** page with its drafts: preview and approve it there as below. The run page shows no cost, since nothing used the API.
+**Without credentials, in Claude Code:** open this repository in Claude Code and run `/game-pipeline` (and `/game-research` to find or research a kind of game first). It asks for the same choices as this page (section, concepts, kind of game, settings, title), stops after the concept map so you can choose concepts, after any generated adapters (see below), after the design of a new kind of game, and again after writing it. Each document passes the same checks as on this page. When it's done, the run appears on the **Runs** page with its drafts: preview and approve it there as below. The run page shows no cost, since nothing used the API.
 
 The page has three parts:
 
@@ -224,7 +224,7 @@ Instead of building another Founders island, a run can ask Claude to write a new
 
 **Suggest again** searches again (and costs again). Changing the section clears the designs. You can leave the page while Claude searches; click **Suggest a game** again later for the same section to pick up the search still running, without paying twice.
 
-The run gets an extra stage before the pack. Claude writes the game's rules, its screen, and a pack for the section. Before anything is saved, the new engine must pass automatic checks:
+The run gets two extra stages before the pack. First Claude **designs** the game with Xinghe's concept-game-mapper: it picks one learning objective, chooses a mechanic from a pool of well-reviewed simple games whose recurring decision needs the concept (searching the web for more when none fits), scores the fit, lists the shortcuts a student could use to win without the concept and how the rules close them, and plans a few short levels, each unlocked only by showing mastery on a fresh case. Every level's answers come from the section's facts or a calculator. If no mechanic fits, the run stops and says what is missing. Then Claude writes the game's rules to that design, its screen, and a pack for the section. Before anything is saved, the new engine must pass automatic checks:
 
 - **It runs:** the code loads and follows the framework's game interface.
 - **Its pack is sound:** every citation is a real textbook passage, it uses only the concepts you selected, and it avoids the section's off-limits topics.
@@ -241,6 +241,12 @@ If a check fails, the problems go back to Claude for another try (up to two). Th
 **Reusing an engine:** once an engine exists, it appears under **An existing engine** on the Generate page. Pick it to build a new pack for it (another section, or another title). The new pack goes through the same checks.
 
 Every answer in a generated game still comes from the section's textbook facts (or a calculator, where one applies); Claude only writes the rules and the screen. A teammate can also write an engine by hand and add it to the library ([add-an-engine.md](add-an-engine.md)); it then appears under **An existing engine** like any other.
+
+### Calculations with no calculator (generated adapters)
+
+Some sections teach a calculation the framework has no calculator for, such as a dihybrid cross or an epistasis ratio in §12.3. The concept map then marks the concept as needing an **adapter** and records every result the book states for it (9:3:3:1, 9 agouti : 3 solid color : 4 albino, ...). Claude writes the adapter, a short Python calculation, and it is kept only if it reproduces every one of those results. Until then, and if it never does, the concept is taught through its facts alone.
+
+A kept adapter is saved in `packs/adapters/bio2e/` in the repository, **unapproved**. You can preview a game that uses it, but neither its pack nor the game can be approved for students until a person approves the adapter: read its code (`packs/adapters/bio2e/<name>.py`) against the passages it cites, check that it computes the rule rather than looking answers up, then set `"approved": true` and `"approved_by": "<your name>"` for it in `packs/adapters/bio2e/registry.json`. **Approve all** names any adapter still waiting. If the adapter's code is ever rewritten, its approval is withdrawn. Approving adapters on a page of their own is planned.
 
 ### Settings presets
 

@@ -12,7 +12,10 @@ approves it) and switches its concepts over; every later stage uses that concept
 run may use unapproved adapters (calculators.allow_unapproved); students can't, and the library
 refuses to approve a pack or game that needs one.
 
-A request for a new engine adds an "engine" stage: core.pipeline.engine_gen writes and gates the
+A request for a new engine adds a "design" stage first: Xinghe's concept-game-mapper
+(core.pipeline.design) designs the game from the concept map, with the game-idea-scout as its
+fallback, and its design becomes the engine brief (merged with any researched brief). Then an
+"engine" stage: core.pipeline.engine_gen writes and gates the
 engine (and its UI, when Node.js is available), it is saved as a draft engine, and its validated
 example pack becomes the run's pack. A request for an existing generated engine builds the pack
 with builders/generated.py from that engine's latest version.
@@ -36,12 +39,13 @@ from core.schema import load_schema
 
 from .adapter_writer import needed_adapters, write_adapters
 from .builders import BuildError, get_builder
+from .design import design_game
 from .engine_gen import generate_engine, slugify
 from .concept_map import ConceptMapResult, adapter_concepts, build_concept_map, teachable_concepts
 from .extract import ExtractStageError, extract_section
 from .llm import GenerationError, StructuredLLM
 
-STAGES = ("extract", "concepts", "adapters", "engine", "pack", "save")
+STAGES = ("extract", "concepts", "adapters", "design", "engine", "pack", "save")
 LOW_COVERAGE = 2  # fewer concepts with facts or a calculator than this gets a warning in the report
 
 class RequestError(ValueError):
@@ -239,6 +243,19 @@ class Runner:
 
         engine = request["engine"]
         if "new" in engine:
+            stage = "design"
+            start(stage)
+            designed = design_game(self.llm, request, concepts, extract)
+            _write(folder / "design.json", designed.design)
+            request = {**request, "engine": {"new": {**engine["new"], "brief": with_design(engine["new"].get("brief"), designed.brief)}}}
+            record(
+                stage, "ok", attempts=designed.attempts, usage=designed.usage,
+                detail={
+                    "design": designed.design["id"], "title": designed.design["title"], "mechanic": designed.design["mechanic"]["card"],
+                    "levels": [lv["id"] for lv in designed.design["levels"]], "scouted": [c["id"] for c in designed.scouted],
+                },
+            )
+
             stage = "engine"
             start(stage)
             engine_id = self._free_engine_id(engine["new"]["name"])
@@ -304,6 +321,19 @@ class Runner:
 
 
 STAGE_ERRORS = (ExtractStageError, BuildError, LibraryError, GenerationError)  # a bad request or bad output, not a bug
+
+
+def with_design(researched: dict[str, Any] | None, designed: dict[str, Any]) -> dict[str, Any]:
+    """The engine brief: the design's, keeping a researched brief's name, inspirations and sources."""
+    if not researched:
+        return designed
+    merged = {**designed}
+    for key in ("inspirations", "sources"):
+        items = [*researched.get(key, []), *designed.get(key, [])]
+        merged[key] = [x for i, x in enumerate(items) if x not in items[:i]]
+    if researched.get("design"):
+        merged["design"] = researched["design"]
+    return merged
 
 
 def _stage_entry(name: str, status: str, *, issues=(), warnings=(), attempts=(), usage=None, detail=None) -> dict[str, Any]:

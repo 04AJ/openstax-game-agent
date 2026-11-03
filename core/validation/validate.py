@@ -59,7 +59,7 @@ def errors(issues: Iterable[Issue]) -> list[Issue]:
 
 
 def validate_file(path: str | Path, root: str | Path | None = None) -> list[Issue]:
-    """Validate a concept map, a Founders pack, or an adapter registry, detected from its contents."""
+    """Validate a concept map, a Founders pack, an adapter registry, or a game design, detected from its contents."""
     path = Path(path)
     root = Path(root) if root else _find_root(path)
     try:
@@ -72,11 +72,15 @@ def validate_file(path: str | Path, root: str | Path | None = None) -> list[Issu
         from .registry import validate_registry
 
         return validate_registry(data, root, path)
+    if data.get("kind") == "game-design":
+        from .design import validate_design_file
+
+        return validate_design_file(data, root)
     if data.get("game") == "founders":
         return validate_pack(data, root)
     if "concepts" in data and isinstance(data["concepts"], list):
         return validate_concepts(data, root)
-    return [Issue("error", str(path), "not a concept map, a Founders pack, or an adapter registry")]
+    return [Issue("error", str(path), "not a concept map, a Founders pack, an adapter registry, or a game design")]
 
 
 def validate_concepts(data: dict[str, Any], root: Path) -> list[Issue]:

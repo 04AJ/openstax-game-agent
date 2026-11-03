@@ -187,16 +187,24 @@ def engine_document(job):
     }
 
 
-def test_a_new_kind_of_game_through_the_handoff(handoff_runner, tmp_path):
+def test_a_new_kind_of_game_through_the_handoff(handoff_runner, tmp_path, design_doc):
     runner, library, job = handoff_runner
     runner.ui_builder = None
     new = request(engine={"new": {"name": "Cross Duel", "description": "Pick a cross and predict a phenotype's probability."}}, game_id="cross-duel")
     answer(job, GOLD_CONCEPTS, "concepts")
     _, err = runner.rehearse(new, tmp_path / "rehearsal")
+    assert isinstance(err, AwaitingDocument) and err.task == "design"
+    assert "concept-game-mapper" in (job / "design.task.md").read_text(encoding="utf-8")  # Xinghe's skill, sent unchanged
+    answer(job, design_doc("12.2"), "design")
+    _, err = runner.rehearse(new, tmp_path / "rehearsal")
     assert isinstance(err, AwaitingDocument) and err.task == "engine"
+    task = (job / "engine.task.md").read_text(encoding="utf-8")
+    assert "Hidden genotypes" in task and "Mastery evidence:" in task  # the design's levels, in the engine brief
     answer(job, engine_document(job), "engine")
     report, err = runner.rehearse(new, tmp_path / "rehearsal")
-    assert err is None and report["stages"][2]["detail"]["engine_id"] == "cross-duel"
+    stages = {s["name"]: s for s in report["stages"]}
+    assert err is None and stages["engine"]["detail"]["engine_id"] == "cross-duel"
+    assert stages["design"]["detail"]["mechanic"] == "genotype" and stages["design"]["detail"]["levels"] == ["dominance", "in-between", "hidden-genotype"]
     assert not library.exists("engines", "cross-duel")
     run = runner.submit(new)
     assert run["status"] == "succeeded" and run["report"]["outputs"]["engine"] == {"id": "cross-duel", "version": 1}

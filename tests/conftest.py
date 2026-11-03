@@ -54,3 +54,17 @@ def adapters(_own_adapters_dir) -> Adapters:
         entry["used_by"] = [{**u, "concept_map": str(EXAMPLE / "bio2e-12-3.concepts.json")} for u in entry["used_by"]]
     a.write(registry)
     return a
+
+
+DESIGNS = Path(__file__).resolve().parent / "fixtures/designs"
+
+
+def design_response(section: str) -> dict:
+    """The concept-game-mapper's answer for a new kind of game on §12.2 or §10.2: a selected design."""
+    design = json.loads((DESIGNS / f"bio2e-{section.replace('.', '-')}.design.json").read_text(encoding="utf-8"))
+    return {"status": "selected", "design": design}
+
+
+@pytest.fixture
+def design_doc():
+    return design_response

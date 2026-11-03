@@ -8,8 +8,9 @@ Usage:
     run-pipeline step JOB          the next document to write, or READY
     run-pipeline concepts JOB      the job's concept map: concepts, facts, calculators
     run-pipeline adapters JOB      the job's generated adapters, and whether a person approved them
+    run-pipeline design JOB        the job's game design: mechanic, scores, levels
     run-pipeline save JOB          run it for real: drafts in the library, a run on the Runs page
-    run-pipeline reset JOB TASK    start a task (concepts, adapters, engine, pack) over, with every task after it
+    run-pipeline reset JOB TASK    start a task (concepts, adapters, design, engine, pack) over, with every task after it
     run-pipeline rank "chapter 10" [--claude]   engines ranked for a section, chapter, unit, or topic
     run-pipeline research "chapter 10"          two or three briefs for a new kind of game
     run-pipeline instructions ENGINE_ID         how-to-play instructions for an engine that has none
@@ -56,8 +57,11 @@ ROOT = Path(__file__).resolve().parents[1]
 SERVER = "http://127.0.0.1:8000"
 
 DONE, REJECTED, WAITING, FAILED = 0, 1, 2, 3
-TASKS = ("concepts", "adapters", "engine", "pack")  # a run's documents, in the order its stages ask for them
-TASK_FILES = {"adapters": "adapter-*"}  # one task file per adapter: adapter-<name>.task.md
+TASKS = ("concepts", "adapters", "design", "engine", "pack")  # a run's documents, in the order its stages ask for them
+TASK_FILES = {  # task file names, when a stage writes other than one <stage>.task.md
+    "adapters": ["adapter-*"],  # one per adapter: adapter-<name>.task.md
+    "design": ["design", "scout", "design-scouted"],  # the mapper, its scout fallback, the mapper again
+}
 
 
 # --------------------------------------------------------------------------- places
@@ -105,7 +109,7 @@ def show_waiting(llm: HandoffLLM, task: str, limit: int) -> None:
     print(f"WAITING {task}")
     print(f"  read:  {llm.path(task, 'task.md')}")
     print(f"  write: {llm.path(task, 'response.json')}  (schema: {llm.path(task, 'schema.json').name})")
-    if task == "research":
+    if task in ("research", "scout"):
         print(f"  log:   {llm.path(task, 'searched.json')}  (every URL your searches returned)")
     print(f"  attempts left: {left}")
 
@@ -320,10 +324,37 @@ def cmd_adapters(args: argparse.Namespace) -> int:
     return DONE
 
 
+def cmd_design(args: argparse.Namespace) -> int:
+    """The job's game design, for the design checkpoint."""
+    path = job_folder(args.job) / "rehearsal/design.json"
+    if not path.is_file():
+        raise SystemExit("no design yet: run `run-pipeline step " + args.job + "` until the design stage passes")
+    d = json.loads(path.read_text(encoding="utf-8"))
+    scores = d["scores"]
+    print(f"{d['title']} ({d['id']}), about {d['minutes']:g} minutes")
+    print(f"  objective: {d['objective']}")
+    print(f"  transfer task: {d['transfer_task']}")
+    print(f"  mechanic: {d['mechanic']['card']}: {d['mechanic']['summary']}")
+    print(f"  why it fits: {d['mechanic']['why_it_fits']}")
+    print(f"  scores: {sum(scores.values())}/10 ({', '.join(f'{k} {v}' for k, v in scores.items())})")
+    for alt in d.get("alternatives", []):
+        print(f"  not chosen: {alt['card']}: {alt['reason']}")
+    for b in d["bypass_audit"]:
+        print(f"  shortcut: {b['shortcut']} -> {b['repair']}")
+    for n, lv in enumerate(d["levels"], 1):
+        source = f"calculator {lv['answer']['adapter']}" if "adapter" in lv["answer"] else "facts " + ", ".join(lv["answer"]["facts"])
+        print(f"  level {n}. {lv['title']} [{lv['concept']}; {source}; {lv['minutes']:g} min]")
+        print(f"     task: {lv['task']}")
+        print(f"     mastery: {lv['mastery_evidence']}")
+        if lv.get("randomness"):
+            print(f"     chance: {lv['randomness']}")
+    return DONE
+
+
 def cmd_save(args: argparse.Namespace) -> int:
     request = load_request(args.job)
     llm = HandoffLLM(job_folder(args.job))
-    needed = ["concepts", "engine" if "new" in request["engine"] else "pack"]
+    needed = ["concepts", "design", "engine"] if "new" in request["engine"] else ["concepts", "pack"]
     missing = [t for t in needed if not llm.path(t, "response.json").is_file()]
     if missing:
         print(f"not ready: no {', '.join(missing)} response yet. Run `run-pipeline step {args.job}` until it says READY.")
@@ -354,7 +385,7 @@ def cmd_reset(args: argparse.Namespace) -> int:
     later = TASKS[TASKS.index(args.task):]
     handoff = re.compile(r"(task\.md|schema\.json|response(-\d+)?\.json|feedback\.md|attempts\.json|searched\.json)")
     removed = [
-        p for t in later for p in folder.glob(TASK_FILES.get(t, t) + ".*")
+        p for t in later for name in TASK_FILES.get(t, [t]) for p in folder.glob(name + ".*")
         if handoff.fullmatch(p.name.split(".", 1)[1])  # not engine.py and the like
     ]
     for path in removed:
@@ -468,7 +499,8 @@ def main(argv: list[str] | None = None) -> int:
 
     for name, run, text in (
         ("step", cmd_step, "the next document to write"), ("concepts", cmd_concepts, "the job's concepts"),
-        ("adapters", cmd_adapters, "the job's generated adapters"), ("save", cmd_save, "run the job for real"),
+        ("adapters", cmd_adapters, "the job's generated adapters"), ("design", cmd_design, "the job's game design"),
+        ("save", cmd_save, "run the job for real"),
     ):
         p = sub.add_parser(name, help=text)
         p.add_argument("job")

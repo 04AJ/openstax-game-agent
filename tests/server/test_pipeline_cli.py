@@ -133,3 +133,18 @@ def test_adapters_are_written_listed_and_reset(data, capsys, _own_adapters_dir):
     assert main(["reset", "laws", "adapters"]) == DONE
     assert not (job / "adapter-two_gene_cross.response.json").exists() and (job / "two_gene_cross.py").exists()
     assert (job / "concepts.response.json").exists()
+
+
+def test_a_new_kind_of_game_is_designed_first(data, capsys, design_doc):
+    job = data / "skill-jobs/planner"
+    assert main(["new", "--section", "12.2", "--new-engine", "Cross Planner", "--gameplay", "Plan crosses.", "--title", "Planner"]) == DONE
+    (job / "concepts.response.json").write_text(GOLD_CONCEPTS, encoding="utf-8")
+    assert main(["step", "planner"]) == WAITING and "WAITING design" in capsys.readouterr().out
+    assert main(["save", "planner"]) == WAITING and "no design, engine response yet" in capsys.readouterr().out
+    (job / "design.response.json").write_text(json.dumps(design_doc("12.2")), encoding="utf-8")
+    assert main(["step", "planner"]) == WAITING and "WAITING engine" in capsys.readouterr().out
+    assert main(["design", "planner"]) == DONE
+    out = capsys.readouterr().out
+    assert "mechanic: genotype" in out and "scores: 8/10" in out and "level 3. Hidden genotypes [test-cross; calculator test_cross" in out
+    assert main(["reset", "planner", "design"]) == DONE
+    assert not (job / "design.response.json").exists() and (job / "concepts.response.json").exists()

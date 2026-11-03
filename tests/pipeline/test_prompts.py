@@ -20,6 +20,7 @@ PROMPTS = {  # skill folder -> its instructions files
     "game-researcher": ["prompt.md"],
 }
 ORCHESTRATORS = ("game-pipeline", "game-research")
+XINGHE = ("concept-game-mapper", "game-idea-scout")  # used unchanged: their SKILL.md is the instructions
 
 
 def frontmatter(path: Path) -> dict[str, str]:
@@ -40,11 +41,11 @@ def test_every_agent_skill_links_its_instructions(skill):
 def test_orchestrators_name_skills_that_exist(skill):
     text = (SKILLS / skill / "SKILL.md").read_text(encoding="utf-8")
     named = set(re.findall(r"\*\*([a-z]+(?:-[a-z]+)+)\*\*", text))
-    assert named and named <= {*PROMPTS, *ORCHESTRATORS}, named - {*PROMPTS, *ORCHESTRATORS}
+    assert named and named <= {*PROMPTS, *ORCHESTRATORS, *XINGHE}, named - {*PROMPTS, *ORCHESTRATORS, *XINGHE}
 
 
 def test_claude_code_registers_every_skill():
-    for skill in [*PROMPTS, *ORCHESTRATORS]:
+    for skill in [*PROMPTS, *ORCHESTRATORS, *XINGHE]:
         entry = ROOT / ".claude/skills" / skill / "SKILL.md"
         assert frontmatter(entry) == frontmatter(SKILLS / skill / "SKILL.md"), f"{entry} is out of date"
         assert f"skills/{skill}/SKILL.md" in entry.read_text(encoding="utf-8")

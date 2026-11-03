@@ -35,7 +35,10 @@ flowchart TB
   V1 -. "a calculation no calculator offers" .-> AW["Adapter writer"] --> VA{{"Adapter gate: every textbook check"}}
   VA -- "problems" --> AW
   VA -. "passes: unapproved until a person approves it" .-> ADP[("packs/adapters")]
-  V1 -- "a new kind of game" --> EG["Engine generator"] --> V2{{"Sandbox gates and screen build"}}
+  V1 -- "a new kind of game" --> GD["Game designer: Xinghe's concept-game-mapper"] --> VD{{"validate_design"}}
+  VD -- "problems" --> GD
+  GD -. "no pool card fits" .-> SC["Game idea scout, with web search"] -. "cards" .-> GD
+  VD -- "the design's levels become the brief" --> EG["Engine generator"] --> V2{{"Sandbox gates and screen build"}}
   V2 -- "problems" --> EG
   V1 -- "an existing engine" --> PB["Pack builder"] --> V3{{"validate_pack or the engine's gates"}}
   V3 -- "problems" --> PB
@@ -45,11 +48,11 @@ flowchart TB
 
   classDef agent fill:#ece3ff,stroke:#6b4fbb,color:#24164d
   classDef check fill:#dcf3e5,stroke:#2f8a57,color:#123d25
-  class FIT,RES,CM,AW,EG,PB agent
-  class RANK,V1,VA,V2,V3 check
+  class FIT,RES,CM,AW,GD,SC,EG,PB agent
+  class RANK,V1,VA,VD,V2,V3 check
 ```
 
-Purple boxes are Claude API calls; green hexagons are deterministic checks. When a concept's answers are a calculation no calculator offers (a dihybrid cross, say), the concept mapper marks it `needs_adapter` with the results the book states; the adapter writer's Python adapter is kept only if it reproduces every one of them, and students never get it until a person approves it in `packs/adapters/bio2e/registry.json`.
+Purple boxes are Claude API calls; green hexagons are deterministic checks. When a concept's answers are a calculation no calculator offers (a dihybrid cross, say), the concept mapper marks it `needs_adapter` with the results the book states; the adapter writer's Python adapter is kept only if it reproduces every one of them, and students never get it until a person approves it in `packs/adapters/bio2e/registry.json`. A new kind of game is designed before it is written: Xinghe's concept-game-mapper picks a mechanic from its pool of simple, well-reviewed games whose recurring decision needs the concept (its game-idea-scout searches for more when none fits), audits the shortcuts, and plans levels that each unlock only on mastery evidence; the engine generator builds to that design.
 
 ### In Claude Code, with skills (no API key)
 
@@ -72,6 +75,10 @@ flowchart TB
     AW["adapter-writer skill"]
     VA{{"Adapter gate"}}
     CA(["Checkpoint: adapters to approve"])
+    GD["concept-game-mapper skill (Xinghe's)"]
+    SC["game-idea-scout skill (Xinghe's)"]
+    VD{{"validate_design"}}
+    CD(["Checkpoint: you review the design"])
     EG["engine-generator skill"]
     V2{{"Sandbox gates and screen build"}}
     C2(["Checkpoint: you review the engine"])
@@ -89,7 +96,10 @@ flowchart TB
   C1 -. "needs_adapter" .-> AW --> VA
   VA -- "problems" --> AW
   VA -- "passes" --> CA
-  C1 -- "a new kind of game" --> EG --> V2
+  C1 -- "a new kind of game" --> GD --> VD
+  VD -- "problems" --> GD
+  GD -. "no pool card fits" .-> SC -. "cards" .-> GD
+  VD -- "passes" --> CD --> EG --> V2
   V2 -- "problems" --> EG
   V2 -- "passes" --> C2 --> SAVE
   C1 -- "an existing engine" --> PB --> V3
@@ -100,9 +110,9 @@ flowchart TB
   classDef agent fill:#ece3ff,stroke:#6b4fbb,color:#24164d
   classDef check fill:#dcf3e5,stroke:#2f8a57,color:#123d25
   classDef stop fill:#fff3cc,stroke:#c08a00,color:#4a3600
-  class FIT,RES,CM,AW,EG,PB agent
-  class RANK,V1,VA,V2,V3 check
-  class C1,CA,C2 stop
+  class FIT,RES,CM,AW,GD,SC,EG,PB agent
+  class RANK,V1,VA,VD,V2,V3 check
+  class C1,CA,CD,C2 stop
 ```
 
 It is the server diagram with three differences: each purple box is an **agent skill** run in its own subagent instead of an API call; the outlines show which **orchestrator skill** drives each part; and the yellow **checkpoints** are where `/game-pipeline` stops for you. The green checks are the same code as on the server, run by `run-pipeline step`. Each agent skill keeps fixing its own document until its check passes (3 attempts at most), and `run-pipeline reset` sends a problem back to the agent that owns it. See [Running the agents in Claude Code](docs/agents.md#running-the-agents-in-claude-code).

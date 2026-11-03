@@ -263,7 +263,8 @@ def _prompt(request: dict[str, Any], concepts: dict[str, Any], extract: dict[str
     if theme.get("species_name"):
         lines.append(f"If the game has an organism, it is the {theme['species_name']}: {theme.get('species_description', '')}")
     if spec.get("brief"):
-        lines += ["", "The instructor approved this design brief from game research. Build to it:", *brief_lines(spec["brief"]), ""]
+        origin = "the game design made for this section" if spec["brief"].get("levels") else "game research, approved by the instructor"
+        lines += ["", f"Build to this design brief, from {origin}:", *brief_lines(spec["brief"]), ""]
     if request.get("notes"):
         lines.append(f"Instructor notes: {request['notes']}")
     with_adapter = [c["id"] for c in concepts["concepts"] if c["id"] in selected and c.get("adapter")]
@@ -305,4 +306,26 @@ def brief_lines(brief: dict[str, Any]) -> list[str]:
         lines.append(f"- Why it fits: {brief['why']}")
     if brief.get("inspirations"):
         lines.append(f"- Inspired by: {', '.join(brief['inspirations'])}")
+    if brief.get("objective"):
+        lines.append(f"- The one objective: {brief['objective']}")
+    if brief.get("levels"):
+        lines.append(
+            "- Levels, in order. Implement each one: its task, its answers from exactly the named facts or calculator, "
+            "and its retry feedback. Unlock the next level only when the student shows the level's mastery evidence on a "
+            "fresh case (a correct answer to a case they haven't seen, never a lucky sample); they may keep practising "
+            "after a mistake:"
+        )
+        for n, level in enumerate(brief["levels"], 1):
+            lines.append(
+                f"  {n}. {level['title']} ({level['id']}, concept {level['concept']}): {level['task']} "
+                f"Answers from {json.dumps(level['answer'], ensure_ascii=False)}. Mastery evidence: {level['mastery_evidence']} "
+                f"Retry feedback: {level['retry_feedback']} Transfer variant: {level['transfer_variant']}"
+                + (f" Chance: {level['randomness']}" if level.get("randomness") else "")
+            )
+    if brief.get("transfer_task"):
+        lines.append(f"- The transfer task at the end: {brief['transfer_task']}")
+    if brief.get("bypass_audit"):
+        lines.append("- Shortcuts the rules must close: " + "; ".join(f"{b['shortcut']} (repair: {b['repair']})" for b in brief["bypass_audit"]))
+    if brief.get("limits"):
+        lines.append(f"- What the model leaves out: {brief['limits']}")
     return lines

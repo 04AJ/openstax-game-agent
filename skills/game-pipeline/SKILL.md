@@ -1,6 +1,6 @@
 ---
 name: game-pipeline
-description: Turn an OpenStax Biology 2e section into a game in this repo's library without the Anthropic API, by orchestrating the agent skills (concept-mapper, adapter-writer, pack-builder, engine-generator, instructions-writer), each in its own subagent, with the pipeline's deterministic checks between them and review checkpoints for the user. The run appears on the instructor Runs page as drafts to preview and approve. Use when asked to make, generate or build a game for a section in Claude Code, or to resume such a run.
+description: Turn an OpenStax Biology 2e section into a game in this repo's library without the Anthropic API, by orchestrating the agent skills (concept-mapper, adapter-writer, concept-game-mapper with game-idea-scout, pack-builder, engine-generator, instructions-writer), each in its own subagent, with the pipeline's deterministic checks between them and review checkpoints for the user. The run appears on the instructor Runs page as drafts to preview and approve. Use when asked to make, generate or build a game for a section in Claude Code, or to resume such a run.
 ---
 
 # Game Pipeline (in Claude Code)
@@ -26,7 +26,8 @@ Run the command as `.venv/Scripts/run-pipeline` on Windows (`.venv/bin/run-pipel
 | 2 | extract | `run-pipeline step` (no agent) | `rehearsal/extract.json` | the extractor |
 | 3 | concepts | the **concept-mapper** skill | `concepts.response.json` | `validate_concepts` |
 | 3a | adapters (only for concepts marked `needs_adapter`) | the **adapter-writer** skill, one task per adapter | `adapter-<name>.response.json`; the pipeline saves the adapter to `packs/adapters/bio2e/`, unapproved | the adapter gate (every textbook check, twice; no copied answers) |
-| 4 | engine (a new kind of game only) | the **engine-generator** skill | `engine.response.json`, `engine.py`, `Game.tsx` | static checks, the sandbox gates, the screen build |
+| 3b | design (a new kind of game only) | Xinghe's **concept-game-mapper** skill, with his **game-idea-scout** as its fallback | `design.response.json` (then `scout.response.json` and `design-scouted.response.json` if the pool has no fit) | `validate_design` (selection rule, every level's concept and answer in the concept map, scope), a pool or scout card, only the selected concepts, sources from the scout's own searches |
+| 4 | engine (a new kind of game only) | the **engine-generator** skill, building to the design's levels | `engine.response.json`, `engine.py`, `Game.tsx` | static checks, the sandbox gates, the screen build |
 | 5 | pack (an existing engine only; a new engine's example pack is the pack) | the **pack-builder** skill | `pack.response.json` | `validate_pack`, or the engine's own gates |
 | 6 | save | `run-pipeline save` | a run, and draft engine, pack and game in the library | every check again |
 
@@ -38,15 +39,19 @@ Run the command as `.venv/Scripts/run-pipeline` on Windows (`.venv/bin/run-pipel
    ```
    Add `--species-name`, `--species-description`, `--setting`, `--settings`, `--notes` as given.
 2. **Find the next task:** `run-pipeline step <job>`. It prints `WAITING <task>` with the task file, or `READY`.
-3. **Hand the task to its agent skill** (`concepts` → **concept-mapper**, `adapter-<name>` → **adapter-writer**, `engine` → **engine-generator**, `pack` → **pack-builder**) in a subagent: the Agent tool, type `general-purpose`, with this prompt:
+3. **Hand the task to its agent skill** (`concepts` → **concept-mapper**, `adapter-<name>` → **adapter-writer**, `design` and `design-scouted` → **concept-game-mapper**, `scout` → **game-idea-scout**, `engine` → **engine-generator**, `pack` → **pack-builder**) in a subagent: the Agent tool, type `general-purpose`, with this prompt:
    > Follow the `<skill>` skill: read `skills/<skill>/SKILL.md` in full and do what it says. Job: `<job>`, in `<job folder>`. Your task file is `<task>.task.md`; write `<task>.response.json`. Check it with `.venv/Scripts/run-pipeline step <job>` and keep fixing it until the `<task>` stage passes or no attempts are left. Write nothing for any other task. Reply with the skill's Report.
+
+   Xinghe's two skills don't know about job folders, and they stay unchanged, so their subagents get this prompt instead:
+   > Follow the `<skill>` skill: read `skills/<skill>/SKILL.md` and its `references/` in full, and apply them. Don't edit the skill. Job: `<job>`, in `<job folder>`. `<task>.task.md` is your request: for the mapper, "the supplied chapter" is the concept map and passages in it. Write your answer as the JSON the request describes to `<task>.response.json` (schema: `<task>.schema.json`); for the scout, record every URL your searches returned in `scout.searched.json` and cite only those. Don't write any game code. Check it with `.venv/Scripts/run-pipeline step <job>` and keep fixing it until the `<task>` stage passes or no attempts are left. Reply with your report: the chosen mechanic and why, the alternatives, the levels, and anything untested.
 
    Wait for it, then run `step` yourself to confirm the stage passed and see the next task.
 4. **Checkpoint: the concept map.** When `concepts` passes, run `run-pipeline concepts <job>`, show the user the concepts (facts, calculators, which are playable) with the subagent's report, and ask which to include; by default every playable one is. Record a choice with `run-pipeline edit <job> --concepts id1,id2`. Founders needs at least two concepts with a calculator.
 5. **Checkpoint: adapters.** When the adapters stage passes (`step` lists each adapter as accepted, reused, rejected or skipped), run `run-pipeline adapters <job>` and show the user each adapter, its file, and the adapter-writer's report. A rejected or skipped adapter isn't a failure: its concepts stay facts-only. The run may go on with unapproved adapters: the game can be previewed, but neither its pack nor the game can be approved until a person approves each adapter, by reading its code against the cited passages and setting `"approved": true` and `"approved_by"` in `packs/adapters/bio2e/registry.json`. That is the user's job, never yours.
-6. **Checkpoint: a new engine.** When `engine` passes, show the user the engine-generator's report (the gameplay as built, the moves, the example game) and wait.
-7. **Repeat 2–3** until `step` prints `READY`.
-8. **Save:** `run-pipeline save <job>`. On `FAILED`, report the stage and its problems.
+6. **Checkpoint: the design** (a new kind of game). When `design` passes, run `run-pipeline design <job>` and show the user the mechanic, why it fits, the scores, the shortcuts it closes, the levels with their mastery evidence, and the time, with the mapper's report (and the scout's cards, if it ran). Wait: the engine generator builds to this design.
+7. **Checkpoint: a new engine.** When `engine` passes, show the user the engine-generator's report (the gameplay as built, the moves, the example game) and wait.
+8. **Repeat 2–3** until `step` prints `READY`.
+9. **Save:** `run-pipeline save <job>`. On `FAILED`, report the stage and its problems.
 
 ## When a check fails: send it back to the owner
 A task belongs to the agent skill that wrote it. If a later stage fails because of an earlier document (the pack builder reports the concept map has too few calculator concepts, say), tell the user and, if they agree, start the owner's task over: `run-pipeline reset <job> concepts` (this also resets every task after it), then hand it to its skill again with the problem to fix. An adapter-writer that reports a textbook check misreads the book goes back to the **concept-mapper** the same way; never to the adapter-writer, which may not change a check. `run-pipeline reset <job> adapters` redoes every adapter task; an adapter a person has approved is reused as it is unless they withdraw its approval first. Never edit a response yourself, and never reset a task the user hasn't agreed to redo: resetting also resets its attempts.
@@ -61,6 +66,7 @@ A task belongs to the agent skill that wrote it. If a later stage fails because 
 Stop and report when:
 - `step` or `save` exits 3: the section can't be extracted, the engine doesn't exist, or a task is out of attempts;
 - the concept map leaves fewer than two playable concepts, or Founders has fewer than two calculator concepts;
+- the concept-game-mapper returns `no_match`, even after the game-idea-scout (`step` prints `FAILED: no mechanic fits`);
 - the user's request needs something the section doesn't teach (it is out of scope).
 
 ## Engine instructions

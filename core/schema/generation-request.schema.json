@@ -100,7 +100,41 @@
             "required": ["title", "url"],
             "properties": { "title": { "type": "string" }, "url": { "type": "string" } }
           }
-        }
+        },
+        "objective": { "type": "string", "description": "From a game design (core/pipeline/design.py): the one observable learning objective." },
+        "transfer_task": { "type": "string", "description": "From a game design: what the student should do on an unfamiliar example after playing." },
+        "levels": {
+          "description": "From a game design: the progression the engine implements in order, each level unlocked only by its mastery evidence.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "concept", "task", "answer", "mastery_evidence", "retry_feedback", "transfer_variant"],
+            "properties": {
+              "id": { "type": "string" },
+              "title": { "type": "string" },
+              "concept": { "type": "string" },
+              "task": { "type": "string" },
+              "answer": { "type": "object" },
+              "mastery_evidence": { "type": "string" },
+              "retry_feedback": { "type": "string" },
+              "transfer_variant": { "type": "string" },
+              "prerequisites": { "type": "array", "items": { "type": "string" } },
+              "randomness": { "type": "string" }
+            }
+          }
+        },
+        "bypass_audit": {
+          "description": "From a game design: shortcuts that would let a student win without the concept, and how the engine closes each.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["shortcut", "repair"],
+            "properties": { "shortcut": { "type": "string" }, "repair": { "type": "string" } }
+          }
+        },
+        "limits": { "type": "string", "description": "From a game design: what its model deliberately leaves out." }
       }
     }
   }

@@ -149,7 +149,7 @@ def test_generation_builds_to_an_approved_brief():
     assert list(Draft202012Validator(load_schema("generation-request")).iter_errors(req)) == []
     result = generate_engine(StructuredLLM(client), req, CONCEPTS, EXTRACT, "cycle-quiz")
     prompt = client.requests[0]["messages"][0]["content"]
-    assert "approved this design brief" in prompt and "- Genre: multiple-choice card race" in prompt
+    assert "Build to this design brief, from game research" in prompt and "- Genre: multiple-choice card race" in prompt
     assert "Define the quiescent G0 phase" in prompt and "- The screen: Three cards" in prompt and "classification, definition, ordering" in prompt
     manifest = result.manifest
     assert manifest["genre"] == "multiple-choice card race" and manifest["brief"] == BRIEF

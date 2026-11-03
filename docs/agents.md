@@ -1,6 +1,6 @@
 # Agents and data flow
 
-Claude is called from nine places. This page lists them together and shows how a textbook section becomes a game a student plays. It also shows where Claude's output is checked before anything is saved or shown.
+Claude is called from eleven places. This page lists them together and shows how a textbook section becomes a game a student plays. It also shows where Claude's output is checked before anything is saved or shown.
 
 The rule behind every row: **the textbook is the ground truth.** Claude writes structure, wording, and design. Every answer a student is marked on is either a textbook fact, stored with a word-for-word quote, or the result of a deterministic calculator. Every Claude output passes a deterministic check (no LLM) before it is saved or shown.
 
@@ -16,11 +16,13 @@ For how each module works inside, see [docs.md](docs.md). For the instructor's s
 | Generated pack builder | `core/pipeline/builders/generated.py` | A run uses a generated engine that is already in the library. |
 | Engine fit judge | `core/pipeline/engine_fit.py` | The instructor ranks engines for a section, chapter, unit, or topic, and the server has credentials. |
 | Game researcher | `core/pipeline/game_research.py` | No engine fits, or the instructor clicks **Suggest a game** or **Research a new kind of game**. |
+| Game designer | `core/pipeline/design.py` | A run asks for a new kind of game: before the engine generator. |
+| Game idea scout | `core/pipeline/design.py` | The game designer finds no fit in its pool of games and hands off. |
 | Engine generator | `core/pipeline/engine_gen.py` | A run asks for a new kind of game. |
 | Instructions writer | `core/pipeline/instructions_gen.py` | The instructor clicks **Add instructions** on an engine that has none. |
 | Founders AI rival | `games/founders/llm_opponent.py` | Each round of a Founders game played against the AI rival. |
 
-All nine use `claude-opus-5-5`. The pipeline agents go through `core/pipeline/llm.py` (`StructuredLLM`): one JSON document per call, with high effort and streaming. The caller checks the document, and any problems go back to Claude as the next turn, up to the retry limit. The rival uses tool use at low effort, to keep rounds quick.
+All eleven use `claude-opus-5-5`. The pipeline agents go through `core/pipeline/llm.py` (`StructuredLLM`): one JSON document per call, with high effort and streaming. The caller checks the document, and any problems go back to Claude as the next turn, up to the retry limit. The rival uses tool use at low effort, to keep rounds quick.
 
 Costs below are from the live runs (2026-10-26 to 2026-10-28), priced the way the run page estimates them. They vary with the section and the number of attempts.
 
@@ -122,10 +124,43 @@ Costs below are from the live runs (2026-10-26 to 2026-10-28), priced the way th
 - **Without Claude, or if it fails:** the job fails with its problems. The instructor can describe a game in their own words instead.
 - **Cost:** see the engine fit judge; each search adds $0.01.
 
+### Game designer
+
+Xinghe's **concept-game-mapper** skill, sent unchanged (`skills/concept-game-mapper/SKILL.md` and its `references/`: the pool guide, the design contract, and the pool of 18 checked game cards).
+
+- **Reads:** "the supplied chapter": the selected concepts (each with its objectives, answer source, calculator and problem templates, and facts), the passages they cite, the calculators they use, the constraints (introductory college biology, a web game, 15 to 20 minutes), the instructor's name and gameplay for the game, and any researched brief they approved.
+- **Writes:** `selected` with a design (`core/schema/game-design.schema.json`): one objective and its transfer task, the mechanic (a pool card) and why it fits, the alternatives, the five fit scores, the shortcut audit, and a few levels, each with its concept, task, answer (the concept's calculator, or some of its facts), mastery evidence, retry feedback, transfer variant and minutes. Or `needs_scout` with its handoff packet, or `no_match`. There is no field for misconceptions.
+- **Tools:** none.
+- **Checked by:** `validate_design` (`core/validation/design.py`) against the concept map:
+  - the selection rule: structural fit and reasoning necessity both 2, no 0, a total of at least 8;
+  - every level's concept exists and was selected, and its answer is that concept's own calculator (asking only what it answers) or that concept's facts; a `needs_adapter` concept is facts-only;
+  - prerequisites are earlier levels;
+  - the card is in the pool (not a rejected one) or came from the scout;
+  - an approved researched brief's content (fact kinds, calculators) is respected;
+  - the section's scope holds.
+- **Retries:** 2 each time it is asked (`design`, and `design-scouted` after the scout).
+- **Never decides:** an answer. A level names where its answers come from; the engine reads them from the facts or the calculator.
+- **Without Claude, or if it fails:** the run fails at the design stage. `no_match`, even after the scout, stops the run and names the missing mechanic.
+- **Then:** `design_to_brief` makes the engine brief: the card's family as the genre and its checked sources, the content the levels use, the concepts' learning objectives word for word, and the levels, transfer task and shortcut audit, which the engine generator implements.
+- **Cost:** not yet measured live.
+
+### Game idea scout
+
+Xinghe's **game-idea-scout** skill, sent unchanged (`skills/game-idea-scout/SKILL.md` and its research protocol).
+
+- **Reads:** the game designer's handoff packet: the objective, the concept model, the constraints, the rejected cards and why, and the missing thinking action.
+- **Writes:** `candidates_found`, `provisional`, or `no_match`, with source-backed game cards in the pool's format, and exclusions.
+- **Tools:** server-side web search (`web_search_20260209`, at most 8 searches per attempt).
+- **Checked by:** the card fields, and every source URL was returned by its own searches.
+- **Retries:** 2.
+- **Never decides:** the mechanic. Its cards go back to the game designer, which applies the same fit rubric and shortcut audit and must select one or say `no_match`.
+- **Without Claude, or if it fails:** the run fails at the design stage; `no_match` stops it.
+- **Cost:** not yet measured live; each search adds $0.01.
+
 ### Engine generator
 
 - **Reads:**
-  - the instructor's description (or approved brief) and notes;
+  - the instructor's description and notes, and the brief made from the game design (with any researched brief it was made within): the levels, each with its mastery evidence, the transfer task, and the shortcuts to close;
   - the concept map;
   - two complete reference engines (Cycle Sprint for facts, Punnett Duel for a calculator);
   - the contracts (`engine_base`, `engine_pack`, `facts`, `grounding`).
@@ -238,7 +273,14 @@ flowchart TB
     VGATE -- "problems, up to 2 retries" --> ADAPTERWRITER
     VGATE -- "passes: the concept switches over" --> ADAPTERS
     ADAPTERS -.-> CONCEPTMAP
-    REQUEST -- "a new kind of game" --> ENGINEGEN
+    DESIGNER["Game designer<br/>Xinghe's concept-game-mapper"]
+    SCOUTER["Game idea scout<br/>with web search"]
+    VDESIGN{{"validate_design<br/>selection rule, levels from<br/>the concept map, scope"}}
+    REQUEST -- "a new kind of game" --> DESIGNER
+    CONCEPTMAP --> DESIGNER --> VDESIGN
+    VDESIGN -- "problems, up to 2 retries" --> DESIGNER
+    DESIGNER -. "no pool card fits" .-> SCOUTER -. "source-backed cards" .-> DESIGNER
+    VDESIGN -- "passes: the design becomes the engine brief" --> ENGINEGEN
     CONCEPTMAP --> ENGINEGEN --> GATES
     GATES -- "problems, up to 2 retries" --> ENGINEGEN
     GATES -- "passes" --> PACKBUILDER
@@ -291,8 +333,8 @@ flowchart TB
   classDef check fill:#dcf3e5,stroke:#2f8a57,color:#123d25
   classDef truth fill:#fff3cc,stroke:#c08a00,color:#4a3600
   classDef store fill:#eef1f5,stroke:#5c6b7a,color:#1f2a35
-  class MAPPER,ADAPTERWRITER,PACKBUILDER,ENGINEGEN,FIT,RESEARCH,INSTRUCTIONS,RIVAL agent
-  class VCONCEPTS,VGATE,GATES,VPACK,PRESCORE,ANSWERS,GROUNDING check
+  class MAPPER,ADAPTERWRITER,DESIGNER,SCOUTER,PACKBUILDER,ENGINEGEN,FIT,RESEARCH,INSTRUCTIONS,RIVAL agent
+  class VCONCEPTS,VGATE,VDESIGN,GATES,VPACK,PRESCORE,ANSWERS,GROUNDING check
   class CNXML,EXTRACT,CONCEPTMAP,TEMPLATE truth
   class DRAFTS,RUNREC,APPROVED,FILES,SQLITE,BOOKINDEX,ADAPTERS store
   classDef plain fill:#ffffff,stroke:#8c8c8c,color:#1f1f1f
@@ -339,7 +381,16 @@ sequenceDiagram
   end
   opt a new kind of game
     loop until it passes, at most 3 attempts
-      Runner->>Claude: engine generator with the description or brief and the references
+      Runner->>Claude: game designer (Xinghe's concept-game-mapper) with the concept map and passages
+      Claude-->>Runner: a design, or a handoff to the scout, or no match
+      Runner->>Checks: validate_design
+      Checks-->>Runner: problems
+    end
+    opt no pool card fits
+      Runner->>Claude: game idea scout with web search, then the game designer again with its cards
+    end
+    loop until it passes, at most 3 attempts
+      Runner->>Claude: engine generator with the design's brief and the references
       Claude-->>Runner: engine code, pack schema, example pack, screen, instructions
       Runner->>Checks: static checks and the sandbox gates
       Checks-->>Runner: problems
@@ -401,6 +452,9 @@ Every pipeline agent is also a Claude Code skill, and **the skill holds the agen
 | Agent | Skill | Instructions |
 |---|---|---|
 | Concept mapper | `concept-mapper` | `skills/concept-mapper/prompt.md` |
+| Adapter writer | `adapter-writer` | `skills/adapter-writer/prompt.md` |
+| Game designer | `concept-game-mapper` (Xinghe's, unchanged) | `skills/concept-game-mapper/SKILL.md` and `references/` |
+| Game idea scout | `game-idea-scout` (Xinghe's, unchanged) | `skills/game-idea-scout/SKILL.md` and `references/` |
 | Founders pack builder | `pack-builder` | `skills/pack-builder/founders.md` |
 | Generated pack builder | `pack-builder` | `skills/pack-builder/generated.md` |
 | Engine generator | `engine-generator` | `skills/engine-generator/prompt.md` |
@@ -408,11 +462,11 @@ Every pipeline agent is also a Claude Code skill, and **the skill holds the agen
 | Engine fit judge | `engine-fit-judge` | `skills/engine-fit-judge/prompt.md` |
 | Game researcher | `game-researcher` | `skills/game-researcher/prompt.md` |
 
-Without an API key, two orchestrator skills run them: **game-pipeline** (a run: concept mapper, then engine generator or pack builder) and **game-research** (fit judge, researcher). Neither writes documents itself. `run-pipeline step` (the runner, rehearsing without saving) finds the next task; `core/pipeline/handoff.py` writes its prompt to a task file in `data/skill-jobs/<job>/`; the orchestrator hands it to that agent's skill in a fresh subagent, which writes the JSON document and reruns the check until its stage passes, with the problems coming back as a feedback file and the same attempt limits. The orchestrator stops for the user after the concept map and after a new engine. When every document passes, `run-pipeline save` runs the normal runner, so the run, its drafts and its checks are recorded exactly as on the API, at no API cost.
+Without an API key, two orchestrator skills run them: **game-pipeline** (a run: concept mapper, adapter writer, then for a new kind of game the game designer, its scout and the engine generator, or else the pack builder) and **game-research** (fit judge, researcher). Neither writes documents itself. `run-pipeline step` (the runner, rehearsing without saving) finds the next task; `core/pipeline/handoff.py` writes its prompt to a task file in `data/skill-jobs/<job>/`; the orchestrator hands it to that agent's skill in a fresh subagent, which writes the JSON document and reruns the check until its stage passes, with the problems coming back as a feedback file and the same attempt limits. The orchestrator stops for the user after the concept map, after the adapters (a person approves each one in `packs/adapters/bio2e/registry.json`), after the design, and after a new engine. Xinghe's two skills don't know about job folders, so the orchestrator's prompt to their subagents says where the request is and where the answer goes. When every document passes, `run-pipeline save` runs the normal runner, so the run, its drafts and its checks are recorded exactly as on the API, at no API cost.
 
 Two differences:
 
-- **Research sources:** the game researcher's check accepts only sources its searches returned. In Claude Code that list is the URLs Claude Code logs from its own WebSearch calls (`research.searched.json`), not the API's search result blocks, so it is only as honest as that log.
+- **Research sources:** the game researcher's and the game idea scout's checks accept only sources their searches returned. In Claude Code that list is the URLs Claude Code logs from its own WebSearch calls (`research.searched.json`, `scout.searched.json`), not the API's search result blocks, so it is only as honest as that log.
 - **The Founders AI rival** can't run this way: it is a live tool loop on every turn of a game. Without a key, the scripted rival plays.
 
 See [docs.md](docs.md#claude-code-instead-of-the-api-handoffpy-serverpipeline_clipy) for the files and commands.

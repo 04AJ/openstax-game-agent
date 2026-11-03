@@ -1,4 +1,4 @@
-"""validate-pack: check concept maps, Founders packs, and adapter registries.
+"""validate-pack: check concept maps, Founders packs, adapter registries, and game designs.
 
 Usage:
     validate-pack packs/concepts/bio2e-12-2.concepts.json packs/founders/bio2e-12-2.json

@@ -8,6 +8,8 @@ import { ProblemBanner, StatusBadge, estimatedCost, formatDate, generation, runK
 const STAGE_LABELS: Record<string, string> = {
   extract: "Extract the section",
   concepts: "Map its concepts",
+  adapters: "Write and check adapters for its calculations",
+  design: "Design the game",
   engine: "Write and check the new engine",
   pack: "Build the pack",
   save: "Save drafts to the library",
@@ -85,7 +87,8 @@ export default function RunPage() {
   const drafts = parts.filter((p) => p.entry.status === "draft");
   const settingsPart = parts.find((p) => p.kind === "settings")?.entry;
   const opens = (kind: LibraryKind) => kind === "engines" || kind === "packs";
-  const planned = request ? ["extract", "concepts", ...("new" in request.engine ? ["engine"] : []), "pack", "save"] : [];
+  const adapters = run.report.stages.some((s) => s.name === "adapters") || run.stage === "adapters" ? ["adapters"] : [];
+  const planned = request ? ["extract", "concepts", ...adapters, ...("new" in request.engine ? ["design", "engine"] : []), "pack", "save"] : [];
 
   function approveAll() {
     runApprove(async () => {
@@ -288,6 +291,9 @@ function StageDetail({ detail }: { detail: Record<string, unknown> }) {
   const games = detail.simulated_games as { seed: number; actions: number; winner: string; explanations: number }[] | undefined;
   const computed = detail.computed as string[] | undefined;
   const teachable = detail.teachable as string[] | undefined;
+  const adapters = detail.adapters as { name: string; status: string; approved: boolean; concepts: string[] }[] | undefined;
+  const levels = detail.levels as string[] | undefined;
+  const scouted = detail.scouted as string[] | undefined;
   return (
     <p className="muted small-text">
       {typeof detail.passages === "number" && `${detail.passages} passages. `}
@@ -298,6 +304,9 @@ function StageDetail({ detail }: { detail: Record<string, unknown> }) {
           (computed?.length ? `, ${computed.length} with a calculator` : "") +
           ". "}
       {typeof detail.from === "string" && `From ${detail.from}. `}
+      {adapters?.map((a) => `Adapter ${a.name} ${a.status}${a.status === "accepted" || a.status === "reused" ? (a.approved ? ", approved" : ", awaiting a person's approval in packs/adapters/bio2e/registry.json") : ""} (${a.concepts.join(", ")}). `)}
+      {typeof detail.mechanic === "string" &&
+        `${String(detail.title)}: mechanic ${detail.mechanic}${scouted?.length ? " (found by the scout)" : ""}, ${levels?.length ?? 0} levels (${(levels ?? []).join(", ")}). `}
       {games &&
         `${games.length} simulated games played to the end (${games.map((g) => `${g.actions} moves, ${g.explanations} explanations`).join("; ")}).`}
     </p>
