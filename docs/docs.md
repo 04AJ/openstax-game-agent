@@ -83,13 +83,16 @@ cd web && npm install && npm run build && cd ..
 1. **web:** `node:22.11.0-bookworm-slim` runs `npm ci` and `npm run build` in `web/`.
 2. **runtime:** `python:3.11.10-slim-bookworm` installs the package editable with the `server`, `llm`, and `extract` extras (editable, so the code finds `content/`, `packs/`, and `web/` beside it). It also gets the Node.js binary, `web/node_modules`, and `web/dist` from the first stage. Node and `node_modules` are there at run time because engine generation builds each new engine's screen with the client's Vite (`core/sandbox/ui_build.py`).
 
-The server runs as a non-root `app` user on `0.0.0.0:8000`, with `FOUNDERS_DB=/app/data/founders.sqlite`, so all runtime state is in the `/app/data` volume. A health check polls `/api/opponents`. `.dockerignore` keeps `.git`, `.venv`, `.env`, `data/`, build output, and `tests/` out of the image. `docker-compose.yml` publishes port 8000 on 127.0.0.1 only, passes `ANTHROPIC_API_KEY` through from the shell or `.env`, and keeps `/app/data` in the named volume `founders-data`.
+The server runs as a non-root `app` user on `0.0.0.0:8000`, with `FOUNDERS_DB=/app/data/founders.sqlite`, so all runtime state is in the `/app/data` volume. A health check polls `/api/opponents`. `.dockerignore` keeps `.git`, `.venv`, `.env`, `data/`, build output, and `tests/` out of the image. `docker-compose.yml` publishes port 8000 on 127.0.0.1 only, passes `ANTHROPIC_API_KEY` into the container, and keeps `/app/data` in the named volume `founders-data`.
+
+**The API key.** Compose fills `ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}` from the shell that runs it, else from `.env` in the repository root, else leaves it empty (Claude off). Copy the committed template, `cp .env.example .env`, and fill in the key. `.gitignore` ignores `.env` and `.env.*` except `.env.example`, and `.dockerignore` leaves both out of the build context, so the key is never committed or baked into the image; it reaches the container only as an environment variable at start. Recreate the container after changing it (`docker compose up -d --force-recreate`). `GET /api/opponents` reports whether the AI rival is available. Other variables in the table below can be added to `environment:` the same way. An `ant auth login` profile lives on the host and isn't mounted, so the container can't use it.
 
 The container also wraps the engine sandbox. A generated engine already runs in its own process with no Anthropic credentials; inside the container, that process can't reach the host's files either.
 
 | Task | Command |
 |---|---|
 | Build and start | `docker compose up --build` |
+| Pick up a new API key | `docker compose up -d --force-recreate` |
 | Stop (keep data) | `docker compose down` |
 | Stop and delete the data | `docker compose down -v` |
 | Logs | `docker compose logs -f app` |
@@ -600,7 +603,7 @@ Some embedded browsers refuse sandboxed iframes; regular browsers (Chrome, Edge,
 | `tests/founders/` | Game rules, settings and CER modes, the AI rival and grounding, the game API. |
 | `tests/library/` | Versions, validation on write, pairing, approval, seeding. |
 | `tests/server/` | Games from game data, the library API, the web client fallback, runs for every library version (`test_runs.py`), and the run page's engine and pack panels (`test_overview.py`). |
-| `tests/test_container.py` | The Docker files: exact base image versions, `.dockerignore` covering everything `.gitignore` does plus `.git` and `.env`, copied paths that exist, and a non-root server on `0.0.0.0` with its data in `/app/data`. |
+| `tests/test_container.py` | The Docker files: exact base image versions, `.dockerignore` covering everything `.gitignore` ignores (including `.env`) plus `.git`, copied paths that exist, and a non-root server on `0.0.0.0` with its data in `/app/data`. |
 | `tests/test_agents_doc.py` | `docs/agents.md` against the code: every module that calls Claude is in its table, every agent is in the data-flow diagram, the diagrams are well formed, and links resolve. |
 | `tests/test_game_interface.py` | Conformance, the registry, the generic opponent. |
 | `tests/test_fact_grounding.py` | Fact claims (each kind of wrong one), `fact_request` templates and misconceptions, and a tiny fact-based engine on §10.2 played to the end by the scripted rival with every explanation grounded. |

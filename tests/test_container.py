@@ -18,7 +18,7 @@ def test_base_images_are_pinned_to_exact_versions():
 
 
 def test_local_state_and_secrets_stay_out_of_the_build_context():
-    gitignored = {line.strip() for line in (REPO / ".gitignore").read_text(encoding="utf-8").splitlines() if line.strip() and not line.startswith("#")}
+    gitignored = {line.strip() for line in (REPO / ".gitignore").read_text(encoding="utf-8").splitlines() if line.strip() and not line.startswith(("#", "!"))}
     covered = {p.replace("**/", "") for p in IGNORED}
     assert gitignored <= covered, f".dockerignore misses: {sorted(gitignored - covered)}"
     assert {".git/", ".env"} <= IGNORED

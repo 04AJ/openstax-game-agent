@@ -9,3 +9,4 @@ web/.engine-builds/
 games/examples/*/ui/dist/
 .env
 .env.*
+!.env.example

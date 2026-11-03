@@ -16,7 +16,13 @@ Open http://127.0.0.1:8000.
 
 With Docker, `docker compose up --build` does the setup and starts the server in one step. In that case everything the server stores is in a Docker volume instead of `data/`; see the [README](../README.md#or-run-it-in-docker).
 
-To use Claude, give the server Anthropic credentials before starting it: set `ANTHROPIC_API_KEY`, or run `ant auth login`. Claude powers two things:
+To use Claude, give the server Anthropic credentials before starting it: set `ANTHROPIC_API_KEY`, or run `ant auth login`. With Docker, put the key in a `.env` file instead:
+
+1. In the repository root, run `cp .env.example .env`.
+2. Paste your key after `ANTHROPIC_API_KEY=` in `.env` (no quotes or spaces).
+3. Run `docker compose up -d --force-recreate`.
+
+The [README](../README.md#adding-your-anthropic-api-key) has the details. `.env` is never committed. Claude powers two things:
 
 - the **AI rival** in games (without credentials, students play the scripted rival);
 - the **pipeline** that builds new games from a textbook section (without credentials, instructors can still manage the library, open and approve runs, edit settings, pair games, and rank engines by score, but can't generate games).

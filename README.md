@@ -97,7 +97,33 @@ With Docker installed, one command builds and starts everything (Python, the bui
 docker compose up --build
 ```
 
-Then open http://127.0.0.1:8000. Set `ANTHROPIC_API_KEY` in your shell (or in a `.env` file next to `docker-compose.yml`) first to enable Claude. The library, pipeline runs, and the event log are kept in the `founders-data` volume, so they survive restarts (a game in progress does not: games in play live in the server's memory); `docker compose down -v` deletes them. On Windows, run the command in a WSL terminal with Docker Desktop's WSL integration on.
+Then open http://127.0.0.1:8000. On Windows, run the Docker commands in a WSL terminal with Docker Desktop's WSL integration on.
+
+#### Adding your Anthropic API key
+
+Without a key, the container runs the game with the scripted rival only, and the pipeline is off. To turn on the AI rival and game generation:
+
+1. Get a key from the [Claude Console](https://console.anthropic.com/settings/keys) (API keys).
+2. In the repository root, copy the template:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+3. Open `.env` and paste the key after `ANTHROPIC_API_KEY=`, with no quotes or spaces.
+4. Restart the container so it reads the key:
+
+   ```bash
+   docker compose up -d --force-recreate
+   ```
+
+5. Check: at http://127.0.0.1:8000 the **✨ AI (Claude)** toggle is no longer greyed out.
+
+`.env` is gitignored and left out of the image, so the key stays on your machine; never put it in `.env.example`, which is committed. Instead of a file, you can `export ANTHROPIC_API_KEY=...` in the shell that runs `docker compose`; that wins over `.env`. The container can't use an `ant auth login` profile.
+
+#### Your data
+
+The library, pipeline runs, and the event log are kept in the `founders-data` volume, so they survive restarts (a game in progress does not: games in play live in the server's memory); `docker compose down -v` deletes them.
 
 The same credentials let instructors build new games at http://127.0.0.1:8000/instructor (see the [user guide](docs/user-guide.md#for-instructors)). Settings and development commands are in the [developer documentation](docs/docs.md#setup-and-commands).
 
