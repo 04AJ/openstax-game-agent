@@ -136,7 +136,7 @@ def test_system_prompt_is_identical_across_games():
 
 def _not_allowed_passage():
     habitat = PACK.habitats["tall-grass"]
-    allowed = allowed_passages(PACK, habitat, misconceptions=habitat.opponent_targets)
+    allowed = allowed_passages(PACK, habitat)
     return next(pid for pid in PACK.passages if pid not in allowed)
 
 

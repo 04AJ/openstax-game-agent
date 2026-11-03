@@ -80,10 +80,13 @@ def test_wrong_textbook_claim_is_caught(concepts):
     assert "adapter computes" in messages(validate_concepts(concepts, ROOT))
 
 
-def test_signature_that_is_actually_correct_is_caught(concepts):
-    misconception = next(m for m in concepts["misconceptions"] if m["id"] == "heterozygote-blends-permanently")
-    misconception["signature"]["wrong_answer"] = {"red": "1/4", "pink": "1/2", "white": "1/4"}
-    assert "actually correct" in messages(validate_concepts(concepts, ROOT))
+def test_an_older_maps_signature_that_is_actually_correct_is_caught(concepts):
+    from test_facts import BLENDS, as_v02  # tests/validation is on sys.path (rootdir-relative)
+
+    old = as_v02(concepts, BLENDS)
+    assert not errors(validate_concepts(old, ROOT))
+    old["misconceptions"][0]["signature"]["wrong_answer"] = {"red": "1/4", "pink": "1/2", "white": "1/4"}
+    assert "actually correct" in messages(validate_concepts(old, ROOT))
 
 
 def test_unknown_adapter_is_caught(concepts):
@@ -103,7 +106,6 @@ def test_out_of_scope_topic_is_caught(concepts):
 
 def test_uncovered_learning_objective_is_caught(concepts):
     concepts["concepts"] = [c for c in concepts["concepts"] if c["id"] != "test-cross"]
-    concepts["misconceptions"] = [m for m in concepts["misconceptions"] if m["concept"] != "test-cross"]
     assert "objective 2 has no concept" in messages(validate_concepts(concepts, ROOT))
 
 
@@ -135,9 +137,16 @@ def test_habitat_citing_another_concepts_passage_is_caught(pack):
     assert "is not one of 'incomplete-dominance'" in messages(validate_pack(pack, ROOT))
 
 
-def test_opponent_target_from_another_concept_is_caught(pack):
-    habitat(pack, "ash-dunes")["opponent_targets"].append("codominance-is-blending")
-    assert "belongs to 'codominance'" in messages(validate_pack(pack, ROOT))
+def test_a_trade_offer_names_a_calculator_concept_that_fits_its_gene(pack):
+    offer = pack["trade_offers"][0]
+    offer["concept"] = "no-such-concept"
+    assert "unknown concept 'no-such-concept'" in messages(validate_pack(pack, ROOT))
+    offer["concept"] = "pedigree-analysis"
+    assert "has no adapter, so no trade can test it" in messages(validate_pack(pack, ROOT))
+    offer["concept"] = "x-linked"  # tail-length follows complete dominance
+    assert "does not fit 'x-linked'" in messages(validate_pack(pack, ROOT))
+    del offer["concept"]
+    assert "schema" in messages(validate_pack(pack, ROOT))  # names neither a concept nor (older packs) a misconception
 
 
 def test_required_phenotype_must_exist(pack):

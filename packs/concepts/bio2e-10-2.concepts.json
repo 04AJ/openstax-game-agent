@@ -1,5 +1,5 @@
 {
-  "schema_version": "0.2",
+  "schema_version": "0.3",
   "section": {
     "number": "10.2",
     "title": "The Cell Cycle"
@@ -192,114 +192,6 @@
       "primary_passage": "fs-id1426300",
       "prerequisites": [
         "mitosis-stages"
-      ]
-    }
-  ],
-  "misconceptions": [
-    {
-      "id": "dna-copied-during-mitosis",
-      "concept": "interphase",
-      "wrong_idea": "DNA is copied during mitosis.",
-      "correction": "DNA is replicated in S phase of interphase, before mitosis begins; mitosis separates copies that already exist.",
-      "passages": [
-        "fs-id1798381",
-        "fs-id1986334"
-      ],
-      "corrected_by": [
-        "s-replicates-dna",
-        "sister-chromatids-definition"
-      ]
-    },
-    {
-      "id": "g1-is-resting",
-      "concept": "interphase",
-      "wrong_idea": "Nothing happens in G₁ because little changes under the microscope.",
-      "correction": "G₁ looks quiet, but the cell is very active biochemically, building up what it needs to replicate its chromosomes.",
-      "passages": [
-        "fs-id2955338"
-      ],
-      "corrected_by": [
-        "g1-is-active"
-      ]
-    },
-    {
-      "id": "chromatids-separate-in-metaphase",
-      "concept": "mitosis-stages",
-      "wrong_idea": "Sister chromatids separate when they line up in metaphase.",
-      "correction": "In metaphase the chromatids are still held together by cohesin; they separate in anaphase.",
-      "passages": [
-        "fs-id1415542",
-        "fs-id2046795"
-      ],
-      "corrected_by": [
-        "metaphase-maximally-condensed",
-        "anaphase-separates-chromatids"
-      ]
-    },
-    {
-      "id": "all-centrosomes-have-centrioles",
-      "concept": "mitotic-spindle",
-      "wrong_idea": "Every eukaryotic cell organizes its spindle with centrioles.",
-      "correction": "Plants and most fungi have centrosomes without centrioles.",
-      "passages": [
-        "fs-id1798381"
-      ],
-      "corrected_by": [
-        "no-centrioles-in-plants"
-      ]
-    },
-    {
-      "id": "cytokinesis-same-everywhere",
-      "concept": "cytokinesis",
-      "wrong_idea": "Plant cells divide their cytoplasm by pinching in two, like animal cells.",
-      "correction": "Animal cells pinch in two with an actin ring; plant cells build a cell plate that becomes a new cell wall.",
-      "passages": [
-        "fs-id1519661",
-        "fs-id1466552"
-      ],
-      "corrected_by": [
-        "animal-vs-plant-cytokinesis",
-        "plant-cells-need-new-wall"
-      ]
-    },
-    {
-      "id": "mitosis-always-gives-two-cells",
-      "concept": "cytokinesis",
-      "wrong_idea": "Mitosis always ends with two separate cells.",
-      "correction": "Mitosis divides the nucleus; cytokinesis divides the cell, and without it the cell has multiple nuclei.",
-      "passages": [
-        "fs-id1428511",
-        "fs-id2022386"
-      ],
-      "corrected_by": [
-        "cytokinesis-may-not-follow",
-        "multinucleate-without-cytokinesis"
-      ]
-    },
-    {
-      "id": "g0-is-g1",
-      "concept": "g0-phase",
-      "wrong_idea": "G₀ is just another name for G₁.",
-      "correction": "G₀ is distinct from G₁: a cell in G₀ has left the cycle and is not preparing to divide.",
-      "passages": [
-        "fs-id1250798",
-        "fs-id2168285"
-      ],
-      "corrected_by": [
-        "g0-definition",
-        "g0-exits-cycle"
-      ]
-    },
-    {
-      "id": "cells-mostly-dividing",
-      "concept": "stage-timing",
-      "wrong_idea": "A dividing tissue has most of its cells in mitosis at any moment.",
-      "correction": "Most cells are in interphase, so interphase takes most of the cell cycle.",
-      "passages": [
-        "fs-id1720501"
-      ],
-      "corrected_by": [
-        "most-cells-in-interphase"
       ]
     }
   ],

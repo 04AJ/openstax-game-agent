@@ -46,17 +46,16 @@ A pack is the envelope plus your own items:
   "source": {"extract": "extract.json", "commit": "89c14e6d065606fdbe1e696ce2e8d9612a080147"},
   "license": {"name": "CC BY-NC-SA 4.0", "url": "...", "attribution": "..."},
   "cards": [
-    {"id": "mitosis-4", "fact": "mitosis-order", "ask": "position", "position": 4,
-     "misconception": "chromatids-separate-in-metaphase"}
+    {"id": "mitosis-4", "fact": "mitosis-order", "ask": "position", "position": 4}
   ]
 }
 ```
 
-Facts and misconceptions come from the section's concept map (`packs/concepts/bio2e-10-2.concepts.json` for §10.2, or any map the pipeline made). Every pack is checked for the envelope, your schema, provenance (each `fact`, `facts`, `concept`, `misconception`, `passage`, and `citations` value must exist), and the section's off-limits terms, and then by your `validate_pack`.
+Facts come from the section's concept map (`packs/concepts/bio2e-10-2.concepts.json` for §10.2, or any map the pipeline made). Every pack is checked for the envelope, your schema, provenance (each `fact`, `facts`, `concept`, `passage`, and `citations` value must exist), and the section's off-limits terms, and then by your `validate_pack`.
 
 ## The engine
 
-`core/engine_base.py` `BaseGame` does the shared work: ids and seeds, rounds and game over, settings (rule overrides, the claim-evidence-reasoning check, misconception focus), the event log, the grounding check on every explanation, and the student's view. You write the rules:
+`core/engine_base.py` `BaseGame` does the shared work: ids and seeds, rounds and game over, settings (rule overrides, the claim-evidence-reasoning check, concept focus), the event log, the grounding check on every explanation, and the student's view. You write the rules:
 
 | Member | What it does |
 |---|---|
@@ -75,8 +74,7 @@ Read answers from the textbook with `self.pack.facts`: `get(id)`, `value(id, fie
 
 ```python
 lead = f"{'Right!' if correct else 'Not quite.'} The answer is {right}."
-return fact_request(self.pack, card["id"], [card["fact"]], kind="answer", lead=lead,
-                    misconception=None if correct else card.get("misconception"))
+return fact_request(self.pack, card["id"], [card["fact"]], kind="answer", lead=lead)
 ```
 
 `fact_request` builds an explanation that quotes the textbook word for word and cites its passage. It passes the grounding check by construction, and the scripted rival shows it after the student's turn. Don't write your own explanation text with facts in it: the grounding check refuses claims that don't match the textbook.

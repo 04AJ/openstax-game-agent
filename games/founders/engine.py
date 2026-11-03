@@ -123,10 +123,10 @@ class Game:
 
         self.pack = pack
         self.rules = game_rules(settings)
-        self.focus = tuple((settings or {}).get("misconception_focus", ()))
-        unknown = [m for m in self.focus if m not in pack.misconceptions]
+        self.focus = tuple((settings or {}).get("concept_focus", ()))
+        unknown = [c for c in self.focus if c not in pack.concepts]
         if unknown:
-            raise SettingsError(f"misconception_focus has ids this pack's concept map does not define: {unknown}")
+            raise SettingsError(f"concept_focus has ids this pack's concept map does not define: {unknown}")
         self.opponent = opponent or ScriptedOpponent()
         self.id = game_id or uuid.uuid4().hex[:12]
         self.seed = seed if seed is not None else random.randrange(2**31)
@@ -297,12 +297,11 @@ class Game:
             },
         )
         settled = child.hex is not None
-        misconceptions = list(evaluation["misconceptions"])
         self._owed = ExplanationRequest(
             kind="breed",
             habitat=habitat,
             facts={"adapter": self.pack.concepts[habitat.concept]["adapter"], **result.to_dict()},
-            allowed=allowed_passages(self.pack, habitat, misconceptions=[*misconceptions, *habitat.opponent_targets]),
+            allowed=allowed_passages(self.pack, habitat),
             template=explain.explain_breed(self.pack, habitat, gene, parents, result, offspring, evaluation, settled),
             required_claims=tuple(c["field"] for c in explain.ratio_claims(gene, result)),
             brief={
@@ -320,10 +319,6 @@ class Game:
                     "inferred_parent_genotypes_correctly": evaluation["inference_correct"],
                     "applied_punnett_square_correctly": evaluation["punnett_correct"],
                 },
-                "diagnosed_misconceptions": [
-                    {"id": m, **{k: self.pack.misconceptions[m][k] for k in ("wrong_idea", "correction", "passages")}}
-                    for m in misconceptions
-                ],
                 "offspring": {**offspring, "settled": settled},
                 "simulate_cross": {"gene": a.gene, "parent1": a.genotype, "parent2": b.genotype},
                 "primary_passage": self.pack.concepts[habitat.concept]["primary_passage"],
@@ -350,7 +345,6 @@ class Game:
 
         predicted = _parse_prediction(gene, prediction)
         actual = explain.distributions(gene, result)
-        male = next((c for c in (a, b) if gene.sex(c.genotype) == "male"), None)
         correct = predicted == actual
         return {
             "assumed": assumed,
@@ -359,15 +353,6 @@ class Game:
             "correct": correct,
             "punnett_correct": predicted == explain.distributions(gene, assumed_result),
             "inference_correct": tuple(assumed) == (a.genotype, b.genotype),
-            "misconceptions": [] if correct else explain.diagnose(
-                self.pack,
-                gene,
-                (a.genotype, b.genotype),
-                (assumed[0], assumed[1]),
-                predicted,
-                assumed_result,
-                self.visible_phenotype(male) if male else None,
-            ),
         }
 
     def _recruit(self, side: str, index: Any, source: str | None = None) -> None:
@@ -422,7 +407,7 @@ class Game:
                 "consistent": consistent,
                 "candidates": {g: cross(gene, g, partner).to_dict() for g in before},
             },
-            allowed=allowed_passages(self.pack, habitat, concepts=[concept], misconceptions=["all-dominant-proves-homozygous"]),
+            allowed=allowed_passages(self.pack, habitat, concepts=[concept]),
             template=explain.explain_test_cross(self.pack, habitat, phenotype, partner, observed, consistent),
             brief={
                 "student_action": "test_cross",
@@ -435,7 +420,6 @@ class Game:
                 "observed_offspring": observed,
                 "genotypes_still_possible": consistent,
                 "genotype_now_known": len(consistent) == 1,
-                "misconception_to_address": None if len(consistent) == 1 else "all-dominant-proves-homozygous",
                 "simulate_cross": [{"gene": colony.gene, "parent1": g, "parent2": partner} for g in before],
                 "primary_passage": self.pack.concepts[concept]["primary_passage"],
             },
@@ -457,7 +441,7 @@ class Game:
         self._log(
             "student",
             "trade",
-            {"accepted": True, "colony": colony.id, "phenotype": self.visible_phenotype(colony), "misconception": offer["misconception"]},
+            {"accepted": True, "colony": colony.id, "phenotype": self.visible_phenotype(colony), "concept": self._offer_concept(offer)},
         )
 
     # ----------------------------------------------------------------------- shared mechanics
@@ -582,25 +566,33 @@ class Game:
                         kind="onset",
                         habitat=habitat,
                         facts={"genotype": colony.genotype},
-                        allowed=allowed_passages(self.pack, habitat, misconceptions=[template["misconception"]]),
+                        allowed=allowed_passages(self.pack, habitat),
                         template=template,
                     )
                     self.log_explanation(request, template, "scripted")
 
     def _trade_options(self) -> list[int]:
-        """Trade offers still available. With a misconception focus, only offers targeting it
+        """Trade offers still available. With a concept focus, only offers testing those concepts
         (unless the pack has none that do, in which case the focus cannot apply)."""
         tier = self.unlocked_tier()
         offers = self.pack.data["trade_offers"]
-        focused = bool(self.focus) and any(o["misconception"] in self.focus for o in offers)
+        focused = bool(self.focus) and any(self._offer_concept(o) in self.focus for o in offers)
         return [
             index
             for index, offer in enumerate(offers)
             if index not in self.trades_offered
-            and (not focused or offer["misconception"] in self.focus)
+            and (not focused or self._offer_concept(offer) in self.focus)
             and (habitat := self.pack.habitat_for_gene(offer["gene"])) is not None
             and habitat.tier <= tier
         ]
+
+    def _offer_concept(self, offer: dict[str, Any]) -> str | None:
+        """The concept a trade offer tests: its own, or (in a pack made from a v0.1/v0.2 concept
+        map, whose offers name a misconception) the concept of the habitat its gene settles."""
+        if "concept" in offer:
+            return offer["concept"]
+        habitat = self.pack.habitat_for_gene(offer["gene"])
+        return habitat.concept if habitat is not None else None
 
     def _offer_trade(self) -> None:
         options = self._trade_options()
@@ -729,7 +721,7 @@ class Game:
                     "pattern": self.pack.genes[offer["gene"]].pattern,
                     "looks_like": self._phenotype_at_age(offer["gene"], offer["genotype"], 0),
                     "hidden_genotype": offer["genotype"],
-                    "targets_misconception": offer["misconception"],
+                    "tests_concept": self._offer_concept(offer),
                     "price": self.rules["trade_price"],
                 }
             )
@@ -741,7 +733,7 @@ class Game:
         self.trade_choice = int(move_id.split(":")[1])
 
     def learner_profile(self) -> dict[str, Any]:
-        """What the student's play so far shows: prediction accuracy by habitat, misconceptions, trades."""
+        """What the student's play so far shows: prediction accuracy by habitat and by concept, trades."""
         breeds = [e["data"] for e in self.events if e["actor"] == "student" and e["kind"] == "breed"]
         habitats: dict[str, dict[str, int]] = {}
         for d in breeds:
@@ -751,16 +743,17 @@ class Game:
             row["inference_errors"] += not d["evaluation"]["inference_correct"]
             row["punnett_errors"] += not d["evaluation"]["punnett_correct"]
         trades = [e["data"] for e in self.events if e["actor"] == "student" and e["kind"] == "trade"]
+        concept_of = {h["id"]: h["concept"] for h in self.pack.data["habitats"]}
         return {
             "round": self.round,
             "predictions": len(breeds),
             "correct": sum(d["evaluation"]["correct"] for d in breeds),
             "by_habitat": habitats,
-            "misconceptions_shown": dict(Counter(m for d in breeds for m in d["evaluation"]["misconceptions"])),
+            "wrong_predictions_by_concept": dict(Counter(concept_of[d["habitat"]] for d in breeds if not d["evaluation"]["correct"])),
             "test_crosses": sum(1 for e in self.events if e["actor"] == "student" and e["kind"] == "test_cross"),
             "complete_reasoning": sum(1 for d in breeds if self.complete_reasoning(d["reasoning"])),
             "trades": {
-                "accepted_targeting": [t["misconception"] for t in trades if t["accepted"]],
+                "accepted_testing": [t.get("concept") for t in trades if t["accepted"]],
                 "declined": sum(1 for t in trades if not t["accepted"]),
             },
             "settlements": dict(self.settlements),

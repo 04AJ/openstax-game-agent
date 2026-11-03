@@ -37,8 +37,7 @@
       "id": "mitosis-4",
       "fact": "mitosis-order",
       "ask": "position",
-      "position": 4,
-      "misconception": "chromatids-separate-in-metaphase"
+      "position": 4
     },
     {
       "id": "mitosis-5",
@@ -56,8 +55,7 @@
       "id": "interphase-2",
       "fact": "interphase-order",
       "ask": "position",
-      "position": 2,
-      "misconception": "dna-copied-during-mitosis"
+      "position": 2
     },
     {
       "id": "interphase-3",
@@ -98,8 +96,7 @@
     {
       "id": "g0-term",
       "fact": "g0-definition",
-      "ask": "term",
-      "misconception": "g0-is-g1"
+      "ask": "term"
     },
     {
       "id": "karyokinesis-term",
@@ -109,14 +106,12 @@
     {
       "id": "cleavage-furrow",
       "fact": "cleavage-furrow-in-animals",
-      "ask": "category",
-      "misconception": "cytokinesis-same-everywhere"
+      "ask": "category"
     },
     {
       "id": "cell-plate",
       "fact": "cell-plate-in-plants",
-      "ask": "category",
-      "misconception": "cytokinesis-same-everywhere"
+      "ask": "category"
     }
   ]
 }

@@ -4,7 +4,7 @@ Each round is one short tool-use conversation. The model has five tools:
 
     legal_moves          the opponent's legal actions (and trade offers, when one is due)
     simulate_cross       runs a core.genetics adapter; the only source of numbers
-    get_learner_profile  the student's prediction record and misconceptions so far
+    get_learner_profile  the student's prediction record so far, by habitat and by concept
     apply_move           applies one legal move by id; the model never edits game state
     submit_explanation   the structured explanation (core/schema/explanation.schema.json)
 
@@ -81,7 +81,7 @@ TOOLS: list[dict[str, Any]] = [
         "name": "get_learner_profile",
         "description": (
             "The student's record this game: predictions and how many were right, per-habitat errors in inferring "
-            "parent genotypes vs. applying the Punnett square, misconceptions diagnosed, test crosses, and trades."
+            "parent genotypes vs. applying the Punnett square, wrong predictions by concept, test crosses, and trades."
         ),
         "input_schema": {"type": "object", "properties": {}, "additionalProperties": False},
     },
@@ -126,7 +126,6 @@ TOOLS: list[dict[str, Any]] = [
                         "additionalProperties": False,
                     },
                 },
-                "misconception": {"type": "string", "description": "Misconception id you address, if any."},
             },
             "required": ["habitat", "text", "citations", "claims"],
             "additionalProperties": False,
@@ -153,8 +152,8 @@ simulate_cross output and its exact value. For example: {"field": "phenotype_rat
 gene use "by_sex.female.phenotype_ratio" and "by_sex.male.phenotype_ratio". Include every claim field \
 the round's message marks as required.
    - If the prediction was wrong, say whether the student inferred the parent genotypes wrongly, \
-applied the Punnett square wrongly, or both, and correct the diagnosed misconception; set \
-`misconception` to its id. If it was right, say so briefly and confirm why.
+applied the Punnett square wrongly, or both, and show the step that gives the right answer. \
+If it was right, say so briefly and confirm why.
    - Stay inside section $section. Do not mention $topics.
    - Write at most 700 characters, in plain language. Speak as a friendly but competitive rival: \
 "I" for you, "you" for the student. When the student's prediction was wrong, you contest the \
@@ -164,8 +163,8 @@ settlement, so say so.
 choose moves from that list. Play to win: breeds that settle a habitat earn supplies every round, \
 so prefer high `chance`; recruit when you lack a breeding pair; pass only when nothing helps. When \
 trade_offers are listed, you may first pick one with apply_move; prefer an animal whose hidden \
-allele targets a misconception the student has shown (see get_learner_profile). Never reveal a \
-hidden genotype to the student.
+allele tests a concept the student has predicted wrongly (wrong_predictions_by_concept in \
+get_learner_profile). Never reveal a hidden genotype to the student.
 
 You may call several tools in one response. Keep any text outside tool calls to a sentence; the \
 student never sees it.

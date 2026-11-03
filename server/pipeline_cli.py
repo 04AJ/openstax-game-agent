@@ -271,8 +271,6 @@ def cmd_concepts(args: argparse.Namespace) -> int:
             badges = ["no facts: can't be played"]
         mark = "x" if (c["id"] in chosen if chosen else c["id"] in teachable) else " "
         print(f"  [{mark}] {c['id']}: {c['name']} ({', '.join(badges)})")
-    if concepts.get("misconceptions"):
-        print(f"  misconceptions: {', '.join(m['id'] for m in concepts['misconceptions'])}")
     return DONE
 
 

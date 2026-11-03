@@ -113,7 +113,6 @@ def instructor_router(runner: Runner | None, runs: RunStore, library: Library, u
             "commit": extract["source"].get("commit"),
             "learning_objectives": concepts["learning_objectives"],
             "concepts": listed,
-            "misconceptions": [{"id": m["id"], "concept": m["concept"], "wrong_idea": m.get("wrong_idea", "")} for m in concepts["misconceptions"]],
             "counts": {
                 "concepts": len(listed),
                 "computed": sum(c["computed"] for c in listed),

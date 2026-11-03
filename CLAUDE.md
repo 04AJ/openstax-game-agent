@@ -88,8 +88,9 @@ Keep `games/`, `server/`, and `web/` thin; shared logic lives in `core/`. Claude
 
 - **The textbook is the ground truth; never let the LLM write answer keys.** Every answer is a textbook fact (an exact quote from a passage of the fact's concept, with typed fields whose values appear in the quote) or a calculator result. Packs name facts (`"fact": id`) or calculator inputs; engines read the answer from them.
 - **Never hardcode genetics.** Only `core/genetics`, `core/calculators/genetics.py`, Founders, and Punnett Duel may know about alleles, crosses, or inheritance patterns. Pipeline, ranking, research, grounding, validation, and the web work for any section.
-- **Coverage:** every learning objective in a concept map needs a concept with a fact or a calculator. A misconception needs `corrected_by` facts of its concept, or a calculator signature.
-- **Provenance:** every concept, fact, habitat, and misconception cites a passage ID that exists in the section's extract. Research sources must be pages its own web searches returned.
+- **Coverage:** every learning objective in a concept map needs a concept with a fact or a calculator.
+- **No misconceptions:** concept maps from v0.3 have none (wrong ideas vary by school, the book rarely states them, and invented ones mislead). Older v0.1/v0.2 maps that list them still load, so library versions made from them keep working.
+- **Provenance:** every concept, fact, and habitat cites a passage ID that exists in the section's extract. Research sources must be pages its own web searches returned.
 - **Validation:** `core/validation` checks schema, provenance, facts (quote and fields), calculator answers (recomputed), coverage, scope, and solvability. The pipeline must pass it, and the server runs it when loading a pack. Generated engines must also pass the sandbox gates.
 - **License:** Biology 2e is CC BY-NC-SA 4.0. Packs derived from it carry attribution and stay non-commercial and share-alike.
 - **Fallback opponent:** the game must still work with a scripted opponent if the LLM is unavailable.
@@ -115,7 +116,7 @@ How every explanation (scripted, templated, or from the LLM opponent) stays tied
 **Storage decision:** content stays as validated JSON files (the extract, the concept map, and the packs). We are not using a vector DB or a graph DB.
 
 - One section is about 77 KB (roughly 15–20k tokens) and fits in context, so retrieval adds nothing.
-- The concept map is already the graph: it links each concept to its facts, passages, and any calculator, and each misconception to its concept and correcting facts.
+- The concept map is already the graph: it links each concept to its facts, passages, and any calculator.
 - Runtime data that needs real queries (attempts, mispredictions, the learner model) goes in SQLite.
 
 Revisit this if one game ever has to cover many chapters at once. Passages already carry IDs and heading paths, so embeddings could be added later without changing the data format.
@@ -127,7 +128,7 @@ Everything below is on branch `adharsh`. `docs/docs.md` describes the code, `doc
 - **Built:**
   - Founders on §12.2, with a scripted rival and the AI rival (both grounded).
   - Versioned libraries of engines, packs, settings presets, and game data. Versions never change, and students see only approved game data.
-  - Settings presets: rule overrides, claim-evidence-reasoning (off, optional, or mandatory; a length check), and misconception focus.
+  - Settings presets: rule overrides, claim-evidence-reasoning (off, optional, or mandatory; a length check), and concept focus.
   - The one-click pipeline from section to concept map to pack to game data, for any section.
   - Engine ranking (a pre-score plus Claude's fit judgment) for a section, chapter, unit, or topic; web research for a new kind of game when nothing fits.
   - Engine generation from an approved brief, run in a subprocess sandbox and checked by gates (conformance, example pack, simulated games, grounding, the screen build).

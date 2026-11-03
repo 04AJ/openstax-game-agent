@@ -73,7 +73,7 @@ export default function SettingsPage() {
       setCerMode(preset.cer?.mode ?? "optional");
       setMinChars(String(preset.cer?.min_chars ?? 15));
       setBonus(String(preset.cer?.bonus ?? 1));
-      setFocus((preset.misconception_focus ?? []).join(", "));
+      setFocus((preset.concept_focus ?? []).join(", "));
       setSaved(null);
     });
   }
@@ -96,7 +96,7 @@ export default function SettingsPage() {
       ...(Object.keys(ruleValues).length > 0 && { rules: ruleValues }),
       cer: { mode: cerMode, min_chars: Number(minChars) || 15, bonus: Number(bonus) || 0 },
       ...(focus.trim() && {
-        misconception_focus: focus
+        concept_focus: focus
           .split(/[,\s]+/)
           .map((s) => s.trim())
           .filter(Boolean),
@@ -219,8 +219,8 @@ export default function SettingsPage() {
         </div>
 
         <label className="field">
-          <span>Misconception focus (optional): misconception ids, separated by commas</span>
-          <input value={focus} onChange={(e) => setFocus(e.target.value)} placeholder="a misconception id from the concept map" />
+          <span>Concept focus (optional): concept ids the rival's trades should test, separated by commas</span>
+          <input value={focus} onChange={(e) => setFocus(e.target.value)} placeholder="a concept id from the concept map" />
           <span className="muted small-text">Checked against the pack when the preset is paired into a game.</span>
         </label>
 

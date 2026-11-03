@@ -116,8 +116,7 @@ class Game(BaseGame):
             },
         )
         lead = f"{'Right!' if correct else 'Not quite.'} The answer is {right}."
-        misconception = None if correct else card.get("misconception")
-        return fact_request(self.pack, cid, [card["fact"]], kind="answer", lead=lead, misconception=misconception)
+        return fact_request(self.pack, cid, [card["fact"]], kind="answer", lead=lead)
 
     # ----------------------------------------------------------------------- rival
 
@@ -172,11 +171,4 @@ def validate_pack(pack: Any) -> list[str]:
             problems.append(f"{where}: position must be between 1 and {len(fact['fields']['items'])}")
         if card["ask"] != "position" and len(choices_of(pack, card)) < 2:
             problems.append(f"{where}: {card['ask']} cards need at least two different answers among the pack's {card['ask']} cards")
-        misconception = card.get("misconception")
-        if misconception is not None:
-            m = pack.misconceptions.get(misconception)
-            if m is None:
-                problems.append(f"{where}: unknown misconception {misconception!r}")
-            elif m["concept"] != fact["concept"]:
-                problems.append(f"{where}: misconception {misconception!r} is about {m['concept']!r}, not {fact['concept']!r}")
     return problems

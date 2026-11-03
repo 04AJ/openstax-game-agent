@@ -101,7 +101,7 @@ It is the server diagram with three differences: each purple box is an **agent s
 ## Learning goals
 
 - **Learners:** Undergraduate biology students using OpenStax Biology 2e.
-- **Goal:** Help students build conceptual understanding, recognize their misconceptions, and apply concepts to new situations.
+- **Goal:** Help students build conceptual understanding, see where their reasoning goes wrong, and apply concepts to new situations.
 
 The game supports an existing course instead of replacing the instructor. Students play turns that require them to apply Biology 2e concepts, and the AI opponent shifts its play toward the concepts each student finds hardest.
 
@@ -110,14 +110,14 @@ The game supports an existing course instead of replacing the instructor. Studen
 We measure critical thinking with the Claim, Evidence, Reasoning (CER) framework [5]. Students make a claim, back it with evidence, and use reasoning to connect the two. CER is specific to science and has published scoring rubrics, so it is the closest fit to Biology 2e as a text. In the game, this works as a loop:
 
 1. **Practice:** Each time students answer (in Founders, each time they breed), they can explain their answer in CER form. The opponent's cited Biology 2e passages give them evidence they can check.
-2. **Analyze:** A learner model scores each claim, evidence, and reasoning with the CER rubric, and tracks rubric scores and misconceptions for each concept.
+2. **Analyze:** A learner model scores each claim, evidence, and reasoning with the CER rubric, and tracks rubric scores and wrong predictions for each concept.
 3. **Adapt:** The opponent's next challenges target the weakest concepts and CER parts [4].
 
-Built so far: CER is optional, required, or off per game, and checked for length; every prediction and misconception is logged in SQLite as the start of the learner model. Rubric scoring is the next step.
+Built so far: CER is optional, required, or off per game, and checked for length; every prediction, with which part was wrong (the parents' genotypes or the Punnett square), is logged in SQLite as the start of the learner model. We don't label wrong answers with misconceptions: wrong ideas vary by school, the textbook rarely states them, and an invented one could mislead a student. Rubric scoring is the next step.
 
 ## Scientific accuracy
 
-The game can only diagnose misconceptions if the AI opponent is correct itself. Building on retrieval-augmented tutors [2] and chain-of-verification [1], we keep the LLM out of the answers entirely:
+The game can only show students where they went wrong if the AI opponent is correct itself. Building on retrieval-augmented tutors [2] and chain-of-verification [1], we keep the LLM out of the answers entirely:
 
 - Every answer is a textbook fact, stored with a word-for-word quote that is checked against its passage, or the result of a deterministic calculator (such as a Punnett square) that is checked against what the textbook states.
 - The opponent's prompt holds the whole section, each passage tagged with its ID, so there is nothing to retrieve.
@@ -130,9 +130,9 @@ The game connects to the class's Biology 2e unit through the class orchestrator,
 ## Evaluation
 
 - **Measures:**
-  - Misconceptions recorded during play.
+  - Wrong predictions recorded during play, by concept.
   - CER explanations scored with the McNeill and Krajcik rubric [5], compared against students who study the unmodified chapter.
-- **Biggest uncertainty:** Whether the learner model can reliably tell well-understood concepts from poorly understood ones. LLMs also struggle with counterfactual reasoning without fine-tuning, and misconception diagnosis often relies on richer signals such as eye tracking [3].
+- **Biggest uncertainty:** Whether the learner model can reliably tell well-understood concepts from poorly understood ones. LLMs also struggle with counterfactual reasoning without fine-tuning, and diagnosing why a student is wrong often relies on richer signals such as eye tracking [3].
 
 ## Founders prototype
 

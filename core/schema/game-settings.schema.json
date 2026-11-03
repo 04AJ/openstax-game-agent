@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://openstax-game-agent/schema/game-settings.schema.json",
   "title": "Game settings",
-  "description": "A reusable settings preset, independent of any pack: rule overrides, the CER length check, and which misconceptions the opponent's trades focus on. A game data entry pairs one settings version with an engine and a pack; misconception ids are checked against the pack when they are paired.",
+  "description": "A reusable settings preset, independent of any pack: rule overrides, the CER length check, and which concepts the opponent's trades focus on. A game data entry pairs one settings version with an engine and a pack; concept ids are checked against the pack when they are paired.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "settings_id", "name"],
@@ -36,8 +36,14 @@
         "bonus": { "type": "integer", "minimum": 0 }
       }
     },
+    "concept_focus": {
+      "description": "Concept ids the opponent's trade offers should target (checked against the pack's concept map when paired). Empty means all.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/id" }
+    },
     "misconception_focus": {
-      "description": "Misconception ids the opponent's trade offers should target. Empty means all.",
+      "description": "Ignored: presets made before misconceptions were removed may still carry it.",
       "type": "array",
       "uniqueItems": true,
       "items": { "$ref": "#/$defs/id" }

@@ -5,8 +5,8 @@ Checks, in order:
     provenance   every cited passage ID exists in the extract the file names
     facts        (concept map v0.2) every fact's quote is word for word in its passage and every
                  field value is in the quote (core/facts.py)
-    answers      every textbook claim and misconception signature is rerun through the concept's
-                 calculator (core/calculators; genetics is the plugin Founders uses)
+    answers      every textbook claim is rerun through the concept's calculator (core/calculators;
+                 genetics is the plugin Founders uses), as is a v0.1/v0.2 map's misconception signature
     coverage     every learning objective has a concept with a fact or a calculator
     structure    ids, references, tiers, and the map are consistent
     solvability  the student can breed every habitat's required phenotype
@@ -181,9 +181,11 @@ def _check_concepts(data: dict[str, Any], root: Path) -> list[Issue]:
     for cycle_start in _prerequisite_cycles(by_id):
         err(f"concepts({cycle_start})", "prerequisites form a cycle")
 
-    misconception_ids = [m["id"] for m in data["misconceptions"]]
+    # Misconceptions: only v0.1 and v0.2 maps have them (the schema forbids them from v0.3). They are
+    # still checked so library versions made from those maps keep loading.
+    misconception_ids = [m["id"] for m in data.get("misconceptions", [])]
     _duplicates(misconception_ids, "misconceptions", err)
-    for i, misconception in enumerate(data["misconceptions"]):
+    for i, misconception in enumerate(data.get("misconceptions", [])):
         where = f"misconceptions[{i}]({misconception['id']})"
         cited.update(misconception["passages"])
         for pid in misconception["passages"]:
@@ -222,7 +224,7 @@ def _check_concepts(data: dict[str, Any], root: Path) -> list[Issue]:
         if p["role"] == "body" and p["kind"] == "paragraph" and len(p["text"]) > 80 and pid not in cited
     ]
     for pid in uncited:
-        warn("concepts", f"body paragraph {pid} is not cited by any concept or misconception")
+        warn("concepts", f"body paragraph {pid} is not cited by any concept")
 
     if not data.get("out_of_scope"):
         warn("out_of_scope", "no out-of-scope topics, so nothing checks that games stay inside this section")
@@ -257,7 +259,7 @@ def _check_pack(pack: dict[str, Any], concepts: dict[str, Any], root: Path) -> l
         err("source", "must match the concept map's source")
 
     concept_by_id = {c["id"]: c for c in concepts["concepts"]}
-    misconception_by_id = {m["id"]: m for m in concepts["misconceptions"]}
+    misconception_by_id = {m["id"]: m for m in concepts.get("misconceptions", [])}  # older packs' trade offers name one
     used_concepts: set[str] = set()
 
     # Genes
@@ -304,11 +306,23 @@ def _check_pack(pack: dict[str, Any], concepts: dict[str, Any], root: Path) -> l
             err(f"parent_pool[{i}].tier", f"no tier {colony['tier']}")
     for i, offer in enumerate(pack["trade_offers"]):
         check_colony(f"trade_offers[{i}]", offer)
-        misconception = misconception_by_id.get(offer["misconception"])
-        if misconception is None:
-            err(f"trade_offers[{i}].misconception", f"unknown misconception {offer['misconception']!r}")
-        else:
-            used_concepts.add(misconception["concept"])
+        if "concept" in offer:  # the concept whose hidden allele the offered animal carries
+            concept = concept_by_id.get(offer["concept"])
+            if concept is None:
+                err(f"trade_offers[{i}].concept", f"unknown concept {offer['concept']!r}")
+            elif not concept.get("adapter"):
+                err(f"trade_offers[{i}].concept", f"{concept['id']!r} has no adapter, so no trade can test it")
+            else:
+                used_concepts.add(concept["id"])
+                gene = genes.get(offer["gene"])
+                if gene is not None and gene.pattern not in ADAPTERS[concept["adapter"]].patterns:
+                    err(f"trade_offers[{i}].gene", f"{gene.pattern} gene does not fit {concept['id']!r} (adapter {concept['adapter']!r})")
+        else:  # a pack made from a v0.1/v0.2 concept map
+            misconception = misconception_by_id.get(offer["misconception"])
+            if misconception is None:
+                err(f"trade_offers[{i}].misconception", f"unknown misconception {offer['misconception']!r}")
+            else:
+                used_concepts.add(misconception["concept"])
 
     # Habitats
     habitat_ids = [h["id"] for h in pack["habitats"]]
@@ -331,14 +345,12 @@ def _check_pack(pack: dict[str, Any], concepts: dict[str, Any], root: Path) -> l
                 err(f"{where}.passages", f"unknown passage {pid!r}")
             elif pid not in concept["passages"]:
                 err(f"{where}.passages", f"{pid!r} is not one of {concept['id']!r}'s passages")
-        for target in habitat["opponent_targets"]:
+        for target in habitat.get("opponent_targets", []):  # older packs only
             misconception = misconception_by_id.get(target)
             if misconception is None:
                 err(f"{where}.opponent_targets", f"unknown misconception {target!r}")
             elif misconception["concept"] != concept["id"]:
                 err(f"{where}.opponent_targets", f"{target!r} belongs to {misconception['concept']!r}, not {concept['id']!r}")
-        if not habitat["opponent_targets"]:
-            warn(f"{where}.opponent_targets", "the opponent has no misconception to probe here")
         if gene is None:
             err(f"{where}.gene", f"unknown gene {habitat['gene']!r}")
             continue

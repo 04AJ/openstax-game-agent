@@ -122,8 +122,8 @@ def test_pairing_pins_versions_and_plays(lib):
     assert lib.read(lib.resolve_game("short-game")["settings"])["rules"] == {"rounds": 5}
 
 
-def test_pairing_checks_misconception_focus(lib):
-    lib.put_settings(settings(misconception_focus=["not-in-this-pack"]))
+def test_pairing_checks_concept_focus(lib):
+    lib.put_settings(settings(concept_focus=["not-in-this-pack"]))
     with pytest.raises(LibraryError, match="not-in-this-pack"):
         lib.pair("g", "G", ("founders", None), (DEFAULT_PACK_ID, None), ("short", None))
 

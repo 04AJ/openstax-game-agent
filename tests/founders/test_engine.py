@@ -153,31 +153,32 @@ def test_inference_and_punnett_scored_separately(game):
     assert evaluation["punnett_correct"] is True
     assert evaluation["inference_correct"] is False
     assert evaluation["correct"] is False
-    assert evaluation["misconceptions"] == ["same-phenotype-same-genotype"]
+    assert "misconceptions" not in evaluation
+    assert "the same phenotypes can hide different genotypes" in last(game, "explanation")["data"]["text"]
 
 
 @pytest.mark.parametrize(
-    ("gene", "parents", "prediction", "misconception"),
+    ("gene", "parents", "prediction"),
     [
-        ("tail-length", ("L/l", "L/l"), {"phenotype_ratio": {"long tail": 2, "short tail": 1}}, "heterozygote-counted-once"),
-        ("coat-shade", ("CB/CW", "CB/CW"), {"phenotype_ratio": {"gray coat": 1}}, "heterozygote-blends-permanently"),
-        ("whisker-shape", ("Cw/+", "Cw/+"), {"phenotype_ratio": {"curly whiskers": 3, "straight whiskers": 1}}, "lethal-ignored-in-ratio"),
-        ("eye-color", ("W/W", "w/Y"), {"by_sex": {"female": {"red eyes": 1}, "male": {"white eyes": 1}}}, "sons-inherit-x-from-father"),
-        ("vigor", ("H/h", "h/h"), {"phenotype_ratio": {"unaffected": 1}}, "dominant-lethal-cannot-persist"),
+        ("tail-length", ("L/l", "L/l"), {"phenotype_ratio": {"long tail": 2, "short tail": 1}}),
+        ("coat-shade", ("CB/CW", "CB/CW"), {"phenotype_ratio": {"gray coat": 1}}),
+        ("whisker-shape", ("Cw/+", "Cw/+"), {"phenotype_ratio": {"curly whiskers": 3, "straight whiskers": 1}}),
+        ("eye-color", ("W/W", "w/Y"), {"by_sex": {"female": {"red eyes": 1}, "male": {"white eyes": 1}}}),
+        ("vigor", ("H/h", "h/h"), {"phenotype_ratio": {"unaffected": 1}}),
     ],
 )
-def test_misconceptions_are_diagnosed(gene, parents, prediction, misconception):
+def test_a_wrong_prediction_gets_the_real_cross_without_a_label(gene, parents, prediction):
     game = Game(PACK, seed=2)
     game.settlements["student"] = 10  # unlock every tier
     a, b = add(game, "student", gene, parents[0]), add(game, "student", gene, parents[1])
     breed(game, a, b, {"assumed": list(parents), **prediction})
     evaluation = last(game, "breed", "student")["data"]["evaluation"]
-    assert evaluation["correct"] is False
-    assert misconception in evaluation["misconceptions"]
+    assert evaluation["correct"] is False and evaluation["inference_correct"] is True and evaluation["punnett_correct"] is False
     explanation = last(game, "explanation")["data"]
-    assert explanation["misconception"] == misconception
-    assert set(PACK.misconceptions[misconception]["passages"]) <= set(explanation["citations"])
+    assert "misconception" not in explanation and "the Punnett square gives" in explanation["text"]
     assert last(game, "grounding")["data"]["passed"], last(game, "grounding")["data"]["problems"]
+    habitat = PACK.habitat_for_gene(gene)
+    assert game.learner_profile()["wrong_predictions_by_concept"] == {habitat.concept: 1}
 
 
 def test_x_linked_prediction_needs_both_sexes():
@@ -243,7 +244,8 @@ def test_test_cross_reveals_a_heterozygote_once_a_recessive_appears():
             revealed_any = True
         else:
             assert event["data"]["consistent"] == ["L/L", "L/l"]
-            assert last(game, "explanation")["data"]["misconception"] == "all-dominant-proves-homozygous"
+            explanation = last(game, "explanation")["data"]
+            assert "cannot prove a homozygote" in explanation["text"] and "misconception" not in explanation
     assert revealed_any
 
 
@@ -302,7 +304,7 @@ def test_late_onset_colony_looks_healthy_then_dies():
         game.act({"type": "pass"})
     assert colony.id not in game.colonies
     assert last(game, "onset")["data"]["genotype"] == "H/h"
-    assert last(game, "explanation")["data"]["misconception"] == "dominant-lethal-cannot-persist"
+    assert "misconception" not in last(game, "explanation")["data"]
 
 
 # --------------------------------------------------------------------------- full games

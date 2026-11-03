@@ -23,7 +23,6 @@ export interface HabitatInfo {
   required_phenotype: string;
   resource: string;
   passages: string[];
-  opponent_targets: string[];
   onset_turns: number | null;
   unlocked: boolean;
 }
@@ -87,6 +86,7 @@ export interface Explanation {
   text: string;
   citations: string[];
   claims: { field: string; value: unknown }[];
+  /** Only from engines whose packs come from v0.1/v0.2 concept maps. */
   misconception?: string;
 }
 
@@ -192,7 +192,7 @@ export interface LibraryEntry {
   parent_version: number | null;
   /** The run that made this version: its page is where it is reviewed and approved. */
   run?: string | null;
-  /** Lists only: engines {builtin, description}; packs {game, section, species}; settings {description, rules, cer, misconception_focus}; games {engine, pack, settings}. */
+  /** Lists only: engines {builtin, description}; packs {game, section, species}; settings {description, rules, cer, concept_focus}; games {engine, pack, settings}. */
   summary?: Record<string, unknown>;
 }
 
@@ -208,7 +208,7 @@ export interface SettingsPreset {
   description?: string;
   rules?: Record<string, number | string>;
   cer?: { mode: "off" | "optional" | "mandatory"; min_chars?: number; bonus?: number };
-  misconception_focus?: string[];
+  concept_focus?: string[];
 }
 
 /** core/schema/generation-request.schema.json */
@@ -241,7 +241,6 @@ export interface ConceptPreview {
     objectives: number[];
     summary: string;
   }[];
-  misconceptions: { id: string; concept: string; wrong_idea: string }[];
   /** teachable: concepts with facts or a calculator, the ones a game can use. */
   counts: { concepts: number; computed: number; facts: number; teachable: number };
   warnings: string[];

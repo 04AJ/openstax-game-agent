@@ -1,4 +1,4 @@
-"""Scripted opponent explanations and misprediction diagnosis.
+"""Scripted opponent explanations.
 
 Explanations follow core/schema/explanation.schema.json: every number in the text is
 also listed as a claim pointing into the adapter output, and every claim's passage is
@@ -58,63 +58,6 @@ def _unique(items: list[str]) -> list[str]:
     return list(dict.fromkeys(items))
 
 
-# --------------------------------------------------------------------------- diagnosis
-
-
-def diagnose(
-    pack: FoundersPack,
-    gene: Gene,
-    true_parents: tuple[str, str],
-    assumed_parents: tuple[str, str],
-    predicted: dict[str, dict[str, Fraction]],
-    assumed_result: CrossResult,
-    male_parent_phenotype: str | None,
-) -> list[str]:
-    """Misconception ids that explain a wrong prediction, most specific first.
-
-    Two kinds of error: assuming the wrong parent genotypes (inference), and
-    misapplying the Punnett square to the assumed genotypes.
-    """
-    found: list[str] = []
-    if assumed_parents != true_parents:
-        found.append("same-phenotype-same-genotype")
-
-    expected = distributions(gene, assumed_result)
-    if predicted != expected:
-        het_cross = all(g.split("/")[0] != g.split("/")[1] for g in assumed_parents)
-        pattern = gene.pattern
-        if pattern == "complete_dominance" and het_cross:
-            dominant, recessive = (gene.phenotypes[f"{a}/{a}"] for a in gene.alleles)
-            if predicted.get("all") == {dominant: Fraction(2, 3), recessive: Fraction(1, 3)}:
-                found.append("heterozygote-counted-once")
-        if pattern == "incomplete_dominance" and het_cross:
-            if predicted.get("all") == {gene.phenotypes[assumed_parents[0]]: Fraction(1)}:
-                found.append("heterozygote-blends-permanently")
-        if pattern == "recessive_lethal" and assumed_result.lethal_fraction:
-            if predicted.get("all") == _lethal_ignored(gene, assumed_result):
-                found.append("lethal-ignored-in-ratio")
-        if pattern == "x_linked" and male_parent_phenotype is not None:
-            if predicted["male"] == {male_parent_phenotype: Fraction(1)} != expected["male"]:
-                found.append("sons-inherit-x-from-father")
-        if pattern == "dominant_lethal":
-            affected = gene.phenotypes[f"{gene.alleles[0]}/{gene.alleles[0]}"]
-            if expected["all"].get(affected) and not predicted["all"].get(affected):
-                found.append("dominant-lethal-cannot-persist")
-    return [m for m in _unique(found) if m in pack.misconceptions]
-
-
-def _lethal_ignored(gene: Gene, result: CrossResult) -> dict[str, Fraction]:
-    """The distribution a student gets by counting lethal boxes as if they survived."""
-    a, b = gene.alleles
-    heterozygote = gene.phenotypes[gene.genotype((a, b))]
-    cells = [c for row in result.square for c in row]
-    counts: dict[str, Fraction] = {}
-    for cell in cells:
-        label = cell.phenotype if cell.viable else heterozygote
-        counts[label] = counts.get(label, Fraction(0)) + Fraction(1, len(cells))
-    return counts
-
-
 # --------------------------------------------------------------------------- explanations
 
 
@@ -155,10 +98,6 @@ def explain_breed(
         lines.append(f"You assumed the parents were {assumed}: the same phenotypes can hide different genotypes.")
 
     citations = list(habitat.passages)
-    for misconception_id in evaluation["misconceptions"]:
-        misconception = pack.misconceptions[misconception_id]
-        lines.append(misconception["correction"])
-        citations += misconception["passages"]
     primary = pack.concepts[habitat.concept]["primary_passage"]
     citations.append(primary)
     lines.append(f'From the textbook: "{quote(pack, primary)}" [{primary}]')
@@ -169,8 +108,6 @@ def explain_breed(
         "citations": _unique(citations),
         "claims": [{"field": "parents", "value": [p1["genotype"], p2["genotype"]]}, *ratio_claims(gene, result)],
     }
-    if evaluation["misconceptions"]:
-        explanation["misconception"] = evaluation["misconceptions"][0]
     return explanation
 
 
@@ -192,9 +129,8 @@ def explain_test_cross(
             f"That fits {' or '.join(consistent)}. All-dominant offspring cannot prove a homozygote, "
             "because a heterozygote gives dominant offspring half the time."
         )
-    misconception = "all-dominant-proves-homozygous" if len(consistent) > 1 else None
     primary = concept["primary_passage"]
-    citations = [primary] + (pack.misconceptions[misconception]["passages"] if misconception else [])
+    citations = [primary]
     explanation: dict[str, Any] = {
         "habitat": habitat.id,
         "text": (
@@ -204,8 +140,6 @@ def explain_test_cross(
         "citations": _unique(citations),
         "claims": [{"field": "tester", "value": tester_genotype}],
     }
-    if misconception:
-        explanation["misconception"] = misconception
     return explanation
 
 
@@ -220,7 +154,6 @@ def explain_onset(pack: FoundersPack, habitat: Habitat, genotype: str) -> dict[s
         ),
         "citations": [primary],
         "claims": [],
-        "misconception": "dominant-lethal-cannot-persist",
     }
 
 

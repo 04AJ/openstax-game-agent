@@ -29,6 +29,6 @@
         }
       }
     },
-    "misconception": { "type": "string", "description": "Optional misconception id the explanation addresses." }
+    "misconception": { "type": "string", "description": "Engines whose packs come from v0.1/v0.2 concept maps only: a misconception id the explanation addresses." }
   }
 }

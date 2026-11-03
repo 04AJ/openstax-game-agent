@@ -1,6 +1,7 @@
 """Grounding with textbook facts: fact claims, fact-based templates, and a fact-based engine played by the scripted rival."""
 
 import copy
+import dataclasses
 import json
 from pathlib import Path
 
@@ -54,7 +55,18 @@ def test_the_template_quotes_the_textbook_and_passes_its_own_check(pack):
     assert check(pack, request, template) == []
 
 
-def test_a_misconception_brings_its_correcting_facts(pack):
+# A v0.2 concept map's misconception, as library versions made before v0.3 hold them.
+OLD_MISCONCEPTION = {
+    "id": "chromatids-separate-in-metaphase", "concept": "mitosis-stages",
+    "wrong_idea": "Sister chromatids separate when they line up in metaphase.",
+    "correction": "In metaphase the chromatids are still held together by cohesin; they separate in anaphase.",
+    "passages": ["fs-id1415542", "fs-id2046795"], "corrected_by": ["metaphase-maximally-condensed", "anaphase-separates-chromatids"],
+}
+
+
+def test_an_older_maps_misconception_still_brings_its_correcting_facts(pack):
+    assert pack.misconceptions == {}  # v0.3: none
+    pack = dataclasses.replace(pack, misconceptions={OLD_MISCONCEPTION["id"]: OLD_MISCONCEPTION})  # what a pack from a v0.2 map loads
     request = fact_request(pack, "q1", ["anaphase-definition"], misconception="chromatids-separate-in-metaphase")
     assert request.template["misconception"] == "chromatids-separate-in-metaphase"
     assert [c["fact"] for c in request.template["claims"]] == ["anaphase-definition", "metaphase-maximally-condensed", "anaphase-separates-chromatids"]

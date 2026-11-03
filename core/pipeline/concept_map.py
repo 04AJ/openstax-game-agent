@@ -6,7 +6,7 @@ calculator), and writes a concept map following core/schema/concepts.schema.json
 straight from the extract (section, source, license, learning objectives) are filled in here,
 not by the model. The map is accepted only when core/validation finds no errors: every passage
 id exists, every fact's quote is word for word in its passage with its field values inside the
-quote, every textbook claim and misconception signature reruns correctly through the adapters,
+quote, every textbook claim reruns correctly through the adapters,
 every learning objective has a concept with a fact or an adapter, and the section's scope holds.
 """
 
@@ -46,7 +46,7 @@ def deterministic_fields(extract: dict[str, Any]) -> dict[str, Any]:
     """The concept map fields that come straight from the extract (paths relative to a run or pack dir)."""
     source = extract["source"]
     return {
-        "schema_version": "0.2",
+        "schema_version": "0.3",
         "section": {"number": extract["section"]["number"], "title": extract["section"]["title"]},
         "source": {"extract": "extract.json", "commit": source.get("commit")},
         "license": {

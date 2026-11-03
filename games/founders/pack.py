@@ -31,7 +31,6 @@ class Habitat:
     required_phenotype: str
     resource: str
     passages: tuple[str, ...]
-    opponent_targets: tuple[str, ...]
     onset_turns: int | None
 
 
@@ -93,7 +92,6 @@ def load_pack(path: str | Path = DEFAULT_PACK, root: str | Path = ROOT) -> Found
             required_phenotype=h["required_phenotype"],
             resource=h["resource"],
             passages=tuple(h["passages"]),
-            opponent_targets=tuple(h["opponent_targets"]),
             onset_turns=h.get("onset_turns"),
         )
         for h in data["habitats"]
@@ -104,7 +102,7 @@ def load_pack(path: str | Path = DEFAULT_PACK, root: str | Path = ROOT) -> Found
         habitats=habitats,
         hexes={h["id"]: h for h in data["map"]["hexes"]},
         concepts={c["id"]: c for c in concepts["concepts"]},
-        misconceptions={m["id"]: m for m in concepts["misconceptions"]},
+        misconceptions={m["id"]: m for m in concepts.get("misconceptions", [])},  # v0.1/v0.2 maps only
         passages={p["id"]: p for p in extract["passages"]},
         section=dict(concepts["section"]),
         scope=scope_pattern(concepts),

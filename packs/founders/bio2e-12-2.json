@@ -94,8 +94,7 @@
       "gene": "tail-length",
       "required_phenotype": "short tail",
       "resource": "seeds",
-      "passages": ["fs-id1780695", "fs-id1552731", "fs-id1208428"],
-      "opponent_targets": ["heterozygote-counted-once", "ratio-is-exact-count"]
+      "passages": ["fs-id1780695", "fs-id1552731", "fs-id1208428"]
     },
     {
       "id": "ash-dunes",
@@ -106,8 +105,7 @@
       "gene": "coat-shade",
       "required_phenotype": "gray coat",
       "resource": "salt",
-      "passages": ["fs-id1871522", "fs-id2012396"],
-      "opponent_targets": ["heterozygote-blends-permanently"]
+      "passages": ["fs-id1871522", "fs-id2012396"]
     },
     {
       "id": "moon-marsh",
@@ -118,8 +116,7 @@
       "gene": "ear-color",
       "required_phenotype": "silver ears",
       "resource": "reeds",
-      "passages": ["fs-id1684660", "eip-929"],
-      "opponent_targets": ["codominance-is-blending"]
+      "passages": ["fs-id1684660", "eip-929"]
     },
     {
       "id": "reed-thicket",
@@ -130,8 +127,7 @@
       "gene": "markings",
       "required_phenotype": "plain",
       "resource": "fiber",
-      "passages": ["fs-id1708092", "fs-id1209293"],
-      "opponent_targets": ["individual-carries-many-alleles", "wild-type-always-dominant"]
+      "passages": ["fs-id1708092", "fs-id1209293"]
     },
     {
       "id": "night-caves",
@@ -142,8 +138,7 @@
       "gene": "eye-color",
       "required_phenotype": "white eyes",
       "resource": "crystal",
-      "passages": ["fs-id2026183", "fs-id1837277", "fs-id1281610"],
-      "opponent_targets": ["sons-inherit-x-from-father", "reciprocal-crosses-match", "males-can-be-carriers"]
+      "passages": ["fs-id2026183", "fs-id1837277", "fs-id1281610"]
     },
     {
       "id": "wind-cliffs",
@@ -154,8 +149,7 @@
       "gene": "whisker-shape",
       "required_phenotype": "curly whiskers",
       "resource": "feathers",
-      "passages": ["fs-id1381737", "fs-id1446426"],
-      "opponent_targets": ["lethal-ignored-in-ratio"]
+      "passages": ["fs-id1381737", "fs-id1446426"]
     },
     {
       "id": "old-grove",
@@ -167,8 +161,7 @@
       "required_phenotype": "unaffected",
       "resource": "timber",
       "onset_turns": 6,
-      "passages": ["fs-id1442169"],
-      "opponent_targets": ["dominant-lethal-cannot-persist"]
+      "passages": ["fs-id1442169"]
     }
   ],
   "test_cross": {
@@ -206,11 +199,11 @@
     { "gene": "vigor", "genotype": "h/h", "tier": 3 }
   ],
   "trade_offers": [
-    { "gene": "tail-length", "genotype": "L/l", "misconception": "same-phenotype-same-genotype" },
-    { "gene": "markings", "genotype": "MS/m", "misconception": "same-phenotype-same-genotype" },
-    { "gene": "eye-color", "genotype": "W/w", "misconception": "same-phenotype-same-genotype" },
-    { "gene": "whisker-shape", "genotype": "Cw/+", "misconception": "lethal-ignored-in-ratio" },
-    { "gene": "vigor", "genotype": "H/h", "misconception": "dominant-lethal-cannot-persist" }
+    { "gene": "tail-length", "genotype": "L/l", "concept": "genotype-phenotype" },
+    { "gene": "markings", "genotype": "MS/m", "concept": "multiple-alleles" },
+    { "gene": "eye-color", "genotype": "W/w", "concept": "x-linked" },
+    { "gene": "whisker-shape", "genotype": "Cw/+", "concept": "recessive-lethal" },
+    { "gene": "vigor", "genotype": "H/h", "concept": "dominant-lethal" }
   ],
   "map": {
     "layout": "axial",

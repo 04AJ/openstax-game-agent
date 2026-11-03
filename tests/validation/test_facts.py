@@ -1,4 +1,4 @@
-"""Textbook facts (core/facts.py) and concept map v0.2: every answer a game can give is a quoted textbook statement."""
+"""Textbook facts (core/facts.py) and concept maps (v0.2 and later): every answer a game can give is a quoted textbook statement."""
 
 import copy
 import json
@@ -101,12 +101,31 @@ def test_validation_runs_the_fact_checks(concepts):
     assert "is not in the quote" in messages(validate_concepts(concepts, ROOT))
 
 
+# Misconceptions as a v0.2 map held them (v0.3 has none); library versions made before v0.3 still carry them.
+CARRIERS = {
+    "id": "males-can-be-carriers", "concept": "x-linked", "wrong_idea": "A male can be an unaffected carrier of an X-linked recessive allele.",
+    "correction": "Males are hemizygous: with only one X-linked allele, whatever they carry is expressed.",
+    "passages": ["fs-id1837277", "fs-id1341900", "fs-id1805225"], "corrected_by": ["hemizygous-definition"],
+}
+BLENDS = {
+    "id": "heterozygote-blends-permanently", "concept": "incomplete-dominance",
+    "wrong_idea": "An intermediate heterozygote means the alleles blended, so pink x pink gives only pink.",
+    "correction": "Alleles keep their integrity; a pink self-cross gives red, pink, and white offspring in a 1:2:1 ratio.",
+    "passages": ["fs-id2951937", "fs-id1871522"],
+    "signature": {"gene": "snapdragon_flower_color", "parent1": "CR/CW", "parent2": "CR/CW", "field": "phenotypes", "wrong_answer": {"pink": "1"}},
+}
+
+
+def as_v02(concepts, *misconceptions):
+    """The map as a v0.2 map with these misconceptions."""
+    return {**concepts, "schema_version": "0.2", "misconceptions": [copy.deepcopy(m) for m in misconceptions]}
+
+
 def without_calculator(concepts, concept_id):
     c = next(c for c in concepts["concepts"] if c["id"] == concept_id)
     c["adapter"] = None
     for key in ("example_gene", "problem_templates", "textbook_checks"):
         c.pop(key, None)
-    concepts["misconceptions"] = [m for m in concepts["misconceptions"] if not (m["concept"] == concept_id and "signature" in m)]
     return c
 
 
@@ -114,18 +133,25 @@ def test_facts_alone_cover_a_learning_objective(concepts):
     without_calculator(concepts, "test-cross")  # objective 2 is taught only by the test cross
     assert not errors(validate_concepts(concepts, ROOT))
     concepts["facts"] = [f for f in concepts["facts"] if f["concept"] != "test-cross"]
-    concepts["misconceptions"] = [m for m in concepts["misconceptions"] if m["concept"] != "test-cross"]
     assert "objective 2 has no concept with a fact or a calculator" in messages(validate_concepts(concepts, ROOT))
 
 
-def test_misconceptions_need_a_correcting_fact_or_a_signature(concepts):
-    m = next(m for m in concepts["misconceptions"] if m["id"] == "males-can-be-carriers")
+def test_a_v03_map_has_no_misconceptions(concepts):
+    assert concepts["schema_version"] == "0.3" and "misconceptions" not in concepts
+    assert "schema" in messages(validate_concepts({**concepts, "misconceptions": [CARRIERS]}, ROOT))
+
+
+def test_older_maps_misconceptions_still_need_a_correcting_fact_or_a_signature(concepts):
+    old = as_v02(concepts, CARRIERS)
+    assert not errors(validate_concepts(old, ROOT))
+    assert "'misconceptions' is a required property" in messages(validate_concepts(concepts | {"schema_version": "0.2"}, ROOT))
+    m = old["misconceptions"][0]
     del m["corrected_by"]
-    assert "needs corrected_by" in messages(validate_concepts(concepts, ROOT))
+    assert "needs corrected_by" in messages(validate_concepts(old, ROOT))
     m["corrected_by"] = ["no-such-fact"]
-    assert "unknown fact 'no-such-fact'" in messages(validate_concepts(concepts, ROOT))
+    assert "unknown fact 'no-such-fact'" in messages(validate_concepts(old, ROOT))
     m["corrected_by"] = ["codominance-definition"]
-    assert "belongs to 'codominance', not 'x-linked'" in messages(validate_concepts(concepts, ROOT))
+    assert "belongs to 'codominance', not 'x-linked'" in messages(validate_concepts(old, ROOT))
 
 
 def test_v02_requires_facts_and_scope(concepts):
@@ -137,8 +163,7 @@ def test_v02_requires_facts_and_scope(concepts):
 def test_v01_maps_still_validate_but_cannot_hold_facts(concepts):
     old = {k: v for k, v in concepts.items() if k != "facts"}
     old["schema_version"] = "0.1"
-    for m in old["misconceptions"]:
-        m.pop("corrected_by", None)
+    old["misconceptions"] = [{k: v for k, v in CARRIERS.items() if k != "corrected_by"}]
     assert not errors(validate_concepts(old, ROOT))
     assert "schema" in messages(validate_concepts({**old, "facts": concepts["facts"]}, ROOT))
     c = next(c for c in old["concepts"] if c["id"] == "zw-sex-linkage")

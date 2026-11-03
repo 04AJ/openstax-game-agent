@@ -2,12 +2,12 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://openstax-game-agent/schema/concepts.schema.json",
   "title": "Concept map",
-  "description": "Game-agnostic map of what one textbook section teaches: concepts, the textbook facts each is built from (v0.2), the calculator (adapter) that computes a concept when one exists, problem templates, textbook claims the calculators must reproduce, and misconceptions. Contains no answer keys: every answer is a quoted textbook fact or a calculator result checked against the textbook.",
+  "description": "Game-agnostic map of what one textbook section teaches: concepts, the textbook facts each is built from (v0.2+), the calculator (adapter) that computes a concept when one exists, problem templates, and textbook claims the calculators must reproduce. Contains no answer keys: every answer is a quoted textbook fact or a calculator result checked against the textbook. v0.3 has no misconceptions: wrong ideas vary by school, the book rarely states them, and invented ones mislead. v0.1 and v0.2 maps, which list them, are still read so library versions made from them keep working.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "section", "source", "license", "learning_objectives", "concepts", "misconceptions"],
+  "required": ["schema_version", "section", "source", "license", "learning_objectives", "concepts"],
   "properties": {
-    "schema_version": { "enum": ["0.1", "0.2"] },
+    "schema_version": { "enum": ["0.1", "0.2", "0.3"] },
     "section": {
       "type": "object",
       "additionalProperties": false,
@@ -46,26 +46,35 @@
       "items": { "$ref": "#/$defs/concept" }
     },
     "misconceptions": {
+      "description": "v0.1 and v0.2 only, where it is required; a v0.3 map has none.",
       "type": "array",
       "items": { "$ref": "#/$defs/misconception" }
     },
     "facts": {
-      "description": "v0.2: the statements this section teaches, each quoted word for word from a passage. Games answer only from these (or from a calculator).",
+      "description": "v0.2+: the statements this section teaches, each quoted word for word from a passage. Games answer only from these (or from a calculator).",
       "type": "array",
       "items": { "$ref": "#/$defs/fact" }
     }
   },
   "allOf": [
     {
-      "if": { "properties": { "schema_version": { "const": "0.2" } } },
-      "then": { "required": ["facts", "out_of_scope"] },
-      "else": {
+      "if": { "required": ["schema_version"], "properties": { "schema_version": { "const": "0.1" } } },
+      "then": {
+        "required": ["misconceptions"],
         "properties": {
           "facts": false,
           "concepts": { "items": { "required": ["adapter"] } },
           "misconceptions": { "items": { "properties": { "corrected_by": false } } }
         }
       }
+    },
+    {
+      "if": { "required": ["schema_version"], "properties": { "schema_version": { "const": "0.2" } } },
+      "then": { "required": ["facts", "out_of_scope", "misconceptions"] }
+    },
+    {
+      "if": { "required": ["schema_version"], "properties": { "schema_version": { "const": "0.3" } } },
+      "then": { "required": ["facts", "out_of_scope"], "properties": { "misconceptions": false } }
     }
   ],
   "$defs": {

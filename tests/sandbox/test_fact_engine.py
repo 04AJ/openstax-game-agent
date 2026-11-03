@@ -69,7 +69,7 @@ def test_answers_come_from_facts_and_explanations_quote_the_textbook(tmp_path):
     [
         (lambda p: card(p, "mitosis-1").update(fact="g0-definition"), "a position card needs a ordering fact"),
         (lambda p: card(p, "mitosis-1").update(position=9), "position must be between 1 and 5"),
-        (lambda p: card(p, "g0-term").update(misconception="dna-copied-during-mitosis"), "is about 'interphase', not 'g0-phase'"),
+        (lambda p: card(p, "g0-term").update(misconception="dna-copied-during-mitosis"), "'misconception' was unexpected"),  # removed with v0.3 maps
         (lambda p: p.update(cards=p["cards"][:5]), "needs at least 12 cards"),
         (lambda p: [c.update(ask="category") for c in p["cards"] if c["id"] == "cleavage-furrow"] and p.update(cards=[c for c in p["cards"] if c["id"] != "cell-plate"]), "at least two different answers"),
     ],

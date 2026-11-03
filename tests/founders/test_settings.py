@@ -1,4 +1,4 @@
-"""Per-game settings: rule overrides, the CER length check modes, and misconception focus."""
+"""Per-game settings: rule overrides, the CER length check modes, and concept focus."""
 
 from fractions import Fraction
 
@@ -107,20 +107,20 @@ def test_cer_min_chars_is_configurable():
         breed(game, *tail_pair(game), reasoning=CER)
 
 
-# --------------------------------------------------------------------------- misconception focus
+# --------------------------------------------------------------------------- concept focus
 
 
 def test_focus_must_exist_in_the_pack():
-    with pytest.raises(SettingsError, match="misconception_focus"):
-        Game(PACK, seed=1, settings=settings(misconception_focus=["not-a-misconception"]))
+    with pytest.raises(SettingsError, match="concept_focus"):
+        Game(PACK, seed=1, settings=settings(concept_focus=["not-a-concept"]))
 
 
 def test_focus_limits_trade_offers():
-    focus = "lethal-ignored-in-ratio"
-    game = Game(PACK, seed=1, settings=settings(misconception_focus=[focus]))
+    focus = "recessive-lethal"
+    game = Game(PACK, seed=1, settings=settings(concept_focus=[focus]))
     game.settlements["student"] = 99  # unlock every tier
     offers = PACK.data["trade_offers"]
-    assert {offers[i]["misconception"] for i in game._trade_options()} == {focus}
+    assert {offers[i]["concept"] for i in game._trade_options()} == {focus}
     unfocused = Game(PACK, seed=1)
     unfocused.settlements["student"] = 99
     assert len(unfocused._trade_options()) == len(offers)

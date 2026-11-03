@@ -15,8 +15,8 @@ it, whether the LLM opponent wrote it or it came from the scripted templates. It
 The LLM opponent gets one retry; if the second attempt also fails, the game shows the
 request's template instead.
 
-Engine-independent: any engine's pack works if it has `passages`, `misconceptions`,
-`scope`, `section`, and `facts` (a core.facts.FactBook; Founders packs and generated engines'
+Engine-independent: any engine's pack works if it has `passages`, `misconceptions` (empty for
+v0.3 concept maps), `scope`, `section`, and `facts` (a core.facts.FactBook; Founders packs and generated engines'
 packs both do). An explanation is about one game element, `request.habitat` (anything with an
 `id`); the explanation's "habitat" field must name it. games/founders/grounding.py re-exports this.
 
@@ -168,8 +168,9 @@ def fact_request(
     `element` is the game element it is about (anything with an `id`, or the id itself). The
     template opens with `lead` (the engine's own words about what happened; keep numbers out of
     it unless the quotes contain them) and then quotes each fact word for word, claims each one,
-    and cites each fact's passage. With `misconception`, the template also quotes the facts that
-    correct it. The explanation may cite the facts' concepts' passages and the misconception's.
+    and cites each fact's passage. The explanation may cite the facts' concepts' passages.
+    `misconception` is only for engines whose packs come from v0.1/v0.2 concept maps: the
+    template then also quotes the facts that correct it and may cite its passages.
     """
     if isinstance(element, str):
         element = Element(element)

@@ -16,8 +16,7 @@
           "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
           "fact": { "type": "string", "description": "A fact id from the concept map." },
           "ask": { "enum": ["position", "term", "category"], "description": "position: an ordering fact; term: a definition fact; category: a classification fact." },
-          "position": { "type": "integer", "minimum": 1, "description": "For position cards: which item of the ordering to ask for." },
-          "misconception": { "type": "string", "description": "Optional misconception (of the fact's concept) the rival addresses when the student answers wrong." }
+          "position": { "type": "integer", "minimum": 1, "description": "For position cards: which item of the ordering to ask for." }
         }
       }
     }

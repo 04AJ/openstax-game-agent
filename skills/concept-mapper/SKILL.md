@@ -1,6 +1,6 @@
 ---
 name: concept-mapper
-description: Write the concept map for one OpenStax Biology 2e section in a game-pipeline job (data/skill-jobs/<job>/concepts.response.json) - its concepts, every fact the section states with a word-for-word quote, misconceptions corrected by facts, calculators where one computes the answers, and out-of-scope terms - and keep fixing it until the pipeline's checks pass. Use when the game-pipeline skill hands over a `concepts` task, usually in a subagent.
+description: Write the concept map for one OpenStax Biology 2e section in a game-pipeline job (data/skill-jobs/<job>/concepts.response.json) - its concepts, every fact the section states with a word-for-word quote, calculators where one computes the answers, and out-of-scope terms - and keep fixing it until the pipeline's checks pass. Use when the game-pipeline skill hands over a `concepts` task, usually in a subagent.
 ---
 
 # Concept Mapper
@@ -14,11 +14,11 @@ From the **game-pipeline** skill: the job id and its folder, `data/skill-jobs/<j
 
 ## Steps
 1. **Read** [prompt.md](prompt.md) and the whole task file. It is about 130 KB, so read it in parts. Study the worked examples: they are what a passing map looks like.
-2. **Map the section.** Concepts first (one per teachable idea, each citing its passages and learning objectives), then the facts for every paragraph that states one, then misconceptions with the facts that correct them, then `out_of_scope`.
+2. **Map the section.** Concepts first (one per teachable idea, each citing its passages and learning objectives), then the facts for every paragraph that states one, then `out_of_scope`. No misconceptions (the instructions say why).
 3. **Quote exactly.** Copy each quote from the passage text in the task file, character for character, including curly quotes (’ “ ”). Every value in a fact's `fields` must appear inside its quote.
 4. **Write** `concepts.response.json`: one JSON object, the whole map. Leave out the fields the Request says code fills in.
 5. **Check** with the command the orchestrator gave you (normally `.venv/Scripts/run-pipeline step <job>`). The concepts stage has passed when the output shows `concepts ok` (and is now waiting for the next task, or READY). On `REJECTED concepts`, fix **every** problem listed (also in `concepts.feedback.md`), write the whole map again, and check again. When a quote isn't in its passage, fix the quote, never the passage.
 6. **Stop** when the concepts stage passes, or on `FAILED` (no attempts left). Never write another task's response.
 
 ## Report
-To the orchestrator: passed or failed, attempts used, the number of concepts, facts and misconceptions, which concepts have a calculator, any warnings `step` printed, and anything a person should look at (a paragraph you were unsure how to quote, a concept with no facts).
+To the orchestrator: passed or failed, attempts used, the number of concepts and facts, which concepts have a calculator, any warnings `step` printed, and anything a person should look at (a paragraph you were unsure how to quote, a concept with no facts).

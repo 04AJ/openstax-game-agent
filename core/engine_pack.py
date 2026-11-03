@@ -10,7 +10,8 @@ Checks every pack gets, whatever the engine (`generic_pack_issues`):
     envelope     schema_version, game, pack_id, title, section, concepts, source, license
     schema       the engine's pack.schema.json
     provenance   every "passage", "passages", and "citations" value is a passage id in the
-                 extract; every "concept" names a concept; every "misconception" names one;
+                 extract; every "concept" names a concept (and, in a pack made from a v0.1/v0.2
+                 concept map, every "misconception" names one);
                  every "fact" (or "facts" entry) names a textbook fact in the concept map
     scope        no out-of-section terms anywhere (the concept map's out_of_scope terms)
 
@@ -53,7 +54,7 @@ class EnginePack:
 
     data: dict[str, Any]  # pack.json
     concepts: dict[str, dict[str, Any]]  # concept id -> concept
-    misconceptions: dict[str, dict[str, Any]]  # misconception id -> misconception
+    misconceptions: dict[str, dict[str, Any]]  # a v0.1/v0.2 concept map's misconceptions, by id (v0.3 has none)
     passages: dict[str, dict[str, Any]]  # passage id -> extract passage
     section: dict[str, str]  # {"number", "title"}
     scope: re.Pattern[str]  # out-of-scope terms
@@ -62,7 +63,8 @@ class EnginePack:
     facts: FactBook = field(default_factory=lambda: FactBook({}))  # the concept map's textbook facts
 
     def allowed_passages(self, concepts: Iterable[str] = (), misconceptions: Iterable[str] = (), passages: Iterable[str] = ()) -> frozenset[str]:
-        """Passage ids an explanation may cite: these concepts' and misconceptions' passages, plus any given."""
+        """Passage ids an explanation may cite: these concepts' passages, plus any given (and, for engines
+        made before v0.3 concept maps, these misconceptions' passages)."""
         ids = set(passages)
         for concept_id in concepts:
             ids.update(self.concepts[concept_id]["passages"])
@@ -80,7 +82,7 @@ def load_engine_pack(pack_dir: str | Path) -> EnginePack:
     return EnginePack(
         data=data,
         concepts={c["id"]: c for c in concepts["concepts"]},
-        misconceptions={m["id"]: m for m in concepts["misconceptions"]},
+        misconceptions={m["id"]: m for m in concepts.get("misconceptions", [])},
         passages={p["id"]: p for p in extract["passages"]},
         section=dict(concepts["section"]),
         scope=scope_pattern(concepts),
@@ -100,7 +102,7 @@ def generic_pack_issues(pack: dict[str, Any], concepts: dict[str, Any], extract:
         problems.append(f"section is {pack.get('section')!r}, but the concept map is section {concepts['section']['number']}")
     passage_ids = {p["id"] for p in extract["passages"]}
     concept_ids = {c["id"] for c in concepts["concepts"]}
-    misconception_ids = {m["id"] for m in concepts["misconceptions"]}
+    misconception_ids = {m["id"] for m in concepts.get("misconceptions", [])}
     fact_ids = {f["id"] for f in concepts.get("facts", [])}
     for where, key, value in _keyed(pack):
         if key in ("passage", "passages", "citations"):

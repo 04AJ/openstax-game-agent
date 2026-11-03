@@ -239,8 +239,8 @@ class Library:
     ) -> Entry:
         """New game data pinning an engine, a pack, and a settings version (None = latest).
 
-        Refused unless the pack is for that engine, the settings' misconception focus exists
-        in the pack's concept map, and the engine accepts the settings.
+        Refused unless the pack is for that engine, the settings' concept focus exists in the
+        pack's concept map, and the engine accepts the settings.
         """
         e, p, s = self.get("engines", *engine), self.get("packs", *pack), self.get("settings", *settings)
         manifest, pack_data, settings_data = self.read(e), self.read(p), self.read(s)
@@ -248,10 +248,10 @@ class Library:
         problems = []
         if pack_data.get("game") != manifest["engine_id"]:
             problems.append(f"pack {p.id!r} is for engine {pack_data.get('game')!r}, not {manifest['engine_id']!r}")
-        known = {m["id"] for m in concepts.get("misconceptions", [])}
-        missing = [m for m in settings_data.get("misconception_focus", []) if m not in known]
+        known = {c["id"] for c in concepts.get("concepts", [])}
+        missing = [c for c in settings_data.get("concept_focus", []) if c not in known]
         if missing:
-            problems.append(f"settings {s.id!r} focus on misconceptions pack {p.id!r} does not have: {missing}")
+            problems.append(f"settings {s.id!r} focus on concepts pack {p.id!r} does not have: {missing}")
         check = self.settings_checks.get(manifest["engine_id"])
         if check is None and self.settings_checker is not None:
             check = self.settings_checker(manifest["engine_id"])

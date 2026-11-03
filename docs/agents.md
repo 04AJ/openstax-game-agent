@@ -26,12 +26,12 @@ Costs below are from the live runs (2026-10-26 to 2026-10-28), priced the way th
 ### Concept mapper
 
 - **Reads:** every passage of the section's extract (with passage IDs), the calculators `core/calculators` offers, and two worked examples: §10.2 (facts only) and §12.2 (facts and the genetics calculator).
-- **Writes:** a concept map (`core/schema/concepts.schema.json`, v0.2) with concepts, textbook facts, misconceptions, and out-of-scope terms. Code, not Claude, fills in the section, source, license, and learning objectives.
+- **Writes:** a concept map (`core/schema/concepts.schema.json`, v0.3) with concepts, textbook facts, and out-of-scope terms. It has no misconceptions: wrong ideas vary by school, the book rarely states them, and invented ones would mislead. Code, not Claude, fills in the section, source, license, and learning objectives.
 - **Tools:** none.
 - **Checked by:** `validate_concepts`:
   - every passage ID exists;
   - every fact's quote appears word for word in its passage, with its field values inside the quote;
-  - every textbook check and misconception signature reruns correctly through its calculator;
+  - every textbook check reruns correctly through its calculator;
   - every learning objective has a concept with a fact or a calculator;
   - the section's scope holds.
 - **Retries:** 2, with the problems sent back each time.
@@ -46,7 +46,7 @@ Costs below are from the live runs (2026-10-26 to 2026-10-28), priced the way th
   - a fictional species with one gene per inheritance pattern;
   - habitats in tiers;
   - starting colonies and a parent pool;
-  - trade offers aimed at misconceptions;
+  - trade offers that test a concept (an animal hiding a recessive allele);
   - a hex map.
 
   Code fills in the ids, paths, license, title, theme, and the concepts left out.
@@ -204,7 +204,7 @@ flowchart TB
   subgraph PL["Pipeline run: core/pipeline/runner.py"]
     MAPPER["Concept mapper"]
     VCONCEPTS{{"validate_concepts<br/>quotes, fields, calculators,<br/>coverage, scope"}}
-    CONCEPTMAP[("Concept map<br/>concepts, facts, misconceptions")]
+    CONCEPTMAP[("Concept map<br/>concepts, facts, scope")]
     ENGINEGEN["Engine generator"]
     GATES{{"Sandbox gates<br/>conformance, example pack,<br/>simulated games, instructions, UI build"}}
     PACKBUILDER["Pack builder<br/>Founders or generated"]

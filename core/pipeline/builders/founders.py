@@ -2,7 +2,7 @@
 
 The model turns a concept map into a Founders pack: a fictional species with one gene per
 selected inheritance pattern, habitats in tiers, starting colonies, a parent pool, trade
-offers that target misconceptions, and a hex map. Bookkeeping fields (ids, paths, license,
+offers that test concepts, and a hex map. Bookkeeping fields (ids, paths, license,
 the instructor's title and theme, concepts left out) are filled in here. The pack is accepted
 only when core/validation finds no errors, which includes solvability: the student can breed
 every habitat's required phenotype by that habitat's tier.
@@ -88,13 +88,12 @@ def build_founders_pack(
 
 def _used_concepts(pack: dict[str, Any], concepts: dict[str, Any]) -> set[str]:
     """Concepts the pack uses, counted the way core/validation counts them: habitats, the
-    test-cross action, and the concepts of misconceptions that trade offers target."""
+    test-cross action, and the concepts trade offers test."""
     def items(key: str) -> list[dict[str, Any]]:
         return [x for x in pack.get(key) or [] if isinstance(x, dict)]
 
-    owner = {m["id"]: m["concept"] for m in concepts["misconceptions"]}
     used = {h.get("concept") for h in items("habitats")}
-    used |= {owner[o["misconception"]] for o in items("trade_offers") if o.get("misconception") in owner}
+    used |= {o.get("concept") for o in items("trade_offers")}
     if isinstance(pack.get("test_cross"), dict):
         used.add(pack["test_cross"].get("concept"))
     return used

@@ -25,7 +25,8 @@ CREATE TABLE IF NOT EXISTS events (
     created TEXT NOT NULL,
     PRIMARY KEY (game_id, seq)
 );
-CREATE VIEW IF NOT EXISTS predictions AS
+DROP VIEW IF EXISTS predictions;  -- a view holds no data; recreated so older databases get its current columns
+CREATE VIEW predictions AS
 SELECT
     game_id,
     round,
@@ -34,7 +35,6 @@ SELECT
     json_extract(data, '$.evaluation.correct') AS correct,
     json_extract(data, '$.evaluation.inference_correct') AS inference_correct,
     json_extract(data, '$.evaluation.punnett_correct') AS punnett_correct,
-    json_extract(data, '$.evaluation.misconceptions') AS misconceptions,
     json_extract(data, '$.reasoning') AS reasoning
 FROM events
 WHERE kind = 'breed' AND actor = 'student';

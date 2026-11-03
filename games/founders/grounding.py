@@ -14,14 +14,9 @@ from .pack import FoundersPack, Habitat
 __all__ = ["FRACTION", "PERCENT", "RATIO", "SCHEMA", "ExplanationRequest", "allowed_passages", "check"]
 
 
-def allowed_passages(
-    pack: FoundersPack, habitat: Habitat, concepts: Iterable[str] = (), misconceptions: Iterable[str] = ()
-) -> frozenset[str]:
-    """The habitat's passages and its concept's passages, plus those of any extra concepts and misconceptions."""
+def allowed_passages(pack: FoundersPack, habitat: Habitat, concepts: Iterable[str] = ()) -> frozenset[str]:
+    """The habitat's passages and its concept's passages, plus those of any extra concepts."""
     ids = set(habitat.passages)
     for concept_id in (habitat.concept, *concepts):
         ids.update(pack.concepts[concept_id]["passages"])
-    for misconception_id in misconceptions:
-        if misconception_id in pack.misconceptions:
-            ids.update(pack.misconceptions[misconception_id]["passages"])
     return frozenset(ids)

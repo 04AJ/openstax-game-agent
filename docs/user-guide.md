@@ -40,7 +40,7 @@ Founders works the same way in every game built on it: breed colonies, predict t
   - **optional**: write at least the shown number of characters in each box to earn the bonus;
   - **required**: the **Breed** button stays disabled until all three boxes are long enough, and you still earn the bonus;
   - **off**: the boxes don't appear.
-- **The rival's trade offers** may focus on particular misconceptions your instructor chose.
+- **The rival's trade offers** may focus on particular concepts your instructor chose.
 
 The rival explains every cross and cites the textbook. Click a citation to read the passage word for word. The header shows the section the game covers.
 
@@ -59,7 +59,7 @@ Open http://127.0.0.1:8000/instructor, or click **Instructor** on the start page
 | **Library** | See everything the server has, every version of it, and approve drafts. |
 | **Generate** | Build a new game from a textbook section with Claude. |
 | **Runs** | Every run: how each library version was made, its results, a preview, and approval. |
-| **Settings** | Create settings presets (game length, supplies, the claim-evidence-reasoning check, misconception focus). |
+| **Settings** | Create settings presets (game length, supplies, the claim-evidence-reasoning check, concept focus). |
 | **Pair** | Combine an engine, a pack, and a settings preset into a game, without Claude. |
 
 **Student view** at the top right goes back to the start page.
@@ -72,7 +72,7 @@ A playable game (**game data**) combines three parts:
 |---|---|
 | **Engine** | A kind of game: its rules and screen. Founders is built in; Claude can write new ones. |
 | **Pack** | Game content built from one textbook section: for Founders, the species, its traits, habitats, map, and trades. |
-| **Settings** | A preset for game length, supplies, the claim-evidence-reasoning check, and misconception focus. |
+| **Settings** | A preset for game length, supplies, the claim-evidence-reasoning check, and concept focus. |
 
 Everything starts as a **draft**. Students see a game only once it and all three of its parts are **approved**.
 
@@ -249,7 +249,7 @@ The **Settings** tab lists the presets on the left. Click **New preset** to make
 - **Name and id:** the id fills itself in from the name for a new preset. A **Description** is optional.
 - **Rules:** override any of the engine's numbers. Type a rule name (the box suggests Founders' rules) and a value; leave a value empty to keep the engine's default. **Add a rule** adds a row, and ✕ removes one. Founders' rules are `rounds` (default 16), `starting_supplies` (4), `recruit_cost` (2), `test_cross_cost` (1), `test_cross_offspring` (4), `trade_price` (2), `trade_every` (3), `prediction_bonus` (2), `contest_rounds` (2), `contest_reward` (2), `settlement_points` (2), and `opponent_min_chance` ("1/4", how likely a cross must be before the scripted rival tries it). A generated engine has its own rules, checked when the preset is paired with it.
 - **Claim, evidence, reasoning:** the **Mode** is **Off** (not asked), **Optional** (earns a bonus; the default), or **Mandatory** (required to predict). **Minimum characters per part** (default 15) and **Bonus** (default 1) set the check. It is a length check only; it does not grade what students write.
-- **Misconception focus** (optional): misconception ids, separated by commas. The rival's trades then target only those. The ids are in the concept map; they are checked when the preset is paired into a game.
+- **Concept focus** (optional): concept ids, separated by commas (for example `genotype-phenotype`). The rival's trades then test only those concepts. The ids are in the concept map and in the concept preview; they are checked when the preset is paired into a game. Presets made earlier may carry a misconception focus, which is now ignored.
 
 **Save preset** (or **Save a new version**) always creates a new draft version and a **Settings** run for it; **Approve it** publishes it. Approve a preset before using it in a game you want to publish.
 
@@ -262,7 +262,7 @@ The **Pair** tab makes a game from parts already in the library, with no Claude 
 3. Give it a **Title**; the **Game id** fills itself in.
 4. Click **Create the game**. Then **Preview it**, and **Approve** it when it's ready, or **Open its run** to approve it together with any parts that are still drafts.
 
-The game is refused if the settings focus on misconceptions the pack doesn't have, or if a rule isn't valid for the engine; the page lists each problem.
+The game is refused if the settings focus on concepts the pack doesn't have, or if a rule isn't valid for the engine; the page lists each problem.
 
 ## Appendix: the API
 
@@ -290,7 +290,7 @@ A settings preset:
   "name": "Short game, CER required",
   "rules": { "rounds": 8, "starting_supplies": 6 },
   "cer": { "mode": "mandatory", "min_chars": 20, "bonus": 1 },
-  "misconception_focus": ["same-phenotype-same-genotype"]
+  "concept_focus": ["genotype-phenotype"]
 }
 ```
 

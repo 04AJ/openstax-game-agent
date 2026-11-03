@@ -76,7 +76,7 @@ def library_router(library: Library, runs: RunStore, built_in: Callable[[Entry],
         if found.kind == "packs":
             return {"game": content.get("game"), "section": content.get("section"), "species": (content.get("species") or {}).get("name")}
         if found.kind == "settings":
-            return {"description": content.get("description", ""), "rules": content.get("rules", {}), "cer": content.get("cer", {}), "misconception_focus": content.get("misconception_focus", [])}
+            return {"description": content.get("description", ""), "rules": content.get("rules", {}), "cer": content.get("cer", {}), "concept_focus": content.get("concept_focus", [])}
         return {k: content[k] for k in ("engine", "pack", "settings")}
 
     @router.get("/{kind}")

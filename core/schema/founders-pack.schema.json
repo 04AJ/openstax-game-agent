@@ -100,14 +100,14 @@
       }
     },
     "trade_offers": {
-      "description": "Animals the opponent may offer the student. Each targets a misconception, usually a hidden allele.",
+      "description": "Animals the opponent may offer the student, usually ones that hide a recessive allele. Each names the concept (one with an adapter) its hidden allele tests; packs made from a v0.1/v0.2 concept map name a misconception instead.",
       "type": "array",
       "items": {
         "allOf": [{ "$ref": "#/$defs/colony" }],
         "type": "object",
         "unevaluatedProperties": false,
-        "required": ["misconception"],
-        "properties": { "misconception": { "$ref": "#/$defs/id" } }
+        "oneOf": [{ "required": ["concept"] }, { "required": ["misconception"] }],
+        "properties": { "concept": { "$ref": "#/$defs/id" }, "misconception": { "$ref": "#/$defs/id" } }
       }
     },
     "concepts_not_used": {
@@ -191,7 +191,7 @@
     "habitat": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "name", "tier", "concept", "gene", "required_phenotype", "resource", "passages", "opponent_targets"],
+      "required": ["id", "name", "tier", "concept", "gene", "required_phenotype", "resource", "passages"],
       "properties": {
         "id": { "$ref": "#/$defs/id" },
         "name": { "type": "string" },
@@ -214,7 +214,7 @@
           "items": { "type": "string" }
         },
         "opponent_targets": {
-          "description": "Misconception ids (of this habitat's concept) the opponent probes here.",
+          "description": "Packs made from a v0.1/v0.2 concept map only: misconception ids (of this habitat's concept) the opponent probes here.",
           "type": "array",
           "uniqueItems": true,
           "items": { "$ref": "#/$defs/id" }

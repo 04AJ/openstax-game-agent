@@ -5,5 +5,5 @@ Rules:
 - The species is fictional, never human. Write genes with alleles listed most dominant first; genotypes are written "A/a", and X-linked males "W/Y".
 - Never state answers. Phenotype ratios and probabilities are computed by the game.
 - The game must be solvable: from the starting colonies and the parent pool of each tier, the student must be able to breed every habitat's required phenotype by that habitat's tier.
-- Trade offers hide a genotype that targets a misconception from the concept map.
+- Each trade offer names the concept (one with an adapter) its animal tests, and hides a genotype that a student can only tell apart by applying that concept, usually a heterozygote that looks like a homozygote. Its gene follows that concept's pattern.
 - Never use the concept map's out_of_scope terms. Keep descriptions short.

@@ -2,7 +2,7 @@
 
 A generated engine's engine.py subclasses BaseGame and writes only its own rules. BaseGame
 implements core.game_interface.GameProtocol around them: ids and seeds, rounds and game
-over, settings (rule overrides, the CER length check, misconception focus), the event log,
+over, settings (rule overrides, the CER length check, concept focus), the event log,
 the grounding check on every explanation, and the student's view.
 
 The subclass provides:
@@ -77,10 +77,10 @@ class BaseGame:
             raise ValueError("a game needs an opponent")
         self.pack = pack
         self.rules = engine_rules(self.RULES, settings)
-        self.focus = tuple((settings or {}).get("misconception_focus", ()))
-        unknown = [m for m in self.focus if m not in pack.misconceptions]
+        self.focus = tuple((settings or {}).get("concept_focus", ()))
+        unknown = [c for c in self.focus if c not in pack.concepts]
         if unknown:
-            raise ValueError(f"misconception_focus has ids this pack's concept map does not define: {unknown}")
+            raise ValueError(f"concept_focus has ids this pack's concept map does not define: {unknown}")
         self.opponent = opponent
         self.id = game_id or uuid.uuid4().hex[:12]
         self.seed = seed if seed is not None else random.randrange(2**31)

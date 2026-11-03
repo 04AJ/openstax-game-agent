@@ -73,7 +73,7 @@ def test_add_settings_versions_and_rejects_bad_ones(client):
 
 
 def test_pairing_errors_list_issues(client):
-    client.post("/api/library/settings", json=settings(misconception_focus=["nope"]))
+    client.post("/api/library/settings", json=settings(concept_focus=["nope"]))
     response = pair(client)
     assert response.status_code == 400
     assert any("nope" in issue for issue in response.json()["detail"]["issues"])
