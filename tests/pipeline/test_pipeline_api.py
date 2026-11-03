@@ -60,14 +60,13 @@ def wait(client, run_id, timeout=20.0):
 def test_pipeline_unavailable_without_an_llm(tmp_path):
     client = TestClient(create_app(db_path=tmp_path / "db.sqlite", llm_opponent=None, web_dist=tmp_path / "x", pipeline_llm=None))
     status = client.get("/api/instructor/status").json()
-    assert status["pipeline"] is False and status["reason"]
-    responses = [
-        client.post("/api/instructor/runs", json=request()),
-        client.post("/api/instructor/preview-concepts", json={"section": "12.2"}),
-        client.get("/api/instructor/preview-concepts/abc"),
-    ]
-    for response in responses:
+    assert status["pipeline"] is False and status["reason"] and status["mapped"] == []  # committed maps are off here
+    for response in (client.post("/api/instructor/runs", json=request()), client.post("/api/instructor/research-game", json={"query": "12.2"})):
         assert response.status_code == 503 and response.json()["detail"]["message"] == status["reason"]
+    # A preview works without Claude only for a section with a stored map; mapping a new one says why it can't.
+    job = preview(client, "12.2")
+    assert job["status"] == "failed" and "needs Claude" in job["error"]["message"]
+    assert client.get("/api/instructor/preview-concepts/abc").status_code == 404
     # Run pages need no Claude: they are where library versions are reviewed and approved.
     listed = client.get("/api/instructor/runs").json()
     assert [r["kind"] for r in listed] == ["built-in"] and client.get(f"/api/instructor/runs/{listed[0]['id']}").status_code == 200
@@ -75,7 +74,7 @@ def test_pipeline_unavailable_without_an_llm(tmp_path):
 
 def test_status_reports_the_model(tmp_path):
     client, _ = make_client(tmp_path)
-    assert client.get("/api/instructor/status").json() == {"pipeline": True, "reason": None, "model": "claude-opus-5-5"}
+    assert client.get("/api/instructor/status").json() == {"pipeline": True, "reason": None, "model": "claude-opus-5-5", "mapped": []}
 
 
 # --------------------------------------------------------------------------- preview

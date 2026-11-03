@@ -415,6 +415,8 @@ export interface PipelineStatus {
   pipeline: boolean;
   reason: string | null;
   model: string | null;
+  /** Sections with a committed or saved concept map: they preview at once, even without Claude. */
+  mapped: string[];
 }
 
 export interface LibraryVersions {

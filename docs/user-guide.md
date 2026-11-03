@@ -25,7 +25,7 @@ To use Claude, give the server Anthropic credentials before starting it: set `AN
 The [README](../README.md#adding-your-anthropic-api-key) has the details. `.env` is never committed. Claude powers two things:
 
 - the **AI rival** in games (without credentials, students play the scripted rival);
-- the **pipeline** that builds new games from a textbook section (without credentials, instructors can still manage the library, open and approve runs, edit settings, pair games, and rank engines by score, but can't generate games).
+- the **pipeline** that builds new games from a textbook section (without credentials, instructors can still manage the library, open and approve runs, edit settings, pair games, rank engines by score, and preview the concepts of sections already mapped (§10.2, §12.2, and any previewed before; the Generate page lists them), but can't generate games or map a new section).
 
 Everything the server stores is in the `data/` folder: the event log, the library of games, and pipeline runs.
 

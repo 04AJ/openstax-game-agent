@@ -14,12 +14,13 @@ from .builders import BuildError, get_builder
 from .concept_map import build_concept_map
 from .extract import ExtractStageError, extract_section
 from .llm import GenerationError, StructuredLLM, api_schema, create_pipeline_llm, pipeline_unavailable_reason
-from .runner import RequestError, Runner
+from .runner import NeedsClaude, RequestError, Runner
 
 __all__ = [
     "BuildError",
     "ExtractStageError",
     "GenerationError",
+    "NeedsClaude",
     "RequestError",
     "Runner",
     "StructuredLLM",

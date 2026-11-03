@@ -200,13 +200,17 @@ export default function GeneratePage() {
     });
   }
 
+  const mapped = status?.mapped ?? [];
+  const canPreview = status?.pipeline !== false || mapped.includes(section.trim());
+
   return (
     <div className="instructor-form">
       <ProblemBanner problem={loadProblem} />
       {status && !status.pipeline && (
         <p className="banner warn-banner">
           Generating needs Claude, and this server can't call it: {status.reason} You can still pair existing packs and settings on the{" "}
-          <Link to="/instructor/pair">Pair</Link> page.
+          <Link to="/instructor/pair">Pair</Link> page
+          {mapped.length > 0 ? <>, and preview the concepts of the sections already mapped: {mapped.map((s) => `§${s}`).join(", ")}</> : null}.
         </p>
       )}
       {fromRun && (
@@ -222,12 +226,14 @@ export default function GeneratePage() {
             <span>Section</span>
             <input value={section} onChange={(e) => setSection(e.target.value)} placeholder="12.2" />
           </label>
-          <button onClick={loadPreview} disabled={previewing || !/^\d+\.\d+$/.test(section.trim()) || status?.pipeline === false}>
+          <button onClick={loadPreview} disabled={previewing || !/^\d+\.\d+$/.test(section.trim()) || !canPreview}
+            title={canPreview ? undefined : "Mapping a new section needs Claude on the server"}
+          >
             {previewing ? "Mapping the section…" : preview ? "Preview again" : "Preview concepts"}
           </button>
         </div>
         {previewing && (
-          <p className="muted">The first preview of a section takes a few minutes while Claude maps it. After that it is instant.</p>
+          <p className="muted">The first preview of a section takes a few minutes while Claude maps it. The map is saved, so after that it is instant.</p>
         )}
         <ProblemBanner problem={previewProblem} onDismiss={clearPreviewProblem} />
         {preview && (

@@ -36,7 +36,7 @@ Costs below are from the live runs (2026-10-26 to 2026-10-28), priced the way th
   - the section's scope holds.
 - **Retries:** 2, with the problems sent back each time.
 - **Never decides:** what the textbook says. A fact is only accepted when its quote is the book's own words.
-- **Without Claude, or if it fails:** a run can't start without credentials. A failed run shows Claude's last attempt and its problems. Claude maps each section only once: the committed maps (§10.2, §12.2) and every map saved since (`data/concepts/`) are reused at no cost, if they still validate against the section's extract.
+- **Without Claude, or if it fails:** a run can't start without credentials, but sections with a stored map still preview. A failed run shows Claude's last attempt and its problems. Claude maps each section only once: the committed maps (§10.2, §12.2) and every map saved since (`data/concepts/`) are reused at no cost, if they still validate against the section's extract.
 - **Cost:** about $0.62 for §10.2 (one attempt) and $0.83 for §12.2 (two attempts).
 
 ### Founders pack builder

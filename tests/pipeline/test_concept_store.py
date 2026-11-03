@@ -17,7 +17,7 @@ EXTRACT = extract_section("12.2", fetch=False)
 
 def make_runner(tmp_path, fake, committed=None, saved="auto"):
     library = open_library(tmp_path / "library", tmp_path / "db.sqlite")
-    return Runner(library, StructuredLLM(fake), tmp_path / "runs", tmp_path / "db.sqlite",
+    return Runner(library, StructuredLLM(fake) if fake is not None else None, tmp_path / "runs", tmp_path / "db.sqlite",
                   extract=lambda s, r=None: extract_section(s, r, fetch=False), committed_maps=committed, saved_maps=saved)
 
 
@@ -90,3 +90,31 @@ def test_every_committed_map_loads_against_its_committed_extract():
     for path in sorted(COMMITTED.glob("bio2e-*.concepts.json")):
         section = json.loads(path.read_text(encoding="utf-8"))["section"]["number"]
         assert load_stored(path, extract_section(section, fetch=False), "committed") is not None, path.name
+
+
+def test_without_claude_stored_maps_still_preview(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from server.app import create_app
+    from test_pipeline_api import preview
+
+    monkeypatch.setattr(runner_module, "COMMITTED_MAPS", COMMITTED)
+    client = TestClient(create_app(db_path=tmp_path / "db.sqlite", llm_opponent=None, web_dist=tmp_path / "x", pipeline_llm=None))
+    status = client.get("/api/instructor/status").json()
+    assert status["pipeline"] is False and {"10.2", "12.2"} <= set(status["mapped"])
+    job = client.post("/api/instructor/preview-concepts", json={"section": "12.2"}).json()
+    assert job["status"] == "done"  # answered within the request's short wait: no Claude involved
+    assert job["preview"]["counts"]["facts"] == len(GOLD_CONCEPTS["facts"])
+    assert client.get(f"/api/instructor/preview-concepts/{job['id']}").json()["status"] == "done"
+    assert client.post("/api/instructor/runs", json=request()).status_code == 503  # runs still need Claude
+
+
+def test_without_claude_a_new_section_fails_with_the_reason(tmp_path):
+    runner = make_runner(tmp_path, None)
+    try:
+        runner.concept_map("12.2")
+    except runner_module.NeedsClaude as err:
+        assert "§12.2" in str(err) and "ANTHROPIC_API_KEY" in str(err)
+    else:
+        raise AssertionError("mapped a section without Claude")
+

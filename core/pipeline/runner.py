@@ -37,6 +37,10 @@ STAGES = ("extract", "concepts", "engine", "pack", "save")
 COMMITTED_MAPS = Path(__file__).resolve().parents[2] / "packs/concepts"
 LOW_COVERAGE = 2  # fewer concepts with facts or a calculator than this gets a warning in the report
 
+class NeedsClaude(RuntimeError):
+    """The section has no committed or saved concept map, and this runner has no Claude to map it."""
+
+
 class RequestError(ValueError):
     """The generation request is invalid; no run is created."""
 
@@ -49,7 +53,7 @@ class Runner:
     def __init__(
         self,
         library: Library,
-        llm: StructuredLLM,
+        llm: StructuredLLM | None,
         runs_root: str | Path,
         db_path: str | Path = ":memory:",
         extract: Callable[..., dict[str, Any]] = extract_section,
@@ -148,7 +152,16 @@ class Runner:
             return load_stored(stored_path(self.saved_maps, section, commit), extract, "saved")
         return None
 
+    def mapped_sections(self) -> list[str]:
+        """Sections whose concept map is at hand without Claude, in book order."""
+        return sorted(self.cached_concept_maps(), key=lambda s: tuple(int(n) for n in s.split(".")))
+
     def _new_map(self, extract: dict[str, Any]) -> ConceptMapResult:
+        if self.llm is None:
+            raise NeedsClaude(
+                f"§{extract['section']['number']} has no concept map yet, and mapping it needs Claude: "
+                "set ANTHROPIC_API_KEY and restart the server."
+            )
         mapped = build_concept_map(self.llm, extract)
         if self.saved_maps is not None:
             try:

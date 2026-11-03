@@ -33,7 +33,7 @@ from pydantic import BaseModel
 
 from core.instructions import shape_problems
 from core.library import Library, LibraryError
-from core.pipeline import ExtractStageError, GenerationError, RequestError, Runner
+from core.pipeline import ExtractStageError, GenerationError, NeedsClaude, RequestError, Runner
 from core.pipeline.book_index import load_index
 from core.pipeline.engine_fit import PATTERN_LABELS, ScopeError, claude_ranking, rank_engines, resolve_scope
 from core.pipeline.game_research import research_new_game
@@ -64,7 +64,16 @@ class Research(BaseModel):
 def instructor_router(runner: Runner | None, runs: RunStore, library: Library, unavailable_reason: str | None, model: str | None) -> APIRouter:
     router = APIRouter(prefix="/api/instructor", tags=["instructor"])
 
+    claude = runner is not None and runner.llm is not None
+
     def need_runner() -> Runner:
+        """The runner with Claude: everything but previews of stored concept maps needs it."""
+        if not claude:
+            raise HTTPException(503, {"message": unavailable_reason or "The pipeline is not configured.", "issues": []})
+        return runner
+
+    def need_previews() -> Runner:
+        """The runner, with or without Claude: stored concept maps preview without it."""
         if runner is None:
             raise HTTPException(503, {"message": unavailable_reason or "The pipeline is not configured.", "issues": []})
         return runner
@@ -77,7 +86,13 @@ def instructor_router(runner: Runner | None, runs: RunStore, library: Library, u
 
     @router.get("/status")
     def status() -> dict[str, Any]:
-        return {"pipeline": runner is not None, "reason": None if runner else unavailable_reason, "model": model}
+        """`pipeline`: Claude is available. `mapped`: sections that preview at once, even without it."""
+        return {
+            "pipeline": claude,
+            "reason": None if claude else unavailable_reason,
+            "model": model,
+            "mapped": runner.mapped_sections() if runner is not None else [],
+        }
 
     previews = JobBoard("preview", "preview")
     researches = JobBoard("research", "research")
@@ -124,7 +139,7 @@ def instructor_router(runner: Runner | None, runs: RunStore, library: Library, u
         }
 
     def job_or_404(board: JobBoard, job_id: str) -> dict[str, Any]:
-        need_runner()
+        need_previews() if board is previews else need_runner()
         job = board.get(job_id)
         if job is None:
             raise HTTPException(404, {"message": f"no {board.name} {job_id!r} ({board.name} jobs are forgotten when the server restarts)", "issues": []})
@@ -134,7 +149,7 @@ def instructor_router(runner: Runner | None, runs: RunStore, library: Library, u
     def preview(body: Preview) -> dict[str, Any]:
         """Start mapping the section's concepts in the background (or join the job already
         mapping it). Waits briefly, so a section that's already mapped comes back done."""
-        runner_ = need_runner()
+        runner_ = need_previews()
         section = body.section.strip()
         if not re.fullmatch(r"\d+\.\d+", section):
             raise HTTPException(400, {"message": f'section must look like "12.2", not {body.section!r}', "issues": []})
@@ -142,7 +157,7 @@ def instructor_router(runner: Runner | None, runs: RunStore, library: Library, u
         def work() -> dict[str, Any]:
             try:
                 return summarize(*runner_.concept_map(section, body.ref))
-            except ExtractStageError as err:
+            except (ExtractStageError, NeedsClaude) as err:
                 raise JobFailed(str(err)) from None
             except GenerationError as err:
                 raise failure(err) from None
@@ -165,7 +180,7 @@ def instructor_router(runner: Runner | None, runs: RunStore, library: Library, u
         except ScopeError as err:
             raise HTTPException(400, {"message": str(err), "issues": []}) from None
         result = rank_engines(scope, library, mapped_now())
-        ask = body.claude if body.claude is not None else runner is not None
+        ask = body.claude if body.claude is not None else claude
         if ask and result["engines"] and result["note"] is None:
             try:
                 result = claude_ranking(need_runner().llm, scope, result)

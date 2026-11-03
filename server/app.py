@@ -115,7 +115,7 @@ def create_app(
         pipeline_llm = None if pipeline_reason else create_pipeline_llm()
     elif pipeline_llm is None:
         pipeline_reason = "The pipeline is not configured on this server."
-    runner = Runner(library, pipeline_llm, db_path.parent / "runs", db_path, runs=runs) if pipeline_llm is not None else None
+    runner = Runner(library, pipeline_llm, db_path.parent / "runs", db_path, runs=runs)  # without Claude, it still previews stored concept maps
 
     llm_disabled = llm_opponent is None
     llm_fixed: Any = None if llm_opponent is None or llm_opponent == "auto" else llm_opponent  # passed in (tests)
