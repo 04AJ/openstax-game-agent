@@ -79,6 +79,7 @@ class ConceptMapResult:
     warnings: list[str]
     attempts: list[Attempt]
     usage: dict[str, int]
+    origin: str = "claude"  # "claude" (mapped now), "committed" (packs/concepts/), or "saved" (an earlier mapping)
 
 
 def deterministic_fields(extract: dict[str, Any]) -> dict[str, Any]:
@@ -99,6 +100,42 @@ def deterministic_fields(extract: dict[str, Any]) -> dict[str, Any]:
         },
         "learning_objectives": list(extract["learning_objectives"]),
     }
+
+
+def stored_path(folder: Path, section: str, commit: str | None = None) -> Path:
+    """Where a section's concept map is stored: packs/concepts/ names it by section only (the
+    committed maps); the saved maps in data/concepts/ also carry the extract's commit."""
+    stem = f"bio2e-{section.replace('.', '-')}"
+    return folder / (f"{stem}@{commit[:12]}.concepts.json" if commit else f"{stem}.concepts.json")
+
+
+def load_stored(path: Path, extract: dict[str, Any], origin: str) -> ConceptMapResult | None:
+    """A concept map stored earlier, if it was made from this extract (same section and commit)
+    and still passes validate_concepts against it; otherwise None, and the section is mapped again."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if data.get("section", {}).get("number") != extract["section"]["number"] or data.get("source", {}).get("commit") != extract["source"].get("commit"):
+        return None
+    data["source"] = {**data["source"], "extract": "extract.json"}  # committed maps point at content/extracted/
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "extract.json").write_text(json.dumps(extract), encoding="utf-8")
+        issues = validate_concepts(data, Path(tmp))
+    if any(i.level == "error" for i in issues):
+        return None
+    return ConceptMapResult(data, [str(i) for i in issues if i.level == "warning"], [], {}, origin)
+
+
+def save(folder: Path, result: ConceptMapResult) -> Path:
+    """Keep a new concept map, so the section is never mapped by Claude again."""
+    concepts = result.concepts
+    path = stored_path(folder, concepts["section"]["number"], concepts["source"].get("commit") or "none")
+    folder.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(concepts, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    tmp.replace(path)
+    return path
 
 
 def build_concept_map(llm: StructuredLLM, extract: dict[str, Any], max_retries: int = 2) -> ConceptMapResult:

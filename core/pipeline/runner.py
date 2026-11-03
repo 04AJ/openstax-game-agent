@@ -29,11 +29,12 @@ from core.schema import load_schema
 
 from .builders import BuildError, get_builder
 from .engine_gen import generate_engine, slugify
-from .concept_map import ConceptMapResult, adapter_concepts, build_concept_map, teachable_concepts
+from .concept_map import ConceptMapResult, adapter_concepts, build_concept_map, load_stored, save, stored_path, teachable_concepts
 from .extract import ExtractStageError, extract_section
 from .llm import GenerationError, StructuredLLM
 
 STAGES = ("extract", "concepts", "engine", "pack", "save")
+COMMITTED_MAPS = Path(__file__).resolve().parents[2] / "packs/concepts"
 LOW_COVERAGE = 2  # fewer concepts with facts or a calculator than this gets a warning in the report
 
 class RequestError(ValueError):
@@ -54,10 +55,15 @@ class Runner:
         extract: Callable[..., dict[str, Any]] = extract_section,
         ui_builder: Callable[[Path], list[str]] | None | str = "auto",
         runs: RunStore | None = None,
+        committed_maps: str | Path | None = "auto",
+        saved_maps: str | Path | None | str = "auto",
     ):
         """`ui_builder` builds generated engines' UIs: "auto" (core.sandbox.ui_build when Node.js
         is available), None (no UI build), or a function engine_dir -> problems. `runs` is the run
-        store to use (the server shares one with the library pages); by default one on `db_path`."""
+        store to use (the server shares one with the library pages); by default one on `db_path`.
+        A section is mapped by Claude only once: the concept map comes from `committed_maps` ("auto":
+        the repository's packs/concepts/), else from `saved_maps` ("auto": concepts/ beside the runs
+        folder, which is where every new map is saved), else from Claude. None turns either off."""
         self.library = library
         self.llm = llm
         self.runs_root = Path(runs_root)
@@ -70,6 +76,9 @@ class Runner:
         self.runs = runs or RunStore(db_path)
         self._map_lock = threading.Lock()  # one concept map generation at a time, so a section is mapped once
         self._concept_cache: dict[tuple[str, str | None], ConceptMapResult] = {}
+        committed_maps = COMMITTED_MAPS if committed_maps == "auto" else committed_maps
+        self.committed_maps = Path(committed_maps) if committed_maps is not None else None
+        self.saved_maps = self.runs_root.parent / "concepts" if saved_maps == "auto" else Path(saved_maps) if saved_maps is not None else None
         self.runs.fail_interrupted(_alive)
 
     # ----------------------------------------------------------------------- runs
@@ -106,9 +115,19 @@ class Runner:
     # ----------------------------------------------------------------------- stages
 
     def cached_concept_maps(self) -> dict[str, dict[str, Any]]:
-        """The concept maps already made (by previews and runs), by section number. Never maps
-        anything, and doesn't wait for a mapping in progress."""
-        return {section: result.concepts for (section, _commit), result in list(self._concept_cache.items())}
+        """The concept maps already made (committed, saved, or made by previews and runs since
+        the server started), by section number. Never maps anything, and doesn't wait for a mapping
+        in progress."""
+        found: dict[str, dict[str, Any]] = {}
+        for folder in (self.saved_maps, self.committed_maps):  # committed maps win over saved ones
+            for path in sorted(folder.glob("bio2e-*.concepts.json")) if folder is not None and folder.is_dir() else ():
+                try:
+                    data = json.loads(path.read_text(encoding="utf-8"))
+                    found[data["section"]["number"]] = data
+                except (OSError, ValueError, KeyError, TypeError):
+                    continue
+        found.update({section: result.concepts for (section, _commit), result in list(self._concept_cache.items())})
+        return found
 
     def concept_map(self, section: str, ref: str | None = None) -> tuple[dict[str, Any], ConceptMapResult]:
         """Extract + concept map for a section, cached per (section, commit). Also used for previews."""
@@ -116,8 +135,27 @@ class Runner:
         key = (section, extract["source"].get("commit"))
         with self._map_lock:
             if key not in self._concept_cache:
-                self._concept_cache[key] = build_concept_map(self.llm, extract)
+                self._concept_cache[key] = self._stored_map(section, extract) or self._new_map(extract)
         return extract, self._concept_cache[key]
+
+    def _stored_map(self, section: str, extract: dict[str, Any]) -> ConceptMapResult | None:
+        commit = extract["source"].get("commit") or "none"
+        if self.committed_maps is not None:
+            found = load_stored(stored_path(self.committed_maps, section), extract, "committed")
+            if found is not None:
+                return found
+        if self.saved_maps is not None:
+            return load_stored(stored_path(self.saved_maps, section, commit), extract, "saved")
+        return None
+
+    def _new_map(self, extract: dict[str, Any]) -> ConceptMapResult:
+        mapped = build_concept_map(self.llm, extract)
+        if self.saved_maps is not None:
+            try:
+                save(self.saved_maps, mapped)
+            except OSError:
+                pass  # still cached in memory; it's mapped again after a restart
+        return mapped
 
     def execute(self, run_id: str) -> None:
         run = self.get(run_id)
@@ -136,6 +174,7 @@ class Runner:
             self._update(run_id, stage=stage)
             reused = (request["section"], commit) in self._concept_cache  # mapped by a preview or an earlier run
             _, mapped = self.concept_map(request["section"], commit)
+            reused = reused or mapped.origin != "claude"
             _write(folder / "concepts.json", mapped.concepts)
             computed = adapter_concepts(mapped.concepts)
             teachable = teachable_concepts(mapped.concepts)
@@ -148,6 +187,7 @@ class Runner:
                 detail={
                     "concepts": len(mapped.concepts["concepts"]), "facts": len(mapped.concepts.get("facts", [])),
                     "teachable": teachable, "computed": computed, **({"reused": True} if reused else {}),
+                    **({"from": mapped.origin} if mapped.origin != "claude" else {}),
                 },
             )
 

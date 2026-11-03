@@ -105,7 +105,7 @@ This needs Claude credentials on the server. If the server has none, the **Gener
 
 The page has three parts:
 
-**1. Textbook section.** Type a section number (for example `10.2`) and click **Preview concepts**. Any section of the book works. The first preview of a section takes a few minutes (3 to 7 for the sections of chapter 10) while Claude maps it; after that it is instant until the server restarts. The server maps it in the background, so you can leave the page: preview the same section again later to pick up the result, without paying to map it twice. The page then lists the section's concepts, each with badges:
+**1. Textbook section.** Type a section number (for example `10.2`) and click **Preview concepts**. Any section of the book works. §10.2 and §12.2 come with their concept maps, so their preview is instant and free. Any other section's first preview takes a few minutes (3 to 7 for the sections of chapter 10) while Claude maps it; the map is saved, so after that it is instant and free for good, even after the server restarts. The server maps it in the background, so you can leave the page: preview the same section again later to pick up the result, without paying to map it twice. The page then lists the section's concepts, each with badges:
 
 - **N facts** (blue): how many textbook facts Claude found for the concept, each checked against a word-for-word quote. Every answer in a game is one of these facts.
 - **calculator** (green): the concept's answers can also be computed, for example a Punnett-square cross. Only a few topics have one.
@@ -135,7 +135,7 @@ On the Generate page, open **Find the best-fitting kind of game** (under "2. Kin
 
 The box starts with the section from part 1. The answer is instant and free. It shows:
 
-- **What this part of the book offers a game.** Every answer in a game comes from the textbook: facts it states (definitions, stage orders, categories, functions, causes and effects, and so on), and, for a few topics such as inheritance, a calculator that computes outcomes. A section that already has a pack, or that you've previewed since the server started, is judged by its concept map; other sections are estimated from their glossary terms and learning objectives.
+- **What this part of the book offers a game.** Every answer in a game comes from the textbook: facts it states (definitions, stage orders, categories, functions, causes and effects, and so on), and, for a few topics such as inheritance, a calculator that computes outcomes. A section that already has a pack or a concept map (§10.2, §12.2, and any section previewed before) is judged by its concept map; other sections are estimated from their glossary terms and learning objectives.
 - **Every engine, best fit first**, with a fit score out of 100: how much of a pack each section here could supply for the engine (the kinds of facts or the calculator its games are made of), plus a bonus when the engine was built for similar topics and another when it already has a pack for a section here.
 
 Each engine shows its genre, its fit score, what its games are made of (fact kinds in blue when this part of the book states them, grey when it doesn't; **calculator** for engines that compute answers), and, for a chapter or unit, which sections could supply a game.
