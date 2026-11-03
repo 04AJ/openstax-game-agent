@@ -39,6 +39,7 @@ from .builders.base import pack_envelope, selection_problems, used_facts
 from .concept_map import teachable_concepts
 from .engine_content import pack_content
 from .llm import Attempt, StructuredLLM
+from .prompts import skill_prompt
 
 ROOT = Path(__file__).resolve().parents[2]
 EXAMPLES = {  # reference engines: answers from textbook facts, and from a calculator
@@ -79,49 +80,7 @@ DOCUMENT_SCHEMA = {
     "additionalProperties": {"type": "string"},  # free text the model may add (notes) is ignored
 }
 
-SYSTEM = """\
-You write game engines for an educational framework built on OpenStax Biology 2e. An engine \
-is the rules of one kind of turn-based game a student plays against a rival; packs supply its \
-content from one textbook section. You will get an instructor's description of the gameplay, \
-the section's concept map, and two complete reference engines written the same way: Cycle Sprint \
-(answers from textbook facts) and Punnett Duel (answers from the genetics calculator). Write a new \
-engine for the described gameplay, plus a pack for the given section.
-
-Hard rules (automatic checks enforce them; failures come back to you):
-- engine.py defines `class Game(BaseGame)` from core.engine_base, with RULES (including \
-"rounds") and the hooks setup, student_moves, apply_student, opponent_moves, \
-apply_opponent_move, scores, view_state (end_round is optional; if the rules can end the game before the last round or decide the winner other than by score, also write finished() -> bool and winner() -> "student" | "opponent" | "tie" | None instead of padding the game with forced passes), and a module-level \
-`validate_pack(pack) -> list[str]`. Only import from the standard library and core.*.
-- The textbook is the ground truth. Every answer comes from the section's textbook facts \
-(self.pack.facts, a core.facts.FactBook: get, value, order, sequence, for_concept, of_kind) or, \
-for concepts with an adapter, from a calculator (core.calculators, or core.genetics as in Punnett \
-Duel). Never write answers, names, or numbers into the code or the pack: pack items name facts \
-("fact": fact id) or calculator inputs, and the engine reads the answer from them. Most sections \
-have no calculator; build on facts unless the gameplay needs computed outcomes.
-- student_moves() lists every legal student action as a complete action dict, always \
-including a way to continue (for example {"type": "pass"}). apply_student raises ValueError \
-for anything illegal, including unknown action types, before changing any state. Call \
-self.reasoning_bonus(action) first in actions that carry a prediction.
-- Every student action that has a right answer returns an ExplanationRequest. For a fact-based \
-answer use core.grounding.fact_request(self.pack, element_id, [fact ids], lead=..., \
-misconception=...): its template quotes the textbook and passes the grounding check. For a \
-calculator answer, build the ExplanationRequest as Punnett Duel does: the template cites passage ids \
-from `allowed`, claims only fields of `facts` (the calculator output), and states no ratio or \
-probability that is not in `facts` or a cited passage. Its "habitat" names request.habitat.id.
-- opponent_moves() returns dicts with an "id" (include {"id": "pass"}) and a numeric score \
-field named by score_field; a generic scripted rival picks the highest score.
-- The game ends after RULES["rounds"] student actions (BaseGame handles this).
-- The pack: an engine-specific schema in pack_schema; the example pack follows it. Every \
-"passage", "passages", and "citations" value is a passage id from the concept map, every \
-"concept", "misconception", and "fact" an id from it. Use only the selected concepts and their \
-facts. Never use the concept map's out_of_scope terms. Any organism you invent is fictional, \
-never human.
-- ui/Game.tsx default-exports a React component `Game({ view, act, busy, error, passage })`: \
-`view` is Game.view() (state is view.state, legal moves are view.student_moves), `act(action)` \
-sends one action, `passage(id)` resolves a citation to its text. Use plain React and inline \
-styles; import nothing except "react" and "./bridge" types.
-- how_to_play: 3 to 6 steps ({title, body}) that teach a student who has never seen the game: the goal, what they do on a turn (every kind of move, by the name its button has on your screen), how points are scored, what the rival does, and how the game ends and who wins. Short sentences in plain words. Every number that is a RULES value is a placeholder: "{rounds}", "+{correct_points}", never the number itself. Describe rules, never content: no textbook answer, quote, term meaning, or stage order, and no example taken from the section. Don't add a claim-evidence-reasoning step; the play page adds it when the settings turn it on. move_names maps every student move type in student_moves() to that button's name, for example {"answer": "Answer", "pass": "Pass this round"}. gameplay_loop (two or three sentences: what the student does each round, what the rival does, how points are scored) and win_condition (one sentence: how the game ends and who wins, including any early end from finished()/winner()) describe the game for the instructor, under the same rules: placeholders for RULES numbers, no content. Both reference manifests show the style.
-- Keep it small and clear, like the reference."""
+SYSTEM = skill_prompt("engine-generator")  # the agent's instructions: skills/engine-generator/prompt.md
 
 
 @dataclass
@@ -206,6 +165,7 @@ def generate_engine(
             schema=DOCUMENT_SCHEMA,
             check=check,
             max_retries=max_retries,
+            task="engine",
         )
         engine_dir = passed["dir"]
         files = {str(p.relative_to(engine_dir)).replace("\\", "/"): p.read_bytes() for p in engine_dir.rglob("*") if p.is_file() and p.name != "manifest.json" and "__pycache__" not in p.parts}

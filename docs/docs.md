@@ -385,6 +385,20 @@ Founders (`games/founders/`) is the built-in engine, for §12.2. It predates `Ba
 - **Structured output:** used only when `api_schema(schema)` can express the schema in the subset the API accepts: a `$ref` must stand alone, and free-form values (`{}`), free-form objects, and maps are not allowed. Neither real schema qualifies (concept maps hold free-form adapter outputs in textbook checks and signatures; Founders packs use maps), so both ask Claude for JSON in text. Correctness never depends on this: every document is checked against the full schema and core/validation.
 - **Retries:** every problem from `check` goes back to Claude, up to 2 retries. Output cut off at the token limit is retried. A refusal stops immediately with `GenerationError`.
 - **Server tools:** `generate(..., tools=[...], structured=False, on_response=...)` offers server tools such as web search. A response that stops with `pause_turn` is sent back as is (up to 5 times per attempt) so the server resumes it, and retries keep the whole turn. `structured=False` asks for JSON in the text, since search results come back with citations. `on_response` sees each raw response before `check`. Usage includes `web_search_requests`.
+- **Task names:** every caller passes `task=` (`concepts`, `pack`, `engine`, `fit`, `research`, `instructions`). The API ignores it; the Claude Code handoff names its files by it.
+
+### Claude Code instead of the API (`handoff.py`, `server/pipeline_cli.py`)
+
+**Agent instructions live in skills.** Each agent's system prompt is a file in its skill folder (`skills/concept-mapper/prompt.md`, `skills/pack-builder/founders.md`, …), loaded by `core/pipeline/prompts.py` `skill_prompt()`, which fills in `{name}` placeholders (the instructions writer's limits, the researcher's fact kinds and calculators) and leaves other braces alone. Edit an agent's rules there; the API and Claude Code both use them. `tests/pipeline/test_prompts.py` checks that every agent skill links its instructions and that `.claude/skills/` registers every skill.
+
+Without an API key, the same pipeline runs inside Claude Code: the orchestrator skills `game-pipeline` and `game-research` hand each task to its agent skill in a subagent. `HandoffLLM` has `StructuredLLM.generate`'s signature but works in a job folder, `data/skill-jobs/<job>/`:
+
+- **No response yet:** it writes `<task>.task.md` (the system prompt and the prompt) and `<task>.schema.json`, and raises `AwaitingDocument`.
+- **A response:** it loads `<task>.response.json`, inlines any `{"$file": name}` values from the job folder (for long source files), and runs the caller's own `check`, so every check and every field code fills in is the same as on the API. A failing response is moved to `<task>.response-<n>.json`, its problems go to `<task>.feedback.md` and `<task>.attempts.json`, and `DocumentRejected` is raised; after `max_retries + 1` failures, `GenerationError`.
+- **Research:** Claude Code logs every URL its searches returned in `research.searched.json`, and `HandoffLLM` passes them to `on_response` as search result blocks. The "sources come from your searches" check then trusts that log rather than the API's own blocks.
+- **Usage** is empty: the run page shows the attempts but no cost.
+
+`Runner.rehearse(request, folder)` runs a request's stages (the same `_stages` as `execute`) with no run record and nothing saved, and returns the report and the error that stopped it. `run-pipeline` (`server/pipeline_cli.py`) drives it: `new`/`edit` write the request, `step` rehearses and prints the next document to write (`WAITING`, exit 2), its problems (`REJECTED`, exit 1) or `READY` (exit 0), and `save` runs `Runner.submit` with the documents replayed, on the server's own database and library (`FOUNDERS_DB`, `FOUNDERS_LIBRARY`). The run, its drafts and `run_outputs` then show on the instructor pages like any other. `rank`, `research` and `instructions` do the same for the engine fit judge, the game researcher and the instructions writer. `reset JOB TASK` starts a task over (its attempts too) along with every task after it, for sending a problem back to the agent that owns it.
 
 ### Runs
 

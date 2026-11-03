@@ -360,6 +360,29 @@ sequenceDiagram
   Game-->>Student: the explanation beside the cited passage
 ```
 
+## Running the agents in Claude Code
+
+Every pipeline agent is also a Claude Code skill, and **the skill holds the agent's instructions**: the API path loads each system prompt from the skill's folder (`core/pipeline/prompts.py`), so changing an agent's rules means editing one file, for both paths.
+
+| Agent | Skill | Instructions |
+|---|---|---|
+| Concept mapper | `concept-mapper` | `skills/concept-mapper/prompt.md` |
+| Founders pack builder | `pack-builder` | `skills/pack-builder/founders.md` |
+| Generated pack builder | `pack-builder` | `skills/pack-builder/generated.md` |
+| Engine generator | `engine-generator` | `skills/engine-generator/prompt.md` |
+| Instructions writer | `instructions-writer` | `skills/instructions-writer/prompt.md` |
+| Engine fit judge | `engine-fit-judge` | `skills/engine-fit-judge/prompt.md` |
+| Game researcher | `game-researcher` | `skills/game-researcher/prompt.md` |
+
+Without an API key, two orchestrator skills run them: **game-pipeline** (a run: concept mapper, then engine generator or pack builder) and **game-research** (fit judge, researcher). Neither writes documents itself. `run-pipeline step` (the runner, rehearsing without saving) finds the next task; `core/pipeline/handoff.py` writes its prompt to a task file in `data/skill-jobs/<job>/`; the orchestrator hands it to that agent's skill in a fresh subagent, which writes the JSON document and reruns the check until its stage passes, with the problems coming back as a feedback file and the same attempt limits. The orchestrator stops for the user after the concept map and after a new engine. When every document passes, `run-pipeline save` runs the normal runner, so the run, its drafts and its checks are recorded exactly as on the API, at no API cost.
+
+Two differences:
+
+- **Research sources:** the game researcher's check accepts only sources its searches returned. In Claude Code that list is the URLs Claude Code logs from its own WebSearch calls (`research.searched.json`), not the API's search result blocks, so it is only as honest as that log.
+- **The Founders AI rival** can't run this way: it is a live tool loop on every turn of a game. Without a key, the scripted rival plays.
+
+See [docs.md](docs.md#claude-code-instead-of-the-api-handoffpy-serverpipeline_clipy) for the files and commands.
+
 ## Keeping this page true
 
 `tests/test_agents_doc.py` fails when code calls Claude (`StructuredLLM.generate`, or the Anthropic client's `messages.create` or `messages.stream`) from a module that this page's table doesn't list. It also fails when an agent in the table is missing from the data-flow diagram, a diagram's `class` line names an undefined style, or a link on this page doesn't resolve. To check that the diagrams render, open this page on GitHub, or paste a block into [mermaid.live](https://mermaid.live).

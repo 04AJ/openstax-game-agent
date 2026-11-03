@@ -1,0 +1,102 @@
+"""run-pipeline: a whole run with Claude Code's documents, recorded where the server reads it."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from core.runs import RunStore
+from games.builtins import open_library
+from server.pipeline_cli import DONE, FAILED, REJECTED, WAITING, main
+
+ROOT = Path(__file__).resolve().parents[2]
+GOLD_CONCEPTS = (ROOT / "packs/concepts/bio2e-12-2.concepts.json").read_text(encoding="utf-8")
+GOLD_PACK = (ROOT / "packs/founders/bio2e-12-2.json").read_text(encoding="utf-8")
+
+
+@pytest.fixture
+def data(tmp_path, monkeypatch):
+    monkeypatch.setenv("FOUNDERS_DB", str(tmp_path / "founders.sqlite"))
+    monkeypatch.delenv("FOUNDERS_LIBRARY", raising=False)
+    monkeypatch.delenv("FOUNDERS_JOBS", raising=False)
+    return tmp_path
+
+
+def new_job(*extra):
+    return main(["new", "--section", "12.2", "--engine", "founders", "--title", "Island Genetics", *extra])
+
+
+def test_a_whole_run(data, capsys):
+    job = data / "skill-jobs/island-genetics"
+    assert new_job() == DONE and json.loads((job / "request.json").read_text(encoding="utf-8"))["game_id"] == "island-genetics"
+    assert main(["save", "island-genetics"]) == WAITING  # nothing written yet: no failed run is recorded
+    assert main(["step", "island-genetics"]) == WAITING and "WAITING concepts" in capsys.readouterr().out
+    (job / "concepts.response.json").write_text(GOLD_CONCEPTS, encoding="utf-8")
+    assert main(["step", "island-genetics"]) == WAITING and "WAITING pack" in capsys.readouterr().out
+    assert main(["concepts", "island-genetics"]) == DONE and "[x] test-cross" in capsys.readouterr().out
+    (job / "pack.response.json").write_text('{"habitats": []}', encoding="utf-8")
+    assert main(["step", "island-genetics"]) == REJECTED and "species" in capsys.readouterr().out
+    (job / "pack.response.json").write_text(GOLD_PACK, encoding="utf-8")
+    assert main(["step", "island-genetics"]) == DONE and "READY" in capsys.readouterr().out
+    assert RunStore(data / "founders.sqlite").list("generate") == []  # rehearsals record nothing
+
+    assert main(["save", "island-genetics"]) == DONE
+    out = capsys.readouterr().out
+    runs = RunStore(data / "founders.sqlite").list("generate")
+    assert len(runs) == 1 and runs[0]["status"] == "succeeded" and f"/instructor/runs/{runs[0]['id']}" in out
+    library = open_library(data / "library", data / "founders.sqlite")
+    assert library.get("games", "island-genetics").status == "draft"  # the server sees it; approving stays a person's job
+
+
+def test_edit_changes_the_request(data):
+    new_job()
+    assert main(["edit", "island-genetics", "--concepts", "test-cross,codominance", "--settings", "default@1"]) == DONE
+    request = json.loads((data / "skill-jobs/island-genetics/request.json").read_text(encoding="utf-8"))
+    assert request["concepts"] == ["test-cross", "codominance"] and request["settings"] == {"id": "default", "version": 1}
+    assert main(["edit", "island-genetics", "--concepts", ""]) == DONE
+    assert "concepts" not in json.loads((data / "skill-jobs/island-genetics/request.json").read_text(encoding="utf-8"))
+
+
+def test_a_job_is_not_overwritten(data):
+    new_job()
+    with pytest.raises(SystemExit, match="already exists"):
+        new_job()
+    assert new_job("--replace") == DONE
+
+
+def test_an_invalid_request_is_refused(data, capsys):
+    assert main(["new", "--section", "12.2", "--engine", "Not An Id", "--title", "X"]) == FAILED
+    assert "invalid request" in capsys.readouterr().out
+
+
+def test_research_from_a_proposal(data, capsys):
+    folder = data / "skill-jobs/research-chapter-12"
+    folder.mkdir(parents=True)
+    proposal = {
+        "genre": "card game", "name": "Allele Cards", "description": "Play cards.", "content": {"fact_kinds": ["definition"], "calculators": []},
+        "answers": "From facts.", "objectives": ["Explain."], "ui": "Cards.", "why": "Fits.", "sources": [{"title": "t", "url": "https://a.example"}],
+    }
+    (folder / "research.json").write_text(json.dumps({"proposals": [proposal]}), encoding="utf-8")
+    assert main(["new", "--section", "12.2", "--research", "research-chapter-12", "--title", "Allele Cards"]) == DONE
+    engine = json.loads((data / "skill-jobs/allele-cards/request.json").read_text(encoding="utf-8"))["engine"]["new"]
+    assert engine["name"] == "Allele Cards" and engine["brief"]["genre"] == "card game"
+    assert engine["brief"]["design"] == {"name": "Allele Cards", "description": "Play cards."}
+
+
+def test_rank_without_claude_needs_no_document(data, capsys):
+    assert main(["rank", "12.2"]) == DONE and "founders" in capsys.readouterr().out
+    assert main(["rank", "12.2", "--claude"]) == WAITING and "WAITING fit" in capsys.readouterr().out
+
+
+def test_reset_starts_a_task_over_with_the_ones_after_it(data, capsys):
+    job = data / "skill-jobs/island-genetics"
+    new_job()
+    main(["step", "island-genetics"])
+    (job / "concepts.response.json").write_text(GOLD_CONCEPTS, encoding="utf-8")
+    main(["step", "island-genetics"])  # concepts pass; the pack task is written
+    (job / "engine.py").write_text("# a source file the engine generator wrote", encoding="utf-8")
+    assert main(["reset", "island-genetics", "concepts"]) == DONE
+    assert not any(job.glob("concepts.*")) and not any(job.glob("pack.*"))
+    assert (job / "engine.py").is_file() and (job / "request.json").is_file()  # only handoff files go
+    capsys.readouterr()
+    assert main(["step", "island-genetics"]) == WAITING and "WAITING concepts" in capsys.readouterr().out

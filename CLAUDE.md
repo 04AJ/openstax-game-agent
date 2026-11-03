@@ -134,7 +134,8 @@ Everything below is on branch `adharsh`. `docs/docs.md` describes the code, `doc
   - Routed web app: game picker, play pages, and the instructor pages (Library, Generate, Runs, Settings, Pair).
 - **Verified live (2026-10-28):** chapter 10 → ranking → research → a fresh §10.2 concept map → a generated Cycle Line engine, about $2.22, every stage on its first attempt.
 - **Tests:** about 870 pytest tests; every Claude call is tested with a fake client. Live runs are manual and need the cost approved first.
-- **Deferred:** inline pack editing, a CER rubric (CER is a length check today), the AI rival for generated engines, and `SKILL.md` wrappers.
+- **Agents as skills** (branch `skills-pipeline-iteration-1`): every pipeline agent is a skill in `skills/` (registered in `.claude/skills/`): `concept-mapper`, `pack-builder`, `engine-generator`, `instructions-writer`, `engine-fit-judge`, `game-researcher`. **Each skill folder holds its agent's instructions** (`prompt.md`, or `founders.md`/`generated.md`), which the API path loads as the system prompt (`core/pipeline/prompts.py`); edit an agent's rules there, never as a string in code. Without an API key, the orchestrator skills `game-pipeline` and `game-research` run the agents in subagents: `core/pipeline/handoff.py` hands each prompt over as a file and runs the agent's own check on the answer, and `run-pipeline` (`server/pipeline_cli.py`) steps through a run and saves it to the server's library and runs. Choices are made in Claude Code; queueing them from the Generate page is iteration 2.
+- **Deferred:** inline pack editing, a CER rubric (CER is a length check today), the AI rival for generated engines.
 
 ## Running it
 
@@ -148,6 +149,6 @@ cd web && npm install && npm run build && cd ..
 
 Or, with Docker: `docker compose up --build` (data in the `founders-data` volume; see `docs/docs.md` → Docker).
 
-Set `ANTHROPIC_API_KEY` (or run `ant auth login`) before starting the server to enable the AI rival and the pipeline. Without credentials, the scripted rival, the library, settings, and pairing still work.
+Set `ANTHROPIC_API_KEY` (or run `ant auth login`) before starting the server to enable the AI rival and the pipeline. Without credentials, the scripted rival, the library, settings, and pairing still work, and games are generated in Claude Code with `/game-pipeline` (`.venv/Scripts/run-pipeline` underneath).
 
 Extracts are pinned to `openstax/osbooks-biology-bundle` commit `89c14e6d065606fdbe1e696ce2e8d9612a080147`. Passage IDs are the native CNXML element IDs (for example `fs-id1404094`); cite those for provenance.

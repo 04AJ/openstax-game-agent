@@ -12,6 +12,7 @@ dependencies = ["jsonschema>=4.18"]
 
 [project.scripts]
 validate-pack = "core.validation.cli:main"
+run-pipeline = "server.pipeline_cli:main"
 
 [project.optional-dependencies]
 extract = ["lxml>=5"]

@@ -95,7 +95,9 @@ An engine can only be approved if it has instructions on how to play. Engines ma
 
 ### Generating a game from a textbook section
 
-This needs Claude credentials on the server. If the server has none, the **Generate** page says why and points you to **Pair** instead.
+This needs Claude credentials on the server. If the server has none, the **Generate** page says why and points you to **Pair** instead, or to Claude Code.
+
+**Without credentials, in Claude Code:** open this repository in Claude Code and run `/game-pipeline` (and `/game-research` to find or research a kind of game first). It asks for the same choices as this page (section, concepts, kind of game, settings, title), stops after the concept map so you can choose concepts, and stops again after writing a new kind of game. Each document passes the same checks as on this page. When it's done, the run appears on the **Runs** page with its drafts: preview and approve it there as below. The run page shows no cost, since nothing used the API.
 
 The page has three parts:
 

@@ -124,88 +124,135 @@ class Runner:
         request, report = run["request"], run["report"]
         folder = self.runs_root / run_id
         self._update(run_id, status="running", owner=os.getpid())
-        stage = "extract"
+        at = {"stage": "extract"}
+
+        def start(stage: str) -> None:
+            at["stage"] = stage
+            self._update(run_id, stage=stage)
+
+        def record(name: str, status: str, **fields: Any) -> None:
+            self._stage(run_id, report, name, status, **fields)
+
         try:
-            self._update(run_id, stage=stage)
-            extract = self.extract(request["section"], request.get("ref"))
-            _write(folder / "extract.json", extract)
-            commit = extract["source"].get("commit")
-            self._stage(run_id, report, stage, "ok", detail={"passages": len(extract["passages"]), "commit": commit})
-
-            stage = "concepts"
-            self._update(run_id, stage=stage)
-            reused = (request["section"], commit) in self._concept_cache  # mapped by a preview or an earlier run
-            _, mapped = self.concept_map(request["section"], commit)
-            _write(folder / "concepts.json", mapped.concepts)
-            computed = adapter_concepts(mapped.concepts)
-            teachable = teachable_concepts(mapped.concepts)
-            warnings = list(mapped.warnings)
-            if len(teachable) < LOW_COVERAGE:
-                warnings.insert(0, f"only {len(teachable)} concept(s) in this section have facts or a calculator")
-            self._stage(
-                run_id, report, stage, "ok", warnings=warnings,
-                attempts=[] if reused else mapped.attempts, usage={} if reused else mapped.usage,  # its cost was counted where it was made
-                detail={
-                    "concepts": len(mapped.concepts["concepts"]), "facts": len(mapped.concepts.get("facts", [])),
-                    "teachable": teachable, "computed": computed, **({"reused": True} if reused else {}),
-                },
-            )
-
-            engine = request["engine"]
-            if "new" in engine:
-                stage = "engine"
-                self._update(run_id, stage=stage)
-                engine_id = self._free_engine_id(engine["new"]["name"])
-                made = generate_engine(self.llm, request, mapped.concepts, extract, engine_id, ui_builder=self.ui_builder)
-                engine_entry = self.library.put_engine(made.manifest, "draft", files=made.files)
-                report["outputs"]["engine"] = engine_entry.ref()
-                warnings = [] if self.ui_builder else ["the engine's UI was not built (Node.js or web/node_modules is missing); it plays in the generic view"]
-                self._stage(
-                    run_id, report, stage, "ok", warnings=warnings, attempts=made.attempts, usage=made.usage,
-                    detail={"engine": engine_entry.ref(), "simulated_games": made.report.games},
-                )
-                stage = "pack"
-                self._update(run_id, stage=stage)
-                pack_data = made.pack
-                _write(folder / "pack.json", pack_data)
-                self._stage(run_id, report, stage, "ok", detail={"from": "the engine's validated example pack"})
-            else:
-                engine_entry = self.library.get("engines", engine["existing"])
-                generated = not self.library.read(engine_entry).get("builtin", False)
-                stage = "pack"
-                self._update(run_id, stage=stage)
-                builder = get_builder(engine["existing"], generated=generated)
-                built = builder(self.llm, mapped.concepts, extract, request, engine_dir=engine_entry.path if generated else None)
-                pack_data = built.pack
-                _write(folder / "pack.json", pack_data)
-                self._stage(run_id, report, stage, "ok", warnings=built.warnings, attempts=built.attempts, usage=built.usage)
-
-            stage = "save"
-            self._update(run_id, stage=stage)
-            settings = request.get("settings") or {"id": "default"}
-            pack = self.library.put_pack(request["game_id"], pack_data, mapped.concepts, extract, "draft")
-            game = self.library.pair(
-                request["game_id"], request["title"], (engine_entry.id, engine_entry.version), (pack.id, pack.version),
-                (settings["id"], settings.get("version")), "draft",
-            )
-            report["outputs"].update(pack=pack.ref(), game=game.ref())
-            self._stage(run_id, report, stage, "ok")
+            self._stages(request, report, folder, start, record, save=True)
             self._update(run_id, status="succeeded", error=None)
-        except (ExtractStageError, BuildError, LibraryError, GenerationError) as err:
-            issues = getattr(err, "issues", []) or (err.attempts[-1].issues if isinstance(err, GenerationError) and err.attempts else [])
-            attempts = err.attempts if isinstance(err, GenerationError) else []
-            usage: dict[str, int] = {}
-            for attempt in attempts:  # failed attempts were billed too
-                for key, value in attempt.usage.items():
-                    usage[key] = usage.get(key, 0) + value
-            self._stage(run_id, report, stage, "failed", issues=issues, attempts=attempts, usage=usage)
+        except STAGE_ERRORS as err:
+            record(at["stage"], "failed", **_failure(err))
             self._update(run_id, status="failed", error=str(err).split("\n")[0])
         except Exception as err:  # a bug, not a bad request: record it so the run never hangs in "running"
-            self._stage(run_id, report, stage, "failed", issues=[f"{type(err).__name__}: {err}"])
-            self._update(run_id, status="failed", error=f"internal error in stage {stage}: {type(err).__name__}: {err}")
+            record(at["stage"], "failed", issues=[f"{type(err).__name__}: {err}"])
+            self._update(run_id, status="failed", error=f"internal error in stage {at['stage']}: {type(err).__name__}: {err}")
             raise
         finally:
             _write(folder / "report.json", report)
+
+    def rehearse(self, request: dict[str, Any], folder: str | Path) -> tuple[dict[str, Any], Exception | None]:
+        """Run a request's stages with no run record and nothing saved to the library.
+
+        Returns the report so far and the error that stopped it (None if every stage passed).
+        Claude Code uses this (core/pipeline/cli.py) to find the next document to write: with
+        core.pipeline.handoff, a stage still waiting for its document fails with AwaitingDocument.
+        Raises RequestError for an invalid request."""
+        problems = [e.message for e in Draft202012Validator(load_schema("generation-request")).iter_errors(request)]
+        if problems:
+            raise RequestError(problems)
+        folder = Path(folder)
+        folder.mkdir(parents=True, exist_ok=True)
+        report: dict[str, Any] = {"stages": [], "outputs": {}}
+        at = {"stage": "extract"}
+
+        def start(stage: str) -> None:
+            at["stage"] = stage
+
+        def record(name: str, status: str, **fields: Any) -> None:
+            entry = _stage_entry(name, status, **fields)
+            report["stages"] = [s for s in report["stages"] if s["name"] != name] + [entry]
+
+        try:
+            self._stages(request, report, folder, start, record, save=False)
+        except STAGE_ERRORS as err:
+            record(at["stage"], "failed", **_failure(err))
+            return report, err
+        return report, None
+
+    def _stages(
+        self,
+        request: dict[str, Any],
+        report: dict[str, Any],
+        folder: Path,
+        start: Callable[[str], None],
+        record: Callable[..., None],
+        save: bool,
+    ) -> None:
+        """Every stage of a run, in order. `start` is told each stage as it begins and `record`
+        gets each result; with save=False nothing is written to the library."""
+        stage = "extract"
+        start(stage)
+        extract = self.extract(request["section"], request.get("ref"))
+        _write(folder / "extract.json", extract)
+        commit = extract["source"].get("commit")
+        record(stage, "ok", detail={"passages": len(extract["passages"]), "commit": commit})
+
+        stage = "concepts"
+        start(stage)
+        reused = (request["section"], commit) in self._concept_cache  # mapped by a preview or an earlier run
+        _, mapped = self.concept_map(request["section"], commit)
+        _write(folder / "concepts.json", mapped.concepts)
+        computed = adapter_concepts(mapped.concepts)
+        teachable = teachable_concepts(mapped.concepts)
+        warnings = list(mapped.warnings)
+        if len(teachable) < LOW_COVERAGE:
+            warnings.insert(0, f"only {len(teachable)} concept(s) in this section have facts or a calculator")
+        record(
+            stage, "ok", warnings=warnings,
+            attempts=[] if reused else mapped.attempts, usage={} if reused else mapped.usage,  # its cost was counted where it was made
+            detail={
+                "concepts": len(mapped.concepts["concepts"]), "facts": len(mapped.concepts.get("facts", [])),
+                "teachable": teachable, "computed": computed, **({"reused": True} if reused else {}),
+            },
+        )
+
+        engine = request["engine"]
+        if "new" in engine:
+            stage = "engine"
+            start(stage)
+            engine_id = self._free_engine_id(engine["new"]["name"])
+            made = generate_engine(self.llm, request, mapped.concepts, extract, engine_id, ui_builder=self.ui_builder)
+            warnings = [] if self.ui_builder else ["the engine's UI was not built (Node.js or web/node_modules is missing); it plays in the generic view"]
+            detail: dict[str, Any] = {"engine_id": engine_id, "simulated_games": made.report.games}
+            if save:
+                engine_entry = self.library.put_engine(made.manifest, "draft", files=made.files)
+                report["outputs"]["engine"] = engine_entry.ref()
+                detail = {"engine": engine_entry.ref(), "simulated_games": made.report.games}
+            record(stage, "ok", warnings=warnings, attempts=made.attempts, usage=made.usage, detail=detail)
+            stage = "pack"
+            start(stage)
+            pack_data = made.pack
+            _write(folder / "pack.json", pack_data)
+            record(stage, "ok", detail={"from": "the engine's validated example pack"})
+        else:
+            engine_entry = self.library.get("engines", engine["existing"])
+            generated = not self.library.read(engine_entry).get("builtin", False)
+            stage = "pack"
+            start(stage)
+            builder = get_builder(engine["existing"], generated=generated)
+            built = builder(self.llm, mapped.concepts, extract, request, engine_dir=engine_entry.path if generated else None)
+            pack_data = built.pack
+            _write(folder / "pack.json", pack_data)
+            record(stage, "ok", warnings=built.warnings, attempts=built.attempts, usage=built.usage)
+
+        if not save:
+            return
+        stage = "save"
+        start(stage)
+        settings = request.get("settings") or {"id": "default"}
+        pack = self.library.put_pack(request["game_id"], pack_data, mapped.concepts, extract, "draft")
+        game = self.library.pair(
+            request["game_id"], request["title"], (engine_entry.id, engine_entry.version), (pack.id, pack.version),
+            (settings["id"], settings.get("version")), "draft",
+        )
+        report["outputs"].update(pack=pack.ref(), game=game.ref())
+        record(stage, "ok")
 
     # ----------------------------------------------------------------------- internals
 
@@ -222,21 +269,39 @@ class Runner:
         except Exception:  # already recorded on the run by execute(); nothing else to tell
             pass
 
-    def _stage(self, run_id: str, report: dict[str, Any], name: str, status: str, *, issues=(), warnings=(), attempts=(), usage=None, detail=None) -> None:
-        entry = {
-            "name": name,
-            "status": status,
-            "issues": list(issues),
-            "warnings": list(warnings),
-            "attempts": [asdict(a) for a in attempts],
-            "usage": usage or {},
-            **({"detail": detail} if detail else {}),
-        }
+    def _stage(self, run_id: str, report: dict[str, Any], name: str, status: str, **fields: Any) -> None:
+        entry = _stage_entry(name, status, **fields)
         report["stages"] = [s for s in report["stages"] if s["name"] != name] + [entry]
         self._update(run_id, report=report)
 
     def _update(self, run_id: str, **fields: Any) -> None:
         self.runs.update(run_id, **fields)
+
+
+STAGE_ERRORS = (ExtractStageError, BuildError, LibraryError, GenerationError)  # a bad request or bad output, not a bug
+
+
+def _stage_entry(name: str, status: str, *, issues=(), warnings=(), attempts=(), usage=None, detail=None) -> dict[str, Any]:
+    return {
+        "name": name,
+        "status": status,
+        "issues": list(issues),
+        "warnings": list(warnings),
+        "attempts": [asdict(a) for a in attempts],
+        "usage": usage or {},
+        **({"detail": detail} if detail else {}),
+    }
+
+
+def _failure(err: Exception) -> dict[str, Any]:
+    """A failed stage's issues, attempts, and usage (failed attempts were billed too)."""
+    issues = getattr(err, "issues", []) or (err.attempts[-1].issues if isinstance(err, GenerationError) and err.attempts else [])
+    attempts = err.attempts if isinstance(err, GenerationError) else []
+    usage: dict[str, int] = {}
+    for attempt in attempts:
+        for key, value in attempt.usage.items():
+            usage[key] = usage.get(key, 0) + value
+    return {"issues": issues, "attempts": attempts, "usage": usage}
 
 
 def _alive(pid: int) -> bool:

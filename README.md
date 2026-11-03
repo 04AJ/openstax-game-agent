@@ -16,6 +16,88 @@ Adharsh Vanchinathan, Alan Johnson, and Xinghe Chen.
 
 Any section of Biology 2e can become a game. Instructors pick a section, chapter, or unit; the server ranks the existing kinds of game (engines) for it, or researches and writes a new one; Claude maps the section to textbook facts and builds the game's content; and automatic checks confirm everything against the textbook before an instructor previews and approves it. Founders (§12.2) is the first game; Cycle Sprint (§10.2) is a reference engine built on facts alone.
 
+## How a game is made
+
+A game is made in one of two ways. Both use the same agents and the same checks, and end the same way: drafts in the library that a person previews and approves on the instructor pages. Each agent's instructions live in its skill folder (`skills/<agent>/prompt.md`), and both ways read them from there.
+
+### On the server, with an API key
+
+An instructor fills in the **Generate** page. The server's runner (`core/pipeline/runner.py`) calls Claude through the API for each document and checks it, sending any problems back for up to two retries.
+
+```mermaid
+flowchart TB
+  I(["Instructor: Generate page"]) --> RANK{{"Rank engines: free pre-score"}}
+  RANK -. "Claude judges the fit" .-> FIT["Engine fit judge"]
+  RANK -. "nothing fits" .-> RES["Game researcher, with web search"] -. "a brief the instructor approves" .-> REQ
+  RANK --> REQ[/"Run request: section, concepts, engine, title"/]
+  REQ --> EX["Extract the section"] --> CM["Concept mapper"] --> V1{{"validate_concepts"}}
+  V1 -- "problems, up to 2 retries" --> CM
+  V1 -- "a new kind of game" --> EG["Engine generator"] --> V2{{"Sandbox gates and screen build"}}
+  V2 -- "problems" --> EG
+  V1 -- "an existing engine" --> PB["Pack builder"] --> V3{{"validate_pack or the engine's gates"}}
+  V3 -- "problems" --> PB
+  V2 -- "passes" --> SAVE[("Library drafts and a run")]
+  V3 -- "passes" --> SAVE
+  SAVE --> OK(["Instructor: preview, then Approve all"]) --> S(["Students play"])
+
+  classDef agent fill:#ece3ff,stroke:#6b4fbb,color:#24164d
+  classDef check fill:#dcf3e5,stroke:#2f8a57,color:#123d25
+  class FIT,RES,CM,EG,PB agent
+  class RANK,V1,V2,V3 check
+```
+
+Purple boxes are Claude API calls; green hexagons are deterministic checks.
+
+### In Claude Code, with skills (no API key)
+
+The same stages, in the same order, run as a flow of skills. Two orchestrator skills only coordinate: `/game-research` drives the choice of a kind of game, and `/game-pipeline` drives the run. Each document is written by its agent skill in a fresh subagent, and `run-pipeline` (`server/pipeline_cli.py`) runs the server's own checks on it, then saves the run where the instructor pages see it. The only additions are the two checkpoints where `/game-pipeline` stops for you.
+
+```mermaid
+flowchart TB
+  I(["You, in Claude Code"])
+  subgraph GR["/game-research (orchestrator)"]
+    RANK{{"run-pipeline rank: free pre-score"}}
+    FIT["engine-fit-judge skill"]
+    RES["game-researcher skill, with WebSearch"]
+  end
+  subgraph GP["/game-pipeline (orchestrator)"]
+    REQ[/"run-pipeline new: section, concepts, engine, title"/]
+    EX["Extract the section"]
+    CM["concept-mapper skill"]
+    V1{{"validate_concepts"}}
+    C1(["Checkpoint: you choose concepts"])
+    EG["engine-generator skill"]
+    V2{{"Sandbox gates and screen build"}}
+    C2(["Checkpoint: you review the engine"])
+    PB["pack-builder skill"]
+    V3{{"validate_pack or the engine's gates"}}
+    SAVE[("run-pipeline save: library drafts and a run")]
+  end
+  I --> RANK
+  RANK -. "judge the fit" .-> FIT
+  RANK -. "nothing fits" .-> RES -. "a brief you pick" .-> REQ
+  RANK --> REQ
+  REQ --> EX --> CM --> V1
+  V1 -- "problems, up to 2 retries" --> CM
+  V1 -- "passes" --> C1
+  C1 -- "a new kind of game" --> EG --> V2
+  V2 -- "problems" --> EG
+  V2 -- "passes" --> C2 --> SAVE
+  C1 -- "an existing engine" --> PB --> V3
+  V3 -- "problems" --> PB
+  V3 -- "passes" --> SAVE
+  SAVE --> OK(["Instructor: preview, then Approve all"]) --> S(["Students play"])
+
+  classDef agent fill:#ece3ff,stroke:#6b4fbb,color:#24164d
+  classDef check fill:#dcf3e5,stroke:#2f8a57,color:#123d25
+  classDef stop fill:#fff3cc,stroke:#c08a00,color:#4a3600
+  class FIT,RES,CM,EG,PB agent
+  class RANK,V1,V2,V3 check
+  class C1,C2 stop
+```
+
+It is the server diagram with three differences: each purple box is an **agent skill** run in its own subagent instead of an API call; the outlines show which **orchestrator skill** drives each part; and the yellow **checkpoints** are where `/game-pipeline` stops for you. The green checks are the same code as on the server, run by `run-pipeline step`. Each agent skill keeps fixing its own document until its check passes (3 attempts at most), and `run-pipeline reset` sends a problem back to the agent that owns it. See [Running the agents in Claude Code](docs/agents.md#running-the-agents-in-claude-code).
+
 ## Learning goals
 
 - **Learners:** Undergraduate biology students using OpenStax Biology 2e.
@@ -100,6 +182,10 @@ docker compose up --build
 Then open http://127.0.0.1:8000. Set `ANTHROPIC_API_KEY` in your shell (or in a `.env` file next to `docker-compose.yml`) first to enable Claude. The library, pipeline runs, and the event log are kept in the `founders-data` volume, so they survive restarts (a game in progress does not: games in play live in the server's memory); `docker compose down -v` deletes them. On Windows, run the command in a WSL terminal with Docker Desktop's WSL integration on.
 
 The same credentials let instructors build new games at http://127.0.0.1:8000/instructor (see the [user guide](docs/user-guide.md#for-instructors)). Settings and development commands are in the [developer documentation](docs/docs.md#setup-and-commands).
+
+### Generating games without an API key
+
+Open the repository in Claude Code and run `/game-pipeline` (or `/game-research` first, to find the best kind of game). Claude Code writes each document the pipeline needs, the same checks run on it, and the finished run appears on the instructor **Runs** page to preview and approve. See [Running the agents in Claude Code](docs/agents.md#running-the-agents-in-claude-code).
 
 ### How to play
 

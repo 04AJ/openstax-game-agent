@@ -205,8 +205,9 @@ export default function GeneratePage() {
       <ProblemBanner problem={loadProblem} />
       {status && !status.pipeline && (
         <p className="banner warn-banner">
-          Generating needs Claude, and this server can't call it: {status.reason} You can still pair existing packs and settings on the{" "}
-          <Link to="/instructor/pair">Pair</Link> page.
+          Generating needs Claude, and this server can't call it: {status.reason} You can generate the game in Claude Code instead: run{" "}
+          <code>/game-pipeline</code> in this repository, and the run appears on the <Link to="/instructor/runs">Runs</Link> page to preview and
+          approve. You can still pair existing packs and settings on the <Link to="/instructor/pair">Pair</Link> page.
         </p>
       )}
       {fromRun && (

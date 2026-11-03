@@ -151,6 +151,7 @@ class StructuredLLM:
         tools: list[dict[str, Any]] | None = None,
         structured: bool = True,
         on_response: Callable[[Any], None] | None = None,
+        task: str | None = None,
     ) -> Generated:
         """One JSON document that passes `check` (which returns problems; [] means it passed).
 
@@ -161,7 +162,8 @@ class StructuredLLM:
         `tools` are server tools to offer (e.g. web search). `structured=False` always asks for
         JSON in the text (search results come back with citations, which structured output
         does not allow). `on_response` sees every raw response, including paused ones, before
-        `check` runs.
+        `check` runs. `task` names the agent ("concepts", "pack", ...); the API ignores it, and
+        core.pipeline.handoff uses it to name the files Claude Code reads and writes.
         """
         constrained = api_schema(schema) if structured else None
         system_blocks = _system_blocks(system, json_in_text=constrained is None)
