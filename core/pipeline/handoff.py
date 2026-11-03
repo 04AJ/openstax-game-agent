@@ -1,16 +1,17 @@
 """Claude Code in place of the API: each agent's document is handed over as files.
 
 `HandoffLLM` has StructuredLLM's `generate`, but instead of calling Claude it works in a job
-folder, one set of files per agent (`task`: concepts, pack, engine, fit, research,
-instructions):
+folder, one set of files per agent (`task`: concepts, adapter-<name>, design, scout,
+design-scouted, engine, pack, fit, research, instructions):
 
     <task>.task.md            the agent's system prompt and prompt, written while no answer is waiting
     <task>.schema.json        the JSON Schema the document follows
     <task>.response.json      the document, written by Claude Code (skills/game-pipeline)
     <task>.feedback.md        the problems with the last response, to fix in the next one
     <task>.attempts.json      every failed attempt and its problems
-    <task>.searched.json      research only: every URL Claude Code's web searches returned
+    <task>.searched.json      research and scout: every URL Claude Code's web searches returned
     <task>.response-<n>.json  the failed responses, kept for reference
+    <task>.passed.json        the hash of the response that passed, and whether a person edited it
 
 `generate` runs the agent's own `check` on the response, so every check, and every field the
 pipeline fills in, is the same as on the API. A string value too long to write inside JSON
@@ -19,7 +20,13 @@ pipeline fills in, is the same as on the API. A string value too long to write i
 A missing response raises AwaitingDocument. A failing one is recorded and moved aside, then
 raises DocumentRejected; once max_retries + 1 attempts have failed, GenerationError. Each call
 is one attempt, so a CLI process can stop and Claude Code can answer in between
-(core/pipeline/cli.py).
+(server/pipeline_cli.py).
+
+A person's edits survive. Once a response passes, its hash (of the document with every $file
+inlined) is recorded. If the response changes after that, a person edited it: it is checked
+again and kept. If it passes, it is marked as edited, so nothing asks its agent to rewrite it;
+if it fails, EditRejected names the problems for the person, and the file is left as they
+wrote it (it is not moved aside, and it costs no attempt).
 """
 
 from __future__ import annotations
@@ -41,6 +48,15 @@ class AwaitingDocument(GenerationError):
     def __init__(self, task: str, attempts: list[Attempt]):
         self.task = task
         super().__init__(f"waiting for Claude Code to write {task}.response.json", attempts)
+
+
+class EditRejected(GenerationError):
+    """A response that had passed was edited (by a person) and now fails its checks. The problems
+    go to that person, not to the agent; the file stays as they wrote it."""
+
+    def __init__(self, task: str, issues: list[str]):
+        self.task = task
+        super().__init__(f"the edited {task}.response.json fails its checks", [Attempt(0, issues, "edited", {})])
 
 
 class DocumentRejected(GenerationError):
@@ -84,15 +100,32 @@ class HandoffLLM:
             raise AwaitingDocument(task, attempts)
 
         data, issues = self._load(response)
+        digest = _digest(data) if data is not None and not issues else None
+        passed = self.passed(task)
+        # Changed since it passed: a person's edit. Once edited, it stays theirs (even if an earlier
+        # document changes and it no longer passes, it is never moved aside or sent to the agent).
+        edited = passed is not None and (digest != passed["sha256"] or bool(passed.get("edited")))
         if data is not None and not issues:
             if on_response:
                 on_response(self._search_results(task))  # research: what the searches returned, before check
             issues = check(data)
+        if edited:
+            if issues:
+                self.path(task, "feedback.md").write_text(
+                    f"A person edited {task}.response.json after it passed, and the edit fails its checks. "
+                    "These problems are for that person to fix; its agent must not rewrite the file.\n\n" + _feedback(issues) + "\n",
+                    encoding="utf-8", newline="\n",
+                )
+                raise EditRejected(task, issues)
+            self.path(task, "feedback.md").unlink(missing_ok=True)
+            _write_json(self.path(task, "passed.json"), {"sha256": digest, "edited": True})
+            return Generated(data, [*attempts, Attempt(len(attempts) + 1, [], "edited", {})], structured=False)
         attempt = Attempt(len(attempts) + 1, issues, "end_turn", {})
         if on_attempt:
             on_attempt(attempt)
         if not issues:
             self.path(task, "feedback.md").unlink(missing_ok=True)
+            _write_json(self.path(task, "passed.json"), {"sha256": digest, "edited": bool(passed and passed.get("edited"))})
             return Generated(data, [*attempts, attempt], structured=False)
 
         attempts.append(attempt)
@@ -110,6 +143,15 @@ class HandoffLLM:
 
     def path(self, task: str, suffix: str) -> Path:
         return self.folder / f"{task}.{suffix}"
+
+    def passed(self, task: str) -> dict[str, Any] | None:
+        """The record of the response that passed ({"sha256", "edited"}), or None if none has."""
+        file = self.path(task, "passed.json")
+        return json.loads(file.read_text(encoding="utf-8")) if file.is_file() else None
+
+    def edited(self) -> list[str]:
+        """Tasks whose passing response a person edited."""
+        return sorted(p.name[: -len(".passed.json")] for p in self.folder.glob("*.passed.json") if json.loads(p.read_text(encoding="utf-8")).get("edited"))
 
     def attempts(self, task: str) -> list[Attempt]:
         """The failed attempts recorded for a task."""
@@ -169,6 +211,13 @@ class HandoffLLM:
         urls = json.loads(file.read_text(encoding="utf-8")) if file.is_file() else []
         results = [{"type": "web_search_result", "url": u["url"] if isinstance(u, dict) else u} for u in urls]
         return SimpleNamespace(content=[{"type": "web_search_tool_result", "content": results}], stop_reason="end_turn")
+
+
+def _digest(data: Any) -> str:
+    """A response's identity: its document with every $file inlined, so an edit to engine.py counts too."""
+    import hashlib
+
+    return hashlib.sha256(json.dumps(data, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
 
 
 def _write_json(path: Path, data: Any) -> None:

@@ -217,3 +217,58 @@ def test_rehearsal_rejects_a_bad_request(handoff_runner, tmp_path):
     runner, _, _ = handoff_runner
     with pytest.raises(RequestError):
         runner.rehearse({"section": "12.2"}, tmp_path / "rehearsal")
+
+
+# --------------------------------------------------------------------------- a person's edits
+
+
+def test_a_persons_edit_after_passing_is_kept_and_marked(tmp_path):
+    from core.pipeline.handoff import EditRejected
+
+    llm = HandoffLLM(tmp_path)
+    answer(tmp_path, {"n": 1})
+    assert ask(llm).data["n"] == 1 and llm.passed("demo")["edited"] is False and llm.edited() == []
+    answer(tmp_path, {"n": 5})  # a person changes it after it passed
+    assert ask(llm).data["n"] == 5 and llm.edited() == ["demo"]
+    assert ask(llm).data["n"] == 5 and llm.edited() == ["demo"]  # stays theirs
+
+    answer(tmp_path, {"n": -1})  # their next edit is wrong
+    with pytest.raises(EditRejected) as err:
+        ask(llm)
+    assert err.value.attempts[-1].issues == ["n must be positive"]
+    assert json.loads((tmp_path / "demo.response.json").read_text(encoding="utf-8")) == {"n": -1}  # not moved aside
+    assert llm.attempts("demo") == []  # and it cost the agent no attempt
+    assert "its agent must not rewrite the file" in (tmp_path / "demo.feedback.md").read_text(encoding="utf-8")
+
+
+def test_an_edit_inside_a_file_reference_counts(tmp_path):
+    llm = HandoffLLM(tmp_path)
+    (tmp_path / "code.py").write_text("print(1)\n", encoding="utf-8")
+    answer(tmp_path, {"n": 1, "code": {"$file": "code.py"}})
+    ask(llm)
+    (tmp_path / "code.py").write_text("print(2)\n", encoding="utf-8")
+    ask(llm)
+    assert llm.edited() == ["demo"]
+
+
+def test_the_agents_own_fixes_before_passing_are_not_edits(tmp_path):
+    llm = HandoffLLM(tmp_path)
+    answer(tmp_path, {"n": 0})
+    with pytest.raises(DocumentRejected):
+        ask(llm)
+    answer(tmp_path, {"n": 2})
+    ask(llm)
+    assert llm.edited() == []
+
+
+# --------------------------------------------------------------------------- stop and resume
+
+
+def test_a_rehearsal_can_stop_after_a_stage(handoff_runner, tmp_path):
+    runner, _, job = handoff_runner
+    answer(job, GOLD_CONCEPTS, "concepts")
+    report, err = runner.rehearse(request(), tmp_path / "rehearsal", stop_after="concepts")
+    assert err is None and report["stopped_after"] == "concepts"
+    assert [s["name"] for s in report["stages"]] == ["extract", "concepts"] and not (job / "pack.task.md").exists()
+    report, err = runner.rehearse(request(), tmp_path / "rehearsal")  # resuming checks every earlier document again
+    assert isinstance(err, AwaitingDocument) and err.task == "pack" and report["stages"][1]["status"] == "ok"

@@ -48,7 +48,7 @@ def test_golden_file_is_valid(path):
 
 def test_concepts_without_facts_or_adapter_are_flagged_not_failed(concepts):
     """In the golden map, the concepts no adapter computes are taught through facts; without them they're flagged."""
-    assert not [i for i in validate_concepts(concepts, ROOT) if i.level == "warning"]
+    assert not [i for i in validate_concepts(concepts, ROOT) if i.level == "warning" and i.where != "facts"]
     for unsupported in ("pedigree-analysis", "zw-sex-linkage", "haploid-inheritance"):
         concepts["facts"] = [f for f in concepts["facts"] if f["concept"] != unsupported]
     issues = validate_concepts(concepts, ROOT)

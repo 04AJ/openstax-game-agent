@@ -158,11 +158,12 @@ class Runner:
         finally:
             _write(folder / "report.json", report)
 
-    def rehearse(self, request: dict[str, Any], folder: str | Path) -> tuple[dict[str, Any], Exception | None]:
+    def rehearse(self, request: dict[str, Any], folder: str | Path, stop_after: str | None = None) -> tuple[dict[str, Any], Exception | None]:
         """Run a request's stages with no run record and nothing saved to the library.
 
-        Returns the report so far and the error that stopped it (None if every stage passed).
-        Claude Code uses this (core/pipeline/cli.py) to find the next document to write: with
+        Returns the report so far and the error that stopped it (None if every stage passed, or
+        every stage up to `stop_after`, after which it stops: `report["stopped_after"]`).
+        Claude Code uses this (server/pipeline_cli.py) to find the next document to write: with
         core.pipeline.handoff, a stage still waiting for its document fails with AwaitingDocument.
         Raises RequestError for an invalid request."""
         problems = [e.message for e in Draft202012Validator(load_schema("generation-request")).iter_errors(request)]
@@ -179,9 +180,13 @@ class Runner:
         def record(name: str, status: str, **fields: Any) -> None:
             entry = _stage_entry(name, status, **fields)
             report["stages"] = [s for s in report["stages"] if s["name"] != name] + [entry]
+            if name == stop_after and status == "ok":
+                raise _Stop
 
         try:
             self._stages(request, report, folder, start, record, save=False)
+        except _Stop:
+            report["stopped_after"] = stop_after
         except STAGE_ERRORS as err:
             record(at["stage"], "failed", **_failure(err))
             return report, err
@@ -318,6 +323,10 @@ class Runner:
 
     def _update(self, run_id: str, **fields: Any) -> None:
         self.runs.update(run_id, **fields)
+
+
+class _Stop(Exception):
+    """A rehearsal asked to stop after a stage that has passed."""
 
 
 STAGE_ERRORS = (ExtractStageError, BuildError, LibraryError, GenerationError)  # a bad request or bad output, not a bug

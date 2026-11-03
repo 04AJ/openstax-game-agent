@@ -200,8 +200,11 @@ def test_fact_book_lookups():
 
 
 def test_the_cell_cycle_map_needs_no_calculator():
-    """§10.2 is taught through facts alone, and validates with no errors or warnings."""
-    assert validate_concepts(CELL_CYCLE, ROOT) == []
+    """§10.2 is taught through facts alone, and validates with no errors. Its only warning lists the
+    cited paragraphs no fact quotes yet (the "every fact" check)."""
+    issues = validate_concepts(CELL_CYCLE, ROOT)
+    assert [(i.level, i.where) for i in issues] == [("warning", "facts")]
+    assert "7 cited body paragraph(s) have no fact quoting them" in issues[0].message
     assert not any(c.get("adapter") for c in CELL_CYCLE["concepts"])
     book = FactBook(CELL_CYCLE)
     assert book.order("mitosis") == ["prophase", "prometaphase", "metaphase", "anaphase", "telophase"]
@@ -231,3 +234,16 @@ def test_sequences_come_back_in_order():
         {"id": "z", "concept": "c", "kind": "sequence", "fields": {"sequence": "mitosis", "item": "prophase", "position": 1}},
     ]})
     assert [f["id"] for f in book.sequence("interphase")] == ["a", "b"]
+
+
+def test_every_fact_a_cited_paragraph_states_should_be_recorded():
+    """A cited body paragraph that no fact quotes is listed, so a reviewer can look for facts the map missed."""
+    data = copy.deepcopy(CELL_CYCLE)
+    extract = json.loads((ROOT / data["source"]["extract"]).read_text(encoding="utf-8"))
+    body = {p["id"] for p in extract["passages"] if p["role"] == "body" and p["kind"] == "paragraph" and len(p["text"]) > 80}
+    quoted = next(f["passage"] for f in data["facts"] if f["passage"] in body)
+    before = next(i for i in validate_concepts(data, ROOT) if i.where == "facts").message
+    assert quoted not in before
+    data["facts"] = [f for f in data["facts"] if f["passage"] != quoted]
+    after = next(i for i in validate_concepts(data, ROOT) if i.where == "facts").message
+    assert quoted in after

@@ -91,7 +91,9 @@ def test_preview_summarizes_the_concept_map_and_caches_it(tmp_path):
     by_id = {c["id"]: c for c in preview_["concepts"]}
     assert by_id["monohybrid-cross"]["computed"] and not by_id["pedigree-analysis"]["computed"]
     assert by_id["monohybrid-cross"]["calculator"] == calculators.labels()["monohybrid_cross"] and by_id["pedigree-analysis"]["calculator"] is None
-    assert "misconceptions" not in preview_ and preview_["warnings"] == []
+    assert "misconceptions" not in preview_
+    # The only warning is the every-fact list: cited paragraphs no hand-written fact quotes yet.
+    assert [w.split(":")[0] for w in preview_["warnings"]] == ["WARNING facts"]
     # Mapped once: asking again answers done in the request itself, from the runner's cache.
     again = client.post("/api/instructor/preview-concepts", json={"section": "12.2"}).json()
     assert again["status"] == "done" and again["preview"] == preview_ and again["id"] != job["id"]

@@ -6,11 +6,13 @@ Usage:
     run-pipeline new --section 10.2 --research JOB --proposal 1 --title ...   (a brief from `research`)
     run-pipeline edit JOB --concepts interphase,mitosis-phases                (change the request)
     run-pipeline step JOB          the next document to write, or READY
+    run-pipeline step JOB --stop-after concepts   stop once a stage passes (extract, concepts, adapters, design, engine, pack)
     run-pipeline concepts JOB      the job's concept map: concepts, facts, calculators
     run-pipeline adapters JOB      the job's generated adapters, and whether a person approved them
     run-pipeline design JOB        the job's game design: mechanic, scores, levels
     run-pipeline save JOB          run it for real: drafts in the library, a run on the Runs page
     run-pipeline reset JOB TASK    start a task (concepts, adapters, design, engine, pack) over, with every task after it
+                                   (at most 2 round trips per task without --force; a person's edit needs --discard-edits)
     run-pipeline rank "chapter 10" [--claude]   engines ranked for a section, chapter, unit, or topic
     run-pipeline research "chapter 10"          two or three briefs for a new kind of game
     run-pipeline instructions ENGINE_ID         how-to-play instructions for an engine that has none
@@ -19,6 +21,10 @@ Every command that needs a document prints WAITING with the task file to read an
 file to write (core/pipeline/handoff.py), then exits 2. Run it again after writing the response:
 the same checks as on the API run, and a failed response prints its problems and exits 1. A task
 out of attempts, or any other failure, exits 3. Done: exit 0.
+
+A person may edit any response after it passed: `step` checks it again and keeps it, and marks
+the task as edited so no agent rewrites it. An edit that fails its checks prints EDITED with the
+problems, for the person who made it, and exits 4.
 
 Jobs live in data/skill-jobs/<job>/. The library and runs are the server's (FOUNDERS_DB, default
 data/founders.sqlite; FOUNDERS_LIBRARY, default beside it), so a saved run shows on the
@@ -47,7 +53,7 @@ from core.pipeline.concept_map import adapter_concepts, teachable_concepts
 from core.pipeline.engine_fit import PATTERN_LABELS, ScopeError, claude_ranking, rank_engines, resolve_scope
 from core.pipeline.engine_gen import slugify
 from core.pipeline.game_research import research_new_game
-from core.pipeline.handoff import AwaitingDocument, DocumentRejected, HandoffLLM
+from core.pipeline.handoff import AwaitingDocument, DocumentRejected, EditRejected, HandoffLLM
 from core.pipeline.instructions_gen import write_instructions
 from core.runs import RunStore
 from core.schema import load_schema
@@ -56,7 +62,8 @@ from games.builtins import open_library
 ROOT = Path(__file__).resolve().parents[1]
 SERVER = "http://127.0.0.1:8000"
 
-DONE, REJECTED, WAITING, FAILED = 0, 1, 2, 3
+DONE, REJECTED, WAITING, FAILED, EDITED = 0, 1, 2, 3, 4
+ROUND_TRIPS = 2  # times a task may be sent back to its agent (reset) before a person must decide
 TASKS = ("concepts", "adapters", "design", "engine", "pack")  # a run's documents, in the order its stages ask for them
 TASK_FILES = {  # task file names, when a stage writes other than one <stage>.task.md
     "adapters": ["adapter-*"],  # one per adapter: adapter-<name>.task.md
@@ -119,6 +126,12 @@ def handoff_result(err: Exception, llm: HandoffLLM, limit: int) -> int:
     if isinstance(err, AwaitingDocument):
         show_waiting(llm, err.task, limit)
         return WAITING
+    if isinstance(err, EditRejected):
+        print(f"EDITED {err.task}: a person edited {err.task}.response.json after it passed, and it now fails its checks.")
+        print("Show these problems to the user; don't hand the task to its agent, and don't reset it without the user's word:")
+        for issue in err.attempts[-1].issues:
+            print(f"  - {issue}")
+        return EDITED
     if isinstance(err, DocumentRejected):
         print(f"REJECTED {err.task}: {len(err.attempts[-1].issues)} problem(s)")
         print(llm.path(err.task, "feedback.md").read_text(encoding="utf-8"))
@@ -249,7 +262,7 @@ def cmd_step(args: argparse.Namespace) -> int:
     library = open_server_library()
     runner = rehearsal_runner(library, args.job)
     try:
-        report, err = runner.rehearse(request, job_folder(args.job) / "rehearsal")
+        report, err = runner.rehearse(request, job_folder(args.job) / "rehearsal", stop_after=args.stop_after)
     except RequestError as error:
         print("invalid request:", *error.problems, sep="\n  - ")
         return FAILED
@@ -257,7 +270,15 @@ def cmd_step(args: argparse.Namespace) -> int:
     if isinstance(err, (AwaitingDocument, DocumentRejected)):
         report["stages"][-1]["status"] = "waiting for Claude Code"
     show_stages(report)
+    edited = runner.llm.edited()
+    if edited:
+        print(f"  edited by a person (kept; no agent rewrites them): {', '.join(edited)}")
+    if err is None and report.get("stopped_after"):
+        print(f"STOPPED after {report['stopped_after']}: every stage up to it passed. Resume with `run-pipeline step {args.job}`.")
+        return DONE
     if err is None:
+        if args.stop_after and args.stop_after not in {s["name"] for s in report["stages"]}:
+            print(f"(the {args.stop_after} stage doesn't run for this job)")
         print("READY: every document passed its checks. Save it with `run-pipeline save " + args.job + "`.")
         return DONE
     return handoff_result(err, runner.llm, limit=3)
@@ -383,14 +404,28 @@ def cmd_reset(args: argparse.Namespace) -> int:
     folder = job_folder(args.job)
     load_request(args.job)
     later = TASKS[TASKS.index(args.task):]
-    handoff = re.compile(r"(task\.md|schema\.json|response(-\d+)?\.json|feedback\.md|attempts\.json|searched\.json)")
-    removed = [
-        p for t in later for name in TASK_FILES.get(t, [t]) for p in folder.glob(name + ".*")
-        if handoff.fullmatch(p.name.split(".", 1)[1])  # not engine.py and the like
-    ]
+    handoff = re.compile(r"(task\.md|schema\.json|response(-\d+)?\.json|feedback\.md|attempts\.json|searched\.json|passed\.json)")
+    files = {t: [p for name in TASK_FILES.get(t, [t]) for p in folder.glob(name + ".*") if handoff.fullmatch(p.name.split(".", 1)[1])] for t in later}
+    llm = HandoffLLM(folder)
+    edited = [name for name in llm.edited() if any(p.name.startswith(name + ".") for paths in files.values() for p in paths)]
+    if edited and not args.discard_edits:
+        print(f"REFUSED: a person edited {', '.join(f'{n}.response.json' for n in edited)}; resetting would discard their edit.")
+        print("Ask the user first, then pass --discard-edits.")
+        return FAILED
+    trips_file = folder / "resets.json"
+    trips = json.loads(trips_file.read_text(encoding="utf-8")) if trips_file.is_file() else {}
+    if trips.get(args.task, 0) >= ROUND_TRIPS and not args.force:
+        print(f"REFUSED: {args.task} has been sent back {trips[args.task]} times already. Stop and report to the user; pass --force only if they ask for another try.")
+        return FAILED
+    removed = [p for paths in files.values() for p in paths]
     for path in removed:
         path.unlink()
-    print(f"reset {', '.join(later)} in job {args.job}: {len(removed)} file(s) removed. Run `run-pipeline step {args.job}` next.")
+    trips[args.task] = trips.get(args.task, 0) + 1
+    trips_file.write_text(json.dumps(trips, indent=2) + "\n", encoding="utf-8", newline="\n")
+    print(
+        f"reset {', '.join(later)} in job {args.job}: {len(removed)} file(s) removed "
+        f"(round trip {trips[args.task]} of {ROUND_TRIPS} for {args.task}). Run `run-pipeline step {args.job}` next."
+    )
     return DONE
 
 
@@ -505,10 +540,14 @@ def main(argv: list[str] | None = None) -> int:
         p = sub.add_parser(name, help=text)
         p.add_argument("job")
         p.set_defaults(run=run)
+        if name == "step":
+            p.add_argument("--stop-after", choices=("extract", "concepts", "adapters", "design", "engine", "pack"), help="stop once this stage passes")
 
     reset = sub.add_parser("reset", help="start a task over (and every task after it)")
     reset.add_argument("job")
     reset.add_argument("task", choices=TASKS)
+    reset.add_argument("--discard-edits", action="store_true", help="also discard a person's edits (only when they agree)")
+    reset.add_argument("--force", action="store_true", help=f"send a task back more than {ROUND_TRIPS} times")
     reset.set_defaults(run=cmd_reset)
 
     rank = sub.add_parser("rank", help="engines ranked for part of the book")

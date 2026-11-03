@@ -241,6 +241,14 @@ def _check_concepts(data: dict[str, Any], root: Path) -> list[Issue]:
     ]
     for pid in uncited:
         warn("concepts", f"body paragraph {pid} is not cited by any concept")
+    if data["schema_version"] != "0.1":  # every fact: a cited paragraph with no fact quoting it may hold facts the map missed
+        quoted = {f["passage"] for f in facts.facts}
+        unquoted = [
+            pid for pid, p in passages.items()
+            if p["role"] == "body" and p["kind"] == "paragraph" and len(p["text"]) > 80 and pid in cited and pid not in quoted
+        ]
+        if unquoted:
+            warn("facts", f"{len(unquoted)} cited body paragraph(s) have no fact quoting them, so their facts may be missing: {', '.join(unquoted)}")
 
     if not data.get("out_of_scope"):
         warn("out_of_scope", "no out-of-scope topics, so nothing checks that games stay inside this section")

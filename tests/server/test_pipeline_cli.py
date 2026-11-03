@@ -148,3 +148,39 @@ def test_a_new_kind_of_game_is_designed_first(data, capsys, design_doc):
     assert "mechanic: genotype" in out and "scores: 8/10" in out and "level 3. Hidden genotypes [test-cross; calculator test_cross" in out
     assert main(["reset", "planner", "design"]) == DONE
     assert not (job / "design.response.json").exists() and (job / "concepts.response.json").exists()
+
+
+def test_step_stops_after_a_stage_and_edits_are_protected(data, capsys):
+    from server.pipeline_cli import EDITED
+
+    job = data / "skill-jobs/island-genetics"
+    new_job()
+    (job / "concepts.response.json").write_text(GOLD_CONCEPTS, encoding="utf-8")
+    assert main(["step", "island-genetics", "--stop-after", "concepts"]) == DONE
+    assert "STOPPED after concepts" in capsys.readouterr().out and not (job / "pack.task.md").exists()
+
+    edited = json.loads(GOLD_CONCEPTS)
+    edited["concepts"][0]["summary"] = "A person's clearer summary of the concept."
+    (job / "concepts.response.json").write_text(json.dumps(edited), encoding="utf-8")
+    assert main(["step", "island-genetics"]) == WAITING
+    assert "edited by a person (kept; no agent rewrites them): concepts" in capsys.readouterr().out
+
+    edited["facts"][0]["quote"] = "words the book never says"
+    (job / "concepts.response.json").write_text(json.dumps(edited), encoding="utf-8")
+    assert main(["step", "island-genetics"]) == EDITED
+    out = capsys.readouterr().out
+    assert "EDITED concepts" in out and "don't hand the task to its agent" in out
+    assert json.loads((job / "concepts.response.json").read_text(encoding="utf-8"))["facts"][0]["quote"] == "words the book never says"
+
+    assert main(["reset", "island-genetics", "concepts"]) == FAILED and "REFUSED" in capsys.readouterr().out
+    assert (job / "concepts.response.json").exists()
+    assert main(["reset", "island-genetics", "concepts", "--discard-edits"]) == DONE
+    assert not (job / "concepts.response.json").exists() and not (job / "concepts.passed.json").exists()
+
+
+def test_a_task_goes_back_to_its_agent_at_most_twice(data, capsys):
+    new_job()
+    assert main(["reset", "island-genetics", "pack"]) == DONE and "round trip 1 of 2" in capsys.readouterr().out
+    assert main(["reset", "island-genetics", "pack"]) == DONE
+    assert main(["reset", "island-genetics", "pack"]) == FAILED and "sent back 2 times" in capsys.readouterr().out
+    assert main(["reset", "island-genetics", "pack", "--force"]) == DONE

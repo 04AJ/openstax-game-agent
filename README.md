@@ -115,7 +115,15 @@ flowchart TB
   class C1,CA,CD,C2 stop
 ```
 
-It is the server diagram with three differences: each purple box is an **agent skill** run in its own subagent instead of an API call; the outlines show which **orchestrator skill** drives each part; and the yellow **checkpoints** are where `/game-pipeline` stops for you. The green checks are the same code as on the server, run by `run-pipeline step`. Each agent skill keeps fixing its own document until its check passes (3 attempts at most), and `run-pipeline reset` sends a problem back to the agent that owns it. See [Running the agents in Claude Code](docs/agents.md#running-the-agents-in-claude-code).
+It is the server diagram with three differences: each purple box is an **agent skill** run in its own subagent instead of an API call; the outlines show which **orchestrator skill** drives each part; and the yellow **checkpoints** are where `/game-pipeline` stops for you. The green checks are the same code as on the server, run by `run-pipeline step`. Each agent skill keeps fixing its own document until its check passes (3 attempts at most), and `run-pipeline reset` sends a problem back to the agent that owns it, at most twice per task before you decide. See [Running the agents in Claude Code](docs/agents.md#running-the-agents-in-claude-code).
+
+What the skill flow adds around the agents:
+
+- **Checkpoints.** `/game-pipeline` stops for you after the concept map (choose concepts), after any generated adapters (approve each in `packs/adapters/bio2e/registry.json`), after the design, and after a new engine.
+- **Stop and resume.** `run-pipeline step <job> --stop-after <stage>` stops once a stage passes; the next `step` checks every earlier document again before it moves on.
+- **Your edits are kept.** Edit any document after it passed and `step` re-checks it and keeps it; no agent rewrites it. If your edit fails a check, the problems come back to you (`EDITED`), not to the agent.
+- **Every fact.** Validation warns about each cited paragraph no fact quotes, and the concept mapper and adapter writer reread passages with `skills/concept-mapper/scripts/show_passages.py` and `list_adapters.py` instead of the whole task file.
+- **Predictions before samples.** A generated engine grades a prediction against the exact answer before it shows any random offspring.
 
 ## Learning goals
 
@@ -204,7 +212,14 @@ The same credentials let instructors build new games at http://127.0.0.1:8000/in
 
 ### Generating games without an API key
 
-Open the repository in Claude Code and run `/game-pipeline` (or `/game-research` first, to find the best kind of game). Claude Code writes each document the pipeline needs, the same checks run on it, and the finished run appears on the instructor **Runs** page to preview and approve. See [Running the agents in Claude Code](docs/agents.md#running-the-agents-in-claude-code).
+Open the repository in Claude Code and run `/game-pipeline` (or `/game-research` first, to find the best kind of game). Claude Code writes each document the pipeline needs, the same checks run on it, and the finished run appears on the instructor **Runs** page to preview and approve. For example:
+
+```
+/game-pipeline Make a new kind of game for section 12.2 called "Allele Trail". Gameplay: ...
+/game-pipeline Make a Founders game for section 12.2 called "Island Founders"
+```
+
+The orchestrator stops at each checkpoint (concepts, adapters, design, engine) for your choice. `.venv/Scripts/run-pipeline` underneath has the same steps by hand: `new`, `step`, `concepts`, `adapters`, `design`, `reset`, `save`. A run that needs a generated adapter can be saved, but its game can't be approved until a person sets `"approved": true` for the adapter. See [Running the agents in Claude Code](docs/agents.md#running-the-agents-in-claude-code).
 
 ### How to play
 

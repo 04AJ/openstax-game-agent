@@ -239,7 +239,7 @@ def test_concept_map_fills_extract_facts_and_validates():
     assert result.concepts["source"] == {"extract": "extract.json", "commit": EXTRACT["source"]["commit"]}
     assert result.concepts["license"] == GOLD_CONCEPTS["license"]
     assert result.concepts["schema_version"] == "0.3" and len(result.concepts["facts"]) == len(GOLD_CONCEPTS["facts"])
-    assert result.warnings == []  # every concept has a fact or an adapter, every body paragraph is cited
+    assert [w for w in result.warnings if not w.startswith("WARNING facts:")] == []  # every concept has a fact or an adapter, every body paragraph is cited
     prompt = client.requests[0]["messages"][0]["content"]
     assert 'id="fs-id1871522"' in prompt and "monohybrid_cross" in client.requests[0]["system"][1]["text"]
 
@@ -249,7 +249,8 @@ def test_concept_map_for_a_section_with_no_calculator():
     extract = extract_section("10.2", fetch=False)
     model, client = llm(GOLD_CELL_CYCLE)
     result = build_concept_map(model, extract)
-    assert result.concepts["section"] == {"number": "10.2", "title": "The Cell Cycle"} and result.warnings == []
+    assert result.concepts["section"] == {"number": "10.2", "title": "The Cell Cycle"}
+    assert [w for w in result.warnings if not w.startswith("WARNING facts:")] == []
     assert not any(c.get("adapter") for c in result.concepts["concepts"]) and len(result.concepts["facts"]) == 49
     system = client.requests[0]["system"]
     assert "The textbook is the ground truth" in system[0]["text"] and "ordering" in system[0]["text"]

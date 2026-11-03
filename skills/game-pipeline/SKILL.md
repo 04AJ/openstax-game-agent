@@ -54,7 +54,27 @@ Run the command as `.venv/Scripts/run-pipeline` on Windows (`.venv/bin/run-pipel
 9. **Save:** `run-pipeline save <job>`. On `FAILED`, report the stage and its problems.
 
 ## When a check fails: send it back to the owner
-A task belongs to the agent skill that wrote it. If a later stage fails because of an earlier document (the pack builder reports the concept map has too few calculator concepts, say), tell the user and, if they agree, start the owner's task over: `run-pipeline reset <job> concepts` (this also resets every task after it), then hand it to its skill again with the problem to fix. An adapter-writer that reports a textbook check misreads the book goes back to the **concept-mapper** the same way; never to the adapter-writer, which may not change a check. `run-pipeline reset <job> adapters` redoes every adapter task; an adapter a person has approved is reused as it is unless they withdraw its approval first. Never edit a response yourself, and never reset a task the user hasn't agreed to redo: resetting also resets its attempts.
+A task belongs to the agent skill that wrote it. When a stage fails because of an earlier document, find the owner and send the problem there:
+
+| The problem is in... | Owner | Typical cause |
+|---|---|---|
+| the extract | `run-pipeline step` (rerun it) | the section can't be fetched |
+| the concept map (`concepts`) | **concept-mapper** | a quote not word for word, an unknown passage, a scope term, too few calculator concepts for Founders, a textbook check the adapter-writer says misreads the book, a fact or calculation a design needs that the map doesn't record |
+| an adapter (`adapter-<name>`) | **adapter-writer** | it disagrees with the book, an unsafe import, not deterministic |
+| the design (`design`, `design-scouted`) | **concept-game-mapper** (the **game-idea-scout** for `scout`) | a level's fact or calculator isn't its concept's, a score below the selection rule |
+| the engine (`engine`) | **engine-generator** | a gate fails |
+| the pack (`pack`) | **pack-builder** | provenance, solvability |
+
+Tell the user and, if they agree, start the owner's task over: `run-pipeline reset <job> <task>` (this also resets every task after it, since they were built on it), then hand it to its skill again with the problem to fix. A design that needs something the concept map lacks goes to the **concept-mapper**, then to the **adapter-writer** if it is a calculation. Never send a textbook check to the adapter-writer: it may not change one. `run-pipeline reset <job> adapters` redoes every adapter task; an adapter a person has approved is reused as it is unless they withdraw its approval first.
+
+**At most two round trips per task.** `reset` counts them and refuses a third: stop and report to the user, and pass `--force` only if they ask for another try. Never edit a response yourself, and never reset a task the user hasn't agreed to redo: resetting also resets its attempts.
+
+## Stopping and resuming
+- **Stop after a stage:** `run-pipeline step <job> --stop-after <stage>` (`extract`, `concepts`, `adapters`, `design`, `engine`, `pack`) prints `STOPPED after <stage>` once that stage passes. Use it when the user asks to stop there.
+- **Resume** with `run-pipeline step <job>`. It checks every earlier document again from the start before it moves on, so an earlier output that no longer passes shows up first: send it to its owner as above (or, if a person edited it, to the user). Don't skip ahead.
+
+## A person's edits
+A person may edit any response after it passed (a fact's quote, a design's level, a line of `engine.py`). `step` checks the edit and keeps it, and lists the task as **edited by a person**. Never hand an edited task back to its agent, and never overwrite it. If an edit fails its checks, `step` prints `EDITED <task>` and exits 4: show the problems to the user and wait for them to fix it. `reset` refuses to discard an edit unless the user agrees (`--discard-edits`).
 
 ## Rules
 1. **Only orchestrate.** Don't write responses yourself; each one is its agent skill's job.
@@ -64,6 +84,8 @@ A task belongs to the agent skill that wrote it. If a later stage fails because 
 
 ## Hard stops
 Stop and report when:
+- `step` exits 4 (`EDITED`): a person's edit fails its checks, and only they decide how to fix it;
+- `reset` refuses a third round trip for the same task;
 - `step` or `save` exits 3: the section can't be extracted, the engine doesn't exist, or a task is out of attempts;
 - the concept map leaves fewer than two playable concepts, or Founders has fewer than two calculator concepts;
 - the concept-game-mapper returns `no_match`, even after the game-idea-scout (`step` prints `FAILED: no mechanic fits`);
