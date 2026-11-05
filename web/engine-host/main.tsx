@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { act, connect, passage, type EngineView } from "./bridge";
 import Game from "./Game";
+import "./kit.css"; // Founders' look for every screen (web/engine-host/kit.tsx has the pieces)
 
 function Host() {
   const [view, setView] = useState<EngineView | null>(null);

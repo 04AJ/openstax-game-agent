@@ -10,6 +10,10 @@ Usage:
     run-pipeline concepts JOB      the job's concept map: concepts, facts, calculators
     run-pipeline adapters JOB      the job's generated adapters, and whether a person approved them
     run-pipeline design JOB        the job's game design: mechanic, scores, levels
+    run-pipeline screen JOB [--serve] [--port 8765]   the new engine's screen at every move of an example game,
+                                   as a review page (data/skill-jobs/<job>/screen/), served on 127.0.0.1
+    run-pipeline revise JOB TASK --notes "..."   send a passed task back to its agent with a reviewer's changes
+                                   (at most 3 revisions per task without --force; never a person's edit)
     run-pipeline save JOB          run it for real: drafts in the library, a run on the Runs page
     run-pipeline reset JOB TASK    start a task (concepts, adapters, design, engine, pack) over, with every task after it
                                    (at most 2 round trips per task without --force; a person's edit needs --discard-edits)
@@ -56,6 +60,7 @@ from core.pipeline.game_research import research_new_game
 from core.pipeline.handoff import AwaitingDocument, DocumentRejected, EditRejected, HandoffLLM
 from core.pipeline.instructions_gen import write_instructions
 from core.runs import RunStore
+from core.sandbox.screen_review import DEFAULT_PORT, record_game, serve, write_review
 from core.schema import load_schema
 from games.builtins import open_library
 
@@ -64,6 +69,7 @@ SERVER = "http://127.0.0.1:8000"
 
 DONE, REJECTED, WAITING, FAILED, EDITED = 0, 1, 2, 3, 4
 ROUND_TRIPS = 2  # times a task may be sent back to its agent (reset) before a person must decide
+REVISIONS = 3  # times a reviewer may send a passed task back with changes (revise) before a person must decide
 TASKS = ("concepts", "adapters", "design", "engine", "pack")  # a run's documents, in the order its stages ask for them
 TASK_FILES = {  # task file names, when a stage writes other than one <stage>.task.md
     "adapters": ["adapter-*"],  # one per adapter: adapter-<name>.task.md
@@ -118,6 +124,8 @@ def show_waiting(llm: HandoffLLM, task: str, limit: int) -> None:
     print(f"  write: {llm.path(task, 'response.json')}  (schema: {llm.path(task, 'schema.json').name})")
     if task in ("research", "scout"):
         print(f"  log:   {llm.path(task, 'searched.json')}  (every URL your searches returned)")
+    if llm.path(task, "revision.md").is_file():
+        print(f"  revise: {llm.path(task, 'revision.md')}  (a reviewer's changes to the response that passed)")
     print(f"  attempts left: {left}")
 
 
@@ -372,6 +380,70 @@ def cmd_design(args: argparse.Namespace) -> int:
     return DONE
 
 
+def cmd_screen(args: argparse.Namespace) -> int:
+    """The new engine's screen at every move of an example game, as a review page (and serve it)."""
+    folder = job_folder(args.job)
+    load_request(args.job)
+    engine_dir = folder / "rehearsal/engine"
+    if not (engine_dir / "manifest.json").is_file():
+        raise SystemExit(f"no engine yet: run `run-pipeline step {args.job}` until the engine stage passes (only a new kind of game has one)")
+    if HandoffLLM(folder).path("engine", "revision.md").is_file():
+        raise SystemExit(f"the engine is being revised: run `run-pipeline step {args.job}` until it passes again, then review it")
+    if not (engine_dir / "ui/dist/index.html").is_file():
+        print("NO SCREEN: the engine's screen wasn't built (Node.js or web/node_modules is missing), so it plays in the generic view.")
+        return FAILED
+    rehearsal = folder / "rehearsal"
+    concepts = json.loads((rehearsal / "concepts.json").read_text(encoding="utf-8"))
+    extract = json.loads((rehearsal / "extract.json").read_text(encoding="utf-8"))
+    pack = json.loads((engine_dir / "example-pack.json").read_text(encoding="utf-8"))
+    shots = record_game(engine_dir, pack, concepts, extract, seed=args.seed)
+    out = write_review(folder / "screen", engine_dir, shots, extract)
+    manifest = json.loads((engine_dir / "manifest.json").read_text(encoding="utf-8"))
+    print(f"SCREEN {manifest.get('name', manifest['engine_id'])}: {len(shots)} snapshots of an example game (seed {args.seed}) in {out}")
+    for n, shot in enumerate(shots):
+        view = shot["view"]
+        print(f"  {n:>2}. {shot['label']}: round {min(view['round'], view['rounds'])}/{view['rounds']}, you {view['scores']['student']}, rival {view['scores']['opponent']}")
+    url = f"http://127.0.0.1:{args.port}/"
+    print(f"Open {url}?step=<n> (add &sandbox=off in a browser that blocks sandboxed frames, &width=640 for a narrow frame).")
+    if not args.serve:
+        print(f"Serve it with `run-pipeline screen {args.job} --serve`.")
+        return DONE
+    print(f"SERVING {url} until stopped")
+    sys.stdout.flush()
+    try:
+        serve(out, args.port)
+    except OSError as err:
+        print(f"FAILED: can't serve on port {args.port}: {err}. Pass another --port.")
+        return FAILED
+    return DONE
+
+
+def cmd_revise(args: argparse.Namespace) -> int:
+    """Send a task that passed back to its agent with a reviewer's changes (the screen review)."""
+    folder = job_folder(args.job)
+    load_request(args.job)
+    notes = args.notes or (Path(args.notes_file).read_text(encoding="utf-8") if args.notes_file else "")
+    if not notes.strip():
+        raise SystemExit("revise needs the reviewer's changes: --notes \"...\" or --notes-file FILE")
+    trips_file = folder / "revisions.json"
+    trips = json.loads(trips_file.read_text(encoding="utf-8")) if trips_file.is_file() else {}
+    if trips.get(args.task, 0) >= REVISIONS and not args.force:
+        print(f"REFUSED: {args.task} has been revised {trips[args.task]} times already. Stop and report to the user; pass --force only if they ask for another round.")
+        return FAILED
+    try:
+        HandoffLLM(folder).request_revision(args.task, notes)
+    except ValueError as err:
+        print(f"REFUSED: {err}.")
+        return FAILED
+    trips[args.task] = trips.get(args.task, 0) + 1
+    trips_file.write_text(json.dumps(trips, indent=2) + "\n", encoding="utf-8", newline="\n")
+    print(
+        f"revision {trips[args.task]} of {REVISIONS} for {args.task} in job {args.job}: the changes are in "
+        f"{folder / (args.task + '.revision.md')}. Hand the task to its agent skill, then run `run-pipeline step {args.job}`."
+    )
+    return DONE
+
+
 def cmd_save(args: argparse.Namespace) -> int:
     request = load_request(args.job)
     llm = HandoffLLM(job_folder(args.job))
@@ -549,6 +621,21 @@ def main(argv: list[str] | None = None) -> int:
     reset.add_argument("--discard-edits", action="store_true", help="also discard a person's edits (only when they agree)")
     reset.add_argument("--force", action="store_true", help=f"send a task back more than {ROUND_TRIPS} times")
     reset.set_defaults(run=cmd_reset)
+
+    screen = sub.add_parser("screen", help="the new engine's screen at every move of an example game, for review")
+    screen.add_argument("job")
+    screen.add_argument("--serve", action="store_true", help="serve the review page on 127.0.0.1 until stopped")
+    screen.add_argument("--port", type=int, default=DEFAULT_PORT)
+    screen.add_argument("--seed", type=int, default=0, help="the example game's seed")
+    screen.set_defaults(run=cmd_screen)
+
+    revise = sub.add_parser("revise", help="send a passed task back to its agent with a reviewer's changes")
+    revise.add_argument("job")
+    revise.add_argument("task", help="the task to revise, such as engine")
+    revise.add_argument("--notes", help="the changes, in plain words")
+    revise.add_argument("--notes-file", help="a file with the changes")
+    revise.add_argument("--force", action="store_true", help=f"revise a task more than {REVISIONS} times")
+    revise.set_defaults(run=cmd_revise)
 
     rank = sub.add_parser("rank", help="engines ranked for part of the book")
     rank.add_argument("query")

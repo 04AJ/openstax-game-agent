@@ -10,14 +10,20 @@ A new kind of game: its rules and screen, reusable for other sections through ne
 **Instructions:** [prompt.md](prompt.md), the rules the static checks and the sandbox gates (`core/sandbox/gates.py`) enforce. Editing them changes the API path too.
 
 ## Inputs
-From the **game-pipeline** skill: the job id and folder, `data/skill-jobs/<job>/`. The task file `engine.task.md` holds the instructions, then the **Request**: the instructor's gameplay (or an approved research brief), the concept map, the selected concepts, the pack envelope, the contracts (`core/engine_base.py`, `core/engine_pack.py`, `core/facts.py`, `core/grounding.py`), and two complete reference engines: Cycle Sprint (answers from facts) and Punnett Duel (answers from the genetics calculator). The schema is `engine.schema.json`.
+From the **game-pipeline** skill: the job id and folder, `data/skill-jobs/<job>/`. The task file `engine.task.md` holds the instructions, then the **Request**: the instructor's gameplay (or an approved research brief), the concept map, the selected concepts, the pack envelope, the contracts (`core/engine_base.py`, `core/engine_pack.py`, `core/facts.py`, `core/grounding.py`), the screen kit, and two complete reference engines: Cycle Sprint (answers from facts) and Punnett Duel (answers from the genetics calculator, and the reference screen). The schema is `engine.schema.json`.
 
 ## Steps
 1. **Read** [prompt.md](prompt.md) and the whole task file, in parts. Follow the reference engine closest to the gameplay: same structure, same hooks, same way of getting answers.
-2. **Write the source files** in the job folder: `engine.py` (the rules, run on the server) and `Game.tsx` (the screen, run in the browser). Follow the instructions' **Screen design** section for `Game.tsx`: the reference engines' screens are plain on purpose, so draw the game on an SVG board instead of copying them.
+2. **Write the source files** in the job folder: `engine.py` (the rules, run on the server) and `Game.tsx` (the screen, run in the browser). Build `Game.tsx` with the screen kit (`web/engine-host/kit.tsx`, in the task file as `<screen_kit>`) and follow the instructions' **Screen design** section: Punnett Duel's screen is the reference for the look, so lay yours out the same way and draw your own board.
 3. **Write** `engine.response.json` with `score_field`, `pack_schema`, `example_pack`, the instructions (`how_to_play`, `move_names`, `gameplay_loop`, `win_condition`), and the sources as file references: `"engine_py": {"$file": "engine.py"}`, `"ui_game_tsx": {"$file": "Game.tsx"}`.
 4. **Check** with the command the orchestrator gave you (normally `.venv/Scripts/run-pipeline step <job>`). It writes the engine, runs it in the sandbox, plays simulated games, and builds the screen when Node.js is available, so it can take a minute or two. The engine has passed when the output shows `engine ok`. On `REJECTED engine`, fix every problem (also in `engine.feedback.md`; a crash shows the engine's traceback), update the files, and check again.
 5. **Stop** when the engine passes, or on `FAILED`. Never write another task's response.
 
+## Revising after the screen review
+The orchestrator shows the passed engine's screen to the user, and may send it back with their changes in `engine.revision.md` (`step` prints `WAITING engine` with a `revise:` line). Then:
+1. **Read** `engine.revision.md`, and `engine.task.md` again for the Screen design rules and the `<screen_kit>`.
+2. **Change only what it asks**, usually `Game.tsx`, and keep the rules in `engine.py` unless a change needs them. Keep the response's other fields as they are.
+3. **Check** with `step` as before until `engine ok`. The revised response is checked like a new attempt; if it fails, the last response is moved to `engine.response-<n>.json`: write `engine.response.json` again from it with your fix.
+
 ## Report
-To the orchestrator: passed or failed, attempts used, the gameplay as built (a turn, the rival, scoring, the end), the moves, what the example game asks, and whether the screen was built.
+To the orchestrator: passed or failed, attempts used, the gameplay as built (a turn, the rival, scoring, the end), the moves, what the example game asks, whether the screen was built, and what the board shows (after a revision: what changed).

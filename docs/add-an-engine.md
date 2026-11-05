@@ -90,7 +90,7 @@ return fact_request(self.pack, card["id"], [card["fact"]], kind="answer", lead=l
 - `passage(id)` fetches a textbook passage.
 - `busy` and `error` report the last action.
 
-The play page around it shows the round, the score, **Home** and **New game**, and the rival's explanations with clickable citations, so your screen doesn't need them. The screen runs in a sandboxed iframe and can't make network requests. Import only React and `./bridge` (types). If `view.cer.mode` isn't `"off"`, offer the claim, evidence, and reasoning boxes and send them as `reasoning` (see Cycle Sprint's `Game.tsx`). Without a built screen, the play page lists the legal moves as buttons, so the game still plays.
+The play page around it shows the round, the score, **Home** and **New game**, and the rival's explanations with clickable citations, so your screen doesn't need them. The screen runs in a sandboxed iframe and can't make network requests. Import only React, `./bridge` (types), and `./kit`, the **screen kit** (`web/engine-host/kit.tsx`): Founders' look as pieces to build with, with its colors in light and dark mode (`kit.css`, which every screen gets). It has the layout (`Screen`, `Panel`, `Hud`, `Coach`, `GameOver`), the board (`Board`, `Target`, `Piece`, `Tag`, `TextLines`, `CreatureShape`), and the controls (`Choices`, `Card`, `AnswerGrid`, `Legend`). Use its colors (`C.student`, `category(i)`), never hex values. If `view.cer.mode` isn't `"off"`, add `<Reasoning>` and send the action with `withReasoning`. Punnett Duel's `Game.tsx` is the reference screen. Without a built screen, the play page lists the legal moves as buttons, so the game still plays.
 
 ## Checking and adding it
 

@@ -1,7 +1,7 @@
 """Build a generated engine's React UI (ui/*.tsx) into ui/dist with the web client's Vite.
 
 The engine's components are copied, with the host in web/engine-host (index.html, main.tsx,
-bridge.ts, vite.config.mjs), into web/.engine-builds/<id>/ so they resolve React and Vite
+bridge.ts, the screen kit kit.tsx and kit.css, vite.config.mjs), into web/.engine-builds/<id>/ so they resolve React and Vite
 from web/node_modules, then built into <engine dir>/ui/dist. Build errors come back as
 problems for the engine generator to send to Claude. Needs Node.js and `npm install` in web/.
 """
@@ -22,6 +22,7 @@ BUILDS = WEB / ".engine-builds"
 VITE = WEB / "node_modules/vite/bin/vite.js"
 TSC = WEB / "node_modules/typescript/bin/tsc"
 NODE_CANDIDATES = (r"C:\Program Files\nodejs\node.exe", "/usr/local/bin/node", "/usr/bin/node", "/opt/homebrew/bin/node")
+HOST_FILES = ("main.tsx", "bridge.ts", "kit.tsx")  # an engine's ui/ can't replace these (kit.css isn't copied: only *.ts*)
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
 
@@ -53,7 +54,7 @@ def build_ui(engine_dir: str | Path, timeout: float = 180.0) -> list[str]:
     try:
         shutil.copytree(HOST, build)
         for source in ui.glob("*.ts*"):
-            if source.name not in ("main.tsx", "bridge.ts"):  # the host's own files win
+            if source.name not in HOST_FILES:  # the host's own files win
                 shutil.copy2(source, build / source.name)
         env = {**os.environ, "ENGINE_UI_OUT": str(ui / "dist")}
         for secret in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"):

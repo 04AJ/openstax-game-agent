@@ -178,6 +178,63 @@ def test_step_stops_after_a_stage_and_edits_are_protected(data, capsys):
     assert not (job / "concepts.response.json").exists() and not (job / "concepts.passed.json").exists()
 
 
+def test_the_screen_review_and_a_revision(data, capsys, design_doc):
+    import sys
+
+    from core.sandbox.ui_build import ui_build_unavailable_reason
+
+    sys.path.insert(0, str(ROOT / "tests/sandbox"))
+    from test_engine_gen import document
+
+    ui = (ROOT / "games/examples/punnett_duel/ui/Game.tsx").read_text(encoding="utf-8")
+    job = data / "skill-jobs/duel"
+    assert main(["new", "--section", "12.2", "--new-engine", "Cross Duel", "--gameplay", "Pick a cross and predict.", "--title", "Duel"]) == DONE
+    with pytest.raises(SystemExit, match="no engine yet"):
+        main(["screen", "duel"])
+    (job / "concepts.response.json").write_text(GOLD_CONCEPTS, encoding="utf-8")
+    (job / "design.response.json").write_text(json.dumps(design_doc("12.2")), encoding="utf-8")
+    (job / "engine.response.json").write_text(json.dumps(document(ui_game_tsx=ui)), encoding="utf-8")
+    assert main(["step", "duel"]) == DONE and "READY" in capsys.readouterr().out
+    assert (job / "rehearsal/engine/manifest.json").is_file() and (job / "rehearsal/engine/engine.py").is_file()
+
+    if ui_build_unavailable_reason():
+        assert main(["screen", "duel"]) == FAILED and "NO SCREEN" in capsys.readouterr().out
+    else:
+        assert main(["screen", "duel"]) == DONE
+        out = capsys.readouterr().out
+        assert "SCREEN Cross Duel: 7 snapshots" in out and " 0. Start" in out and "(game over)" in out
+        assert "http://127.0.0.1:8765/" in out and (job / "screen/index.html").is_file() and (job / "screen/game/index.html").is_file()
+
+    with pytest.raises(SystemExit, match="needs the reviewer's changes"):
+        main(["revise", "duel", "engine"])
+    assert main(["revise", "duel", "engine", "--notes", "Draw the crosses bigger."]) == DONE
+    assert "revision 1 of 3 for engine" in capsys.readouterr().out
+    with pytest.raises(SystemExit, match="being revised"):
+        main(["screen", "duel"])
+    assert main(["step", "duel"]) == WAITING
+    out = capsys.readouterr().out
+    assert "WAITING engine" in out and "revise:" in out and "engine.revision.md" in (job / "engine.task.md").read_text(encoding="utf-8")
+
+    (job / "engine.response.json").write_text(json.dumps(document(ui_game_tsx=ui + "\n// the crosses, drawn bigger\n")), encoding="utf-8")
+    assert main(["step", "duel"]) == DONE
+    out = capsys.readouterr().out
+    assert "READY" in out and "edited by a person" not in out and not (job / "engine.revision.md").exists()
+
+    assert main(["revise", "duel", "concepts", "--notes", "x"]) == DONE  # any passed task can be revised
+    assert main(["revise", "duel", "pack", "--notes", "x"]) == FAILED and "hasn't passed yet" in capsys.readouterr().out
+
+
+def test_a_task_is_revised_at_most_three_times(data, capsys):
+    new_job()
+    job = data / "skill-jobs/island-genetics"
+    (job / "concepts.response.json").write_text(GOLD_CONCEPTS, encoding="utf-8")
+    main(["step", "island-genetics"])
+    for n in (1, 2, 3):
+        assert main(["revise", "island-genetics", "concepts", "--notes", f"round {n}"]) == DONE
+    assert main(["revise", "island-genetics", "concepts", "--notes", "again"]) == FAILED and "revised 3 times" in capsys.readouterr().out
+    assert main(["revise", "island-genetics", "concepts", "--notes", "again", "--force"]) == DONE
+
+
 def test_a_task_goes_back_to_its_agent_at_most_twice(data, capsys):
     new_job()
     assert main(["reset", "island-genetics", "pack"]) == DONE and "round trip 1 of 2" in capsys.readouterr().out

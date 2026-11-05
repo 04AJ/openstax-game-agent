@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import threading
 from dataclasses import asdict
 from pathlib import Path
@@ -271,6 +272,8 @@ class Runner:
                 engine_entry = self.library.put_engine(made.manifest, "draft", files=made.files)
                 report["outputs"]["engine"] = engine_entry.ref()
                 detail = {"engine": engine_entry.ref(), "simulated_games": made.report.games}
+            else:
+                _write_engine(folder / "engine", made.manifest, made.files)  # for the screen review (run-pipeline screen)
             record(stage, "ok", warnings=warnings, attempts=made.attempts, usage=made.usage, detail=detail)
             stage = "pack"
             start(stage)
@@ -396,3 +399,13 @@ def _alive(pid: int) -> bool:
 
 def _write(path: Path, data: Any) -> None:
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+
+
+def _write_engine(folder: Path, manifest: dict[str, Any], files: dict[str, bytes]) -> None:
+    """A rehearsal's engine, as the library would hold it (its screen built in ui/dist), replacing the last one."""
+    shutil.rmtree(folder, ignore_errors=True)
+    for rel, data in files.items():
+        target = folder / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+    _write(folder / "manifest.json", manifest)

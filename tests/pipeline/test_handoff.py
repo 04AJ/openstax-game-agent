@@ -261,6 +261,58 @@ def test_the_agents_own_fixes_before_passing_are_not_edits(tmp_path):
     assert llm.edited() == []
 
 
+# --------------------------------------------------------------------------- a reviewer's revisions
+
+
+def test_a_revision_sends_a_passed_response_back_to_its_agent(tmp_path):
+    llm = HandoffLLM(tmp_path)
+    with pytest.raises(ValueError, match="hasn't passed"):
+        llm.request_revision("demo", "Make it bigger.")
+    answer(tmp_path, {"n": 1})
+    ask(llm)
+    llm.request_revision("demo", "Make it bigger.")
+    assert "Make it bigger." in (tmp_path / "demo.revision.md").read_text(encoding="utf-8")
+    with pytest.raises(AwaitingDocument):  # unchanged: still waiting for the agent
+        ask(llm)
+    assert "demo.revision.md" in (tmp_path / "demo.task.md").read_text(encoding="utf-8")
+
+    answer(tmp_path, {"n": 4})  # the agent's revision
+    done = ask(llm)
+    assert done.data == {"n": 4, "filled": True} and done.attempts[-1].stop_reason == "end_turn"
+    assert llm.edited() == [] and not llm.passed("demo").get("revising")  # the agent's, not a person's edit
+    assert not (tmp_path / "demo.revision.md").exists()
+    answer(tmp_path, {"n": 6})  # a change after the revision passed is a person's again
+    ask(llm)
+    assert llm.edited() == ["demo"]
+
+
+def test_a_revision_that_fails_is_an_attempt(tmp_path):
+    llm = HandoffLLM(tmp_path)
+    answer(tmp_path, {"n": 1})
+    ask(llm)
+    llm.request_revision("demo", "Use a negative number.")
+    answer(tmp_path, {"n": -3})
+    with pytest.raises(DocumentRejected):
+        ask(llm)
+    assert (tmp_path / "demo.response-1.json").is_file() and (tmp_path / "demo.revision.md").is_file()
+    assert "n must be positive" in (tmp_path / "demo.feedback.md").read_text(encoding="utf-8")
+    with pytest.raises(AwaitingDocument):
+        ask(llm)
+    answer(tmp_path, {"n": 3})
+    assert ask(llm).data["n"] == 3 and llm.edited() == [] and not (tmp_path / "demo.revision.md").exists()
+
+
+def test_a_persons_edit_is_not_sent_for_revision(tmp_path):
+    llm = HandoffLLM(tmp_path)
+    answer(tmp_path, {"n": 1})
+    ask(llm)
+    answer(tmp_path, {"n": 2})
+    ask(llm)
+    with pytest.raises(ValueError, match="a person edited"):
+        llm.request_revision("demo", "Change it.")
+    assert not (tmp_path / "demo.revision.md").exists()
+
+
 # --------------------------------------------------------------------------- stop and resume
 
 

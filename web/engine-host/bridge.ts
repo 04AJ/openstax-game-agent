@@ -17,10 +17,13 @@ export interface EngineView {
   round: number;
   rounds: number;
   over: boolean;
+  /** Who won, once the game is over: "student", "opponent", "tie", or null. */
+  winner?: string | null;
   rules: Record<string, number | string>;
   cer: { mode: "off" | "optional" | "mandatory"; min_chars: number; bonus: number };
   section: { number: string; title: string };
   scores: { student: number; opponent: number };
+  opponent?: { mode: string; label: string };
   student_moves: Record<string, unknown>[];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   state: any;

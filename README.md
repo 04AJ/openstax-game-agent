@@ -81,7 +81,7 @@ flowchart TB
     CD(["Checkpoint: you review the design"])
     EG["engine-generator skill"]
     V2{{"Sandbox gates and screen build"}}
-    C2(["Checkpoint: you review the engine"])
+    C2(["Checkpoint: you review the engine and its screen"])
     PB["pack-builder skill"]
     V3{{"validate_pack or the engine's gates"}}
     SAVE[("run-pipeline save: library drafts and a run")]
@@ -119,7 +119,8 @@ It is the server diagram with three differences: each purple box is an **agent s
 
 What the skill flow adds around the agents:
 
-- **Checkpoints.** `/game-pipeline` stops for you after the concept map (choose concepts), after any generated adapters (approve each in `packs/adapters/bio2e/registry.json`), after the design, and after a new engine.
+- **Checkpoints.** `/game-pipeline` stops for you after the concept map (choose concepts), after any generated adapters (approve each in `packs/adapters/bio2e/registry.json`), after the design, and after a new engine and its screen.
+- **Screen review.** Generated screens are built with the screen kit (`web/engine-host/kit.tsx`), so they look like Founders. Before saving, `run-pipeline screen <job> --serve` shows the screen at every move of an example game; `/game-pipeline` opens it in the browser, shows you screenshots, and sends the changes you ask for back to the engine generator (`run-pipeline revise`).
 - **Stop and resume.** `run-pipeline step <job> --stop-after <stage>` stops once a stage passes; the next `step` checks every earlier document again before it moves on.
 - **Your edits are kept.** Edit any document after it passed and `step` re-checks it and keeps it; no agent rewrites it. If your edit fails a check, the problems come back to you (`EDITED`), not to the agent.
 - **Every fact.** Validation warns about each cited paragraph no fact quotes, and the concept mapper and adapter writer reread passages with `skills/concept-mapper/scripts/show_passages.py` and `list_adapters.py` instead of the whole task file.
@@ -219,7 +220,7 @@ Open the repository in Claude Code and run `/game-pipeline` (or `/game-research`
 /game-pipeline Make a Founders game for section 12.2 called "Island Founders"
 ```
 
-The orchestrator stops at each checkpoint (concepts, adapters, design, engine) for your choice. `.venv/Scripts/run-pipeline` underneath has the same steps by hand: `new`, `step`, `concepts`, `adapters`, `design`, `reset`, `save`. A run that needs a generated adapter can be saved, but its game can't be approved until a person sets `"approved": true` for the adapter. See [Running the agents in Claude Code](docs/agents.md#running-the-agents-in-claude-code).
+The orchestrator stops at each checkpoint (concepts, adapters, design, engine, screen) for your choice. `.venv/Scripts/run-pipeline` underneath has the same steps by hand: `new`, `step`, `concepts`, `adapters`, `design`, `screen`, `revise`, `reset`, `save`. A run that needs a generated adapter can be saved, but its game can't be approved until a person sets `"approved": true` for the adapter. See [Running the agents in Claude Code](docs/agents.md#running-the-agents-in-claude-code).
 
 ### How to play
 

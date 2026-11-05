@@ -11,7 +11,9 @@ design-scouted, engine, pack, fit, research, instructions):
     <task>.attempts.json      every failed attempt and its problems
     <task>.searched.json      research and scout: every URL Claude Code's web searches returned
     <task>.response-<n>.json  the failed responses, kept for reference
-    <task>.passed.json        the hash of the response that passed, and whether a person edited it
+    <task>.passed.json        the hash of the response that passed, whether a person edited it, and
+                              whether its agent is revising it
+    <task>.revision.md        a reviewer's changes to a response that passed (request_revision)
 
 `generate` runs the agent's own `check` on the response, so every check, and every field the
 pipeline fills in, is the same as on the API. A string value too long to write inside JSON
@@ -27,6 +29,10 @@ inlined) is recorded. If the response changes after that, a person edited it: it
 again and kept. If it passes, it is marked as edited, so nothing asks its agent to rewrite it;
 if it fails, EditRejected names the problems for the person, and the file is left as they
 wrote it (it is not moved aside, and it costs no attempt).
+
+A reviewer can send a response that passed back to its agent (`request_revision`, for the screen
+review): until the response changes, the task waits for its agent again; the changed response is
+the agent's next attempt, checked as usual, and once it passes the revision is done.
 """
 
 from __future__ import annotations
@@ -102,9 +108,15 @@ class HandoffLLM:
         data, issues = self._load(response)
         digest = _digest(data) if data is not None and not issues else None
         passed = self.passed(task)
-        # Changed since it passed: a person's edit. Once edited, it stays theirs (even if an earlier
-        # document changes and it no longer passes, it is never moved aside or sent to the agent).
-        edited = passed is not None and (digest != passed["sha256"] or bool(passed.get("edited")))
+        revising = bool(passed and passed.get("revising"))
+        if revising and digest == passed["sha256"]:
+            # A reviewer asked for changes (<task>.revision.md) and the response hasn't changed yet.
+            self._write_task(task, system, prompt, schema, searching=bool(tools))
+            raise AwaitingDocument(task, attempts)
+        # Changed since it passed: a person's edit (unless its agent is revising it). Once edited, it
+        # stays theirs (even if an earlier document changes and it no longer passes, it is never
+        # moved aside or sent to the agent).
+        edited = not revising and passed is not None and (digest != passed["sha256"] or bool(passed.get("edited")))
         if data is not None and not issues:
             if on_response:
                 on_response(self._search_results(task))  # research: what the searches returned, before check
@@ -125,6 +137,7 @@ class HandoffLLM:
             on_attempt(attempt)
         if not issues:
             self.path(task, "feedback.md").unlink(missing_ok=True)
+            self.path(task, "revision.md").unlink(missing_ok=True)  # a revision that passes is done
             _write_json(self.path(task, "passed.json"), {"sha256": digest, "edited": bool(passed and passed.get("edited"))})
             return Generated(data, [*attempts, attempt], structured=False)
 
@@ -149,6 +162,22 @@ class HandoffLLM:
         file = self.path(task, "passed.json")
         return json.loads(file.read_text(encoding="utf-8")) if file.is_file() else None
 
+    def request_revision(self, task: str, notes: str) -> None:
+        """Send a response that passed back to its agent with a reviewer's notes (the screen review).
+        The agent changes it, and `generate` checks the new response as the agent's attempt, not as
+        a person's edit. Raises ValueError if it hasn't passed, or a person edited it."""
+        passed = self.passed(task)
+        if passed is None:
+            raise ValueError(f"{task} hasn't passed yet, so there is nothing to revise")
+        if passed.get("edited"):
+            raise ValueError(f"a person edited {task}.response.json; changes to it are theirs to make")
+        self.path(task, "revision.md").write_text(
+            f"# Revision requested: {task}\n\nA reviewer looked at the response that passed and asked for these changes. "
+            "Make every one of them and keep everything else as it is, then check it again.\n\n" + notes.strip() + "\n",
+            encoding="utf-8", newline="\n",
+        )
+        _write_json(self.path(task, "passed.json"), {**passed, "revising": True})
+
     def edited(self) -> list[str]:
         """Tasks whose passing response a person edited."""
         return sorted(p.name[: -len(".passed.json")] for p in self.folder.glob("*.passed.json") if json.loads(p.read_text(encoding="utf-8")).get("edited"))
@@ -169,6 +198,13 @@ class HandoffLLM:
             'A long string value (a source file) may be written to its own file in this folder and given as '
             '`{"$file": "<file name>"}` instead.',
         ]
+        if self.path(task, "revision.md").is_file():
+            lines += [
+                "",
+                f"Your response passed, and a reviewer asked for changes: make every change in `{task}.revision.md`, keeping "
+                f"everything else as it is. Start from the files you wrote; `{task}.response.json` is the last response "
+                f"(or the newest `{task}.response-<n>.json`, if a revision failed its checks). Then write the complete document again.",
+            ]
         if self.path(task, "feedback.md").is_file():
             lines += ["", f"Your last response failed its checks: fix every problem in `{task}.feedback.md`, then write the complete document again."]
         if searching:

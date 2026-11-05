@@ -11,7 +11,9 @@ is given, the UI build. Every problem goes back to Claude for the next attempt.
 
 Claude follows two complete reference engines written the same way: games/examples/cycle_sprint
 (answers from the section's textbook facts) and games/examples/punnett_duel (answers from the
-genetics calculator), plus the BaseGame, EnginePack, facts, and grounding contracts. An engine
+genetics calculator), plus the BaseGame, EnginePack, facts, and grounding contracts. Screens are
+built with the screen kit (web/engine-host/kit.tsx and kit.css, Founders' look), and Punnett
+Duel's screen is the reference for them. An engine
 takes its answers from the pack's facts, from a calculator, or both; the concept map shows which
 the section offers.
 
@@ -47,6 +49,8 @@ EXAMPLES = {  # reference engines: answers from textbook facts, and from a calcu
     "punnett-duel": ROOT / "games/examples/punnett_duel",
 }
 CONTRACTS = ("core/engine_base.py", "core/engine_pack.py", "core/facts.py", "core/grounding.py")
+SCREEN_KIT = "web/engine-host/kit.tsx"  # what every generated screen is built with (kit.css styles it)
+SCREEN_REFERENCE = "punnett-duel"  # the reference screen; the other reference engine's screen is plain
 
 DOCUMENT_SCHEMA = {
     "type": "object",
@@ -236,12 +240,16 @@ def _write(folder: Path, files: dict[str, bytes]) -> None:
 
 
 def _reference_block() -> str:
-    """Stable reference material (cached): the calculators, the contracts, and both reference engines."""
+    """Stable reference material (cached): the calculators, the contracts, the screen kit, and both
+    reference engines (with Punnett Duel's screen, the reference screen built with the kit)."""
     parts = ["<calculators>\n" + json.dumps(calculators.describe(), indent=1) + "\n</calculators>"]
     for rel in CONTRACTS:
         parts.append(f'<contract file="{rel}">\n' + (ROOT / rel).read_text(encoding="utf-8") + "\n</contract>")
+    parts.append(f'<screen_kit file="{SCREEN_KIT}">\n' + (ROOT / SCREEN_KIT).read_text(encoding="utf-8") + "\n</screen_kit>")
     for name, folder in EXAMPLES.items():
         for rel in ("manifest.json", "engine.py", "pack.schema.json", "example-pack.json", "ui/Game.tsx"):
+            if rel == "ui/Game.tsx" and name != SCREEN_REFERENCE:
+                continue
             path = folder / rel
             if path.is_file():
                 parts.append(f'<reference_engine name="{name}" file="{rel}">\n' + path.read_text(encoding="utf-8") + "\n</reference_engine>")

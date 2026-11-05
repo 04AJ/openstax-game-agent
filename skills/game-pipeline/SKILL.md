@@ -27,7 +27,7 @@ Run the command as `.venv/Scripts/run-pipeline` on Windows (`.venv/bin/run-pipel
 | 3 | concepts | the **concept-mapper** skill | `concepts.response.json` | `validate_concepts` |
 | 3a | adapters (only for concepts marked `needs_adapter`) | the **adapter-writer** skill, one task per adapter | `adapter-<name>.response.json`; the pipeline saves the adapter to `packs/adapters/bio2e/`, unapproved | the adapter gate (every textbook check, twice; no copied answers) |
 | 3b | design (a new kind of game only) | Xinghe's **concept-game-mapper** skill, with his **game-idea-scout** as its fallback | `design.response.json` (then `scout.response.json` and `design-scouted.response.json` if the pool has no fit) | `validate_design` (selection rule, every level's concept and answer in the concept map, scope), a pool or scout card, only the selected concepts, sources from the scout's own searches |
-| 4 | engine (a new kind of game only) | the **engine-generator** skill, building to the design's levels | `engine.response.json`, `engine.py`, `Game.tsx` | static checks, the sandbox gates, the screen build |
+| 4 | engine (a new kind of game only) | the **engine-generator** skill, building to the design's levels, its screen with the screen kit | `engine.response.json`, `engine.py`, `Game.tsx` | static checks, the sandbox gates, the screen build; then the user, in the screen review |
 | 5 | pack (an existing engine only; a new engine's example pack is the pack) | the **pack-builder** skill | `pack.response.json` | `validate_pack`, or the engine's own gates |
 | 6 | save | `run-pipeline save` | a run, and draft engine, pack and game in the library | every check again |
 
@@ -50,8 +50,29 @@ Run the command as `.venv/Scripts/run-pipeline` on Windows (`.venv/bin/run-pipel
 5. **Checkpoint: adapters.** When the adapters stage passes (`step` lists each adapter as accepted, reused, rejected or skipped), run `run-pipeline adapters <job>` and show the user each adapter, its file, and the adapter-writer's report. A rejected or skipped adapter isn't a failure: its concepts stay facts-only. The run may go on with unapproved adapters: the game can be previewed, but neither its pack nor the game can be approved until a person approves each adapter, by reading its code against the cited passages and setting `"approved": true` and `"approved_by"` in `packs/adapters/bio2e/registry.json`. That is the user's job, never yours.
 6. **Checkpoint: the design** (a new kind of game). When `design` passes, run `run-pipeline design <job>` and show the user the mechanic, why it fits, the scores, the shortcuts it closes, the levels with their mastery evidence, and the time, with the mapper's report (and the scout's cards, if it ran). Wait: the engine generator builds to this design.
 7. **Checkpoint: a new engine.** When `engine` passes, show the user the engine-generator's report (the gameplay as built, the moves, the example game) and wait.
-8. **Repeat 2–3** until `step` prints `READY`.
-9. **Save:** `run-pipeline save <job>`. On `FAILED`, report the stage and its problems.
+8. **Checkpoint: the screen** (a new kind of game). No check can tell whether a screen looks good, so the user sees it before anything is saved. See **The screen review** below. Go on only when the user approves the screen.
+9. **Repeat 2–3** until `step` prints `READY`.
+10. **Save:** `run-pipeline save <job>`. On `FAILED`, report the stage and its problems.
+
+## The screen review
+The screen should look and play like Founders: it is built with the screen kit (`web/engine-host/kit.tsx`), and Punnett Duel's screen is the reference.
+
+1. **Make the review page** and serve it, in the background (Bash `run_in_background`): `run-pipeline screen <job> --serve`. It plays an example game in the sandbox and prints one snapshot per move (`0. Start`, `1. After move 1: <move>`, ..., the game over) and the address, `http://127.0.0.1:8765/`. `NO SCREEN` means Node.js is missing: tell the user the game will play in the generic view, and skip the review.
+2. **Open it in the built-in browser** with `?step=<n>&sandbox=off` (the built-in browser blocks sandboxed frames; the user's own browser doesn't need it). The frame is the play page's, 900 × 760. Set the viewport to about 1400 × 900, and wait about two seconds after each change before a screenshot: panels fade in.
+3. **Look at it as a student would**, in light mode and in dark mode (the browser's color scheme), at the start, after a move with a result (right and wrong, if the game has both), and at the game over, then at `&width=640` once. Use it too: click something on the board, choose an answer, and press the main button. The page's log must say **legal** for each action; `NOT a legal move` is a bug in the screen.
+4. **Check it against the Screen design rules** in [engine-generator/prompt.md](../engine-generator/prompt.md). The common faults:
+   - it is a form, not a game: no board, or a board with nothing to click;
+   - it doesn't fit the frame (a scrollbar, cut-off parts) or wastes it (a tiny board in a big frame);
+   - text runs out of its shape, overlaps, or can't be read in dark mode;
+   - colors without labels or a legend, hex colors instead of the kit's, more than one color per category;
+   - the HUD, the coach line, or the last move's result is missing; the game over shows nothing;
+   - it shows an answer before the student is graded.
+5. **Show the user** the screenshots (they can also watch the browser pane), with your notes, and ask whether to approve the screen or what to change. Wait for their answer.
+6. **To change it**, write the user's changes, with your concrete notes, as one list: `run-pipeline revise <job> engine --notes "<changes>"` (or `--notes-file`). Then hand the `engine` task to the **engine-generator** with this prompt:
+   > Follow the `engine-generator` skill: read `skills/engine-generator/SKILL.md` in full and do what it says. Job: `<job>`, in `<job folder>`. A reviewer asked for changes to the engine that passed: they are in `engine.revision.md`. Make them, keep everything else as it is, and check with `.venv/Scripts/run-pipeline step <job>` until the engine stage passes again. Write nothing for any other task. Reply with the skill's Report.
+
+   When it passes, review it again from 1 (stop the old server first). Send only what the user asked for, or what breaks a rule above; never ask for changes to the rules or answers here. `revise` allows three rounds per task: after that, stop and report.
+7. **Stop the server** when the review is done.
 
 ## When a check fails: send it back to the owner
 A task belongs to the agent skill that wrote it. When a stage fails because of an earlier document, find the owner and send the problem there:
@@ -86,6 +107,7 @@ A person may edit any response after it passed (a fact's quote, a design's level
 Stop and report when:
 - `step` exits 4 (`EDITED`): a person's edit fails its checks, and only they decide how to fix it;
 - `reset` refuses a third round trip for the same task;
+- `revise` refuses a fourth round of screen changes;
 - `step` or `save` exits 3: the section can't be extracted, the engine doesn't exist, or a task is out of attempts;
 - the concept map leaves fewer than two playable concepts, or Founders has fewer than two calculator concepts;
 - the concept-game-mapper returns `no_match`, even after the game-idea-scout (`step` prints `FAILED: no mechanic fits`);
@@ -95,4 +117,4 @@ Stop and report when:
 A generated engine can't be approved without instructions on how to play; the engine-generator writes them. For an older engine without them, run `run-pipeline instructions <engine-id>`, then hand the `instructions` task to the **instructions-writer** skill the same way, telling it to check with `run-pipeline instructions <engine-id>`. The result is the engine's next draft version.
 
 ## Report
-Give the run id and its link (`http://127.0.0.1:8000/instructor/runs/<id>`), each stage with its attempts, the drafts saved (engine, pack, game with versions), each generated adapter with its approval status, and any warnings (for example an engine screen that wasn't built because Node.js is missing). End with what the user does next: approve any generated adapters in `packs/adapters/bio2e/registry.json` (after reading their code), start the server (`.venv/Scripts/python -m uvicorn server.main:app`), open the run, **Preview the game**, and **Approve all** so students see it.
+Give the run id and its link (`http://127.0.0.1:8000/instructor/runs/<id>`), each stage with its attempts, the screen review (rounds of changes, and what changed), the drafts saved (engine, pack, game with versions), each generated adapter with its approval status, and any warnings (for example an engine screen that wasn't built because Node.js is missing). End with what the user does next: approve any generated adapters in `packs/adapters/bio2e/registry.json` (after reading their code), start the server (`.venv/Scripts/python -m uvicorn server.main:app`), open the run, **Preview the game**, and **Approve all** so students see it.
