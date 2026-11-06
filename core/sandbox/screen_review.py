@@ -8,7 +8,7 @@ before the engine is saved (`run-pipeline screen <job>`, server/pipeline_cli.py)
    keeps the view the screen would get at the start and after every student move.
 2. `write_review` writes a review folder: the built screen (ui/dist) in game/, the recorded
    views and the section's passages in review.js, and index.html, which hosts the screen in the
-   same sandboxed iframe as the play page (900 x 760) and plays the page's part of the bridge.
+   same sandboxed iframe as the play page (1100 x 780) and plays the page's part of the bridge.
    Its controls step through the snapshots (?step=<n>, ?width=<px>; ?sandbox=off for browsers
    that block sandboxed frames, such as Claude Code's built-in browser). The screen's own buttons
    work as far as the screen goes (selecting, typing); an action it sends is logged, and marked
@@ -36,7 +36,7 @@ from .gates import write_pack_dir
 from .process import SandboxGame
 
 DEFAULT_PORT = 8765
-FRAME = {"width": 900, "height": 760}  # the play page's frame for an engine's screen (web/src/styles.css .engine-frame)
+FRAME = {"width": 1100, "height": 780}  # the play page's frame for an engine's screen (web/src/styles.css .engine-frame)
 
 
 def record_game(engine_dir: str | Path, pack: dict[str, Any], concepts: dict[str, Any], extract: dict[str, Any], seed: int = 0, max_moves: int = 60) -> list[dict[str, Any]]:
@@ -173,7 +173,7 @@ PAGE = """<!doctype html>
   const log = document.getElementById("log");
   document.getElementById("title").textContent = "Screen review: " + R.engine;
   R.shots.forEach((s, i) => select.add(new Option(i + ". " + s.label, String(i))));
-  for (const w of [R.frame.width, 640]) {
+  for (const w of [R.frame.width, 900, 640]) {
     const b = document.createElement("button");
     b.textContent = w + " px";
     b.dataset.width = String(w);

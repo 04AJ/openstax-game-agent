@@ -50,7 +50,7 @@ def test_the_review_folder(tmp_path, shots):
     script = (out / "review.js").read_text(encoding="utf-8")
     assert script.startswith("window.REVIEW = ") and "</" not in script.replace("<\\/", "")
     review = json.loads(script.removeprefix("window.REVIEW = ").rstrip().rstrip(";").replace("<\\/", "</"))
-    assert review["engine"] == "Punnett Duel" and review["frame"] == FRAME == {"width": 900, "height": 760}
+    assert review["engine"] == "Punnett Duel" and review["frame"] == FRAME == {"width": 1100, "height": 780}
     assert review["move_names"]["predict"] == "Predict" and len(review["shots"]) == len(shots)
     passage = EXTRACT["passages"][0]
     assert review["passages"][passage["id"]]["text"] == passage["text"]

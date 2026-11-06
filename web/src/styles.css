@@ -2497,6 +2497,7 @@ a {
 
 .engine-game {
   max-width: 1480px;
+  padding-top: 10px;
 }
 
 .engine-score {
@@ -2508,11 +2509,33 @@ a {
   justify-content: flex-end;
 }
 
+/* A slim header, so the game's screen gets the height. */
+.engine-head {
+  margin: 0 0 10px;
+}
+
+.engine-head h1 {
+  font-size: 1.35rem;
+}
+
+.engine-head p {
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+}
+
+.engine-head a.home-button {
+  padding: 3px 10px;
+  font-size: 0.8rem;
+}
+
+/* The game gets most of the width: about 1100 x 780 on a wide screen (core/sandbox/screen_review.py
+   FRAME, the size the engine generator designs for). The rival's explanations take a narrow
+   column beside it, as tall as the frame, and scroll. */
 .engine-layout {
+  --engine-frame-height: clamp(560px, calc(100vh - 110px), 780px);
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-  gap: 16px;
-  margin-top: 14px;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 14px;
   align-items: start;
 }
 
@@ -2530,8 +2553,26 @@ a {
 .engine-frame {
   display: block;
   width: 100%;
-  height: min(78vh, 760px);
+  height: var(--engine-frame-height);
   border: 0;
+}
+
+.engine-layout > .feed {
+  max-height: var(--engine-frame-height);
+  display: flex;
+  flex-direction: column;
+}
+
+.engine-layout > .feed > .feed-list {
+  max-height: none;
+  flex: 1;
+  min-height: 0;
+}
+
+@media (max-width: 980px) {
+  .engine-layout > .feed {
+    max-height: none;
+  }
 }
 
 .generic-engine {

@@ -1,0 +1,56 @@
+{
+  "kind": "adapter-registry",
+  "schema_version": "0.1",
+  "book": "bio2e",
+  "adapters": [
+    {
+      "name": "complementary_strand",
+      "file": "complementary_strand.py",
+      "description": "Predicts the complementary DNA strand of a given strand from specific base pairing (A with T, G with C): the paired base under each base, the opposite direction, and the complement written with its 5' and 3' ends labelled.",
+      "asks": [
+        "complementary_sequence",
+        "strand_direction",
+        "written_complement"
+      ],
+      "inputs": [
+        "sequence",
+        "direction"
+      ],
+      "used_by": [
+        {
+          "concept_map": "packs/adapters/bio2e/concepts/bio2e-14-3-1074368a09.concepts.json",
+          "concept": "complementary-strands"
+        }
+      ],
+      "generated": true,
+      "approved": true
+    },
+    {
+      "name": "replication_bands",
+      "file": "replication_bands.py",
+      "description": "The density-gradient bands of DNA grown in one nitrogen isotope and moved to another, after a number of rounds of semi-conservative, conservative or dispersive replication: which bands form, the fraction and percent of the DNA in each (including the hybrid, intermediate fraction), and the percent of the DNA's nitrogen that is the new isotope.",
+      "asks": [
+        "band_count",
+        "band_presence",
+        "band_percent",
+        "hybrid_fraction",
+        "isotope_percent"
+      ],
+      "inputs": [
+        "model",
+        "grown_in",
+        "moved_to",
+        "rounds"
+      ],
+      "used_by": [
+        {
+          "concept_map": "packs/adapters/bio2e/concepts/bio2e-14-3-1074368a09.concepts.json",
+          "concept": "meselson-stahl"
+        }
+      ],
+      "generated": true,
+      "approved": true,
+      "sample_field": "dna_fraction"
+    }
+  ]
+}

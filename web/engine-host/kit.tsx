@@ -119,9 +119,10 @@ export function Meter({ value, max, tone }: { value: number; max: number; tone?:
 }
 
 /**
- * The top bar: the game's name and section, both players with their scores, and the round.
- * `student` and `opponent` add a short line of stats under each name; `progress` adds meters
- * (a level, a track) under the round.
+ * The top bar, one slim line: both players with their scores, and the round. `student` and
+ * `opponent` add a short line of stats under each name; `progress` adds meters (a level, a
+ * track) beside the round. The play page above the screen already shows the game's name and
+ * section, so the HUD doesn't: `title` only names the screen for screen readers.
  */
 export function Hud({
   view,
@@ -131,20 +132,14 @@ export function Hud({
   progress = [],
 }: {
   view: EngineView;
-  title: string;
+  title?: string;
   student?: ReactNode;
   opponent?: ReactNode;
   progress?: { label: ReactNode; value: number; max: number }[];
 }) {
   const round = Math.min(view.round, view.rounds);
   return (
-    <header className="k-hud">
-      <div className="k-brand">
-        <h1>{title}</h1>
-        <span>
-          Biology 2e §{view.section.number} · {view.section.title}
-        </span>
-      </div>
+    <header className="k-hud" aria-label={title ? `${title}: scores and round` : "Scores and round"}>
       <div className="k-players">
         <Player side="student" name="You" score={view.scores.student} stats={student} />
         <span className="k-vs">vs</span>

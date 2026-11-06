@@ -130,7 +130,9 @@ export default function EngineGame({ gameDataId, preview = false }: { gameDataId
   return (
     <main className="page engine-game">
       {preview && <p className="preview-banner">Preview of a draft game. Students can't see it until it's approved.</p>}
-      <header className="page-head">
+      {/* A slim header: the game's own screen (its HUD) shows the scores and the round, so the
+          page gives the screen as much room as it can. Only the generic view shows them here. */}
+      <header className="page-head engine-head">
         <div>
           <h1>{view.game_data.title}</h1>
           <p className="muted">
@@ -138,20 +140,24 @@ export default function EngineGame({ gameDataId, preview = false }: { gameDataId
           </p>
         </div>
         <div className="engine-score">
-          <span>
-            Round {Math.min(view.round, view.rounds)} of {view.rounds}
-          </span>
-          <strong>
-            You {view.scores.student} · Rival {view.scores.opponent}
-          </strong>
+          {!view.engine_info.ui && (
+            <>
+              <span>
+                Round {Math.min(view.round, view.rounds)} of {view.rounds}
+              </span>
+              <strong>
+                You {view.scores.student} · Rival {view.scores.opponent}
+              </strong>
+            </>
+          )}
           <div className="engine-buttons">
             {view.how_to_play?.length > 0 && (
-              <button className="ghost" onClick={() => setHelp(true)}>
+              <button className="ghost small" onClick={() => setHelp(true)}>
                 ❓ How to play
               </button>
             )}
             <HomeButton />
-            <button className="ghost" disabled={busy} onClick={() => run(() => api.newEngineGame(gameDataId))}>
+            <button className="ghost small" disabled={busy} onClick={() => run(() => api.newEngineGame(gameDataId))}>
               ↻ New game
             </button>
           </div>

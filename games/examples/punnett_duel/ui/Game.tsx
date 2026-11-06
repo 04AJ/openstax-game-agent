@@ -53,8 +53,9 @@ interface State {
   candidates: string[];
 }
 
-// The board's coordinates: one row per cross on the table, drawn about life-size in the frame.
-const BOARD = { w: 500, top: 40, row: 112, gap: 12, pad: 16 };
+// The board's coordinates: one row per cross on the table. The board's column is about 700 px
+// wide, so one unit is about one pixel; three rows fit the frame's height (about 520 units).
+const BOARD = { w: 700, top: 44, row: 140, gap: 12, pad: 16 };
 
 /** One color per gene, the same for a gene all game. */
 function geneColor(gene: string): string {
@@ -76,22 +77,22 @@ function CrossCard({ cross, y, species, selected, disabled, onSelect }: { cross:
     >
       <rect className="k-hit" width={w} height={h} rx={16} fill={C.tile} stroke={C.tileLine} strokeWidth={1.5} />
       <rect width={12} height={h} rx={6} fill={geneColor(cross.gene)} />
-      <text x={26} y={24} fontSize={15} fontWeight={800}>
+      <text x={30} y={27} fontSize={17} fontWeight={800}>
         {cross.gene}
       </text>
-      <CreatureShape x={22} y={30} scale={0.6} title={`${species} parent ${cross.parent1}`} />
-      <text x={110} y={66} textAnchor="middle" fontSize={22} fontWeight={900} className="k-light">
+      <CreatureShape x={30} y={34} scale={0.85} title={`${species} parent ${cross.parent1}`} />
+      <text x={152} y={86} textAnchor="middle" fontSize={26} fontWeight={900} className="k-light">
         ×
       </text>
-      <CreatureShape x={126} y={30} scale={0.6} flip title={`${species} parent ${cross.parent2}`} />
-      <Tag x={58} y={96} text={cross.parent1} color={C.tileAlt} size={11} />
-      <Tag x={162} y={96} text={cross.parent2} color={C.tileAlt} size={11} />
-      <line x1={214} x2={214} y1={16} y2={h - 16} stroke={C.tileLine} strokeWidth={1.5} />
-      <text x={232} y={30} fontSize={13} className="k-light">
+      <CreatureShape x={172} y={34} scale={0.85} flip title={`${species} parent ${cross.parent2}`} />
+      <Tag x={80} y={120} text={cross.parent1} color={C.tileAlt} size={13} />
+      <Tag x={222} y={120} text={cross.parent2} color={C.tileAlt} size={13} />
+      <line x1={300} x2={300} y1={18} y2={h - 18} stroke={C.tileLine} strokeWidth={1.5} />
+      <text x={322} y={42} fontSize={15} className="k-light">
         How likely is an offspring
       </text>
-      <TextLines x={232} y={52} text={`with ${cross.phenotype}?`} max={22} size={16} weight={800} lineHeight={19} />
-      <text x={232} y={h - 10} fontSize={12} fontWeight={700} className={selected ? undefined : "k-light"} style={selected ? { fill: C.accent } : undefined}>
+      <TextLines x={322} y={70} text={`with ${cross.phenotype}?`} max={28} size={20} weight={800} lineHeight={24} />
+      <text x={322} y={h - 16} fontSize={14} fontWeight={700} className={selected ? undefined : "k-light"} style={selected ? { fill: C.accent } : undefined}>
         {selected ? "✓ Selected: predict it on the right" : disabled ? "" : "Click to predict"}
       </text>
     </Target>
@@ -140,7 +141,7 @@ export default function Game({ view, act, busy, error }: GameProps) {
       {!view.over && (
         <>
           <Board width={BOARD.w} height={height} label="Crosses on the table">
-            <text x={BOARD.pad} y={26} fontSize={13} className="k-light">
+            <text x={BOARD.pad} y={29} fontSize={15} className="k-light">
               Pick one cross to predict. The rival takes one of the others.
             </text>
             {state.table.map((c, i) => (
@@ -193,7 +194,7 @@ export default function Game({ view, act, busy, error }: GameProps) {
     <Panel title="Predict" note={cross.gene}>
       <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 4 }}>
         <Creature size={92} label={`parent ${cross.parent1}`} />
-        <strong style={{ fontSize: "1.3rem", color: C.muted }}>×</strong>
+        <strong style={{ fontSize: "1rem", color: C.muted }}>×</strong>
         <Creature size={92} flip label={`parent ${cross.parent2}`} />
       </div>
       <p style={{ textAlign: "center", margin: "2px 0 10px" }}>

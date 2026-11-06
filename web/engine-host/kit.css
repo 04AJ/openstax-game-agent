@@ -180,9 +180,10 @@ textarea:focus {
   animation: k-fade 0.25s ease;
 }
 
+/* The board gets two thirds of the frame; the side panel holds the controls. */
 .k-main {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(250px, 1fr);
+  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
   gap: 12px;
   align-items: start;
 }
@@ -236,15 +237,17 @@ textarea:focus {
 
 /* ------------------------------------------------------------------ hud */
 
+/* One slim line: the players on the left, the round (and any meters) on the right. The play
+   page shows the game's name and section above the screen. */
 .k-hud {
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: 10px 16px;
+  grid-template-columns: 1fr auto;
+  gap: 6px 16px;
   align-items: center;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 8px 14px;
+  padding: 5px 12px 5px 6px;
   box-shadow: var(--shadow);
 }
 
@@ -254,25 +257,9 @@ textarea:focus {
   }
 }
 
-.k-brand h1 {
-  margin: 0;
-  font-size: 1.3rem;
-  letter-spacing: -0.01em;
-  background: linear-gradient(135deg, #f08c00, #e5484d 50%, #7c4dff);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.k-brand span {
-  font-size: 0.75rem;
-  color: var(--muted);
-}
-
 .k-players {
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 8px;
   flex-wrap: wrap;
 }
@@ -348,10 +335,11 @@ textarea:focus {
 }
 
 .k-progress {
-  display: grid;
-  gap: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 16px;
   font-size: 0.8rem;
-  min-width: 180px;
 }
 
 .k-meter-row {
@@ -359,6 +347,7 @@ textarea:focus {
   grid-template-columns: auto 1fr;
   align-items: center;
   gap: 8px;
+  min-width: 150px;
 }
 
 .k-meter {
@@ -558,10 +547,14 @@ textarea:focus {
 
 /* ------------------------------------------------------------------ the board (SVG) */
 
+/* The board fills its column and scales its coordinates to it, but never grows taller than the
+   frame leaves room for (the HUD, the coach line and the panel's head take about 230 px), so a
+   screen doesn't scroll: a tall board is scaled down to fit, centered in its width. */
 .k-board {
   display: block;
   width: 100%;
   height: auto;
+  max-height: max(320px, calc(100vh - 230px));
   border-radius: 14px;
 }
 
