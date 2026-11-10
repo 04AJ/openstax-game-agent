@@ -4,6 +4,7 @@ import { ApiError, api } from "../api";
 import Citations from "../components/Citations";
 import { Walkthrough } from "../components/HowToPlay";
 import { SourceBadge } from "../components/OpponentFeed";
+import { TipPopup, useTips } from "../components/Tips";
 import type { EngineGameView, EventSource, Explanation } from "../types";
 
 /** The game in progress for one game data entry, so each entry resumes separately. */
@@ -73,12 +74,16 @@ export default function EngineGame({ gameDataId, preview = false }: { gameDataId
     run(() => (saved ? api.getEngineGame(saved).then((g) => (g.game_data?.id === gameDataId ? g : fresh()), fresh) : fresh()));
   }, [gameDataId, run]);
 
+  const tips = useTips({ scope: view?.engine_info.id ?? gameDataId, tips: view?.tips, events: view?.events, gameId: view?.id, paused: help, preview });
+  const onMove = tips.onMove;
+
   const act = useCallback(
     (action: Record<string, unknown>) => {
       const current = viewRef.current;
+      onMove(action.type);
       if (current) run(() => api.actEngine(current.id, action));
     },
-    [run],
+    [run, onMove],
   );
 
   // A student's first game on an engine opens its instructions.
@@ -216,6 +221,7 @@ export default function EngineGame({ gameDataId, preview = false }: { gameDataId
 
       <footer>{view.license.attribution}</footer>
       {help && view.how_to_play?.length > 0 && <Walkthrough steps={view.how_to_play} onClose={closeHelp} />}
+      <TipPopup text={tips.current} onClose={tips.dismiss} onTurnOff={tips.turnOff} />
     </main>
   );
 }

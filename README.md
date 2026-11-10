@@ -224,7 +224,7 @@ The orchestrator stops at each checkpoint (concepts, adapters, design, engine, s
 
 ### How to play
 
-A four-card **❓ How to play** walkthrough opens the first time; reopen it from the top bar.
+A three-card **❓ How to play** walkthrough (the goal and the controls) opens the first time; reopen it from the top bar. While you play, a 💡 tip explains each move the first time you make it.
 
 1. **Pick two colonies with the same trait** from **Your colonies**. The breeding lab opens. Animals that look the same can have different genotypes.
 2. **Guess each parent's genotype.**

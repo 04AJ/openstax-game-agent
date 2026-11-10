@@ -7,11 +7,15 @@ export interface WalkthroughStep {
   art?: ReactNode;
 }
 
-/** Founders' own illustrated steps. Every other engine's come from its manifest (core/instructions.py). */
+/**
+ * Founders' own illustrated startup steps: the goal, then the controls (the same short format as
+ * every engine's how_to_play; core/instructions.py). The rest comes as tips while playing
+ * (components/Tips.tsx, from Founders' manifest in games/builtins.py).
+ */
 const STEPS: WalkthroughStep[] = [
   {
-    title: "Settle the island",
-    body: "You and an AI rival each start with a few shorehopper colonies. Each habitat only accepts one look. Tall Grass, for example, only takes short tails. A settled colony that fits its habitat produces supplies every round.",
+    title: "Your goal",
+    body: "Settle the island with colonies that fit their habitats, and outscore your rival.",
     art: (
       <div className="howto-art">
         <Critter phenotype="short tail" size={110} highlight />
@@ -21,7 +25,7 @@ const STEPS: WalkthroughStep[] = [
   },
   {
     title: "Pick two parents",
-    body: "To expand, breed two of your colonies with the same trait. Animals that look alike can still carry different alleles, so first guess each parent's genotype. A test cross can reveal hidden alleles.",
+    body: "Click two of your colonies with the same trait to open the breeding lab.",
     art: (
       <div className="howto-art row">
         <Critter phenotype="long tail" size={90} highlight />
@@ -31,26 +35,14 @@ const STEPS: WalkthroughStep[] = [
     ),
   },
   {
-    title: "Predict with a Punnett square",
-    body: "Each parent passes on one allele. Fill in every box of the Punnett square with the look that offspring would have. The game counts your boxes into a predicted ratio, such as 3 long : 1 short.",
+    title: "Fill in the Punnett square",
+    body: "Guess each parent's genotype, tap each box to choose its look, then click Breed and settle.",
     art: (
       <div className="howto-art grid">
         <Critter phenotype="long tail" size={56} />
         <Critter phenotype="long tail" size={56} />
         <Critter phenotype="long tail" size={56} />
         <Critter phenotype="short tail" size={56} highlight />
-      </div>
-    ),
-  },
-  {
-    title: "Breed, then learn from the rival",
-    body: "If your prediction is right, you earn bonus supplies. If it's wrong, your rival gets paid and contests the settlement. Either way, the rival explains the real cross and cites the textbook. Write a claim, evidence, and reasoning to earn +1 more. Highest score after 16 rounds wins.",
-    art: (
-      <div className="howto-art">
-        <div className="baby-pop">
-          <Critter phenotype="short tail" size={110} highlight />
-        </div>
-        <span className="howto-caption">🎉 Correct prediction! +2</span>
       </div>
     ),
   },
@@ -93,10 +85,16 @@ export function Walkthrough({ steps, onClose }: { steps: WalkthroughStep[]; onCl
           ))}
         </div>
         <div className="modal-actions">
-          {i > 0 && (
+          {i > 0 ? (
             <button className="ghost" onClick={() => setI(i - 1)}>
               ← Back
             </button>
+          ) : (
+            !last && (
+              <button className="ghost" onClick={onClose}>
+                Skip
+              </button>
+            )
           )}
           <button className="big" onClick={() => (last ? onClose() : setI(i + 1))} autoFocus>
             {last ? "Start playing" : "Next →"}

@@ -7,6 +7,7 @@ import Colonies from "./components/Colonies";
 import HabitatGuide from "./components/HabitatGuide";
 import HexDetail from "./components/HexDetail";
 import HowToPlay from "./components/HowToPlay";
+import { TipPopup, useTips } from "./components/Tips";
 import HomeButton from "./components/HomeButton";
 import Hud from "./components/Hud";
 import OpponentFeed from "./components/OpponentFeed";
@@ -15,7 +16,7 @@ import type { GameEvent, GameView, OpponentMode } from "./types";
 
 /** The game in progress for one game data entry, so each entry resumes separately. */
 const gameKey = (gameDataId: string) => `founders.game.${gameDataId}`;
-const HOWTO_KEY = "founders.howto-seen";
+const HOWTO_KEY = "founders.howto-seen.short"; // the short walkthrough: students who saw the long one see it once
 const OPPONENT_KEY = "founders.opponent";
 
 function preferredOpponent(): OpponentMode {
@@ -56,6 +57,7 @@ export default function FoundersGame({ gameDataId }: { gameDataId: string }) {
   const [results, setResults] = useState<GameEvent[] | null>(null);
   const [help, setHelp] = useState(() => !stored(HOWTO_KEY));
   const labRef = useRef<HTMLDivElement>(null);
+  const tips = useTips({ scope: "founders", tips: view?.tips, events: view?.events, gameId: view?.id, paused: help || Boolean(results?.length) });
 
   const run = useCallback(async (work: () => Promise<GameView>) => {
     setBusy(true);
@@ -102,6 +104,7 @@ export default function FoundersGame({ gameDataId }: { gameDataId: string }) {
   async function act(action: Record<string, unknown>) {
     if (!view) return;
     const lastSeq = view.events[view.events.length - 1]?.seq ?? 0;
+    tips.onMove(action.type);
     const next = await run(() => api.act(view.id, action));
     if (next && action.type !== "trade") {
       setSelected([]);
@@ -233,6 +236,7 @@ export default function FoundersGame({ gameDataId }: { gameDataId: string }) {
 
       {results && results.length > 0 && <ResultModal view={view} events={results} onClose={() => setResults(null)} />}
       {help && <HowToPlay onClose={closeHelp} />}
+      <TipPopup text={tips.current} onClose={tips.dismiss} onTurnOff={tips.turnOff} />
     </main>
   );
 }

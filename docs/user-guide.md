@@ -33,7 +33,7 @@ Your game is saved in the browser: if you close the tab and come back to the sam
 
 ### Playing Founders
 
-Founders works the same way in every game built on it: breed colonies, predict the offspring with a Punnett square, and settle habitats. A short **❓ How to play** walkthrough opens the first time (reopen it from the top bar), and the [README](../README.md#how-to-play) explains every move. What changes from game to game is the content (the species, its traits, and the habitats) and the settings your instructor chose:
+Founders works the same way in every game built on it: breed colonies, predict the offspring with a Punnett square, and settle habitats. A three-card **❓ How to play** walkthrough (the goal and the controls) opens the first time (reopen it from the top bar), tips explain each move the first time you make it, and the [README](../README.md#how-to-play) explains every move. What changes from game to game is the content (the species, its traits, and the habitats) and the settings your instructor chose:
 
 - **Game length and starting supplies** can differ. The top bar shows the current round out of the total.
 - **Explaining your thinking** (claim, evidence, reasoning) can be:
@@ -48,7 +48,7 @@ The rival explains every cross and cites the textbook. Click a citation to read 
 
 Your instructor can also create new kinds of games, each with its own rules and screen. They work the same way: the game's screen is in the middle, the top shows the round and the score, and the rival's explanations appear beside the screen with textbook citations you can click. If a game shows a list of moves instead of a screen, click a move to play it.
 
-Every game explains itself: the first time you play a kind of game, its **❓ How to play** steps open by themselves (the goal, your turn, scoring, the rival, and how to win, with this game's own numbers). Reopen them any time with **❓ How to play** at the top.
+Every game explains itself in short pop-ups. The first time you play a kind of game, two or three **❓ How to play** cards open: the goal, then the controls (click **Skip** to start straight away; reopen them any time with **❓ How to play** at the top). Then, while you play, a 💡 tip in the corner explains each move the first time you make it, what the rival just did, and your first wrong answer, with this game's own numbers. Each tip shows once; click **Got it** to close one, or **Turn off tips** to stop them.
 
 ## For instructors
 
@@ -91,7 +91,7 @@ The **Library** tab has four lists: **Game data**, **Packs**, **Settings**, and 
 
 A game can only be approved after its engine, pack, and settings versions are approved; if one isn't, the error names it.
 
-An engine can only be approved if it has instructions on how to play. Engines made before instructions were required show a red **no instructions** tag and an **Add instructions** button instead of **Approve**: Claude reads the engine's code and screen and writes the steps (a few cents, a few seconds), the same checks run, and the result is the engine's next draft version. Preview a game on it to read them, then approve the new version. This needs Claude credentials and a pack for the engine.
+An engine can only be approved if it has instructions on how to play. Engines made before instructions were required show a red **no instructions** tag and an **Add instructions** button instead of **Approve**. Engines whose instructions are the older, longer kind show an orange **long instructions** tag and a **Shorten instructions** button; students can still play them. Either way, Claude reads the engine's code and screen and writes the short tutorial and tips (a few cents, a few seconds), the same checks run, and the result is the engine's next draft version. Preview a game on it to read them, then approve the new version. This needs Claude credentials and a pack for the engine.
 
 ### Generating a game from a textbook section
 
@@ -196,7 +196,7 @@ Before approving, open the **Engine** and **Pack** rows to see what you're appro
     - your own gameplay text and notes, word for word;
     - or, for a researched design, its genre, what inspired it, why it fits, what it's made of, and its sources (if you edited the design before starting the run, both texts are shown);
     - or "Written by hand" / "Built in";
-  - the **How to play** steps students see.
+  - the **How to play** cards students see first, and the **tips** they see while playing (each move's, and the moments: first turn, the rival's first turn, the first wrong answer, game over).
 
   Numbers come from the game's settings, so a short preset shows its own round count. An engine made before these fields existed says "Not written yet"; use **Add instructions** in the Library.
 - **The pack panel:**
@@ -230,7 +230,7 @@ The run gets two extra stages before the pack. First Claude **designs** the game
 - **Its pack is sound:** every citation is a real textbook passage, it uses only the concepts you selected, and it avoids the section's off-limits topics.
 - **It plays:** four simulated games, with a student picking random legal moves, all reach the end without crashing or getting stuck. Unknown moves are refused, and every explanation the rival gives passes the textbook check.
 - **Its screen builds**, if the server has Node.js.
-- **It explains itself:** 3 to 6 **How to play** steps for students (the goal, a turn, scoring, the rival, how the game ends). Every move the game offers is described by its button's name, numbers from the rules follow the game's settings, and no step gives away a textbook answer. Students see them on the play page; check them in the preview before you approve.
+- **It explains itself:** 2 or 3 short **How to play** cards for students (the goal, then the controls), and a tip for each move, shown the first time a student makes it. Every move's tip names its button, numbers from the rules follow the game's settings, and no step gives away a textbook answer. Students see them on the play page; check them in the preview before you approve.
 
 If a check fails, the problems go back to Claude for another try (up to two). The run page shows each attempt's problems, and the simulated games once they pass.
 

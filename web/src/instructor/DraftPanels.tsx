@@ -63,9 +63,24 @@ export function EnginePanel({ entry, settings }: { entry: LibraryEntry; settings
       ) : (
         <p>{missing}</p>
       )}
+      {Object.keys(o.tips ?? {}).length > 0 && (
+        <>
+          <h4>Tips while playing</h4>
+          <ul className="howto-list">
+            {Object.entries(o.tips).map(([when, text]) => (
+              <li key={when}>
+                <strong>{TIP_LABELS[when] ?? `First ${when}`}.</strong> {text}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </div>
   );
 }
+
+/** When each moment's tip shows (core/instructions.py MOMENTS); a move's tip shows the first time the student makes it. */
+const TIP_LABELS: Record<string, string> = { start: "First turn", rival: "Rival's first turn", wrong: "First wrong answer", end: "Game over" };
 
 function Origin({ origin: from }: { origin: EngineOverview["origin"] }) {
   if (from.kind === "built-in" || from.kind === "hand-written") {

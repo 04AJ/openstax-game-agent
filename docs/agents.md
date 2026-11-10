@@ -20,7 +20,7 @@ For how each module works inside, see [docs.md](docs.md). For the instructor's s
 | Game idea scout | `core/pipeline/design.py` | The game designer finds no fit in its pool of games and hands off. |
 | Screen builder | `core/pipeline/screen_builder.py` | A run asks for a new kind of game the instructor described themself (its brief has no researched screen design): after the game designer, before the engine generator. |
 | Engine generator | `core/pipeline/engine_gen.py` | A run asks for a new kind of game. |
-| Instructions writer | `core/pipeline/instructions_gen.py` | The instructor clicks **Add instructions** on an engine that has none. |
+| Instructions writer | `core/pipeline/instructions_gen.py` | The instructor clicks **Add instructions** on an engine that has none, or **Shorten instructions** on one with the older long kind. |
 | Founders AI rival | `games/founders/llm_opponent.py` | Each round of a Founders game played against the AI rival. |
 
 All twelve use `claude-opus-5-5`. The pipeline agents go through `core/pipeline/llm.py` (`StructuredLLM`): one JSON document per call, with high effort and streaming. The caller checks the document, and any problems go back to Claude as the next turn, up to the retry limit. The rival uses tool use at low effort, to keep rounds quick.
@@ -184,7 +184,7 @@ Game research decides a design's screen (its `screen`: layout, board, pieces, cl
   - the pack schema;
   - an example pack;
   - `ui/Game.tsx`;
-  - the instructions (`how_to_play`, `move_names`, `gameplay_loop`, `win_condition`).
+  - the instructions (`how_to_play`, `tips`, `move_names`, `gameplay_loop`, `win_condition`).
 - **Tools:** none.
 - **Checked by:**
   - static checks: answers come from `pack.facts` or a calculator, no network or subprocess imports;
@@ -203,7 +203,7 @@ Game research decides a design's screen (its `screen`: layout, board, pieces, cl
 ### Instructions writer
 
 - **Reads:** the engine's manifest, `engine.py`, `ui/Game.tsx`, and the reference engines' instructions.
-- **Writes:** `how_to_play`, `move_names`, `gameplay_loop`, and `win_condition`, saved as the engine's next draft version.
+- **Writes:** `how_to_play` (2 or 3 short startup steps), `tips`, `move_names`, `gameplay_loop`, and `win_condition`, saved as the engine's next draft version.
 - **Tools:** none.
 - **Checked by:** every sandbox gate (2 seeds) on a pack the engine already has, including the instructions gate (`core/instructions.py`):
   - rule numbers are placeholders;

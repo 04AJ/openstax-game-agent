@@ -120,9 +120,15 @@ export default function LibraryPage() {
                       {e.kind === "engines" && e.summary?.instructions === false && (
                         <>
                           {" "}
-                          <span className="tag bad" title="Students need instructions on how to play; this engine can't be approved without them">
-                            no instructions
-                          </span>
+                          {e.summary?.outdated_instructions ? (
+                            <span className="tag warn" title="Its instructions are the older, longer kind. Students can still play it; a new version needs the short tutorial and tips">
+                              long instructions
+                            </span>
+                          ) : (
+                            <span className="tag bad" title="Students need instructions on how to play; this engine can't be approved without them">
+                              no instructions
+                            </span>
+                          )}
                         </>
                       )}
                     </td>
@@ -132,7 +138,7 @@ export default function LibraryPage() {
                       )}
                       {e.kind === "engines" && e.summary?.instructions === false && (
                         <button className="small" onClick={() => addInstructions(e)} disabled={busy} title="Claude writes them from the engine's code (a few cents) as a new draft version">
-                          {instructing === e.id ? "Writing instructions…" : "Add instructions"}
+                          {instructing === e.id ? "Writing instructions…" : e.summary?.outdated_instructions ? "Shorten instructions" : "Add instructions"}
                         </button>
                       )}
                       {e.status === "draft" && (e.kind !== "engines" || e.summary?.instructions !== false) && (
