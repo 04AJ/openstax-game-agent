@@ -338,9 +338,9 @@ curl -X POST http://127.0.0.1:8000/api/instructor/runs -H "Content-Type: applica
 
 | What you see | What to do |
 |---|---|
-| The AI rival toggle is greyed out | The server has no Anthropic credentials, or `FOUNDERS_LLM=0` is set. Hover over the toggle for the reason. |
+| The AI rival toggle is greyed out | The server has no Anthropic credentials, or `GAME_AGENT_RIVAL=0` is set. Hover over the toggle for the reason. |
 | A preview says it was forgotten when the server restarted | The server restarted while Claude was mapping the section. Click **Preview concepts** again. |
-| The Generate page says it can't call Claude | The server has no Anthropic credentials, or `FOUNDERS_PIPELINE=0` is set. The banner gives the reason. Restart the server with credentials to generate; runs, the library, pairing, and settings still work. |
+| The Generate page says it can't call Claude | The server has no Anthropic credentials, or `GAME_AGENT_PIPELINE=0` is set. The banner gives the reason. Restart the server with credentials to generate; runs, the library, pairing, and settings still work. |
 | A game isn't on the start page | It, or one of its parts, is still a draft. Click its name in the Library to open its run, then **Approve all**. |
 | "approve these before game ..." | Approve the listed engine, pack, or settings version first. |
 | A run shows "the process running it stopped before it finished" | The server (or script) running it was stopped. Click **Duplicate and edit** and start it again. |

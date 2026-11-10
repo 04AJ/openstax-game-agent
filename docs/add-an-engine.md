@@ -113,7 +113,8 @@ report = run_gates(ENGINE, PACK, CONCEPTS, EXTRACT)
 print("gates:", report.issues or "passed", report.games)
 print("ui:", build_ui(ENGINE) or "built")             # needs Node.js; skip it to use the fallback screen
 
-library = open_library("data/library", "data/founders.sqlite")
+from core import config
+library = open_library(config.library_root(config.db_path()), config.db_path())
 manifest = json.loads((ENGINE / "manifest.json").read_text(encoding="utf-8"))
 files = {p.relative_to(ENGINE).as_posix(): p.read_bytes() for p in ENGINE.rglob("*")
          if p.is_file() and p.name != "manifest.json" and "__pycache__" not in p.parts}
