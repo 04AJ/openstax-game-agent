@@ -310,6 +310,8 @@ def brief_lines(brief: dict[str, Any]) -> list[str]:
         lines.append("- Learning objectives it teaches: " + "; ".join(brief["objectives"]))
     if brief.get("ui"):
         lines.append(f"- The screen: {brief['ui']}")
+    for field, text in (brief.get("screen") or {}).items():
+        lines.append(f"- Screen {field}: {text}")
     if brief.get("why"):
         lines.append(f"- Why it fits: {brief['why']}")
     if brief.get("inspirations"):

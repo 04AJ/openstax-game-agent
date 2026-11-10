@@ -503,7 +503,7 @@ A section's content is `{kinds: {kind: count}, calculators: {op: weight}, source
 
 ### Research when nothing fits (`core/pipeline/game_research.py`)
 
-`research_new_game(llm, scope, ranking)` is a research agent: one `StructuredLLM.generate` call with the server-side web search tool (`web_search_20260209`, at most 8 searches per attempt, one retry). The prompt gives the scope's sections (learning objectives, fact kinds and counts, calculators), every fact kind with its fields, the calculators the scope needs (or "use facts only"), the existing engines (so it proposes something different), and the framework's limits (turn-based, student against a rival, one section, 6–16 rounds, fictional organisms, every answer from textbook facts or a calculator, the rival quotes the textbook). It returns 1–3 engine briefs, best first:
+`research_new_game(llm, scope, ranking)` is a research agent: one `StructuredLLM.generate` call with the server-side web search tool (`web_search_20260209`, at most 8 searches per attempt, one retry). The prompt gives the scope's sections (learning objectives, fact kinds and counts, calculators), every fact kind with its fields, the calculators the scope needs (or "use facts only"), the existing engines (so it proposes something different), and the framework's limits (turn-based, student against a rival, one section, 6–16 rounds, a screen drawn with shapes, color, and text at about 900 × 760, organisms drawn only when the content is about organisms and always fictional, every answer from textbook facts or a calculator, the rival quotes the textbook). It returns 1–3 engine briefs, best first:
 
 | Field | What it is |
 |---|---|
@@ -511,7 +511,8 @@ A section's content is `{kinds: {kind: count}, calculators: {op: weight}, source
 | `content` | `{fact_kinds, calculators}`: what one pack is made of. |
 | `answers` | How the engine derives each correct answer and the wrong choices from that content. |
 | `objectives` | The learning objectives it teaches, word for word from the sections (stored in the book's exact wording). |
-| `ui` | What the screen shows and what the student clicks. |
+| `ui` | What the screen shows and what the student clicks, in short. |
+| `screen` | The screen design, researched with the gameplay: `layout`, `board` (what the play area shows), `pieces` (what the game's things are drawn as, and how each shows its state), `interaction` (board clicks versus buttons), `focus` (what the current problem shows), and `encoding` (what colors and symbols mean), 20–400 characters each (`SCREEN_FIELDS`). The research cards show it under **Screen design**, and `brief_lines` passes each part to engine generation as a "Screen …" line. |
 | `why`, `inspirations`, `sources` | Why it fits, what it borrows from, and the pages it relied on. |
 
 The check refuses:

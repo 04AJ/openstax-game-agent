@@ -156,6 +156,26 @@ def test_generation_builds_to_an_approved_brief():
     assert manifest["content"] == {"fact_kinds": ["classification", "definition", "ordering"], "min_facts": 6, "calculators": []}
 
 
+def test_a_researched_screen_design_reaches_the_generator():
+    client = fake_client(document())
+    req = request()
+    screen = {"layout": "A full-width timeline with a tray of stage cards below it.", "board": "A timeline of the cell cycle with empty slots.",
+              "pieces": "Stage cards labeled with their names; an unplaced card is faded.", "interaction": "Drag a card by clicking it, then a slot.",
+              "focus": "Only the card in hand and its slots light up.", "encoding": "One color per phase family, each labeled in the legend."}
+    req["engine"]["new"]["brief"] = {**BRIEF, "screen": screen}
+    assert list(Draft202012Validator(load_schema("generation-request")).iter_errors(req)) == []
+    generate_engine(StructuredLLM(client), req, CONCEPTS, EXTRACT, "cycle-line")
+    prompt = client.requests[0]["messages"][0]["content"]
+    assert "- Screen layout: A full-width timeline" in prompt and "- Screen encoding: One color per phase family" in prompt
+
+
+def test_the_generator_draws_creatures_only_for_games_about_organisms():
+    from core.pipeline.engine_gen import SYSTEM
+
+    assert "Organisms only when the game is about them" in SYSTEM and "draw no creatures" in SYSTEM
+    assert "Decided by the design brief" in SYSTEM
+
+
 def test_the_example_pack_uses_only_the_briefs_fact_kinds():
     req = request()
     req["engine"]["new"]["brief"] = {**BRIEF, "content": {"fact_kinds": ["definition"], "calculators": []}}

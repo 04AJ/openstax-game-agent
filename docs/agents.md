@@ -111,7 +111,7 @@ Costs below are from the live runs (2026-10-26 to 2026-10-28), priced the way th
 ### Game researcher
 
 - **Reads:** the scope's sections and the ranking, with why nothing fit.
-- **Writes:** two or three engine briefs, best first, each from a different genre: gameplay, content (fact kinds and calculators), how answers are derived, the learning objectives in the book's words, the screen, why it fits, inspirations, and sources.
+- **Writes:** two or three engine briefs, best first, each from a different genre: gameplay, content (fact kinds and calculators), how answers are derived, the learning objectives in the book's words, the screen in short and its design (layout, board, pieces, clicks, focus, colors and symbols), why it fits, inspirations, and sources.
 - **Tools:** server-side web search (`web_search_20260209`, at most 8 searches per attempt).
 - **Checked by:**
   - the brief schema;

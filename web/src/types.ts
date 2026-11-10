@@ -346,9 +346,20 @@ export interface EngineBrief {
   answers: string;
   objectives: string[];
   ui: string;
+  /** The researched screen design; engine generation builds the screen to it. Older briefs have none. */
+  screen?: ScreenDesign;
   why: string;
   inspirations: string[];
   sources: { title: string; url: string }[];
+}
+
+export interface ScreenDesign {
+  layout: string;
+  board: string;
+  pieces: string;
+  interaction: string;
+  focus: string;
+  encoding: string;
 }
 
 export interface GameProposal extends EngineBrief {
