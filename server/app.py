@@ -1,11 +1,11 @@
-"""Founders game server.
+"""The game server: games, the library API, and the instructor API.
 
 Run:
     .venv/Scripts/python -m uvicorn server.main:app --reload
 
 Games are created from library game data (engine + pack + settings versions; see
-core/library). The built-in Founders section 12.2 game data is seeded at startup and is the
-default. Each pack is validated when it is first loaded (load_pack raises if it fails).
+core/library); every request names its game data, and there is no default game. The built-in
+entries (the Founders prototype on section 12.2) are seeded at startup. Each pack is validated when it is first loaded (load_pack raises if it fails).
 Games live in memory; every event is also written to SQLite (GAME_AGENT_DB, default
 data/game-agent.sqlite; see core/config.py). The library sits beside that file (GAME_AGENT_LIBRARY overrides it).
 If web/dist exists, the built client is served at / with a fallback to index.html, so
@@ -13,9 +13,9 @@ client-side routes like /play/<id> load the app. A generated engine's built UI i
 /engines/<id>/v/<version>/ for the play page's sandboxed iframe; its games run in a sandboxed
 process (core.sandbox) and play the scripted rival.
 
-Opponents: "scripted" always works. "llm" (Claude) is offered when the anthropic package
-and credentials are available (see games/founders/llm_opponent.py); it falls back to the
-scripted opponent on any failure. A game can switch opponent between rounds.
+Opponents: "scripted" always works. "llm" (Claude) is offered when the game's engine has an AI
+rival (today only Founders: games/founders/llm_opponent.py) and the anthropic package and
+credentials are available; it falls back to the scripted opponent on any failure. A game can switch opponent between rounds.
 """
 
 from __future__ import annotations
@@ -39,9 +39,9 @@ from core.game_interface import EngineSpec, GameProtocol, PackProtocol
 from core.instructions import fill as fill_instructions
 from core.library import Entry, LibraryError
 from core.runs import RunStore
-from games.builtins import DEFAULT_GAME_ID, is_built_in, open_library
+from games.builtins import BUILT_IN_IDS, is_built_in, open_library
 from games.founders import DEFAULT_PACK
-from games.registry import EngineUnavailable, engine_for
+from games.registry import BUILTIN_ENGINES, EngineUnavailable, engine_for
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -51,7 +51,7 @@ Mode = Literal["scripted", "llm"]
 class NewGame(BaseModel):
     seed: int | None = None
     opponent: Mode = "scripted"
-    game_data_id: str = DEFAULT_GAME_ID
+    game_data_id: str  # which game to play; there is no default game
     game_data_version: int | None = None  # None means the latest version
 
 
@@ -118,7 +118,11 @@ def create_app(
         pipeline_llm = None if pipeline_reason else create_pipeline_llm()
     elif pipeline_llm is None:
         pipeline_reason = "The pipeline is not configured on this server."
-    runner = Runner(library, pipeline_llm, db_path.parent / "runs", db_path, runs=runs) if pipeline_llm is not None else None
+    runner = (
+        Runner(library, pipeline_llm, db_path.parent / "runs", db_path, runs=runs, reserved_engine_ids=BUILTIN_ENGINES)
+        if pipeline_llm is not None
+        else None
+    )
 
     llm_disabled = llm_opponent is None
     llm_fixed: Any = None if llm_opponent is None or llm_opponent == "auto" else llm_opponent  # passed in (tests)
@@ -130,7 +134,7 @@ def create_app(
     saved: dict[str, int] = {}
     locks: defaultdict[str, threading.Lock] = defaultdict(threading.Lock)  # per game: LLM turns take seconds
     load_lock = threading.Lock()
-    app = FastAPI(title="Founders", description="OpenStax Biology 2e sections as hex-settling games.")
+    app = FastAPI(title="OpenStax game agent", description="OpenStax Biology 2e sections as games against a rival.")
 
     def load_game_data(game_id: str, version: int | None = None) -> GameData:
         try:
@@ -156,7 +160,7 @@ def create_app(
                 )
             return loaded[key]
 
-    default_data = load_game_data(DEFAULT_GAME_ID)  # validates the built-in pack at startup
+    load_game_data(BUILT_IN_IDS["games"])  # validates the built-in game's pack at startup
 
     def llm_reason(data: GameData) -> str | None:
         """Why this game data cannot offer the AI rival, or None if it can."""
@@ -214,13 +218,17 @@ def create_app(
             raise HTTPException(404, f"no passage {passage_id}")
         return {**found, "attribution": pack.data["license"]["attribution"], "section": pack.section}
 
+    @app.get("/api/health")
+    def health() -> dict[str, Any]:
+        return {"ok": True}
+
     @app.get("/api/opponents")
-    def opponents() -> list[dict[str, Any]]:
-        return modes(default_data)
+    def opponents(game_data_id: str, game_data_version: int | None = None) -> list[dict[str, Any]]:
+        """The rivals a game offers (each engine decides whether it has an AI rival)."""
+        return modes(load_game_data(game_data_id, game_data_version))
 
     @app.post("/api/games")
-    def new_game(body: NewGame | None = None) -> dict[str, Any]:
-        body = body or NewGame()
+    def new_game(body: NewGame) -> dict[str, Any]:
         data = load_game_data(body.game_data_id, body.game_data_version)
         opponent = opponent_for(body.opponent, data)
         # A draft is an instructor's preview, which may compute with generated adapters no one has
@@ -279,11 +287,6 @@ def create_app(
     def grounding(game_id: str | None = None) -> dict[str, Any]:
         """Grounding failure rate for the report: how often LLM explanations passed the check."""
         return log.grounding(game_id)
-
-    @app.get("/api/passages/{passage_id}")
-    def passage(passage_id: str) -> dict[str, Any]:
-        """A passage of the built-in game's pack. Games use /api/games/{id}/passages/{passage_id}."""
-        return passage_from(default_data.pack, passage_id)
 
     app.include_router(library_router(library, runs, is_built_in))
     app.include_router(instructor_router(runner, runs, library, pipeline_reason, getattr(pipeline_llm, "model", None)))

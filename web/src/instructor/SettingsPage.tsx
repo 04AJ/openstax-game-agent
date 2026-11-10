@@ -1,23 +1,18 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
-import type { LibraryEntry, SettingsPreset } from "../types";
+import type { EngineRules, LibraryEntry, SettingsPreset } from "../types";
 import { ProblemBanner, StatusBadge, slugify, useAction } from "./common";
 
-// Founders' rule names (games/founders/engine.py RULES); generated engines have their own.
-const FOUNDERS_RULES = [
-  "rounds",
-  "starting_supplies",
-  "recruit_cost",
-  "test_cross_cost",
-  "test_cross_offspring",
-  "trade_price",
-  "trade_every",
-  "prediction_bonus",
-  "contest_rounds",
-  "contest_reward",
-  "settlement_points",
-  "opponent_min_chance",
-];
+/** Every rule name the library's engines have, with the engines that use it and their defaults. */
+function ruleSuggestions(engines: EngineRules[]): { key: string; hint: string }[] {
+  const by = new Map<string, string[]>();
+  for (const e of engines) {
+    for (const [key, value] of Object.entries(e.rules)) {
+      by.set(key, [...(by.get(key) ?? []), `${e.name}: ${JSON.stringify(value)}`]);
+    }
+  }
+  return [...by.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([key, uses]) => ({ key, hint: uses.join(", ") }));
+}
 
 interface RuleRow {
   key: string;
@@ -27,6 +22,7 @@ interface RuleRow {
 /** /instructor/settings: create a settings preset, or a new version of one. */
 export default function SettingsPage() {
   const [presets, setPresets] = useState<LibraryEntry[]>([]);
+  const [engineRules, setEngineRules] = useState<EngineRules[]>([]);
   const [editing, setEditing] = useState<string>(""); // "" = a new preset
   const [settingsId, setSettingsId] = useState("");
   const [name, setName] = useState("");
@@ -40,7 +36,9 @@ export default function SettingsPage() {
   const [busy, problem, run, clear] = useAction();
 
   async function reload() {
-    setPresets(await api.library.list("settings"));
+    const [p, r] = await Promise.all([api.library.list("settings"), api.library.engineRules()]);
+    setPresets(p);
+    setEngineRules(r);
   }
 
   useEffect(() => {
@@ -177,12 +175,12 @@ export default function SettingsPage() {
 
         <h3>Rules</h3>
         <p className="muted small-text">
-          Override any of the engine's numbers; leave a value empty to keep the engine's default. The suggestions are Founders' rules; a generated
-          engine checks its own when the preset is paired with it.
+          Override any of the engine's numbers; leave a value empty to keep the engine's default. The suggestions are the rules of the engines in
+          the library, with each engine's default; an engine checks its own when the preset is paired with it.
         </p>
         <datalist id="rule-names">
-          {FOUNDERS_RULES.map((r) => (
-            <option key={r} value={r} />
+          {ruleSuggestions(engineRules).map((r) => (
+            <option key={r.key} value={r.key} label={r.hint} />
           ))}
         </datalist>
         {rules.map((r, i) => (

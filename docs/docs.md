@@ -84,7 +84,7 @@ cd web && npm install && npm run build && cd ..
 1. **web:** `node:22.11.0-bookworm-slim` runs `npm ci` and `npm run build` in `web/`.
 2. **runtime:** `python:3.11.10-slim-bookworm` installs the package editable with the `server`, `llm`, and `extract` extras (editable, so the code finds `content/`, `packs/`, and `web/` beside it). It also gets the Node.js binary, `web/node_modules`, and `web/dist` from the first stage. Node and `node_modules` are there at run time because engine generation builds each new engine's screen with the client's Vite (`core/sandbox/ui_build.py`).
 
-The server runs as a non-root `app` user on `0.0.0.0:8000`, and `/app/data` is its default data folder (`core/config.py`), so all runtime state is in the `/app/data` volume. A volume made before the `GAME_AGENT_` rename keeps using its `founders.sqlite`. A health check polls `/api/opponents`. `.dockerignore` keeps `.git`, `.venv`, `.env`, `data/`, build output, and `tests/` out of the image. `docker-compose.yml` publishes port 8000 on 127.0.0.1 only, passes `ANTHROPIC_API_KEY` through from the shell or `.env`, and keeps `/app/data` in the named volume `founders-data`.
+The server runs as a non-root `app` user on `0.0.0.0:8000`, and `/app/data` is its default data folder (`core/config.py`), so all runtime state is in the `/app/data` volume. A volume made before the `GAME_AGENT_` rename keeps using its `founders.sqlite`. A health check polls `/api/health`. `.dockerignore` keeps `.git`, `.venv`, `.env`, `data/`, build output, and `tests/` out of the image. `docker-compose.yml` publishes port 8000 on 127.0.0.1 only, passes `ANTHROPIC_API_KEY` through from the shell or `.env`, and keeps `/app/data` in the named volume `founders-data`.
 
 The container also wraps the engine sandbox. A generated engine already runs in its own process with no Anthropic credentials; inside the container, that process can't reach the host's files either.
 
@@ -281,14 +281,16 @@ Main methods:
 
 | Endpoint | Purpose |
 |---|---|
-| `POST /api/games` `{game_data_id?, game_data_version?, seed?, opponent?}` | Start a game. The default game data is `founders-bio2e-12-2`. Drafts are playable (as previews). |
+| `POST /api/games` `{game_data_id, game_data_version?, seed?, opponent?}` | Start a game of that game data (there is no default game; a request without `game_data_id` is a 422). Drafts are playable (as previews). |
 | `GET /api/games/{id}` | The game's state for the student. Includes `game_data`, `section`, `cer`, and `opponent_modes`. |
 | `POST /api/games/{id}/actions` | One student action (see below). Illegal actions return 400 and change nothing. |
 | `POST /api/games/{id}/opponent` `{mode}` | Switch between `scripted` and `llm`. |
 | `GET /api/games/{id}/passages/{passage_id}` | A passage from the game's own pack, with attribution. |
 | `GET /api/games/{id}/predictions` | The student's predictions (from the `predictions` SQL view). |
-| `GET /api/opponents`, `GET /api/grounding` | Opponent availability; the AI rival's grounding failure rate. |
-| `GET /api/passages/{passage_id}` | A passage from the built-in pack (kept for older clients). |
+| `GET /api/opponents?game_data_id=&game_data_version=` | The rivals that game offers (each engine decides whether it has an AI rival). |
+| `GET /api/grounding` | The AI rival's grounding failure rate. |
+| `GET /api/health` | `{"ok": true}`, for Docker's health check. |
+| `GET /api/library/engine-rules` | Each engine's rule names and default values (latest versions), which the Settings page suggests. |
 
 Founders actions:
 

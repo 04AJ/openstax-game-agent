@@ -48,6 +48,7 @@ from typing import Any
 from jsonschema import Draft202012Validator
 
 from core import config
+from games.registry import BUILTIN_ENGINES
 
 from core.calculators.generated import GENERATED, adapters_dir
 from core.instructions import shape_problems
@@ -112,7 +113,7 @@ def load_request(job: str) -> dict[str, Any]:
 
 def rehearsal_runner(library: Library, job: str) -> Runner:
     """A runner whose documents come from the job folder, with no run record of its own."""
-    return Runner(library, HandoffLLM(job_folder(job)), job_folder(job) / "rehearsal", runs=RunStore(":memory:"))
+    return Runner(library, HandoffLLM(job_folder(job)), job_folder(job) / "rehearsal", runs=RunStore(":memory:"), reserved_engine_ids=BUILTIN_ENGINES)
 
 
 # --------------------------------------------------------------------------- output
@@ -456,7 +457,7 @@ def cmd_save(args: argparse.Namespace) -> int:
     db = db_path()
     library = open_server_library()
     runs = RunStore(db)
-    runner = Runner(library, llm, db.parent / "runs", db, runs=runs)
+    runner = Runner(library, llm, db.parent / "runs", db, runs=runs, reserved_engine_ids=BUILTIN_ENGINES)
     run = runner.submit(request)
     print(f"run {run['id']}: {run['status']}")
     show_stages(run["report"])

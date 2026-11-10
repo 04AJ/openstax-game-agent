@@ -29,7 +29,7 @@ import shutil
 import threading
 from dataclasses import asdict
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Iterable
 
 from jsonschema import Draft202012Validator
 
@@ -67,10 +67,12 @@ class Runner:
         extract: Callable[..., dict[str, Any]] = extract_section,
         ui_builder: Callable[[Path], list[str]] | None | str = "auto",
         runs: RunStore | None = None,
+        reserved_engine_ids: Iterable[str] = (),
     ):
         """`ui_builder` builds generated engines' UIs: "auto" (core.sandbox.ui_build when Node.js
         is available), None (no UI build), or a function engine_dir -> problems. `runs` is the run
-        store to use (the server shares one with the library pages); by default one on `db_path`."""
+        store to use (the server shares one with the library pages); by default one on `db_path`.
+        `reserved_engine_ids` are ids a new engine may never take (the server passes its built-in engines')."""
         self.library = library
         self.llm = llm
         self.runs_root = Path(runs_root)
@@ -81,6 +83,7 @@ class Runner:
             ui_builder = None if ui_build_unavailable_reason() else build_ui
         self.ui_builder = ui_builder
         self.runs = runs or RunStore(db_path)
+        self.reserved_engine_ids = frozenset(reserved_engine_ids)
         self._map_lock = threading.Lock()  # one concept map generation at a time, so a section is mapped once
         self._concept_cache: dict[tuple[str, str | None], ConceptMapResult] = {}
         self.runs.fail_interrupted(_alive)
@@ -309,7 +312,7 @@ class Runner:
     def _free_engine_id(self, name: str) -> str:
         base = slugify(name)
         engine_id, n = base, 2
-        while self.library.exists("engines", engine_id) or engine_id in ("founders",):
+        while self.library.exists("engines", engine_id) or engine_id in self.reserved_engine_ids:
             engine_id, n = f"{base}-{n}", n + 1
         return engine_id
 

@@ -45,7 +45,7 @@ DEFAULT_SETTINGS = {
     "schema_version": "0.1",
     "settings_id": "default",
     "name": "Default",
-    "description": "Founders' standard rules. Claim, evidence, reasoning is optional and earns a bonus.",
+    "description": "Each engine's own rules, unchanged. Claim, evidence, reasoning is optional and earns a bonus.",
 }
 DEFAULT_GAME_ID = "founders-bio2e-12-2"
 

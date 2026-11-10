@@ -79,6 +79,15 @@ def library_router(library: Library, runs: RunStore, built_in: Callable[[Entry],
             return {"description": content.get("description", ""), "rules": content.get("rules", {}), "cer": content.get("cer", {}), "concept_focus": content.get("concept_focus", [])}
         return {k: content[k] for k in ("engine", "pack", "settings")}
 
+    @router.get("/engine-rules")
+    def all_engine_rules() -> list[dict[str, Any]]:
+        """Each engine's rule names and default values (its latest version), for the Settings page."""
+        out = []
+        for found in library.list("engines"):
+            manifest = library.read(found)
+            out.append({"id": found.id, "version": found.version, "name": found.name, "rules": engine_rules(manifest, found.path)})
+        return out
+
     @router.get("/{kind}")
     def list_entries(kind: Kind, status: Status | None = None) -> list[dict[str, Any]]:
         runs.adopt(library, built_in)

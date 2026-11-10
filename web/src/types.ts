@@ -353,6 +353,14 @@ export interface EngineBrief {
   sources: { title: string; url: string }[];
 }
 
+/** GET /api/library/engine-rules: one engine's rule names and default values. */
+export interface EngineRules {
+  id: string;
+  version: number;
+  name: string;
+  rules: Record<string, unknown>;
+}
+
 export interface ScreenDesign {
   layout: string;
   board: string;
