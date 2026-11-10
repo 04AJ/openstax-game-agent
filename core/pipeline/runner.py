@@ -42,11 +42,12 @@ from .adapter_writer import needed_adapters, write_adapters
 from .builders import BuildError, get_builder
 from .design import design_game
 from .engine_gen import generate_engine, slugify
+from .screen_builder import build_screen, needs_screen
 from .concept_map import ConceptMapResult, adapter_concepts, build_concept_map, teachable_concepts
 from .extract import ExtractStageError, extract_section
 from .llm import GenerationError, StructuredLLM
 
-STAGES = ("extract", "concepts", "adapters", "design", "engine", "pack", "save")
+STAGES = ("extract", "concepts", "adapters", "design", "screen-design", "engine", "pack", "save")
 LOW_COVERAGE = 2  # fewer concepts with facts or a calculator than this gets a warning in the report
 
 class RequestError(ValueError):
@@ -265,6 +266,15 @@ class Runner:
                 },
             )
 
+            brief = request["engine"]["new"]["brief"]
+            if needs_screen(brief):  # the instructor described the game themself: no researched screen design
+                stage = "screen-design"
+                start(stage)
+                built = build_screen(self.llm, request, concepts, brief)
+                _write(folder / "screen.json", built.screen)
+                request = {**request, "engine": {"new": {**request["engine"]["new"], "brief": {**brief, "screen": built.screen}}}}
+                record(stage, "ok", attempts=built.attempts, usage=built.usage, detail={"screen": built.screen})
+
             stage = "engine"
             start(stage)
             engine_id = self._free_engine_id(engine["new"]["name"])
@@ -339,7 +349,7 @@ STAGE_ERRORS = (ExtractStageError, BuildError, LibraryError, GenerationError)  #
 
 
 def with_design(researched: dict[str, Any] | None, designed: dict[str, Any]) -> dict[str, Any]:
-    """The engine brief: the design's, keeping a researched brief's name, inspirations and sources."""
+    """The engine brief: the design's, keeping a researched brief's name, screen design, inspirations and sources."""
     if not researched:
         return designed
     merged = {**designed}
@@ -348,6 +358,8 @@ def with_design(researched: dict[str, Any] | None, designed: dict[str, Any]) -> 
         merged[key] = [x for i, x in enumerate(items) if x not in items[:i]]
     if researched.get("design"):
         merged["design"] = researched["design"]
+    if researched.get("screen"):
+        merged["screen"] = researched["screen"]  # research's screen design; without one, the screen stage makes it
     return merged
 
 

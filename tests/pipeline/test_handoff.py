@@ -11,6 +11,7 @@ from core.pipeline.extract import extract_section
 from core.pipeline.game_research import searched_urls
 from core.pipeline.handoff import AwaitingDocument, DocumentRejected, HandoffLLM
 from games.builtins import open_library
+from conftest import SCREEN_DESIGN  # tests/ is on sys.path (its conftest.py)
 
 ROOT = Path(__file__).resolve().parents[2]
 GOLD_CONCEPTS = json.loads((ROOT / "packs/concepts/bio2e-12-2.concepts.json").read_text(encoding="utf-8"))
@@ -196,6 +197,10 @@ def test_a_new_kind_of_game_through_the_handoff(handoff_runner, tmp_path, design
     assert isinstance(err, AwaitingDocument) and err.task == "design"
     assert "concept-game-mapper" in (job / "design.task.md").read_text(encoding="utf-8")  # Xinghe's skill, sent unchanged
     answer(job, design_doc("12.2"), "design")
+    _, err = runner.rehearse(new, tmp_path / "rehearsal")
+    assert isinstance(err, AwaitingDocument) and err.task == "screen-design"
+    assert "Cross Duel" in (job / "screen-design.task.md").read_text(encoding="utf-8")
+    answer(job, SCREEN_DESIGN, "screen-design")
     _, err = runner.rehearse(new, tmp_path / "rehearsal")
     assert isinstance(err, AwaitingDocument) and err.task == "engine"
     task = (job / "engine.task.md").read_text(encoding="utf-8")

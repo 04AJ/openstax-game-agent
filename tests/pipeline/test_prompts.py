@@ -18,6 +18,7 @@ PROMPTS = {  # skill folder -> its instructions files
     "instructions-writer": ["prompt.md"],
     "engine-fit-judge": ["prompt.md"],
     "game-researcher": ["prompt.md"],
+    "screen-builder": ["prompt.md"],
 }
 ORCHESTRATORS = ("game-pipeline", "game-research")
 XINGHE = ("concept-game-mapper", "game-idea-scout")  # used unchanged: their SKILL.md is the instructions

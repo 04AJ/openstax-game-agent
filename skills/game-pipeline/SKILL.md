@@ -1,6 +1,6 @@
 ---
 name: game-pipeline
-description: Turn an OpenStax Biology 2e section into a game in this repo's library without the Anthropic API, by orchestrating the agent skills (concept-mapper, adapter-writer, concept-game-mapper with game-idea-scout, pack-builder, engine-generator, instructions-writer), each in its own subagent, with the pipeline's deterministic checks between them and review checkpoints for the user. The run appears on the instructor Runs page as drafts to preview and approve. Use when asked to make, generate or build a game for a section in Claude Code, or to resume such a run.
+description: Turn an OpenStax Biology 2e section into a game in this repo's library without the Anthropic API, by orchestrating the agent skills (concept-mapper, adapter-writer, concept-game-mapper with game-idea-scout, screen-builder, pack-builder, engine-generator, instructions-writer), each in its own subagent, with the pipeline's deterministic checks between them and review checkpoints for the user. The run appears on the instructor Runs page as drafts to preview and approve. Use when asked to make, generate or build a game for a section in Claude Code, or to resume such a run.
 ---
 
 # Game Pipeline (in Claude Code)
@@ -27,7 +27,8 @@ Run the command as `.venv/Scripts/run-pipeline` on Windows (`.venv/bin/run-pipel
 | 3 | concepts | the **concept-mapper** skill | `concepts.response.json` | `validate_concepts` |
 | 3a | adapters (only for concepts marked `needs_adapter`) | the **adapter-writer** skill, one task per adapter | `adapter-<name>.response.json`; the pipeline saves the adapter to `packs/adapters/bio2e/`, unapproved | the adapter gate (every textbook check, twice; no copied answers) |
 | 3b | design (a new kind of game only) | Xinghe's **concept-game-mapper** skill, with his **game-idea-scout** as its fallback | `design.response.json` (then `scout.response.json` and `design-scouted.response.json` if the pool has no fit) | `validate_design` (selection rule, every level's concept and answer in the concept map, scope), a pool or scout card, only the selected concepts, sources from the scout's own searches |
-| 4 | engine (a new kind of game only) | the **engine-generator** skill, building to the design's levels, its screen with the screen kit | `engine.response.json`, `engine.py`, `Game.tsx` | static checks, the sandbox gates, the screen build; then the user, in the screen review |
+| 3c | screen-design (a new kind of game the instructor described: the brief has no researched `screen`) | the **screen-builder** skill | `screen-design.response.json` | the schema, no answers or quotes, no out-of-scope terms, no hex colors or files |
+| 4 | engine (a new kind of game only) | the **engine-generator** skill, building to the design's levels and the screen design, with the screen kit | `engine.response.json`, `engine.py`, `Game.tsx` | static checks, the sandbox gates, the screen build; then the user, in the screen review |
 | 5 | pack (an existing engine only; a new engine's example pack is the pack) | the **pack-builder** skill | `pack.response.json` | `validate_pack`, or the engine's own gates |
 | 6 | save | `run-pipeline save` | a run, and draft engine, pack and game in the library | every check again |
 
@@ -39,7 +40,7 @@ Run the command as `.venv/Scripts/run-pipeline` on Windows (`.venv/bin/run-pipel
    ```
    Add `--species-name`, `--species-description`, `--setting`, `--settings`, `--notes` as given.
 2. **Find the next task:** `run-pipeline step <job>`. It prints `WAITING <task>` with the task file, or `READY`.
-3. **Hand the task to its agent skill** (`concepts` → **concept-mapper**, `adapter-<name>` → **adapter-writer**, `design` and `design-scouted` → **concept-game-mapper**, `scout` → **game-idea-scout**, `engine` → **engine-generator**, `pack` → **pack-builder**) in a subagent: the Agent tool, type `general-purpose`, with this prompt:
+3. **Hand the task to its agent skill** (`concepts` → **concept-mapper**, `adapter-<name>` → **adapter-writer**, `design` and `design-scouted` → **concept-game-mapper**, `scout` → **game-idea-scout**, `screen-design` → **screen-builder**, `engine` → **engine-generator**, `pack` → **pack-builder**) in a subagent: the Agent tool, type `general-purpose`, with this prompt:
    > Follow the `<skill>` skill: read `skills/<skill>/SKILL.md` in full and do what it says. Job: `<job>`, in `<job folder>`. Your task file is `<task>.task.md`; write `<task>.response.json`. Check it with `.venv/Scripts/run-pipeline step <job>` and keep fixing it until the `<task>` stage passes or no attempts are left. Write nothing for any other task. Reply with the skill's Report.
 
    Xinghe's two skills don't know about job folders, and they stay unchanged, so their subagents get this prompt instead:
@@ -91,7 +92,7 @@ Tell the user and, if they agree, start the owner's task over: `run-pipeline res
 **At most two round trips per task.** `reset` counts them and refuses a third: stop and report to the user, and pass `--force` only if they ask for another try. Never edit a response yourself, and never reset a task the user hasn't agreed to redo: resetting also resets its attempts.
 
 ## Stopping and resuming
-- **Stop after a stage:** `run-pipeline step <job> --stop-after <stage>` (`extract`, `concepts`, `adapters`, `design`, `engine`, `pack`) prints `STOPPED after <stage>` once that stage passes. Use it when the user asks to stop there.
+- **Stop after a stage:** `run-pipeline step <job> --stop-after <stage>` (`extract`, `concepts`, `adapters`, `design`, `screen-design`, `engine`, `pack`) prints `STOPPED after <stage>` once that stage passes. Use it when the user asks to stop there.
 - **Resume** with `run-pipeline step <job>`. It checks every earlier document again from the start before it moves on, so an earlier output that no longer passes shows up first: send it to its owner as above (or, if a person edited it, to the user). Don't skip ahead.
 
 ## A person's edits

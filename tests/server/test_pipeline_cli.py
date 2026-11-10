@@ -8,6 +8,7 @@ import pytest
 from core.runs import RunStore
 from games.builtins import open_library
 from server.pipeline_cli import DONE, FAILED, REJECTED, WAITING, main
+from conftest import SCREEN_DESIGN  # tests/ is on sys.path (its conftest.py)
 
 ROOT = Path(__file__).resolve().parents[2]
 GOLD_CONCEPTS = (ROOT / "packs/concepts/bio2e-12-2.concepts.json").read_text(encoding="utf-8")
@@ -140,8 +141,10 @@ def test_a_new_kind_of_game_is_designed_first(data, capsys, design_doc):
     assert main(["new", "--section", "12.2", "--new-engine", "Cross Planner", "--gameplay", "Plan crosses.", "--title", "Planner"]) == DONE
     (job / "concepts.response.json").write_text(GOLD_CONCEPTS, encoding="utf-8")
     assert main(["step", "planner"]) == WAITING and "WAITING design" in capsys.readouterr().out
-    assert main(["save", "planner"]) == WAITING and "no design, engine response yet" in capsys.readouterr().out
+    assert main(["save", "planner"]) == WAITING and "no design, screen-design, engine response yet" in capsys.readouterr().out
     (job / "design.response.json").write_text(json.dumps(design_doc("12.2")), encoding="utf-8")
+    assert main(["step", "planner"]) == WAITING and "WAITING screen-design" in capsys.readouterr().out
+    (job / "screen-design.response.json").write_text(json.dumps(SCREEN_DESIGN), encoding="utf-8")
     assert main(["step", "planner"]) == WAITING and "WAITING engine" in capsys.readouterr().out
     assert main(["design", "planner"]) == DONE
     out = capsys.readouterr().out
@@ -193,6 +196,7 @@ def test_the_screen_review_and_a_revision(data, capsys, design_doc):
         main(["screen", "duel"])
     (job / "concepts.response.json").write_text(GOLD_CONCEPTS, encoding="utf-8")
     (job / "design.response.json").write_text(json.dumps(design_doc("12.2")), encoding="utf-8")
+    (job / "screen-design.response.json").write_text(json.dumps(SCREEN_DESIGN), encoding="utf-8")
     (job / "engine.response.json").write_text(json.dumps(document(ui_game_tsx=ui)), encoding="utf-8")
     assert main(["step", "duel"]) == DONE and "READY" in capsys.readouterr().out
     assert (job / "rehearsal/engine/manifest.json").is_file() and (job / "rehearsal/engine/engine.py").is_file()
