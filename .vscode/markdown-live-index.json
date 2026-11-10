@@ -42,6 +42,16 @@
       "originalText": "docs.md"
     },
     {
+      "source": "docs/add-an-engine.md",
+      "target": "docs",
+      "originalText": "docs.md"
+    },
+    {
+      "source": "docs/add-an-engine.md",
+      "target": "user-guide",
+      "originalText": "user guide"
+    },
+    {
       "source": "docs/docs.md",
       "target": "user-guide",
       "originalText": "user-guide.md"
@@ -85,16 +95,6 @@
       "source": "docs/agents.md",
       "target": "docs",
       "originalText": "docs.md"
-    },
-    {
-      "source": "docs/add-an-engine.md",
-      "target": "docs",
-      "originalText": "docs.md"
-    },
-    {
-      "source": "docs/add-an-engine.md",
-      "target": "user-guide",
-      "originalText": "user guide"
     }
   ],
   "fileMap": [
@@ -143,6 +143,14 @@
       }
     ],
     [
+      "docs/add-an-engine.md",
+      {
+        "path": "/d:/claude-projects/openstax-game-agent/docs",
+        "tags": [],
+        "preview": "An engine is a kind of game: its rules, its screen, and the shape of its content packs. This guide i..."
+      }
+    ],
+    [
       "docs/docs.md",
       {
         "path": "/d:/claude-projects/openstax-game-agent/docs",
@@ -156,14 +164,6 @@
         "path": "/d:/claude-projects/openstax-game-agent/docs",
         "tags": [],
         "preview": "Claude is called from eleven places. This page lists them together and shows how a textbook section ..."
-      }
-    ],
-    [
-      "docs/add-an-engine.md",
-      {
-        "path": "/d:/claude-projects/openstax-game-agent/docs",
-        "tags": [],
-        "preview": "An engine is a kind of game: its rules, its screen, and the shape of its content packs. This guide i..."
       }
     ]
   ],
