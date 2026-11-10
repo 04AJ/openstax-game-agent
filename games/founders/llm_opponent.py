@@ -26,6 +26,7 @@ from string import Template
 from typing import TYPE_CHECKING, Any
 
 from core.genetics import ADAPTERS, GeneticsError, run
+from core import config
 
 from .engine import ActionError
 from .grounding import check
@@ -419,8 +420,8 @@ def simulate_cross(pack: FoundersPack, gene_id: str, parent1: str, parent2: str)
 
 def llm_unavailable_reason() -> str | None:
     """Why the LLM opponent can't be offered, or None if it can."""
-    if os.environ.get("FOUNDERS_LLM", "1") == "0":
-        return "The AI rival is turned off (FOUNDERS_LLM=0)."
+    if config.env("RIVAL", "1") == "0":
+        return f"The AI rival is turned off ({config.var('RIVAL')}=0)."
     try:
         import anthropic  # noqa: F401
     except ImportError:
@@ -432,13 +433,13 @@ def llm_unavailable_reason() -> str | None:
 
 
 def create_llm_opponent(pack: FoundersPack) -> LLMOpponent:
-    """Build the LLM opponent from the environment (FOUNDERS_LLM_MODEL, FOUNDERS_LLM_EFFORT)."""
+    """Build the LLM opponent from the environment (GAME_AGENT_RIVAL_MODEL, GAME_AGENT_RIVAL_EFFORT)."""
     import anthropic
 
     client = anthropic.Anthropic(timeout=90.0, max_retries=1)
     return LLMOpponent(
         pack,
         client,
-        model=os.environ.get("FOUNDERS_LLM_MODEL", DEFAULT_MODEL),
-        effort=os.environ.get("FOUNDERS_LLM_EFFORT", DEFAULT_EFFORT),
+        model=config.env("RIVAL_MODEL", DEFAULT_MODEL),
+        effort=config.env("RIVAL_EFFORT", DEFAULT_EFFORT),
     )

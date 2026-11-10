@@ -30,8 +30,8 @@ A person may edit any response after it passed: `step` checks it again and keeps
 the task as edited so no agent rewrites it. An edit that fails its checks prints EDITED with the
 problems, for the person who made it, and exits 4.
 
-Jobs live in data/skill-jobs/<job>/. The library and runs are the server's (FOUNDERS_DB, default
-data/founders.sqlite; FOUNDERS_LIBRARY, default beside it), so a saved run shows on the
+Jobs live in data/skill-jobs/<job>/. The library and runs are the server's (GAME_AGENT_DB, default
+data/game-agent.sqlite; GAME_AGENT_LIBRARY, default beside it; see core/config.py), so a saved run shows on the
 instructor pages at once. skills/game-pipeline and skills/game-research drive these commands.
 """
 
@@ -39,7 +39,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import re
 import shutil
 import sys
@@ -47,6 +46,8 @@ from pathlib import Path
 from typing import Any
 
 from jsonschema import Draft202012Validator
+
+from core import config
 
 from core.calculators.generated import GENERATED, adapters_dir
 from core.instructions import shape_problems
@@ -81,15 +82,15 @@ TASK_FILES = {  # task file names, when a stage writes other than one <stage>.ta
 
 
 def db_path() -> Path:
-    return Path(os.environ.get("FOUNDERS_DB", ROOT / "data/founders.sqlite"))
+    return config.db_path()
 
 
 def library_root() -> Path:
-    return Path(os.environ.get("FOUNDERS_LIBRARY") or db_path().parent / "library")
+    return config.library_root(db_path())
 
 
 def jobs_root() -> Path:
-    return Path(os.environ.get("FOUNDERS_JOBS") or db_path().parent / "skill-jobs")
+    return config.jobs_root(db_path())
 
 
 def open_server_library() -> Library:

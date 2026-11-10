@@ -6,8 +6,8 @@ Run:
 Games are created from library game data (engine + pack + settings versions; see
 core/library). The built-in Founders section 12.2 game data is seeded at startup and is the
 default. Each pack is validated when it is first loaded (load_pack raises if it fails).
-Games live in memory; every event is also written to SQLite (FOUNDERS_DB, default
-data/founders.sqlite). The library sits beside that file (FOUNDERS_LIBRARY overrides it).
+Games live in memory; every event is also written to SQLite (GAME_AGENT_DB, default
+data/game-agent.sqlite; see core/config.py). The library sits beside that file (GAME_AGENT_LIBRARY overrides it).
 If web/dist exists, the built client is served at / with a fallback to index.html, so
 client-side routes like /play/<id> load the app. A generated engine's built UI is served at
 /engines/<id>/v/<version>/ for the play page's sandboxed iframe; its games run in a sandboxed
@@ -21,7 +21,6 @@ scripted opponent on any failure. A game can switch opponent between rounds.
 from __future__ import annotations
 
 import json
-import os
 import threading
 from collections import defaultdict
 from contextlib import nullcontext
@@ -32,6 +31,8 @@ from typing import Any, Literal
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
+
+from core import config
 
 from core.calculators import allow_unapproved
 from core.game_interface import EngineSpec, GameProtocol, PackProtocol
@@ -104,8 +105,8 @@ def create_app(
     from .instructor import instructor_router
     from .library import library_router
 
-    db_path = Path(db_path or os.environ.get("FOUNDERS_DB", ROOT / "data/founders.sqlite"))
-    library_root = library_root or os.environ.get("FOUNDERS_LIBRARY") or db_path.parent / "library"
+    db_path = Path(db_path) if db_path else config.db_path()
+    library_root = library_root or config.library_root(db_path)
     log = EventLog(db_path)
     library = open_library(library_root, db_path, pack_path=pack_path)
     runs = RunStore(db_path)  # every library version's run, with or without Claude

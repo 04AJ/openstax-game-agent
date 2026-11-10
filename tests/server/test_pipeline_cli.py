@@ -16,9 +16,9 @@ GOLD_PACK = (ROOT / "packs/founders/bio2e-12-2.json").read_text(encoding="utf-8"
 
 @pytest.fixture
 def data(tmp_path, monkeypatch):
-    monkeypatch.setenv("FOUNDERS_DB", str(tmp_path / "founders.sqlite"))
-    monkeypatch.delenv("FOUNDERS_LIBRARY", raising=False)
-    monkeypatch.delenv("FOUNDERS_JOBS", raising=False)
+    monkeypatch.setenv("GAME_AGENT_DB", str(tmp_path / "founders.sqlite"))
+    for name in ("GAME_AGENT_LIBRARY", "GAME_AGENT_JOBS", "FOUNDERS_DB", "FOUNDERS_LIBRARY", "FOUNDERS_JOBS"):
+        monkeypatch.delenv(name, raising=False)
     return tmp_path
 
 

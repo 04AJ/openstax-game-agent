@@ -26,6 +26,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
+from core import config
+
 DEFAULT_MODEL = "claude-opus-5-5"
 DEFAULT_EFFORT = "high"  # building content packs is intelligence-sensitive work
 DEFAULT_MAX_TOKENS = 64000
@@ -229,8 +231,8 @@ class StructuredLLM:
 
 def pipeline_unavailable_reason() -> str | None:
     """Why the pipeline cannot call Claude on this machine, or None if it can."""
-    if os.environ.get("FOUNDERS_PIPELINE", "1") == "0":
-        return "The pipeline is turned off (FOUNDERS_PIPELINE=0)."
+    if config.env("PIPELINE", "1") == "0":
+        return f"The pipeline is turned off ({config.var('PIPELINE')}=0)."
     try:
         import anthropic  # noqa: F401
     except ImportError:
@@ -242,14 +244,14 @@ def pipeline_unavailable_reason() -> str | None:
 
 
 def create_pipeline_llm() -> StructuredLLM:
-    """A StructuredLLM on the real API (FOUNDERS_PIPELINE_MODEL, FOUNDERS_PIPELINE_EFFORT override the defaults)."""
+    """A StructuredLLM on the real API (GAME_AGENT_PIPELINE_MODEL, GAME_AGENT_PIPELINE_EFFORT override the defaults)."""
     import anthropic
 
     client = anthropic.Anthropic(timeout=900.0, max_retries=2)  # documents are long; streaming keeps the connection alive
     return StructuredLLM(
         client,
-        model=os.environ.get("FOUNDERS_PIPELINE_MODEL", DEFAULT_MODEL),
-        effort=os.environ.get("FOUNDERS_PIPELINE_EFFORT", DEFAULT_EFFORT),
+        model=config.env("PIPELINE_MODEL", DEFAULT_MODEL),
+        effort=config.env("PIPELINE_EFFORT", DEFAULT_EFFORT),
     )
 
 
