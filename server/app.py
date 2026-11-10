@@ -37,6 +37,7 @@ from core import config
 from core.calculators import allow_unapproved
 from core.game_interface import EngineSpec, GameProtocol, PackProtocol
 from core.instructions import fill as fill_instructions
+from core.instructions import fill_tips
 from core.library import Entry, LibraryError
 from core.runs import RunStore
 from games.builtins import BUILT_IN_IDS, is_built_in, open_library
@@ -80,11 +81,17 @@ class GameData:
         built = (e.path / "ui/dist/index.html").is_file()
         return {"id": e.id, "version": e.version, "name": e.name, "ui": f"/engines/{e.id}/v/{e.version}/index.html" if built else None}
 
+    def manifest(self) -> dict[str, Any]:
+        path = self.engine_entry.path / "manifest.json"
+        return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+
     def how_to_play(self, view: dict[str, Any]) -> list[dict[str, str]]:
-        """The engine's instructions for this game: its rules filled in, plus a claim-evidence-reasoning step when the settings ask for one."""
-        manifest_path = self.engine_entry.path / "manifest.json"
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.is_file() else {}
-        return fill_instructions(manifest.get("how_to_play"), view.get("rules") or {}, view.get("cer"))
+        """The engine's startup steps for this game: its rules filled in, plus a claim-evidence-reasoning step when the settings ask for one."""
+        return fill_instructions(self.manifest().get("how_to_play"), view.get("rules") or {}, view.get("cer"))
+
+    def tips(self, view: dict[str, Any]) -> dict[str, str]:
+        """The engine's tips for this game (one per move type, and game moments), its rules filled in."""
+        return fill_tips(self.manifest().get("tips"), view.get("rules") or {})
 
 
 def create_app(
@@ -199,7 +206,7 @@ def create_app(
     def respond(game: GameProtocol) -> dict[str, Any]:
         data = game_data_of[game.id]
         view = game.view()
-        return {**view, "game_data": data.describe(), "engine_info": data.engine_info(), "how_to_play": data.how_to_play(view), "opponent_modes": modes(data)}
+        return {**view, "game_data": data.describe(), "engine_info": data.engine_info(), "how_to_play": data.how_to_play(view), "tips": data.tips(view), "opponent_modes": modes(data)}
 
     def flush(game: GameProtocol) -> None:
         new = game.events[saved.get(game.id, 0):]

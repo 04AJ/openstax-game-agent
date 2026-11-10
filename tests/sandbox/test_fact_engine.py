@@ -106,6 +106,7 @@ def document(**changes):
         "example_pack": copy.deepcopy(PACK),
         "ui_game_tsx": UI,
         "how_to_play": manifest["how_to_play"],
+        "tips": manifest["tips"],
         "move_names": manifest["move_names"],
         "gameplay_loop": manifest["gameplay_loop"],
         "win_condition": manifest["win_condition"],

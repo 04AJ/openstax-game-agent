@@ -25,25 +25,20 @@
   "how_to_play": [
     {
       "title": "Your goal",
-      "body": "Score more points than your rival by predicting the offspring of crosses. The game lasts {rounds} rounds."
+      "body": "Predict the offspring of crosses and score more than your rival in {rounds} rounds."
     },
     {
-      "title": "Your turn",
-      "body": "Up to {offered} cross cards are on the table. Pick one, choose the chance that an offspring shows the trait asked about, and click Predict. Not sure? Click Pass this round instead."
-    },
-    {
-      "title": "Scoring",
-      "body": "A right prediction scores +{correct_points}. A wrong one gives your rival +{wrong_points}."
-    },
-    {
-      "title": "The rival",
-      "body": "After your turn, the rival claims one of the crosses left on the table for +{claim_points}. Then it works out your cross and cites the textbook passage that explains it."
-    },
-    {
-      "title": "Winning",
-      "body": "After the last round, whoever has more points wins."
+      "title": "Controls",
+      "body": "Click a cross card, choose the chance asked about, then click Predict. Not sure? Click Pass this round."
     }
   ],
+  "tips": {
+    "predict": "Predict checks your chance: right scores +{correct_points}, wrong gives your rival +{wrong_points}.",
+    "pass": "Pass this round skips your turn. Nobody scores for it.",
+    "rival": "The rival claims a cross left on the table for +{claim_points}, then works out your cross from the textbook.",
+    "wrong": "Not quite. The rival's explanation shows how the cross works out, citing the textbook.",
+    "end": "Game over: whoever has more points wins."
+  },
   "move_names": {
     "predict": "Predict",
     "pass": "Pass this round"

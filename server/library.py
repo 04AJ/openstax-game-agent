@@ -19,7 +19,7 @@ from typing import Any, Callable, Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from core.instructions import shape_problems
+from core.instructions import outdated, shape_problems
 from core.library import KINDS, Entry, Library, LibraryError
 from core.overview import engine_origin, engine_overview, engine_rules, pack_overview
 from core.runs import RunStore
@@ -71,6 +71,7 @@ def library_router(library: Library, runs: RunStore, built_in: Callable[[Entry],
                 "builtin": builtin,
                 "description": content.get("description", ""),
                 "instructions": builtin or not shape_problems(content),  # approval needs them (core.instructions)
+                "outdated_instructions": not builtin and outdated(content),  # the older long format: Add instructions rewrites it
                 "how_to_play": content.get("how_to_play") or [],
             }
         if found.kind == "packs":

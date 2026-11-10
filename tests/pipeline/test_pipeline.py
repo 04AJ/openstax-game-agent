@@ -374,8 +374,8 @@ def test_concept_map_is_cached_per_section(make_runner):
 
 
 def test_new_engine_that_never_passes_fails_at_the_engine_stage(make_runner, design_doc):
-    steps = [{"title": "Goal", "body": "Win."}] * 3
-    not_an_engine = {"score_field": "score", "engine_py": "x" * 300, "pack_schema": {}, "example_pack": {}, "ui_game_tsx": "y" * 200, "how_to_play": steps, "move_names": {"pass": "Pass"}, "gameplay_loop": "Pass.", "win_condition": "Win."}
+    steps = [{"title": "Goal", "body": "Win."}] * 2
+    not_an_engine = {"score_field": "score", "engine_py": "x" * 300, "pack_schema": {}, "example_pack": {}, "ui_game_tsx": "y" * 200, "how_to_play": steps, "tips": {"pass": "Pass skips."}, "move_names": {"pass": "Pass"}, "gameplay_loop": "Pass.", "win_condition": "Win."}
     runner, library, _ = make_runner(GOLD_CONCEPTS, design_doc("12.2"), SCREEN_DESIGN, not_an_engine, not_an_engine, not_an_engine)
     run = runner.submit(request(engine={"new": {"name": "Gene Poker", "description": "Bet on offspring ratios."}}))
     assert run["status"] == "failed" and run["stage"] == "engine" and "no valid document" in run["error"]

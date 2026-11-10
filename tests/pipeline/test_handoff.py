@@ -184,7 +184,7 @@ def engine_document(job):
         "pack_schema": json.loads((DUEL / "pack.schema.json").read_text(encoding="utf-8")),
         "example_pack": json.loads((DUEL / "example-pack.json").read_text(encoding="utf-8")),
         "ui_game_tsx": UI,
-        **{k: manifest[k] for k in ("how_to_play", "move_names", "gameplay_loop", "win_condition")},
+        **{k: manifest[k] for k in ("how_to_play", "tips", "move_names", "gameplay_loop", "win_condition")},
     }
 
 

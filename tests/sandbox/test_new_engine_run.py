@@ -70,7 +70,8 @@ def test_new_engine_from_request_to_play(server):
     game = client.post("/api/games", json={"game_data_id": "cross-duel-12-2", "seed": 3}).json()
     assert game["engine_info"]["id"] == "cross-duel" and game["opponent"]["mode"] == "scripted"
     assert game["section"]["number"] == "12.2" and game["student_moves"]
-    assert [s["title"] for s in game["how_to_play"][:5]] == ["Your goal", "Your turn", "Scoring", "The rival", "Winning"]
+    assert [s["title"] for s in game["how_to_play"][:2]] == ["Your goal", "Controls"]
+    assert set(game["tips"]) == {"predict", "pass", "rival", "wrong", "end"} and "+2" in game["tips"]["predict"]  # rules filled in
     llm = next(m for m in game["opponent_modes"] if m["mode"] == "llm")
     assert not llm["available"] and "scripted rival" in llm["reason"]
     after = client.post(f"/api/games/{game['id']}/actions", json=game["student_moves"][0]).json()

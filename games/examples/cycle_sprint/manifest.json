@@ -21,25 +21,20 @@
   "how_to_play": [
     {
       "title": "Your goal",
-      "body": "Score more points than your rival by answering question cards about this section. The game lasts {rounds} rounds."
+      "body": "Answer question cards about this section and score more than your rival in {rounds} rounds."
     },
     {
-      "title": "Your turn",
-      "body": "Up to {offered} question cards are on the table. Pick one, choose your answer from the choices, and click Answer. Not sure? Click Pass this round instead."
-    },
-    {
-      "title": "Scoring",
-      "body": "A right answer scores +{correct_points}. A wrong answer gives your rival +{wrong_points}."
-    },
-    {
-      "title": "The rival",
-      "body": "After your turn, the rival claims one of the cards left on the table for +{claim_points}. Then it explains the answer to your card and quotes the textbook passage it comes from."
-    },
-    {
-      "title": "Winning",
-      "body": "After the last round, whoever has more points wins."
+      "title": "Controls",
+      "body": "Click a card on the table, choose an answer, then click Answer. Not sure? Click Pass this round."
     }
   ],
+  "tips": {
+    "answer": "Answer checks your choice: right scores +{correct_points}, wrong gives your rival +{wrong_points}.",
+    "pass": "Pass this round skips your turn. Nobody scores for it.",
+    "rival": "The rival claims a card left on the table for +{claim_points}, then explains your card from the textbook.",
+    "wrong": "Not quite. The rival's explanation quotes the textbook passage with the answer.",
+    "end": "Game over: whoever has more points wins."
+  },
   "move_names": {
     "answer": "Answer",
     "pass": "Pass this round"
