@@ -55,7 +55,7 @@ Run the command as `.venv/Scripts/run-pipeline` on Windows (`.venv/bin/run-pipel
 10. **Save:** `run-pipeline save <job>`. On `FAILED`, report the stage and its problems.
 
 ## The screen review
-The screen should look and play like Founders: it is built with the screen kit (`web/engine-host/kit.tsx`), and Punnett Duel's screen is the reference.
+The screen should look and play like Founders: it is built with the screen kit (`web/engine-host/kit.tsx`), and the reference engines' screens show the look (Cycle Sprint's path race, Punnett Duel's card table).
 
 1. **Make the review page** and serve it, in the background (Bash `run_in_background`): `run-pipeline screen <job> --serve`. It plays an example game in the sandbox and prints one snapshot per move (`0. Start`, `1. After move 1: <move>`, ..., the game over) and the address, `http://127.0.0.1:8765/`. `NO SCREEN` means Node.js is missing: tell the user the game will play in the generic view, and skip the review.
 2. **Open it in the built-in browser** with `?step=<n>&width=1100&sandbox=off` (the built-in browser blocks sandboxed frames; the user's own browser doesn't need it). The frame is 780 tall and fills the page's width by default; `&width=1100` is the play page's frame, 1100 × 780, so review there. Set the viewport to about 1500 × 920, and wait about two seconds after each change before a screenshot: panels fade in.

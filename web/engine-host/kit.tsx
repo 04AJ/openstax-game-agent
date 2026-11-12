@@ -337,25 +337,26 @@ export const emptyReasoning: ReasoningValue = { claim: "", evidence: "", reasoni
 
 const CER_KEYS = ["claim", "evidence", "reasoning"] as const;
 
-/** Whether this turn's question asks for claim-evidence-reasoning: the settings turn CER on, and the
- * engine asks for it on this question (engines tier it by level: none early on, more in hard levels). */
-export function reasoningAsked(view: EngineView): boolean {
-  return view.cer.mode !== "off" && view.cer.ask !== false;
+/** Whether a question asks for claim-evidence-reasoning: the settings turn CER on, and the engine asks for
+ * it (engines tier it by level or difficulty). The turn's answer is view.cer.ask; an engine that asks
+ * question by question says so in its own view_state, and the screen passes that as `asked`. */
+export function reasoningAsked(view: EngineView, asked?: boolean): boolean {
+  return view.cer.mode !== "off" && (asked ?? view.cer.ask !== false);
 }
 
 /** Whether the student may send the action: always, unless reasoning is asked for, mandatory and too short. */
-export function reasoningReady(view: EngineView, value: ReasoningValue): boolean {
-  return !reasoningAsked(view) || view.cer.mode !== "mandatory" || CER_KEYS.every((k) => value[k].trim().length >= view.cer.min_chars);
+export function reasoningReady(view: EngineView, value: ReasoningValue, asked?: boolean): boolean {
+  return !reasoningAsked(view, asked) || view.cer.mode !== "mandatory" || CER_KEYS.every((k) => value[k].trim().length >= view.cer.min_chars);
 }
 
 /** The action with the student's reasoning attached, when this question asks for it. */
-export function withReasoning(view: EngineView, action: Record<string, unknown>, value: ReasoningValue): Record<string, unknown> {
-  return reasoningAsked(view) ? { ...action, reasoning: value } : action;
+export function withReasoning(view: EngineView, action: Record<string, unknown>, value: ReasoningValue, asked?: boolean): Record<string, unknown> {
+  return reasoningAsked(view, asked) ? { ...action, reasoning: value } : action;
 }
 
 /** The claim-evidence-reasoning boxes, shown only on questions that ask for them. */
-export function Reasoning({ view, value, onChange }: { view: EngineView; value: ReasoningValue; onChange: (value: ReasoningValue) => void }) {
-  if (!reasoningAsked(view)) return null;
+export function Reasoning({ view, value, onChange, asked }: { view: EngineView; value: ReasoningValue; onChange: (value: ReasoningValue) => void; asked?: boolean }) {
+  if (!reasoningAsked(view, asked)) return null;
   return (
     <div style={{ display: "grid", gap: 10 }}>
       {view.cer.prompt && <strong className="k-small">{view.cer.prompt}</strong>}

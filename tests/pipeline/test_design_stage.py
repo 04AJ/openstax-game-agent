@@ -268,6 +268,6 @@ def test_each_level_says_when_it_asks_for_cer_and_the_engine_generator_is_told()
     brief = design_to_brief(design, CONCEPTS_12_2)
     assert [lv["reasoning"] for lv in brief["levels"]] == tiers
     text = "\n".join(brief_lines(brief))
-    assert "reasoning_asked()" in text and "Reasoning (CER): none." in text and "Reasoning (CER): end." in text
+    assert "reasoning_asked(action)" in text and "Reasoning (CER): none." in text and "Reasoning (CER): end." in text
     design["levels"][0]["reasoning"] = "sometimes"
     assert "sometimes" in problems(design)  # only none, end or each

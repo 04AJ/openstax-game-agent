@@ -162,7 +162,7 @@ Xinghe's **game-idea-scout** skill, sent unchanged (`skills/game-idea-scout/SKIL
 - **Reads:**
   - the instructor's description and notes, and the brief made from the game design (with any researched brief it was made within): the levels, each with its mastery evidence, the transfer task, and the shortcuts to close;
   - the concept map;
-  - two complete reference engines (Cycle Sprint for facts, Punnett Duel for a calculator, and Punnett Duel's screen as the reference screen);
+  - two complete reference engines with their screens (Cycle Sprint for facts, a race along a path; Punnett Duel for a calculator, a card table);
   - the screen kit (`web/engine-host/kit.tsx`), which every screen is built with;
   - the contracts (`engine_base`, `engine_pack`, `facts`, `grounding`).
 - **Writes:** one document containing:

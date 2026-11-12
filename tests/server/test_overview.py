@@ -71,13 +71,13 @@ def test_a_described_engine_shows_the_instructors_text_and_the_games_rules(tmp_p
     o = engine_panel(client, engine)
     assert o["origin"]["kind"] == "described" and o["origin"]["gameplay"] == "Answer cards about the cell cycle."
     assert o["origin"]["notes"] == "Keep it short." and o["origin"]["run"]
-    assert o["win_condition"].startswith("After 6 rounds") and "{" not in o["gameplay_loop"]
+    assert o["win_condition"].startswith("The first token to reach Finish wins; if the 16 rounds run out") and "{" not in o["gameplay_loop"]
     assert [s["title"] for s in o["how_to_play"]] == [s["title"] for s in MANIFEST["how_to_play"]]
 
     # With a game's settings, its rules and reasoning step are filled in.
     client.post("/api/library/settings", json={"schema_version": "0.1", "settings_id": "short", "name": "Short", "rules": {"rounds": 4}, "cer": {"mode": "mandatory", "min_chars": 15, "bonus": 1}})
     short = engine_panel(client, engine, settings="short", settings_version=1)
-    assert short["win_condition"].startswith("After 4 rounds") and short["how_to_play"][-1]["title"] == "Explain your thinking"
+    assert "if the 4 rounds run out" in short["win_condition"] and short["how_to_play"][-1]["title"] == "Explain your thinking"
 
 
 def test_a_researched_engine_shows_its_brief_and_sources(tmp_path):
@@ -134,7 +134,7 @@ def test_the_cycle_sprint_pack_lists_its_concepts_and_passages(tmp_path):
     o = client.get(f"/api/library/packs/{pack.id}/v/{pack.version}/overview").json()
     check_passages(o, EXTRACT_10_2)
     facts = {f["id"]: f for f in CONCEPTS_10_2["facts"]}
-    card = SPRINT_PACK["cards"][0]
+    card = SPRINT_PACK["track"][0]
     cited = next(p for p in o["passages"] if p["id"] == facts[card["fact"]]["passage"])
     assert card["id"] in cited["cited_by"]["items"]
     rows = {c["id"]: c for c in o["concepts"]}
@@ -142,11 +142,11 @@ def test_the_cycle_sprint_pack_lists_its_concepts_and_passages(tmp_path):
     assert card["id"] in mitosis["items"] and mitosis["facts_total"] == sum(f["concept"] == mitosis["id"] for f in facts.values())
     assert 0 < mitosis["facts_used"] <= mitosis["facts_total"] and all(c["selected"] for c in o["concepts"])
     assert o["engine_content"]["fact_kinds"] == MANIFEST["content"]["fact_kinds"]
-    assert o["counts"]["items"] == len(SPRINT_PACK["cards"])
+    assert o["counts"]["items"] == len(SPRINT_PACK["track"])
 
 
 def test_a_selected_concept_no_item_uses_is_flagged(tmp_path):
-    used = sorted({f["concept"] for f in CONCEPTS_10_2["facts"] if f["id"] in {c["fact"] for c in SPRINT_PACK["cards"]}})
+    used = sorted({f["concept"] for f in CONCEPTS_10_2["facts"] if f["id"] in {x for t in SPRINT_PACK["track"] for x in t.get("facts", [t.get("fact")])}})
     unused = next(c["id"] for c in CONCEPTS_10_2["concepts"] if c["id"] not in used)
     client, _, pack = setup(tmp_path, generated={"name": "Cycle Sprint", "description": "Cards."}, pack_concepts=[*used, unused])
     o = client.get(f"/api/library/packs/{pack.id}/v/{pack.version}/overview").json()

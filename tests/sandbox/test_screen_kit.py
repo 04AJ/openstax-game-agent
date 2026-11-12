@@ -42,7 +42,7 @@ def test_the_generator_gets_the_kit_and_only_the_reference_screen():
     block = _reference_block()
     assert f'<screen_kit file="{SCREEN_KIT}">' in block and "export function CreatureShape" in block
     assert '<reference_engine name="punnett-duel" file="ui/Game.tsx">' in block
-    assert '<reference_engine name="cycle-sprint" file="ui/Game.tsx">' not in block  # its screen is the plain old one
+    assert '<reference_engine name="cycle-sprint" file="ui/Game.tsx">' in block  # both reference screens: the path race
     assert '<reference_engine name="cycle-sprint" file="engine.py">' in block
 
 

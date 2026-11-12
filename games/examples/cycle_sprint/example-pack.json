@@ -14,104 +14,81 @@
     "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
     "attribution": "Derived from Biology 2e by Mary Ann Clark, Matthew Douglas, and Jung Choi, OpenStax. Access for free at https://openstax.org/books/biology-2e. Licensed under CC BY-NC-SA 4.0; this pack is non-commercial and shared under the same license."
   },
-  "cards": [
+  "track": [
     {
-      "id": "mitosis-1",
-      "fact": "mitosis-order",
-      "ask": "position",
-      "position": 1
+      "id": "interphase-fill",
+      "ask": "fill",
+      "fact": "interphase-grows-and-replicates",
+      "field": "subject"
     },
     {
-      "id": "mitosis-2",
-      "fact": "mitosis-order",
-      "ask": "position",
-      "position": 2
+      "id": "cycle-order",
+      "ask": "order",
+      "fact": "cell-cycle-order"
     },
     {
-      "id": "mitosis-3",
-      "fact": "mitosis-order",
-      "ask": "position",
-      "position": 3
+      "id": "g1-fill",
+      "ask": "fill",
+      "fact": "g1-first",
+      "field": "item"
     },
     {
-      "id": "mitosis-4",
-      "fact": "mitosis-order",
-      "ask": "position",
-      "position": 4
+      "id": "interphase-order",
+      "ask": "order",
+      "fact": "interphase-order"
     },
     {
-      "id": "mitosis-5",
-      "fact": "mitosis-order",
-      "ask": "position",
-      "position": 5
+      "id": "prophase-choose",
+      "ask": "choose",
+      "fact": "prophase-definition"
     },
     {
-      "id": "interphase-1",
-      "fact": "interphase-order",
-      "ask": "position",
-      "position": 1
+      "id": "metaphase-choose",
+      "ask": "choose",
+      "fact": "metaphase-definition"
     },
     {
-      "id": "interphase-2",
-      "fact": "interphase-order",
-      "ask": "position",
-      "position": 2
+      "id": "stages-match",
+      "ask": "match",
+      "facts": [
+        "prometaphase-definition",
+        "anaphase-definition",
+        "telophase-definition"
+      ]
     },
     {
-      "id": "interphase-3",
-      "fact": "interphase-order",
-      "ask": "position",
-      "position": 3
+      "id": "spindle-match",
+      "ask": "match",
+      "facts": [
+        "kinetochore-definition",
+        "metaphase-plate-definition",
+        "mitotic-spindle-definition"
+      ]
     },
     {
-      "id": "prophase-term",
-      "fact": "prophase-definition",
-      "ask": "term"
+      "id": "mitosis-order",
+      "ask": "order",
+      "fact": "mitosis-order"
     },
     {
-      "id": "metaphase-term",
-      "fact": "metaphase-definition",
-      "ask": "term"
+      "id": "furrow-choose",
+      "ask": "choose",
+      "fact": "cleavage-furrow-in-animals"
     },
     {
-      "id": "anaphase-term",
-      "fact": "anaphase-definition",
-      "ask": "term"
-    },
-    {
-      "id": "telophase-term",
-      "fact": "telophase-definition",
-      "ask": "term"
-    },
-    {
-      "id": "kinetochore-term",
-      "fact": "kinetochore-definition",
-      "ask": "term"
-    },
-    {
-      "id": "cytokinesis-term",
-      "fact": "cytokinesis-definition",
-      "ask": "term"
-    },
-    {
-      "id": "g0-term",
-      "fact": "g0-definition",
-      "ask": "term"
-    },
-    {
-      "id": "karyokinesis-term",
-      "fact": "karyokinesis-definition",
-      "ask": "term"
-    },
-    {
-      "id": "cleavage-furrow",
-      "fact": "cleavage-furrow-in-animals",
-      "ask": "category"
-    },
-    {
-      "id": "cell-plate",
+      "id": "cell-plate-fill",
+      "ask": "fill",
       "fact": "cell-plate-in-plants",
-      "ask": "category"
+      "field": "category"
+    },
+    {
+      "id": "g0-match",
+      "ask": "match",
+      "facts": [
+        "g0-definition",
+        "quiescent-definition",
+        "cytokinesis-definition"
+      ]
     }
   ]
 }

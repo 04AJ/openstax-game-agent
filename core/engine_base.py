@@ -120,9 +120,10 @@ class BaseGame:
     def winner(self) -> str | None:
         return None
 
-    def reasoning_asked(self) -> bool:
-        """Whether this turn's question asks for claim-evidence-reasoning (when the settings turn CER on).
-        Override to tier it by level: none in an early level, one at its end, every question in a hard one."""
+    def reasoning_asked(self, action: dict[str, Any] | None = None) -> bool:
+        """Whether a question asks for claim-evidence-reasoning (when the settings turn CER on): `action` is
+        the student's answer being applied, or None for this turn as a whole (the view's cer.ask). Override
+        to tier it by level or difficulty: none in an early level, one at its end, the hard questions."""
         return True
 
     def reasoning_prompt(self) -> str | None:
@@ -161,7 +162,7 @@ class BaseGame:
         Raises ValueError (before anything changes) if CER is mandatory and incomplete. Call it first."""
         mode = self.rules["cer_mode"]
         reasoning = action.get("reasoning") or {}
-        if mode == "off" or not self.reasoning_asked():
+        if mode == "off" or not self.reasoning_asked(action):
             return 0
         complete = all(len(str(reasoning.get(k, "")).strip()) >= self.rules["reasoning_min_chars"] for k in ("claim", "evidence", "reasoning"))
         if mode == "mandatory" and not complete:

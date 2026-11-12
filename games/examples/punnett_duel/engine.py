@@ -77,7 +77,7 @@ class Game(BaseGame):
         gene = self.pack.data["genes"][challenge["gene"]]
         return list(dict.fromkeys(gene["phenotypes"].values())) + ([DIES] if gene.get("lethal") else [])
 
-    def reasoning_asked(self) -> bool:
+    def reasoning_asked(self, action: dict[str, Any] | None = None) -> bool:
         """CER by stage: once at the end of the probability rounds (a look back), then on every square."""
         last_predict = min(int(self.rules["square_from"]), int(self.rules["rounds"]) + 1) - 1  # the stage's last round, if the game ends first
         return self.square_stage() or self.round == last_predict

@@ -1,23 +1,32 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Cycle Sprint pack",
-  "description": "Question cards for Cycle Sprint. Each card names a textbook fact from the concept map; the engine reads the answer from the fact. The common envelope (schema_version, game, pack_id, title, section, concepts, source, license) is checked separately.",
+  "description": "The track for Cycle Sprint: the question spaces from Start to Finish, in order. Each space names textbook facts from the concept map; the engine reads every answer from those facts. Follow the section's topics in order along the track, and make the questions harder toward Finish. The common envelope (schema_version, game, pack_id, title, section, concepts, source, license) is checked separately.",
   "type": "object",
-  "required": ["cards"],
+  "required": ["track"],
   "properties": {
-    "cards": {
+    "track": {
       "type": "array",
-      "minItems": 1,
+      "minItems": 6,
+      "maxItems": 24,
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "fact", "ask"],
+        "required": ["id", "ask"],
         "properties": {
           "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
-          "fact": { "type": "string", "description": "A fact id from the concept map." },
-          "ask": { "enum": ["position", "term", "category"], "description": "position: an ordering fact; term: a definition fact; category: a classification fact." },
-          "position": { "type": "integer", "minimum": 1, "description": "For position cards: which item of the ordering to ask for." }
-        }
+          "ask": {
+            "enum": ["choose", "fill", "match", "order"],
+            "description": "choose: pick the term for a definition fact's meaning, or a classification fact's category; fill: fill in the blank in a fact's quote; match: match two to four definition facts' terms to their meanings; order: put an ordering fact's items in order."
+          },
+          "fact": { "type": "string", "description": "A fact id from the concept map (choose, fill and order spaces)." },
+          "facts": { "type": "array", "minItems": 2, "maxItems": 4, "items": { "type": "string" }, "description": "Definition fact ids (match spaces)." },
+          "field": { "type": "string", "description": "For fill spaces: the fact field whose value is blanked out of its quote." }
+        },
+        "allOf": [
+          { "if": { "properties": { "ask": { "const": "match" } } }, "then": { "required": ["facts"] }, "else": { "required": ["fact"] } },
+          { "if": { "properties": { "ask": { "const": "fill" } } }, "then": { "required": ["field"] } }
+        ]
       }
     }
   }

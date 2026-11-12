@@ -23,7 +23,7 @@ An engine is one folder. Copy a reference engine and change it:
 |---|---|
 | `manifest.json` | `engine_id`, `name`, `description`, `genre`, `content` (what packs are made of; see below), `builtin: false`, `entry: "engine.py"`, `pack_schema`, `example_pack`, `score_field` (the rival's move-score field), `ui: "ui"`, and the instructions: `how_to_play` (3 to 6 `{title, body}` steps for students), `move_names` (each student move type -> its button's name), `gameplay_loop` (two or three sentences for instructors: what the student does each round, what the rival does, how points are scored), and `win_condition` (one sentence: how the game ends and who wins, including any early end). |
 | `engine.py` | `class Game(BaseGame)` and `validate_pack(pack)`. Only the standard library and `core.*` may be imported. |
-| `pack.schema.json` | The JSON Schema for your part of a pack (for Cycle Sprint, `cards`). The common envelope is checked separately. |
+| `pack.schema.json` | The JSON Schema for your part of a pack (for Cycle Sprint, `track`). The common envelope is checked separately. |
 | `example-pack.json` | A complete pack for one section. The gates play it. |
 | `ui/Game.tsx` | The screen: a React component. |
 
@@ -45,8 +45,10 @@ A pack is the envelope plus your own items:
   "concepts": "concepts.json",
   "source": {"extract": "extract.json", "commit": "89c14e6d065606fdbe1e696ce2e8d9612a080147"},
   "license": {"name": "CC BY-NC-SA 4.0", "url": "...", "attribution": "..."},
-  "cards": [
-    {"id": "mitosis-4", "fact": "mitosis-order", "ask": "position", "position": 4}
+  "track": [
+    {"id": "interphase-fill", "ask": "fill", "fact": "interphase-grows-and-replicates", "field": "subject"},
+    {"id": "prophase-choose", "ask": "choose", "fact": "prophase-definition"},
+    {"id": "mitosis-order", "ask": "order", "fact": "mitosis-order"}
   ]
 }
 ```
@@ -68,7 +70,7 @@ Facts come from the section's concept map (`packs/concepts/bio2e-10-2.concepts.j
 | `end_round()` | Optional: anything after both turns. |
 | `finished()`, `winner()` | Optional: end the game before the rounds run out ("first to empty their hand wins"), and decide the winner by your rules instead of by score. |
 | `scores()` | `{"student": n, "opponent": n}`. |
-| `reasoning_asked()`, `reasoning_prompt()` | Optional: tier claim-evidence-reasoning by level. `reasoning_asked()` says whether this turn's question asks for CER (default: every question); `reasoning_prompt()` says what the boxes ask when it isn't the question itself. Punnett Duel asks once at the end of its probability rounds, then on every Punnett square. |
+| `reasoning_asked(action)`, `reasoning_prompt()` | Optional: tier claim-evidence-reasoning by level or difficulty. `reasoning_asked(action)` says whether a question asks for CER (`action` is the answer being applied, or `None` for the turn as a whole; default: every question); `reasoning_prompt()` says what the boxes ask when it isn't the question itself. Punnett Duel asks once at the end of its probability rounds, then on every Punnett square; Cycle Sprint asks only on its harder match and order spaces, and marks them in its view so the screen knows. |
 | `view_state()` | Your part of what the screen gets, as JSON. Never include an answer the student hasn't earned. |
 
 Read answers from the textbook with `self.pack.facts`: `get(id)`, `value(id, field)`, `order(name)` (a sequence's items in order), `for_concept`, and `of_kind`. Explain each answer with `core.grounding.fact_request`:
@@ -91,7 +93,7 @@ return fact_request(self.pack, card["id"], [card["fact"]], kind="answer", lead=l
 - `passage(id)` fetches a textbook passage.
 - `busy` and `error` report the last action.
 
-The play page around it shows the round, the score, **Home** and **New game**, and the rival's explanations with clickable citations, so your screen doesn't need them. The screen runs in a sandboxed iframe and can't make network requests. Import only React, `./bridge` (types), and `./kit`, the **screen kit** (`web/engine-host/kit.tsx`): Founders' look as pieces to build with, with its colors in light and dark mode (`kit.css`, which every screen gets). It has the layout (`Screen`, `Panel`, `Hud`, `Coach`, `GameOver`), the board (`Board`, `Target`, `Piece`, `Tag`, `TextLines`, `CreatureShape`, and `useBoardSpace` with `fitGrid` or `boardWidth`, which size the board for the room it has, so it fills the screen at any width), and the controls (`Choices`, `Card`, `AnswerGrid`, `Legend`). Use its colors (`C.student`, `category(i)`), never hex values. If `view.cer.mode` isn't `"off"`, add `<Reasoning>` and send the action with `withReasoning`. Punnett Duel's `Game.tsx` is the reference screen. Without a built screen, the play page lists the legal moves as buttons, so the game still plays.
+The play page around it shows the round, the score, **Home** and **New game**, and the rival's explanations with clickable citations, so your screen doesn't need them. The screen runs in a sandboxed iframe and can't make network requests. Import only React, `./bridge` (types), and `./kit`, the **screen kit** (`web/engine-host/kit.tsx`): Founders' look as pieces to build with, with its colors in light and dark mode (`kit.css`, which every screen gets). It has the layout (`Screen`, `Panel`, `Hud`, `Coach`, `GameOver`), the board (`Board`, `Target`, `Piece`, `Tag`, `TextLines`, `CreatureShape`, and `useBoardSpace` with `fitGrid` or `boardWidth`, which size the board for the room it has, so it fills the screen at any width), and the controls (`Choices`, `Card`, `AnswerGrid`, `Legend`). Use its colors (`C.student`, `category(i)`), never hex values. If `view.cer.mode` isn't `"off"`, add `<Reasoning>` and send the action with `withReasoning`. Both reference engines' `Game.tsx` are reference screens: Cycle Sprint's race along a path with four kinds of question, and Punnett Duel's card table with a Punnett square. Without a built screen, the play page lists the legal moves as buttons, so the game still plays.
 
 ## Checking and adding it
 

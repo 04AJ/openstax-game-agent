@@ -12,8 +12,9 @@ is given, the UI build. Every problem goes back to Claude for the next attempt.
 Claude follows two complete reference engines written the same way: games/examples/cycle_sprint
 (answers from the section's textbook facts) and games/examples/punnett_duel (answers from the
 genetics calculator), plus the BaseGame, EnginePack, facts, and grounding contracts. Screens are
-built with the screen kit (web/engine-host/kit.tsx and kit.css, Founders' look), and Punnett
-Duel's screen is the reference for them. An engine
+built with the screen kit (web/engine-host/kit.tsx and kit.css, Founders' look), and both
+reference screens are sent: Cycle Sprint's race along a path with its kinds of question, and Punnett
+Duel's card table with its Punnett square. An engine
 takes its answers from the pack's facts, from a calculator, or both; the concept map shows which
 the section offers.
 
@@ -50,7 +51,7 @@ EXAMPLES = {  # reference engines: answers from textbook facts, and from a calcu
 }
 CONTRACTS = ("core/engine_base.py", "core/engine_pack.py", "core/facts.py", "core/grounding.py")
 SCREEN_KIT = "web/engine-host/kit.tsx"  # what every generated screen is built with (kit.css styles it)
-SCREEN_REFERENCE = "punnett-duel"  # the reference screen; the other reference engine's screen is plain
+SCREEN_REFERENCES = ("cycle-sprint", "punnett-duel")  # reference screens: a race along a path (facts) and a card table (a calculator)
 
 DOCUMENT_SCHEMA = {
     "type": "object",
@@ -241,14 +242,14 @@ def _write(folder: Path, files: dict[str, bytes]) -> None:
 
 def _reference_block() -> str:
     """Stable reference material (cached): the calculators, the contracts, the screen kit, and both
-    reference engines (with Punnett Duel's screen, the reference screen built with the kit)."""
+    reference engines with their screens, built with the kit."""
     parts = ["<calculators>\n" + json.dumps(calculators.describe(), indent=1) + "\n</calculators>"]
     for rel in CONTRACTS:
         parts.append(f'<contract file="{rel}">\n' + (ROOT / rel).read_text(encoding="utf-8") + "\n</contract>")
     parts.append(f'<screen_kit file="{SCREEN_KIT}">\n' + (ROOT / SCREEN_KIT).read_text(encoding="utf-8") + "\n</screen_kit>")
     for name, folder in EXAMPLES.items():
         for rel in ("manifest.json", "engine.py", "pack.schema.json", "example-pack.json", "ui/Game.tsx"):
-            if rel == "ui/Game.tsx" and name != SCREEN_REFERENCE:
+            if rel == "ui/Game.tsx" and name not in SCREEN_REFERENCES:
                 continue
             path = folder / rel
             if path.is_file():
@@ -321,7 +322,7 @@ def brief_lines(brief: dict[str, Any]) -> list[str]:
             "- Levels, in order. Implement each one: its task, its answers from exactly the named facts or calculator, "
             "and its retry feedback. Unlock the next level only when the student shows the level's mastery evidence on a "
             "fresh case (a correct answer to a case they haven't seen, never a lucky sample); they may keep practising "
-            "after a mistake. Ask for claim-evidence-reasoning as each level says (reasoning_asked() and reasoning_prompt() in "
+            "after a mistake. Ask for claim-evidence-reasoning as each level says (reasoning_asked(action) and reasoning_prompt() in "
             "core.engine_base): none, once at the level's end (a look back at the level), or on each question:"
         )
         for n, level in enumerate(brief["levels"], 1):
