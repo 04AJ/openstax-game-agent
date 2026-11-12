@@ -2,6 +2,8 @@
 
 Research date: October 27, 2026. Scope: digital and tabletop mechanics that could support a short concept-driven activity. This is a design survey, not a classroom efficacy study. Mechanics and reception come from the linked sources; all adaptations, gates, fit judgments, and classroom budgets below are our proposals.
 
+The [current game catalog](../skills/concept-game-mapper/references/catalog.md) includes the ten November additions and a separate illustrated page for each title. This survey records the October research snapshot.
+
 The most useful question is: **what decision becomes impossible to make well without using the target relationship?** A physics engine, scientific vocabulary, or a biological setting does not answer it. A player can use a rule implicitly; the teaching activity should then connect that rule to the chapter and check its use in a new situation.
 
 ## Evidence behind the design direction
@@ -84,5 +86,5 @@ Evolution's player chooses traits. Teaching natural selection requires given her
 
 The closest next step for this project is the [Little Alleles evidence-gate plan](../examples/little-alleles-design.md). It reuses the existing engine and visual previews, then asks for concept evidence before revealing a fresh-case answer. It also separates the branching ecology/mutation material from the small inheritance sequence.
 
-All pool details, including bypass repairs and proposed extensions, are in [game-pool.json](../skills/concept-game-mapper/references/game-pool.json). The two skills convert this survey into a repeatable matching and research workflow.
+Follow a title in the [game catalog](../skills/concept-game-mapper/references/catalog.md) for its original focus, gameplay example, and design notes. The [JSON index](../skills/concept-game-mapper/references/game-pool.json) supplies the corresponding paths for automated lookup.
 

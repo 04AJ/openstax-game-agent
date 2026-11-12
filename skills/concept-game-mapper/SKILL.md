@@ -15,7 +15,9 @@ Write a transfer task first: what should the learner predict, construct, compare
 
 ## Match the pool
 
-Read [the pool guide](references/pool-guide.md), then retrieve relevant cards from [game-pool.json](references/game-pool.json) by concept, relationship, and required thinking action. Compare up to three plausible mechanics; do not force a three-item shortlist when fewer fit. A card's adaptation is a proposal, not a statement about what its commercial game already teaches.
+Read [the pool guide](references/pool-guide.md). Shortlist entries from the [catalog](references/catalog.md) or its [JSON index](references/game-pool.json) by concept, relationship, and required thinking action. Open only the shortlisted detail pages. Read each game's original focus, representative example, design notes, and source evidence before adapting it. Compare up to three plausible mechanics when available.
+
+Treat a screenshot as evidence of the visible interaction. Use the documented rules to determine how the game responds. Keep the original subject and the proposed teaching application explicit when presenting a match.
 
 For each candidate, explicitly map concept entity → game object, scientific relationship → rule, learner reasoning → player decision, and learning evidence → progression condition. Ask: if subject labels and explanations disappeared, would this still be the same generic puzzle? If yes, determine whether the actual constraints still embody the concept; relabeling alone is insufficient.
 

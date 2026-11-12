@@ -1,65 +1,33 @@
 {
-  "schema_version": 1,
-  "revision": "1.1",
-  "checked_on": "2026-10-27",
-  "purpose": "Source-backed mechanic references and explicit proposed educational adaptations.",
-  "evidence_note": "Ratings are dated, scope-specific snapshots. No learning outcomes or classroom timings have been measured. Null means unverified or unavailable.",
+  "schema_version": 2,
+  "revision": "2.0",
+  "updated_on": "2026-11-12",
+  "catalog_path": "catalog.md",
   "games": [
     {
       "id": "sokobond",
       "title": "Sokobond",
       "format": "digital",
       "family": "constraint assembly",
+      "original_focus": "Chemistry · atoms and bonding",
+      "original_purpose": "science-inspired puzzle",
       "concepts": [
         "simple covalent bonding",
         "bond-count constraints"
       ],
       "thinking_action": "Construct a structure that satisfies local constraints simultaneously.",
-      "observed_mechanic": "A minimalist chemistry puzzle with more than 100 molecule-making levels.",
-      "sources": [
-        {
-          "url": "https://store.steampowered.com/app/290260/Sokobond/",
-          "role": "mechanic_and_reception",
-          "access": "direct",
-          "checked_on": "2026-10-27"
-        }
-      ],
-      "reception": {
-        "platform": "Steam",
-        "label": "Very Positive",
-        "score": 93,
-        "scale": 100,
-        "count": 548,
-        "scope": "all_time_all_languages",
-        "evidence_status": "verified",
-        "source_url": "https://store.steampowered.com/app/290260/Sokobond/"
-      },
       "use_mode": "selected_short_challenges",
-      "classroom_minutes_estimate": [
-        10,
-        15
-      ],
-      "published_duration": null,
-      "burden": "Simple controls; spatial puzzles become difficult. Do not assign the campaign.",
-      "adaptation": {
-        "core_rule": "In a deliberately limited neutral-molecule model, each atom must satisfy its permitted bond count; legality depends on bonds, not colors.",
-        "mastery_evidence": "Build a new small molecule, identify its unsatisfied atom, and predict which proposed connection is invalid before seeing feedback.",
-        "bypass_and_repair": "Visual slot matching can avoid chemical interpretation; remove slot hints on a fresh case and require mapping between the graph and the atom's bond count.",
-        "extension": [
-          "single bonds in a restricted atom set",
-          "double bonds",
-          "different valid arrangements"
-        ],
-        "limits": "Bond quotas are not a general chemical stability model; omit ions, resonance, three-dimensional geometry and energetics unless separately modeled."
-      },
       "decision_status": "research_candidate",
-      "reason": "Promising design reference; the mapper must still test the specific objective."
+      "detail_path": "games/sokobond.md",
+      "added_on": "2026-10-27"
     },
     {
       "id": "human-resource-machine",
       "title": "Human Resource Machine",
       "format": "digital",
       "family": "instruction sequencing",
+      "original_focus": "Programming · algorithms and state tracing",
+      "original_purpose": "programming puzzle",
       "concepts": [
         "algorithms",
         "state tracing",
@@ -67,222 +35,72 @@
         "loops"
       ],
       "thinking_action": "Write and trace an executable procedure for unfamiliar inputs.",
-      "observed_mechanic": "Players program an office worker to automate the task in each level.",
-      "sources": [
-        {
-          "url": "https://store.steampowered.com/app/375820/Human_Resource_Machine/",
-          "role": "mechanic_and_reception",
-          "access": "direct",
-          "checked_on": "2026-10-27"
-        },
-        {
-          "url": "https://store.epicgames.com/p/human-resource-machine?lang=en-US",
-          "role": "secondary_reception",
-          "access": "direct",
-          "checked_on": "2026-10-27"
-        }
-      ],
-      "reception": {
-        "platform": "Steam",
-        "label": "Very Positive",
-        "score": 93,
-        "scale": 100,
-        "count": 1474,
-        "scope": "all_time_english",
-        "evidence_status": "verified",
-        "source_url": "https://store.steampowered.com/app/375820/Human_Resource_Machine/"
-      },
       "use_mode": "selected_short_challenges",
-      "classroom_minutes_estimate": [
-        10,
-        15
-      ],
-      "published_duration": null,
-      "burden": "Early tasks are small; later assembly-like programming and optimization add burden.",
-      "adaptation": {
-        "core_rule": "Actions update explicit memory and input/output state; a procedure must satisfy its specification on multiple input sequences.",
-        "mastery_evidence": "Predict a trace and construct a short procedure that works on fresh inputs, including an edge case.",
-        "bypass_and_repair": "A memorized output list can pass a single example; validate additional inputs and diagnose the first divergent state.",
-        "extension": [
-          "sequence",
-          "conditional branch",
-          "loop and termination"
-        ],
-        "limits": "A strong direct programming fit; changing items into enzymes does not by itself model molecular causation."
-      },
       "decision_status": "research_candidate",
-      "reason": "Strong direct fit for basic algorithms when restricted to a few early tasks.",
-      "secondary_reception": [
-        {
-          "platform": "Epic Games Store",
-          "label": null,
-          "score": 4.6,
-          "scale": 5,
-          "count": null,
-          "scope": "epic_players_unspecified_sample",
-          "evidence_status": "verified",
-          "source_url": "https://store.epicgames.com/p/human-resource-machine?lang=en-US"
-        }
-      ]
+      "detail_path": "games/human-resource-machine.md",
+      "added_on": "2026-10-27"
     },
     {
       "id": "baba-is-you",
       "title": "Baba Is You",
       "format": "digital",
       "family": "rule manipulation",
+      "original_focus": "Formal logic · rules and consequences",
+      "original_purpose": "entertainment puzzle with inferred subject alignment",
       "concepts": [
         "formal rules",
         "predicates",
         "logical consequences"
       ],
       "thinking_action": "Change explicit rules and predict how their consequences change.",
-      "observed_mechanic": "Movable word blocks are the rules of the puzzle world; changing them changes its behavior.",
-      "sources": [
-        {
-          "url": "https://store.steampowered.com/app/736260/Baba_Is_You/?l=english",
-          "role": "mechanic_and_reception",
-          "access": "direct",
-          "checked_on": "2026-10-27"
-        }
-      ],
-      "reception": {
-        "platform": "Steam",
-        "label": "Overwhelmingly Positive",
-        "score": 97,
-        "scale": 100,
-        "count": 12712,
-        "scope": "all_time_english",
-        "evidence_status": "verified",
-        "source_url": "https://store.steampowered.com/app/736260/Baba_Is_You/?l=english"
-      },
       "use_mode": "extract_and_rebuild",
-      "classroom_minutes_estimate": [
-        10,
-        15
-      ],
-      "published_duration": null,
-      "burden": "Readable controls but substantial late-game reasoning; borrow a tiny rule set.",
-      "adaptation": {
-        "core_rule": "In a small formal system, only objects satisfying an explicit predicate get the corresponding behavior.",
-        "mastery_evidence": "Predict which objects obey a changed rule and create a counterexample to a false generalization.",
-        "bypass_and_repair": "Word shuffling can become random search; ask for a predicted consequence before a committed rule change and use a fresh arrangement.",
-        "extension": [
-          "one predicate",
-          "conjunction of conditions",
-          "counterexample"
-        ],
-        "limits": "Useful for formal logic, not arbitrary rewriting of physical or biological laws."
-      },
       "decision_status": "research_candidate",
-      "reason": "Promising design reference; the mapper must still test the specific objective."
+      "detail_path": "games/baba-is-you.md",
+      "added_on": "2026-10-27"
     },
     {
       "id": "hexcells",
       "title": "Hexcells",
       "format": "digital",
       "family": "deduction from constraints",
+      "original_focus": "Logic · deduction from local clues",
+      "original_purpose": "entertainment puzzle with inferred subject alignment",
       "concepts": [
         "logical deduction",
         "consistency",
         "evidence and constraints"
       ],
       "thinking_action": "Combine local evidence to rule out incompatible states.",
-      "observed_mechanic": "A minimalist ambient logic puzzle game.",
-      "sources": [
-        {
-          "url": "https://store.steampowered.com/app/265890/Hexcells/",
-          "role": "mechanic_and_reception",
-          "access": "direct",
-          "checked_on": "2026-10-27"
-        }
-      ],
-      "reception": {
-        "platform": "Steam",
-        "label": "Overwhelmingly Positive",
-        "score": 96,
-        "scale": 100,
-        "count": 2952,
-        "scope": "all_time_english",
-        "evidence_status": "verified",
-        "source_url": "https://store.steampowered.com/app/265890/Hexcells/"
-      },
       "use_mode": "selected_short_challenges",
-      "classroom_minutes_estimate": [
-        10,
-        15
-      ],
-      "published_duration": null,
-      "burden": "Low interface burden; deduction difficulty grows. Select introductory instances.",
-      "adaptation": {
-        "core_rule": "A revealed count constrains neighboring hidden states; only jointly consistent assignments are allowed.",
-        "mastery_evidence": "Identify a forced assignment and point to the constraints that rule out its alternative on a fresh board.",
-        "bypass_and_repair": "Guessing a tile may work; distinguish guessed moves from justified deductions and use a second changed board.",
-        "extension": [
-          "one local constraint",
-          "overlapping constraints",
-          "insufficient evidence"
-        ],
-        "limits": "A constraint puzzle is not automatically experimental design, causal inference, or a biological mechanism."
-      },
       "decision_status": "research_candidate",
-      "reason": "Promising design reference; the mapper must still test the specific objective."
+      "detail_path": "games/hexcells.md",
+      "added_on": "2026-10-27"
     },
     {
       "id": "cosmic-express",
       "title": "Cosmic Express",
       "format": "digital",
       "family": "routing with precedence and capacity",
+      "original_focus": "Routing · pickup, delivery and capacity",
+      "original_purpose": "entertainment puzzle with inferred subject alignment",
       "concepts": [
         "graph paths",
         "capacity constraints",
         "pickup-delivery order"
       ],
       "thinking_action": "Plan a route satisfying capacity and ordering constraints.",
-      "observed_mechanic": "Players lay train tracks through small stations to deliver passengers; the passenger car initially has room for one.",
-      "sources": [
-        {
-          "url": "https://store.steampowered.com/app/583270/Cosmic_Express/?l=english",
-          "role": "mechanic_and_reception",
-          "access": "direct",
-          "checked_on": "2026-10-27"
-        }
-      ],
-      "reception": {
-        "platform": "Steam",
-        "label": "Very Positive",
-        "score": 90,
-        "scale": 100,
-        "count": 481,
-        "scope": "all_time_all_languages",
-        "evidence_status": "verified",
-        "source_url": "https://store.steampowered.com/app/583270/Cosmic_Express/?l=english"
-      },
       "use_mode": "extract_and_rebuild",
-      "classroom_minutes_estimate": [
-        10,
-        15
-      ],
-      "published_duration": null,
-      "burden": "Small boards but difficult spatial planning later.",
-      "adaptation": {
-        "core_rule": "A pickup must precede its delivery and a vehicle cannot exceed its capacity.",
-        "mastery_evidence": "Construct a valid new route and explain the first failure in a competing route.",
-        "bypass_and_repair": "Spatial trial and error may dominate; use a tiny graph and require predicting the capacity violation before running it.",
-        "extension": [
-          "route connectivity",
-          "pickup before delivery",
-          "capacity bottleneck"
-        ],
-        "limits": "Transport is an analogy; trains do not model molecular diffusion, motor proteins, or membrane selectivity without an explicit new model."
-      },
       "decision_status": "research_candidate",
-      "reason": "Promising design reference; the mapper must still test the specific objective."
+      "detail_path": "games/cosmic-express.md",
+      "added_on": "2026-10-27"
     },
     {
       "id": "mini-metro",
       "title": "Mini Metro",
       "format": "digital",
       "family": "network flow and queues",
+      "original_focus": "Transport systems · routes, service capacity and queues",
+      "original_purpose": "transport strategy simulation",
       "concepts": [
         "networks",
         "bottlenecks",
@@ -290,357 +108,126 @@
         "queues"
       ],
       "thinking_action": "Compare demand with service capacity and revise a network.",
-      "observed_mechanic": "Players draw subway lines between stations, route trains and manage limited resources as demand grows.",
-      "sources": [
-        {
-          "url": "https://store.steampowered.com/app/287980/Mini_Metro/",
-          "role": "mechanic_and_reception",
-          "access": "direct",
-          "checked_on": "2026-10-27"
-        }
-      ],
-      "reception": {
-        "platform": "Steam",
-        "label": "Overwhelmingly Positive",
-        "score": 95,
-        "scale": 100,
-        "count": 7108,
-        "scope": "all_time_english",
-        "evidence_status": "verified",
-        "source_url": "https://store.steampowered.com/app/287980/Mini_Metro/"
-      },
       "use_mode": "extract_and_rebuild",
-      "classroom_minutes_estimate": [
-        10,
-        15
-      ],
-      "published_duration": null,
-      "burden": "An expanding real-time network competes for attention; freeze time and fix the graph.",
-      "adaptation": {
-        "core_rule": "With fixed arrival and service rates, a bottleneck accumulates a visible queue; one intervention changes the limiting capacity.",
-        "mastery_evidence": "Predict which node's queue grows, then choose and justify an intervention on a fresh small graph.",
-        "bypass_and_repair": "Surviving longer can reward reactive play; use paused prediction and a fixed comparison window.",
-        "extension": [
-          "connectivity",
-          "arrival versus service rate",
-          "bottleneck relocation"
-        ],
-        "limits": "A queueing model is not equivalent to diffusion, ecological carrying capacity, or electrical current without additional valid equations."
-      },
       "decision_status": "research_candidate",
-      "reason": "Promising design reference; the mapper must still test the specific objective."
+      "detail_path": "games/mini-metro.md",
+      "added_on": "2026-10-27"
     },
     {
       "id": "patricks-parabox",
       "title": "Patrick's Parabox",
       "format": "digital",
       "family": "nested structures",
+      "original_focus": "Recursive geometry · nested and self-containing spaces",
+      "original_purpose": "entertainment puzzle with inferred subject alignment",
       "concepts": [
         "recursive structure",
         "hierarchical containment",
         "levels of representation"
       ],
       "thinking_action": "Track state across nested contexts.",
-      "observed_mechanic": "Players push boxes into and out of boxes in a recursive puzzle system.",
-      "sources": [
-        {
-          "url": "https://store.steampowered.com/app/1260520/Patricks_Parabox/",
-          "role": "mechanic_and_reception",
-          "access": "direct",
-          "checked_on": "2026-10-27"
-        }
-      ],
-      "reception": {
-        "platform": "Steam",
-        "label": "Overwhelmingly Positive",
-        "score": 99,
-        "scale": 100,
-        "count": 2283,
-        "scope": "all_time_english",
-        "evidence_status": "verified",
-        "source_url": "https://store.steampowered.com/app/1260520/Patricks_Parabox/"
-      },
       "use_mode": "extract_and_rebuild",
-      "classroom_minutes_estimate": [
-        10,
-        15
-      ],
-      "published_duration": null,
-      "burden": "Controls are small; self-containing and infinite structures are cognitively demanding.",
-      "adaptation": {
-        "core_rule": "Start with finite nested containers and a visible context stack; every enter/exit updates the active context.",
-        "mastery_evidence": "Trace a fresh nested state and identify the current versus parent context.",
-        "bypass_and_repair": "Movement patterns can be memorized; vary the nesting and request a stack/context trace.",
-        "extension": [
-          "one nested context",
-          "return to parent",
-          "recursive pattern with an explicit stopping condition"
-        ],
-        "limits": "Spatial self-containment is not a complete model of function calls; a recursion lesson must explicitly represent arguments and a base case."
-      },
       "decision_status": "research_candidate",
-      "reason": "Promising design reference; the mapper must still test the specific objective."
+      "detail_path": "games/patricks-parabox.md",
+      "added_on": "2026-10-27"
     },
     {
       "id": "crayon-physics",
       "title": "Crayon Physics Deluxe",
       "format": "digital",
       "family": "predict then simulate",
+      "original_focus": "Physics sandbox · drawing, gravity and object motion",
+      "original_purpose": "physics-based entertainment puzzle",
       "concepts": [
         "gravity",
         "torque",
         "balanced and unbalanced forces"
       ],
       "thinking_action": "Predict a physical outcome before changing a constrained setup.",
-      "observed_mechanic": "Drawn shapes become simulated physical objects in a two-dimensional puzzle sandbox.",
-      "sources": [
-        {
-          "url": "https://store.steampowered.com/app/26900/Crayon_Physics_Deluxe/?l=english",
-          "role": "mechanic_and_reception",
-          "access": "direct",
-          "checked_on": "2026-10-27"
-        }
-      ],
-      "reception": {
-        "platform": "Steam",
-        "label": "Very Positive",
-        "score": 89,
-        "scale": 100,
-        "count": 377,
-        "scope": "all_time_all_languages",
-        "evidence_status": "verified",
-        "source_url": "https://store.steampowered.com/app/26900/Crayon_Physics_Deluxe/?l=english"
-      },
       "use_mode": "extract_and_rebuild",
-      "classroom_minutes_estimate": [
-        10,
-        15
-      ],
-      "published_duration": null,
-      "burden": "Drawing is accessible; unconstrained construction can obscure the target relation.",
-      "adaptation": {
-        "core_rule": "Use prebuilt levers with fixed masses and pivot choices so the outcome depends on torque comparison.",
-        "mastery_evidence": "Predict rotation for a new mass-distance pair, place the pivot, and explain a balanced case.",
-        "bypass_and_repair": "Repeated drawing and running can bypass reasoning; fix the components, record a prediction, then vary mass and distance independently.",
-        "extension": [
-          "force direction",
-          "moment arm",
-          "torque balance"
-        ],
-        "limits": "Our lever activity is a proposed adaptation, not a claim that the original requires explicit physics reasoning."
-      },
       "decision_status": "research_candidate",
-      "reason": "Promising design reference; the mapper must still test the specific objective."
+      "detail_path": "games/crayon-physics.md",
+      "added_on": "2026-10-27"
     },
     {
       "id": "opus-magnum",
       "title": "Opus Magnum",
       "format": "digital",
       "family": "assembly pipeline",
+      "original_focus": "Automation engineering · programmable assembly in fictional alchemy",
+      "original_purpose": "entertainment puzzle with inferred subject alignment",
       "concepts": [
         "dependency ordering",
         "conservation bookkeeping",
         "process scheduling"
       ],
       "thinking_action": "Plan transformations while tracking inputs and outputs.",
-      "observed_mechanic": "Players build programmable machines that assemble fictional alchemical products.",
-      "sources": [
-        {
-          "url": "https://store.steampowered.com/app/558990/Opus_Magnum/?l=english",
-          "role": "mechanic_and_reception",
-          "access": "direct",
-          "checked_on": "2026-10-27"
-        }
-      ],
-      "reception": {
-        "platform": "Steam",
-        "label": "Overwhelmingly Positive",
-        "score": 97,
-        "scale": 100,
-        "count": 3699,
-        "scope": "all_time_english",
-        "evidence_status": "verified",
-        "source_url": "https://store.steampowered.com/app/558990/Opus_Magnum/?l=english"
-      },
       "use_mode": "extract_and_rebuild",
-      "classroom_minutes_estimate": [
-        10,
-        15
-      ],
-      "published_duration": null,
-      "burden": "Machine design, optimization and a fictional chemistry system are substantial distractions.",
-      "adaptation": {
-        "core_rule": "For a proposed real-chemistry variant, use an explicit reaction table that conserves each element and a fixed small transformation set.",
-        "mastery_evidence": "Balance a fresh input/output inventory and identify a missing reactant before executing a plan.",
-        "bypass_and_repair": "Optimizing arms can overshadow bookkeeping; remove arm optimization and judge conservation directly.",
-        "extension": [
-          "input-output accounting",
-          "limiting reactant in a specified reaction",
-          "two-step dependency"
-        ],
-        "limits": "The shipped alchemy is fictional; it is not evidence of real chemical transmutation or stoichiometric accuracy."
-      },
       "decision_status": "research_candidate",
-      "reason": "Promising design reference; the mapper must still test the specific objective."
+      "detail_path": "games/opus-magnum.md",
+      "added_on": "2026-10-27"
     },
     {
       "id": "turing-complete",
       "title": "Turing Complete",
       "format": "digital",
       "family": "logic circuit construction",
+      "original_focus": "Computer engineering · digital logic, CPU architecture and assembly",
+      "original_purpose": "explicit instructional focus",
       "concepts": [
         "Boolean logic",
         "truth tables",
         "combinational circuits"
       ],
       "thinking_action": "Construct a circuit and predict its output for each input combination.",
-      "observed_mechanic": "A puzzle sequence builds from logic gates toward computer architecture.",
-      "sources": [
-        {
-          "url": "https://store.steampowered.com/app/1444480/Turing_Complete/?curator_clanid=45074143",
-          "role": "mechanic_and_reception",
-          "access": "indexed_excerpt",
-          "checked_on": "2026-10-27"
-        }
-      ],
-      "reception": {
-        "platform": "Steam",
-        "label": "Very Positive",
-        "score": 94,
-        "scale": 100,
-        "count": 3039,
-        "scope": "all_time_english",
-        "evidence_status": "indexed_only",
-        "source_url": "https://store.steampowered.com/app/1444480/Turing_Complete/?curator_clanid=45074143"
-      },
       "use_mode": "extract_and_rebuild",
-      "classroom_minutes_estimate": [
-        10,
-        15
-      ],
-      "published_duration": null,
-      "burden": "Early gates are compact; a full CPU course exceeds the activity budget.",
-      "adaptation": {
-        "core_rule": "A small circuit must implement the target truth table on every input combination.",
-        "mastery_evidence": "Predict unseen gate inputs and build a circuit passing exhaustive tests for the small input space.",
-        "bypass_and_repair": "Wiring by remembered shape can pass a single case; evaluate the full truth table and ask for a changed target.",
-        "extension": [
-          "NOT and NAND behavior",
-          "composition",
-          "equivalent circuits"
-        ],
-        "limits": "Use a gate-sized extract; full CPU design and assembly add excessive prerequisite load."
-      },
       "decision_status": "research_candidate",
-      "reason": "Mechanic is directly relevant; reception is an indexed storefront snapshot and must be refreshed before a current recommendation."
+      "detail_path": "games/turing-complete.md",
+      "added_on": "2026-10-27"
     },
     {
       "id": "peptide",
       "title": "Peptide: A Protein Building Game",
       "format": "tabletop",
       "family": "sequence assembly with prerequisites",
+      "original_focus": "Biology · amino acids and RNA translation",
+      "original_purpose": "explicit instructional focus",
       "concepts": [
         "translation",
         "codon-to-amino-acid mapping",
         "polypeptide sequence"
       ],
       "thinking_action": "Use a template to choose the next permitted sequence element.",
-      "observed_mechanic": "Players draft organelle cards and link amino acids into peptide chains.",
-      "sources": [
-        {
-          "url": "https://www.geniusgames.org/products/peptide-a-protein-building-game",
-          "role": "mechanic",
-          "access": "direct",
-          "checked_on": "2026-10-27"
-        }
-      ],
-      "reception": {
-        "platform": null,
-        "label": null,
-        "score": null,
-        "scale": null,
-        "count": null,
-        "scope": "unknown",
-        "evidence_status": "unverified",
-        "source_url": null
-      },
       "use_mode": "extract_and_rebuild",
-      "classroom_minutes_estimate": [
-        10,
-        15
-      ],
-      "published_duration": "30–45 minutes, publisher",
-      "burden": "Published 30–45 minute drafting game; remove competition for an introductory teaching extract.",
-      "adaptation": {
-        "core_rule": "A ribosome advances along an oriented mRNA template; the codon determines the permitted next amino acid.",
-        "mastery_evidence": "Construct a fresh short peptide from a codon chart and predict the effect of a changed codon.",
-        "bypass_and_repair": "Card colors or point values can replace decoding; vary the sequence, remove color cues, and require a codon-based prediction.",
-        "extension": [
-          "codon decoding",
-          "start and stop with reading frame",
-          "synonymous versus sequence-changing substitutions"
-        ],
-        "limits": "Stop codons do not recruit a tRNA carrying a stop amino acid; simplified matching must retain orientation and a stated reading frame."
-      },
       "decision_status": "provisional_reception",
-      "reason": "Official mechanics verified; independent reception was not verified."
+      "detail_path": "games/peptide.md",
+      "added_on": "2026-10-27"
     },
     {
       "id": "cytosis",
       "title": "Cytosis: A Cell Biology Game",
       "format": "tabletop",
       "family": "resource conversion pathway",
+      "original_focus": "Cell biology · organelles, macromolecules and their production",
+      "original_purpose": "explicit instructional focus",
       "concepts": [
         "organelle functions",
         "secreted-protein pathway",
         "cellular dependencies"
       ],
       "thinking_action": "Trace required transformations and locations.",
-      "observed_mechanic": "Players place workers on organelles to gather resources and build cell components.",
-      "sources": [
-        {
-          "url": "https://genius-games.eu/products/cytosis-a-cell-biology-game",
-          "role": "mechanic",
-          "access": "direct",
-          "checked_on": "2026-10-27"
-        }
-      ],
-      "reception": {
-        "platform": null,
-        "label": null,
-        "score": null,
-        "scale": null,
-        "count": null,
-        "scope": "unknown",
-        "evidence_status": "unverified",
-        "source_url": null
-      },
       "use_mode": "extract_and_rebuild",
-      "classroom_minutes_estimate": [
-        10,
-        15
-      ],
-      "published_duration": "60–90 minutes, publisher",
-      "burden": "Published 60–90 minute worker-placement game; full rules and scoring are too broad.",
-      "adaptation": {
-        "core_rule": "In a small secreted-protein pathway model, a product must pass required processing locations in the correct dependency order.",
-        "mastery_evidence": "Trace a new product and predict what accumulates when a specified step is blocked.",
-        "bypass_and_repair": "Optimizing points can ignore pathways; replace points with a requested product and ask for a blockage prediction.",
-        "extension": [
-          "location and function",
-          "dependency order",
-          "blocked-step consequences"
-        ],
-        "limits": "Resource tokens and organelle actions are abstractions; not all proteins follow the secretory pathway."
-      },
       "decision_status": "provisional_reception",
-      "reason": "Reliable publisher mechanic source; independent rating not verified; use only as an adaptation reference."
+      "detail_path": "games/cytosis.md",
+      "added_on": "2026-10-27"
     },
     {
       "id": "genotype",
       "title": "Genotype: A Mendelian Genetics Game",
       "format": "tabletop",
       "family": "cross planning and probabilistic sampling",
+      "original_focus": "Genetics · Mendelian inheritance, crosses and Punnett squares",
+      "original_purpose": "explicit instructional focus",
       "concepts": [
         "Mendelian inheritance",
         "segregation",
@@ -648,304 +235,279 @@
         "sampling"
       ],
       "thinking_action": "Predict possible offspring, then compare expectation with a sample.",
-      "observed_mechanic": "A worker-placement and dice-drafting game uses plant crosses, dice and Punnett squares.",
-      "sources": [
-        {
-          "url": "https://genius-games.eu/products/genotype-a-mendelian-genetics-game",
-          "role": "mechanic",
-          "access": "direct",
-          "checked_on": "2026-10-27"
-        },
-        {
-          "url": "https://boardgamegeek.com/boardgame/252752",
-          "role": "reception",
-          "access": "indexed_excerpt",
-          "checked_on": "2026-10-27"
-        }
-      ],
-      "reception": {
-        "platform": "BoardGameGeek",
-        "label": null,
-        "score": 7.4,
-        "scale": 10,
-        "count": 2800,
-        "scope": "community_rating_rounded_count",
-        "evidence_status": "indexed_only",
-        "source_url": "https://boardgamegeek.com/boardgame/252752"
-      },
       "use_mode": "extract_and_rebuild",
-      "classroom_minutes_estimate": [
-        10,
-        15
-      ],
-      "published_duration": null,
-      "burden": "Worker placement, funding and dice drafting add burden; isolate one cross.",
-      "adaptation": {
-        "core_rule": "Each parent contributes one allele; separate genotype probabilities, phenotype mapping, and sampled offspring.",
-        "mastery_evidence": "Construct gametes and the exact distribution for a fresh cross, then explain why a small sample may differ.",
-        "bypass_and_repair": "A fortunate offspring or manipulated dice can reward a wrong model; grade the prediction before sampling, not the sampled success.",
-        "extension": [
-          "segregation",
-          "dominance versus genotype",
-          "independent assortment with explicit assumptions"
-        ],
-        "limits": "Do not imply phenotype reveals a unique genotype or that independent assortment holds for all real loci."
-      },
       "decision_status": "provisional_reception",
-      "reason": "Publisher mechanics read directly; BGG 7.4 and 2.8K ratings seen only in an indexed excerpt; count is approximate.",
-      "reception_count_display": "2.8K",
-      "reception_count_approximate": true
+      "detail_path": "games/genotype.md",
+      "added_on": "2026-10-27"
     },
     {
       "id": "evolution",
       "title": "Evolution (North Star Games)",
       "format": "tabletop",
       "family": "trait-environment tradeoffs",
+      "original_focus": "Ecology · trait tradeoffs, feeding and predation",
+      "original_purpose": "science-themed strategy game",
       "concepts": [
         "ecological tradeoffs",
         "resource competition",
         "context-dependent fitness"
       ],
       "thinking_action": "Compare consequences of existing traits under different resource pressures.",
-      "observed_mechanic": "Players assign species traits and compete for food while dealing with predators.",
-      "sources": [
-        {
-          "url": "https://www.northstargames.com/products/evolution",
-          "role": "mechanic",
-          "access": "direct",
-          "checked_on": "2026-10-27"
-        }
-      ],
-      "reception": {
-        "platform": null,
-        "label": null,
-        "score": null,
-        "scale": null,
-        "count": null,
-        "scope": "unknown",
-        "evidence_status": "unverified",
-        "source_url": null
-      },
       "use_mode": "extract_and_rebuild",
-      "classroom_minutes_estimate": [
-        10,
-        15
-      ],
-      "published_duration": "About 60 minutes, publisher",
-      "burden": "Published roughly 60-minute strategic game; restrict the species and trait set.",
-      "adaptation": {
-        "core_rule": "Begin with given heritable variation and let an environment affect survival and reproduction; the learner chooses a prediction or experiment, not a needed mutation.",
-        "mastery_evidence": "Predict which existing trait increases reproductive success under each of two changed environments and explain the tradeoff.",
-        "bypass_and_repair": "Choosing beneficial traits can imply need-driven evolution; generate variation independently and explicitly distinguish the player's design from natural selection.",
-        "extension": [
-          "existing variation",
-          "differential reproductive success",
-          "environment reversal"
-        ],
-        "limits": "The commercial act of selecting a trait is not a literal model of organisms intentionally evolving; survival alone is not complete fitness."
-      },
       "decision_status": "provisional_reception",
-      "reason": "Publisher mechanics verified; no independent rating verified. Publisher popularity claims were not substituted for reception."
+      "detail_path": "games/evolution.md",
+      "added_on": "2026-10-27"
     },
     {
       "id": "set",
       "title": "SET",
       "format": "tabletop",
       "family": "multiattribute classification",
+      "original_focus": "Visual perception · multifeature pattern recognition",
+      "original_purpose": "visual logic game",
       "concepts": [
         "classification",
         "conjunction of constraints",
         "counterexamples"
       ],
       "thinking_action": "Check independent attributes without collapsing them into an overall visual similarity.",
-      "observed_mechanic": "A valid three-card set must satisfy an all-same or all-different condition separately for every feature.",
-      "sources": [
-        {
-          "url": "https://www.setgame.com/sites/default/files/instructions/SET%20INSTRUCTIONS%20-%20ENGLISH.pdf",
-          "role": "mechanic",
-          "access": "indexed_excerpt",
-          "checked_on": "2026-10-27"
-        }
-      ],
-      "reception": {
-        "platform": null,
-        "label": null,
-        "score": null,
-        "scale": null,
-        "count": null,
-        "scope": "unknown",
-        "evidence_status": "unverified",
-        "source_url": null
-      },
       "use_mode": "selected_short_challenges",
-      "classroom_minutes_estimate": [
-        5,
-        10
-      ],
-      "published_duration": null,
-      "burden": "Tiny rule set; real-time visual search can reward speed. Use untimed turns.",
-      "adaptation": {
-        "core_rule": "Every attribute must independently satisfy the stated classification predicate.",
-        "mastery_evidence": "Identify a valid fresh triple and the precise violating attribute in a near miss.",
-        "bypass_and_repair": "Fast pattern recognition may replace explicit attribute reasoning; use untimed explanations or attribute-by-attribute marking.",
-        "extension": [
-          "one attribute",
-          "conjunction across attributes",
-          "construct a counterexample"
-        ],
-        "limits": "Abstract attribute classification does not establish biological relatedness or a taxonomic rule."
-      },
       "decision_status": "provisional_reception",
-      "reason": "Official rules available through indexed publisher evidence; independent reception not verified."
+      "detail_path": "games/set.md",
+      "added_on": "2026-10-27"
     },
     {
       "id": "laser-maze",
       "title": "Laser Maze (ThinkFun)",
       "format": "tabletop",
       "family": "ray tracing",
+      "original_focus": "Optics-inspired logic · mirrors and beam routing",
+      "original_purpose": "logic game with physical optics",
       "concepts": [
         "law of reflection",
         "light paths",
         "beam splitting"
       ],
       "thinking_action": "Trace a path using a local physical rule.",
-      "observed_mechanic": "A solo grid puzzle uses mirrors, a laser and targets; the publisher lists 60 challenge cards.",
-      "sources": [
-        {
-          "url": "https://www.thinkfun.co.uk/en-GB/products/logic-games/laser-maze-76340",
-          "role": "mechanic",
-          "access": "indexed_excerpt",
-          "checked_on": "2026-10-27"
-        }
-      ],
-      "reception": {
-        "platform": null,
-        "label": null,
-        "score": null,
-        "scale": null,
-        "count": null,
-        "scope": "unknown",
-        "evidence_status": "unverified",
-        "source_url": null
-      },
       "use_mode": "selected_short_challenges",
-      "classroom_minutes_estimate": [
-        10,
-        15
-      ],
-      "published_duration": null,
-      "burden": "Simple manipulation; repeated firing can become trial and error. Select beginner cards.",
-      "adaptation": {
-        "core_rule": "An incoming ray reflects according to the mirror normal; the target can only be reached through a consistent path.",
-        "mastery_evidence": "Draw the incoming and outgoing ray, mark the normal, and predict the path for a changed mirror before firing.",
-        "bypass_and_repair": "Repeatedly rotating mirrors can solve by luck; record a ray trace and then change the incoming direction on a fresh case.",
-        "extension": [
-          "one reflection",
-          "two reflections",
-          "splitting with stated intensity assumptions"
-        ],
-        "limits": "A grid version idealizes geometrical optics; splitting is not refraction, and angles are measured from the normal."
-      },
       "decision_status": "provisional_reception",
-      "reason": "Publisher description seen in indexed evidence; direct read timed out and independent rating was not verified."
+      "detail_path": "games/laser-maze.md",
+      "added_on": "2026-10-27"
     },
     {
       "id": "understand",
       "title": "Understand",
       "format": "digital",
       "family": "hidden-rule inference",
+      "original_focus": "Logic · inferring hidden rules from feedback",
+      "original_purpose": "entertainment puzzle with inferred subject alignment",
       "concepts": [
         "hypothesis testing",
         "informative experiments",
         "evidence versus conjecture"
       ],
       "thinking_action": "Choose a test on which competing hypotheses make different predictions.",
-      "observed_mechanic": "Players infer hidden rules through feedback, then draw a path satisfying those rules.",
-      "sources": [
-        {
-          "url": "https://store.steampowered.com/app/1299400/Understand/?l=english",
-          "role": "mechanic_and_reception",
-          "access": "direct",
-          "checked_on": "2026-10-27"
-        }
-      ],
-      "reception": {
-        "platform": "Steam",
-        "label": "Very Positive",
-        "score": 90,
-        "scale": 100,
-        "count": 830,
-        "scope": "all_time_all_languages",
-        "evidence_status": "verified",
-        "source_url": "https://store.steampowered.com/app/1299400/Understand/?l=english"
-      },
       "use_mode": "extract_and_rebuild",
-      "classroom_minutes_estimate": [
-        10,
-        15
-      ],
-      "published_duration": null,
-      "burden": "The original has changing rules and difficult puzzles; use a fixed small hypothesis set.",
-      "adaptation": {
-        "core_rule": "A proposed experiment returns deterministic feedback from a hidden rule; compare its predictions under two explicit hypotheses before testing.",
-        "mastery_evidence": "Choose a probe distinguishing the hypotheses, update the surviving set, then predict a new case and acknowledge unresolved alternatives.",
-        "bypass_and_repair": "Undirected guessing can find a valid path; assess probe discrimination and prediction, not just a working path.",
-        "extension": [
-          "hypothesis versus observation",
-          "discriminating experiment",
-          "counterexample and revision"
-        ],
-        "limits": "Abstract rule induction is not a complete account of noisy biological experiments; introduce uncertainty separately."
-      },
       "decision_status": "research_candidate",
-      "reason": "Added in fallback walkthrough for an operation missing from the initial 16-reference pool."
+      "detail_path": "games/understand.md",
+      "added_on": "2026-10-27"
     },
     {
       "id": "osmos",
       "title": "Osmos",
       "format": "digital",
       "family": "absorption and momentum",
+      "original_focus": "Physics-based movement · mass tradeoffs and absorption",
+      "original_purpose": "entertainment puzzle with inferred subject alignment",
       "concepts": [
         "negative example for osmosis"
       ],
       "thinking_action": "Detect a thematic match that lacks the required scientific relationship.",
-      "observed_mechanic": "Players grow by absorbing motes and move by ejecting matter, which reduces their size.",
-      "sources": [
-        {
-          "url": "https://store.steampowered.com/app/29180/Osmos/",
-          "role": "mechanic_and_reception",
-          "access": "direct",
-          "checked_on": "2026-10-27"
-        }
-      ],
-      "reception": {
-        "platform": "Steam",
-        "label": "Very Positive",
-        "score": 86,
-        "scale": 100,
-        "count": 697,
-        "scope": "all_time_all_languages",
-        "evidence_status": "verified",
-        "source_url": "https://store.steampowered.com/app/29180/Osmos/"
-      },
       "use_mode": "extract_and_rebuild",
-      "classroom_minutes_estimate": [
-        10,
-        15
-      ],
-      "published_duration": null,
-      "burden": "Simple presentation still involves movement skill and physics.",
-      "adaptation": {
-        "core_rule": "No faithful osmosis rule identified: absorption and ejection do not implement water moving through a selectively permeable membrane.",
-        "mastery_evidence": "No osmosis mastery predicate can be based on the verified commercial loop.",
-        "bypass_and_repair": "A similar name could falsely imply scientific fit; reject for osmosis despite positive reception.",
-        "extension": [
-          "No osmosis progression supported"
-        ],
-        "limits": "Not a verified model of selective permeability, water potential, or tonicity."
-      },
       "decision_status": "rejected_for_concept",
-      "reason": "Rejected specifically for teaching osmosis; this is not a judgment of its general quality."
+      "detail_path": "games/osmos.md",
+      "added_on": "2026-10-27"
+    },
+    {
+      "id": "slice-fractions",
+      "title": "Slice Fractions",
+      "format": "digital",
+      "family": "partition and match quantities",
+      "original_focus": "Mathematics · fraction size, equivalence and operations",
+      "original_purpose": "explicit instructional focus",
+      "concepts": [
+        "fraction equivalence",
+        "part–whole fractions",
+        "equal partitions"
+      ],
+      "thinking_action": "Represent the same quantity with differently partitioned pieces.",
+      "use_mode": "selected_short_challenges",
+      "decision_status": "research_candidate",
+      "detail_path": "games/slice-fractions.md",
+      "added_on": "2026-11-12"
+    },
+    {
+      "id": "dragonbox-algebra",
+      "title": "Kahoot! Algebra by DragonBox",
+      "format": "digital",
+      "family": "transform both sides of an equation",
+      "original_focus": "Mathematics · introductory linear equation solving",
+      "original_purpose": "explicit instructional focus",
+      "concepts": [
+        "equation equivalence",
+        "inverse operations",
+        "isolating a variable"
+      ],
+      "thinking_action": "Choose legal moves that preserve an equation’s solution.",
+      "use_mode": "selected_short_challenges",
+      "decision_status": "research_candidate",
+      "detail_path": "games/dragonbox-algebra.md",
+      "added_on": "2026-11-12"
+    },
+    {
+      "id": "euclidea",
+      "title": "Euclidea",
+      "format": "digital",
+      "family": "geometric construction with constrained tools",
+      "original_focus": "Geometry · straightedge-and-compass constructions",
+      "original_purpose": "explicit instructional focus",
+      "concepts": [
+        "Euclidean constructions",
+        "perpendicular bisectors",
+        "geometric invariants"
+      ],
+      "thinking_action": "Construct an object that remains correct as the inputs move.",
+      "use_mode": "selected_short_challenges",
+      "decision_status": "research_candidate",
+      "detail_path": "games/euclidea.md",
+      "added_on": "2026-11-12"
+    },
+    {
+      "id": "eterna",
+      "title": "Eterna",
+      "format": "digital",
+      "family": "design a sequence for a target structure",
+      "original_focus": "Molecular biology · RNA folding and citizen science design",
+      "original_purpose": "explicit instructional and research focus",
+      "concepts": [
+        "RNA base pairing",
+        "RNA secondary structure",
+        "sequence design"
+      ],
+      "thinking_action": "Choose bases, compare predicted and desired structures, and revise a mismatch.",
+      "use_mode": "selected_short_challenges",
+      "decision_status": "provisional_reception",
+      "detail_path": "games/eterna.md",
+      "added_on": "2026-11-12"
+    },
+    {
+      "id": "circuit-maze",
+      "title": "Circuit Maze (ThinkFun)",
+      "format": "tabletop",
+      "family": "complete a circuit under placement constraints",
+      "original_focus": "Electrical engineering · electric current and circuit construction",
+      "original_purpose": "explicit instructional focus",
+      "concepts": [
+        "closed circuits",
+        "electrical continuity",
+        "series and parallel paths"
+      ],
+      "thinking_action": "Trace a complete conducting path between supply terminals through the required components.",
+      "use_mode": "selected_short_challenges",
+      "decision_status": "provisional_reception",
+      "detail_path": "games/circuit-maze.md",
+      "added_on": "2026-11-12"
+    },
+    {
+      "id": "electric-field-hockey",
+      "title": "Electric Field Hockey",
+      "format": "digital",
+      "family": "arrange charges and predict motion",
+      "original_focus": "Physics · electric charge, force and electric fields",
+      "original_purpose": "explicit instructional focus",
+      "concepts": [
+        "electric forces",
+        "charge sign",
+        "field superposition",
+        "force versus velocity"
+      ],
+      "thinking_action": "Predict the effect of changing a source charge’s sign or location.",
+      "use_mode": "selected_short_challenges",
+      "decision_status": "provisional_reception",
+      "detail_path": "games/electric-field-hockey.md",
+      "added_on": "2026-11-12"
+    },
+    {
+      "id": "the-signal-state",
+      "title": "The Signal State",
+      "format": "digital",
+      "family": "patch a transformation pipeline",
+      "original_focus": "Signal processing · modular synthesizer-style routing",
+      "original_purpose": "engineering-inspired logic puzzle",
+      "concepts": [
+        "signal processing",
+        "input–output composition",
+        "branching and mixing"
+      ],
+      "thinking_action": "Construct and trace a network that transforms input signals into a required output.",
+      "use_mode": "extract_and_rebuild",
+      "decision_status": "research_candidate",
+      "detail_path": "games/the-signal-state.md",
+      "added_on": "2026-11-12"
+    },
+    {
+      "id": "7-billion-humans",
+      "title": "7 Billion Humans",
+      "format": "digital",
+      "family": "one program executed by multiple workers",
+      "original_focus": "Computer science · parallel programming and coordination",
+      "original_purpose": "programming puzzle",
+      "concepts": [
+        "parallel programming",
+        "local state",
+        "coordination"
+      ],
+      "thinking_action": "Trace how the same instruction behaves for workers in different local states.",
+      "use_mode": "selected_short_challenges",
+      "decision_status": "research_candidate",
+      "detail_path": "games/7-billion-humans.md",
+      "added_on": "2026-11-12"
+    },
+    {
+      "id": "evolution-of-trust",
+      "title": "The Evolution of Trust",
+      "format": "digital",
+      "family": "play and compare repeated strategies",
+      "original_focus": "Game theory · cooperation, repeated interaction and trust",
+      "original_purpose": "explicit instructional focus",
+      "concepts": [
+        "game theory",
+        "iterated prisoner’s dilemma",
+        "cooperation and error"
+      ],
+      "thinking_action": "Predict how repeated choices, payoff rules and errors affect a strategy’s score.",
+      "use_mode": "selected_short_challenges",
+      "decision_status": "provisional_reception",
+      "detail_path": "games/evolution-of-trust.md",
+      "added_on": "2026-11-12"
+    },
+    {
+      "id": "do-i-have-a-right",
+      "title": "Do I Have a Right?",
+      "format": "digital",
+      "family": "match a case’s facts to an applicable rule",
+      "original_focus": "Civics · the U.S. Constitution, amendments and legal reasoning",
+      "original_purpose": "explicit instructional focus",
+      "concepts": [
+        "U.S. constitutional rights",
+        "Bill of Rights",
+        "reasoning from a scenario"
+      ],
+      "thinking_action": "Identify a decisive fact and use it to choose the relevant constitutional issue.",
+      "use_mode": "extract_and_rebuild",
+      "decision_status": "research_candidate",
+      "detail_path": "games/do-i-have-a-right.md",
+      "added_on": "2026-11-12"
     }
   ]
 }

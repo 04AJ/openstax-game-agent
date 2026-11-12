@@ -1,19 +1,13 @@
-# Using the game pool
+# Using the game library
 
-The canonical catalog is game-pool.json beside this guide. Its source claims were checked on October 27, 2026. Recheck ratings or availability when making a new purchase recommendation; the dated snapshot remains useful for mechanic discovery. The catalog is a pool of design references, not a list of proven classroom interventions.
+The [catalog](catalog.md) links each title to a detailed page in games/. The [JSON index](game-pool.json) supports automated lookup and has the same stable IDs and paths. Copy the whole mapper skill folder to keep the index, pages, and links together.
 
-Search concepts and thinking_action first, then read only the matching cards. For example, inheritance → genotype; translation → peptide; reflection → laser-maze; algorithms → human-resource-machine; informative experiments → understand. Theme overlap without the relevant relationship is not a match.
+Search concepts and thinking_action to find the relationship a learner needs to apply. The original_focus field identifies the game's source subject. The original_purpose field records whether the developer describes an instructional objective or the catalog infers a useful alignment from the gameplay. For example, Turing Complete explicitly targets computer engineering, and the rule manipulation in Baba Is You can inspire a formal logic exercise.
 
-Each card separates:
+Open the relevant detail pages for the observed loop, a representative example, official media and credits, reception, and the proposed adaptation. Check the specific decision and its feedback against the requested objective. Screenshots can help identify interface and design choices. Use the published rules to verify behavior that a static image cannot establish.
 
-- observed_mechanic and sources: what the published source supports.
-- reception: score and population, with null meaning unknown. Indexed evidence has a separate status.
-- use_mode: selected_short_challenges or extract_and_rebuild. Even the former needs a concept-specific activity and a time check.
-- adaptation: our proposed concept mapping, mastery evidence, bypass protection, extension, and scientific limits. These are original design judgments, not properties claimed for the shipped game.
-- decision_status: research_candidate, provisional_reception, or rejected_for_concept. A research candidate still needs the mapper's objective-specific screen.
+The use_mode field distinguishes short selected challenges from a proposed adaptation of one mechanic. Activity durations are estimates. Each reception snapshot retains its date, platform, scope, and review count where available. Recheck purchase and availability claims for current recommendations. Reception is evidence about player response.
 
-No card has measured classroom completion times or demonstrated learning gains. All classroom budgets are design estimates. Abstract mathematics/programming games can embody a concept without using its academic name; checking transfer connects the abstraction to the target representation.
+The decision_status field identifies research candidates, provisional reception, and rejected matches. Osmos is a documented rejection for the osmosis objective. It can be reconsidered for a different relationship, such as propulsion and mass.
 
-The included negative case is Osmos for osmosis. Its popularity and name do not provide a selectively permeable membrane model. Keep rejected_for_concept cards available as explicit negative evidence, not ordinary matching suggestions; they may be reassessed for a different concept.
-
-Pool growth: the scout returns a card and provenance. Reassess the fit, deduplicate by ID and app/edition, preserve earlier exclusions, then merge accepted or clearly provisional references. If the two skills are moved separately, keep this JSON with the mapper; the scout returns cards and does not need filesystem access to it.
+For additions, use the scout's catalog entry and complete detail page. Reassess fit, deduplicate by stable ID and edition, and link the accepted or clearly provisional page from both catalog indexes. Keep detailed evidence and adaptation notes on the detail page.
