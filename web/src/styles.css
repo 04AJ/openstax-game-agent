@@ -2495,8 +2495,9 @@ a {
 
 /* ------------------------------------------------------------------ games on generated engines */
 
+/* Game pages use the whole window width, so the game's screen gets the room. */
 .engine-game {
-  max-width: 1480px;
+  max-width: none;
   padding-top: 10px;
 }
 
@@ -2528,21 +2529,62 @@ a {
   font-size: 0.8rem;
 }
 
-/* The game gets most of the width: about 1100 x 780 on a wide screen (core/sandbox/screen_review.py
-   FRAME, the size the engine generator designs for). The rival's explanations take a narrow
-   column beside it, as tall as the frame, and scroll. */
+/* The game gets the whole width, and is up to 780 tall (core/sandbox/screen_review.py FRAME, the
+   height the engine generator designs for). The rival's explanations start collapsed; opened, they
+   take a narrow column beside the game, as tall as the frame, and scroll. */
 .engine-layout {
   --engine-frame-height: clamp(560px, calc(100vh - 110px), 780px);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   align-items: start;
 }
 
+.engine-layout.feed-open {
+  grid-template-columns: minmax(0, 1fr) 320px;
+}
+
 @media (max-width: 980px) {
-  .engine-layout {
+  .engine-layout.feed-open {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.engine-layout > .feed[hidden] {
+  display: none;
+}
+
+.engine-layout > .feed .panel-head {
+  gap: 8px;
+}
+
+.engine-layout > .feed .panel-head > .muted {
+  margin-left: auto;
+}
+
+.engine-layout > .feed .panel-head > button {
+  padding: 2px 8px;
+}
+
+/* The explanations button: a badge counts the explanations that came in while it was closed. */
+.feed-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.feed-toggle.has-new {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.feed-badge {
+  background: var(--accent);
+  color: #fff;
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-size: 0.72rem;
+  font-weight: 700;
 }
 
 .engine-stage {

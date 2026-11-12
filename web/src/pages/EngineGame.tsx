@@ -31,13 +31,18 @@ function store(key: string, value: string) {
  * A game on a generated engine. The engine's own UI runs in an iframe sandboxed without
  * same-origin access: it gets the game's view by postMessage and asks this page to act
  * (web/engine-host/bridge.ts). Without a built UI, a generic view offers the legal moves.
- * Either way, this page shows the rival's explanations with their textbook citations.
+ * Either way, this page shows the rival's explanations with their textbook citations, in a side
+ * panel that starts collapsed (so the game fills the page) and counts the new ones on its button.
  */
 export default function EngineGame({ gameDataId, preview = false }: { gameDataId: string; preview?: boolean }) {
   const [view, setView] = useState<EngineGameView | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [help, setHelp] = useState(false);
+  // The rival's explanations start collapsed, so the game gets the whole width; the button
+  // counts the ones that arrived since the student last looked.
+  const [feedOpen, setFeedOpen] = useState(false);
+  const [seenSeq, setSeenSeq] = useState(0);
   const frame = useRef<HTMLIFrameElement>(null);
   const viewRef = useRef<EngineGameView | null>(null);
   viewRef.current = view;
@@ -111,6 +116,16 @@ export default function EngineGame({ gameDataId, preview = false }: { gameDataId
     return () => window.removeEventListener("message", onMessage);
   }, [act, post]);
 
+  // While the panel is open, every explanation counts as seen. A game that is resumed or started
+  // anew counts the explanations it already has as seen, so only ones from this visit are "new".
+  const latestSeq = view?.events.reduce((top, e) => (e.kind === "explanation" && e.seq > top ? e.seq : top), 0) ?? 0;
+  const loadedGame = useRef<string | null>(null);
+  useEffect(() => {
+    if (!view) return;
+    if (feedOpen || loadedGame.current !== view.id) setSeenSeq(latestSeq);
+    loadedGame.current = view.id;
+  }, [view, feedOpen, latestSeq]);
+
   if (!view) {
     return (
       <main className="loading">
@@ -125,7 +140,8 @@ export default function EngineGame({ gameDataId, preview = false }: { gameDataId
     .filter((e) => e.kind === "explanation")
     .map((e) => ({ seq: e.seq, round: e.round, source: e.source as EventSource | undefined, explanation: e.data as unknown as Explanation }))
     .reverse();
-  const over = view.events.find((e) => e.kind === "game_over")?.data as { winner?: string } | undefined;
+  const unseen = feedOpen ? 0 : explanations.filter((e) => e.seq > seenSeq).length;
+  const over =view.events.find((e) => e.kind === "game_over")?.data as { winner?: string } | undefined;
 
   return (
     <main className="page engine-game">
@@ -151,6 +167,19 @@ export default function EngineGame({ gameDataId, preview = false }: { gameDataId
             </>
           )}
           <div className="engine-buttons">
+            <button
+              className={`ghost small feed-toggle${unseen > 0 ? " has-new" : ""}`}
+              aria-expanded={feedOpen}
+              aria-controls="rival-explanations"
+              onClick={() => setFeedOpen((open) => !open)}
+            >
+              💬 {feedOpen ? "Hide explanations" : "Rival's explanations"}
+              {unseen > 0 && (
+                <span className="feed-badge" aria-label={`${unseen} new`}>
+                  {unseen} new
+                </span>
+              )}
+            </button>
             {view.how_to_play?.length > 0 && (
               <button className="ghost small" onClick={() => setHelp(true)}>
                 ❓ How to play
@@ -178,7 +207,7 @@ export default function EngineGame({ gameDataId, preview = false }: { gameDataId
         </p>
       )}
 
-      <div className="engine-layout">
+      <div className={`engine-layout${feedOpen ? " feed-open" : ""}`}>
         <section className="panel engine-stage">
           {view.engine_info.ui ? (
             <iframe
@@ -194,10 +223,13 @@ export default function EngineGame({ gameDataId, preview = false }: { gameDataId
           )}
         </section>
 
-        <section className="panel feed">
+        <section className="panel feed" id="rival-explanations" hidden={!feedOpen}>
           <div className="panel-head">
             <h2>Rival's explanations</h2>
             <span className="muted">Newest first</span>
+            <button className="ghost small" aria-label="Hide the rival's explanations" onClick={() => setFeedOpen(false)}>
+              ✕
+            </button>
           </div>
           {explanations.length === 0 ? (
             <p className="muted">After each answer, the rival explains it and quotes the textbook.</p>
