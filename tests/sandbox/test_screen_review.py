@@ -26,8 +26,9 @@ def test_a_game_is_recorded_from_the_start_to_the_end(shots):
     assert len(shots) == shots[-1]["view"]["rounds"] + 1  # Punnett Duel: one student move a round
     for before, after in zip(shots, shots[1:]):
         assert after["action"] in before["view"]["student_moves"]  # every move was a legal one
-        assert after["action"]["type"] == "predict"  # real moves before passing
-        assert after["label"].startswith(f"After move {shots.index(after)}: Predict")  # named as on the screen
+        assert after["action"]["type"] in ("predict", "square")  # real moves before passing (squares from round square_from)
+        name = {"predict": "Predict", "square": "Check square"}[after["action"]["type"]]
+        assert after["label"].startswith(f"After move {shots.index(after)}: {name}")  # named as on the screen
 
 
 def test_the_same_seed_records_the_same_game(shots):
@@ -62,3 +63,9 @@ def test_the_page_plays_the_play_pages_part():
     for message in ('type: "view"', 'type: "status"', 'type: "passage"', 'msg.type === "act"', 'msg.type === "ready"'):
         assert message in PAGE
     assert "NOT a legal move" in PAGE
+
+
+def test_the_page_fills_the_width_and_keeps_the_details_closed_until_feedback():
+    assert 'Number(params.get("width")) > 0 ? Number(params.get("width")) : "full"' in PAGE  # full width unless ?width=<px>
+    assert '<aside id="panel"' in PAGE and '<aside id="panel" class="open"' not in PAGE  # the details start closed
+    assert '<button id="notice" hidden>' in PAGE and "notice.hidden = false" in PAGE  # a checked action shows the notice

@@ -119,6 +119,7 @@
               "mastery_evidence": { "type": "string" },
               "retry_feedback": { "type": "string" },
               "transfer_variant": { "type": "string" },
+              "reasoning": { "enum": ["none", "end", "each"], "description": "When the level asks for claim-evidence-reasoning (if the instructor's settings turn CER on): none (no CER), end (one CER on the level's last question, looking back at the level), or each (on every question). Early, easy levels use none or end; later, harder levels use each. Missing means each." },
               "prerequisites": { "type": "array", "items": { "type": "string" } },
               "randomness": { "type": "string" }
             }

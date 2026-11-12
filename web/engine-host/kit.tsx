@@ -9,7 +9,7 @@
 // Nothing here knows a subject: a screen maps its own state onto these pieces (a phenotype onto
 // a Creature's look, a card onto a Target), and it never works out an answer.
 
-import { useId, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import type { EngineView } from "./bridge";
 
 /** The theme's colors, as CSS variables (they follow light and dark mode). */
@@ -276,15 +276,21 @@ export function AnswerGrid({
   cell,
   corner,
   label,
+  large,
+  compact,
 }: {
   rows: ReactNode[];
   cols: ReactNode[];
   cell: (row: number, col: number) => { content?: ReactNode; filled?: boolean; active?: boolean; onClick?: () => void; label?: string };
   corner?: ReactNode;
   label?: string;
+  /** Bigger cells and headers, for a grid that is the main task on screen (a Punnett square to fill in). */
+  large?: boolean;
+  /** Smaller cells, for a read-only copy beside something else (the square while explaining it). */
+  compact?: boolean;
 }) {
   return (
-    <table className="k-grid" aria-label={label}>
+    <table className={["k-grid", large && "large", compact && "compact"].filter(Boolean).join(" ")} aria-label={label}>
       <thead>
         <tr>
           <th>{corner}</th>
@@ -331,20 +337,28 @@ export const emptyReasoning: ReasoningValue = { claim: "", evidence: "", reasoni
 
 const CER_KEYS = ["claim", "evidence", "reasoning"] as const;
 
-/** Whether the student may send the action: always, unless reasoning is mandatory and too short. */
+/** Whether this turn's question asks for claim-evidence-reasoning: the settings turn CER on, and the
+ * engine asks for it on this question (engines tier it by level: none early on, more in hard levels). */
+export function reasoningAsked(view: EngineView): boolean {
+  return view.cer.mode !== "off" && view.cer.ask !== false;
+}
+
+/** Whether the student may send the action: always, unless reasoning is asked for, mandatory and too short. */
 export function reasoningReady(view: EngineView, value: ReasoningValue): boolean {
-  return view.cer.mode !== "mandatory" || CER_KEYS.every((k) => value[k].trim().length >= view.cer.min_chars);
+  return !reasoningAsked(view) || view.cer.mode !== "mandatory" || CER_KEYS.every((k) => value[k].trim().length >= view.cer.min_chars);
 }
 
-/** The action with the student's reasoning attached, when the settings ask for it. */
+/** The action with the student's reasoning attached, when this question asks for it. */
 export function withReasoning(view: EngineView, action: Record<string, unknown>, value: ReasoningValue): Record<string, unknown> {
-  return view.cer.mode === "off" ? action : { ...action, reasoning: value };
+  return reasoningAsked(view) ? { ...action, reasoning: value } : action;
 }
 
+/** The claim-evidence-reasoning boxes, shown only on questions that ask for them. */
 export function Reasoning({ view, value, onChange }: { view: EngineView; value: ReasoningValue; onChange: (value: ReasoningValue) => void }) {
-  if (view.cer.mode === "off") return null;
+  if (!reasoningAsked(view)) return null;
   return (
-    <div style={{ display: "grid", gap: 6 }}>
+    <div style={{ display: "grid", gap: 10 }}>
+      {view.cer.prompt && <strong className="k-small">{view.cer.prompt}</strong>}
       <span className="k-muted k-small">
         {view.cer.mode === "mandatory" ? "Required" : "Optional"}: explain your thinking ({view.cer.min_chars}+ characters each, +{view.cer.bonus})
       </span>
@@ -358,13 +372,101 @@ export function Reasoning({ view, value, onChange }: { view: EngineView; value: 
 // --------------------------------------------------------------------------- the board (SVG)
 
 /** The play area: an SVG drawn in its own coordinates (viewBox), scaled to the panel's width. */
-export function Board({ width, height, label, children }: { width: number; height: number; label: string; children?: ReactNode }) {
+export function Board({
+  width,
+  height,
+  label,
+  spaceRef,
+  children,
+}: {
+  width: number;
+  height: number;
+  label: string;
+  /** From useBoardSpace(), to lay the board out for the space it has on screen. */
+  spaceRef?: (el: Element | null) => void;
+  children?: ReactNode;
+}) {
   return (
-    <svg className="k-board" viewBox={`0 0 ${width} ${height}`} role="group" aria-label={label}>
-      <rect className="k-stage" x={0.5} y={0.5} width={width - 1} height={height - 1} rx={14} />
+    <svg ref={spaceRef} className="k-board" viewBox={`0 0 ${width} ${height}`} role="group" aria-label={label}>
       {children}
     </svg>
   );
+}
+
+export interface BoardSpace {
+  /** The board's size on screen, in px. */
+  width: number;
+  height: number;
+}
+
+/**
+ * The board's size on screen, so a screen can lay its board out to fill it: pass `spaceRef` to
+ * `<Board>`, then give the board coordinates of the same shape (for example a width of
+ * `boardWidth(space, height)`). Until the board is measured, the space is 700 x 520.
+ */
+export function useBoardSpace(): [(el: Element | null) => void, BoardSpace] {
+  const [space, setSpace] = useState<BoardSpace>({ width: 700, height: 520 });
+  const observer = useRef<ResizeObserver | null>(null);
+  const spaceRef = useCallback((el: Element | null) => {
+    observer.current?.disconnect();
+    observer.current = null;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    observer.current = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      if (width < 1 || height < 1) return;
+      setSpace((s) => (Math.abs(s.width - width) < 2 && Math.abs(s.height - height) < 2 ? s : { width, height }));
+    });
+    observer.current.observe(el);
+  }, []);
+  return [spaceRef, space];
+}
+
+/**
+ * A board width (in board units) with the space's shape for a board `height` units tall, between
+ * `min` and `max`: the board then fills the space edge to edge, and a wide space spreads the
+ * board out instead of leaving empty table at the sides.
+ */
+export function boardWidth(space: BoardSpace, height: number, min = 700, max = 1500): number {
+  return Math.round(Math.min(max, Math.max(min, (height * space.width) / space.height)));
+}
+
+export interface GridFit {
+  cols: number;
+  rows: number;
+  /** The board's coordinates: give these to <Board>. */
+  width: number;
+  height: number;
+  /** Each cell's width in board units (its height is the `row` asked for). */
+  cell: number;
+  /** The top-left corner of cell i, in board units. */
+  at: (i: number) => { x: number; y: number };
+}
+
+/**
+ * Lay `count` same-sized items (cards, spaces) out on the board in the number of columns that
+ * shows them biggest in this space: one column in a narrow space, more in a wide one. Each item
+ * is `row` units tall and between `minCell` and `maxCell` units wide.
+ */
+export function fitGrid(
+  space: BoardSpace,
+  count: number,
+  { row, minCell, maxCell = minCell * 1.5, gap = 18, pad = 16, maxCols = 3 }: { row: number; minCell: number; maxCell?: number; gap?: number; pad?: number; maxCols?: number },
+): GridFit {
+  const n = Math.max(1, count);
+  let best: (GridFit & { scale: number }) | null = null;
+  for (let cols = 1; cols <= Math.min(maxCols, n); cols++) {
+    const rows = Math.ceil(n / cols);
+    const height = pad * 2 + rows * row + (rows - 1) * gap;
+    const across = pad * 2 + (cols - 1) * gap;
+    const width = Math.round(Math.min(across + cols * maxCell, Math.max(across + cols * minCell, (height * space.width) / space.height)));
+    const scale = Math.min(space.width / width, space.height / height);
+    if (!best || scale > best.scale * 1.02) {
+      const cell = (width - across) / cols;
+      best = { cols, rows, width, height, cell, scale, at: (i) => ({ x: pad + (i % cols) * (cell + gap), y: pad + Math.floor(i / cols) * (row + gap) }) };
+    }
+  }
+  const { scale: _scale, ...fit } = best!;
+  return fit;
 }
 
 /**

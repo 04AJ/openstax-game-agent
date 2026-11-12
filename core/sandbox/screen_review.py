@@ -8,11 +8,13 @@ before the engine is saved (`run-pipeline screen <job>`, server/pipeline_cli.py)
    keeps the view the screen would get at the start and after every student move.
 2. `write_review` writes a review folder: the built screen (ui/dist) in game/, the recorded
    views and the section's passages in review.js, and index.html, which hosts the screen in the
-   same sandboxed iframe as the play page (1100 x 780) and plays the page's part of the bridge.
-   Its controls step through the snapshots (?step=<n>, ?width=<px>; ?sandbox=off for browsers
-   that block sandboxed frames, such as Claude Code's built-in browser). The screen's own buttons
-   work as far as the screen goes (selecting, typing); an action it sends is logged, and marked
-   if it isn't one of that snapshot's legal student moves, but nothing is played.
+   same sandboxed iframe as the play page (filling the window by default) and plays
+   the page's part of the bridge. Its controls step through the snapshots (?step=<n>,
+   ?width=<px> for a fixed width at the play page's height, 780; ?sandbox=off for browsers that
+   block sandboxed frames, such as Claude Code's built-in browser). The screen's own buttons
+   work as far as the screen goes (selecting, typing); an action it sends is logged in the
+   snapshot details (a side panel, closed by default; a notice in the header opens it), and
+   marked if it isn't one of that snapshot's legal student moves, but nothing is played.
 3. `serve` serves the folder on 127.0.0.1 (the built screen's scripts are modules, which browsers
    won't run from file:// in a sandboxed frame).
 
@@ -124,11 +126,19 @@ PAGE = """<!doctype html>
   button, select { font: inherit; font-weight: 700; padding: 4px 12px; border-radius: 999px; border: 1.5px solid var(--accent); background: transparent; color: var(--accent); cursor: pointer; }
   button[aria-pressed="true"] { background: var(--accent); color: #fff; }
   select { max-width: 340px; }
-  main { display: flex; flex-wrap: wrap; gap: 16px; padding: 16px; align-items: flex-start; }
-  .frame { background: var(--bg); border: 1px dashed var(--line); }
-  iframe { display: block; border: 0; }
-  aside { flex: 1; min-width: 240px; max-width: 420px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; font-size: 0.85rem; }
+  header .end { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  #notice { background: var(--accent); color: #fff; border-color: var(--accent); }
+  #notice .dot { display: inline-block; width: 8px; height: 8px; border-radius: 4px; background: #fff; margin-right: 6px; vertical-align: 1px; }
+  main { padding: 16px; }
+  .frame { background: var(--bg); border: 1px dashed var(--line); margin: 0 auto; }
+  iframe { display: block; border: 0; max-width: 100%; }
+  aside { position: fixed; top: 0; right: 0; bottom: 0; width: min(380px, 100vw); box-sizing: border-box; overflow-y: auto; z-index: 10;
+    background: var(--panel); border-left: 1px solid var(--line); box-shadow: -8px 0 24px rgba(0, 0, 0, 0.18); padding: 10px 14px; font-size: 0.85rem;
+    transform: translateX(100%); visibility: hidden; transition: transform 0.2s ease, visibility 0.2s; }
+  aside.open { transform: none; visibility: visible; }
+  aside .top { display: flex; justify-content: space-between; align-items: center; }
   aside h2 { font-size: 0.95rem; margin: 10px 0 4px; }
+  #blocked { margin: 0 0 12px; }
   code { white-space: pre-wrap; word-break: break-word; font-size: 0.78rem; }
   .muted { color: var(--muted); }
   .bad { color: var(--bad); font-weight: 700; }
@@ -145,14 +155,18 @@ PAGE = """<!doctype html>
   <button id="next" aria-label="Next snapshot">&rsaquo;</button>
   <span class="muted">Frame width:</span>
   <span id="widths"></span>
+  <span class="end">
+    <button id="notice" hidden><span class="dot"></span><span id="notice-text">New feedback</span> · Open</button>
+    <button id="details" aria-expanded="false" aria-controls="panel">Snapshot details</button>
+  </span>
 </header>
 <main>
+  <p id="blocked" class="bad" hidden>The screen hasn't loaded. Some embedded browsers block sandboxed frames: <a href="?sandbox=off">open it unsandboxed</a> (fine for a review on this computer).</p>
   <div class="frame"><iframe id="frame" title="The engine's screen"></iframe></div>
-  <aside>
-    <h2>This snapshot</h2>
+  <aside id="panel" aria-label="Snapshot details">
+    <div class="top"><h2>This snapshot</h2><button id="close" aria-label="Close the snapshot details">&times;</button></div>
     <p id="move" class="muted"></p>
     <p id="state" class="muted"></p>
-    <p id="blocked" class="bad" hidden>The screen hasn't loaded. Some embedded browsers block sandboxed frames: <a href="?sandbox=off">open it unsandboxed</a> (fine for a review on this computer).</p>
     <h2>What the screen sent</h2>
     <p class="muted">Use the screen as a student would. Actions are checked against this snapshot's legal moves, not played.</p>
     <ol id="log"></ol>
@@ -162,8 +176,26 @@ PAGE = """<!doctype html>
   const R = window.REVIEW;
   const params = new URLSearchParams(location.search);
   let index = Math.max(0, Math.min(R.shots.length - 1, Number(params.get("step") || 0)));
-  let width = Number(params.get("width") || R.frame.width);
+  // "full" (the default) fills the window (its width, and its height below the header); a number
+  // is a fixed frame width in px, at the play page's height.
+  let width = Number(params.get("width")) > 0 ? Number(params.get("width")) : "full";
   const frame = document.getElementById("frame");
+  const panel = document.getElementById("panel");
+  const notice = document.getElementById("notice");
+  const detailsButton = document.getElementById("details");
+  let unread = 0;
+  let unreadIllegal = false;
+  // The snapshot details start collapsed; a notice in the header says when the page has checked an action.
+  function setOpen(open) {
+    panel.classList.toggle("open", open);
+    detailsButton.setAttribute("aria-expanded", String(open));
+    if (open) { unread = 0; unreadIllegal = false; notice.hidden = true; }
+  }
+  detailsButton.onclick = () => setOpen(!panel.classList.contains("open"));
+  document.getElementById("close").onclick = () => setOpen(false);
+  notice.onclick = () => setOpen(true);
+  document.addEventListener("keydown", (event) => { if (event.key === "Escape") setOpen(false); });
+  window.addEventListener("resize", () => { if (width === "full") sizeFrame(); });
   // Sandboxed like the play page; ?sandbox=off for browsers that block sandboxed frames.
   if (params.get("sandbox") !== "off") frame.setAttribute("sandbox", "allow-scripts");
   frame.src = "game/index.html";
@@ -173,9 +205,9 @@ PAGE = """<!doctype html>
   const log = document.getElementById("log");
   document.getElementById("title").textContent = "Screen review: " + R.engine;
   R.shots.forEach((s, i) => select.add(new Option(i + ". " + s.label, String(i))));
-  for (const w of [R.frame.width, 900, 640]) {
+  for (const w of ["full", R.frame.width, 900, 640]) {
     const b = document.createElement("button");
-    b.textContent = w + " px";
+    b.textContent = w === "full" ? "Full" : w + " px";
     b.dataset.width = String(w);
     b.onclick = () => { width = w; render(); };
     document.getElementById("widths").append(b);
@@ -184,12 +216,19 @@ PAGE = """<!doctype html>
   const canonical = (value) => JSON.stringify(value, (k, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v));
   const strip = (action) => { const { reasoning, ...rest } = action || {}; return rest; };
 
+  function sizeFrame() {
+    frame.style.width = width === "full" ? "100%" : width + "px";
+    frame.parentElement.style.width = width === "full" ? "auto" : "fit-content";
+    // Full fills the window below the header; a fixed width keeps the play page's height.
+    const header = document.querySelector("header").offsetHeight;
+    frame.style.height = width === "full" ? "max(560px, calc(100vh - " + (header + 34) + "px))" : R.frame.height + "px";
+  }
+
   function render() {
     const shot = R.shots[index];
     select.value = String(index);
-    frame.width = String(width);
-    frame.height = String(R.frame.height);
-    document.querySelectorAll("#widths button").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.width) === width)));
+    sizeFrame();
+    document.querySelectorAll("#widths button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.width === String(width))));
     document.getElementById("move").textContent = shot.action ? "The student's move before this: " + canonical(shot.action) : "The game has just started.";
     const v = shot.view;
     document.getElementById("state").textContent = "Round " + Math.min(v.round, v.rounds) + " of " + v.rounds + " · you " + v.scores.student + ", rival " + v.scores.opponent + (v.over ? " · game over" : " · " + (v.student_moves || []).length + " legal moves");
@@ -217,6 +256,12 @@ PAGE = """<!doctype html>
       code.textContent = canonical(msg.action);
       li.append(code);
       log.prepend(li);
+      if (!panel.classList.contains("open")) {
+        unread++;
+        unreadIllegal = unreadIllegal || !legal;
+        document.getElementById("notice-text").textContent = (unreadIllegal ? "NOT a legal move" : "Action checked") + (unread > 1 ? " (" + unread + " new)" : "");
+        notice.hidden = false;
+      }
     }
   });
   document.getElementById("prev").onclick = () => { if (index > 0) { index--; render(); } };

@@ -76,10 +76,10 @@ def test_illegal_actions_raise_value_error_and_change_nothing(pack_dir):
 
 
 def test_settings_reach_the_engine(pack_dir):
-    settings = {"schema_version": "0.1", "settings_id": "s", "name": "S", "rules": {"rounds": 2}, "cer": {"mode": "mandatory"}}
+    settings = {"schema_version": "0.1", "settings_id": "s", "name": "S", "rules": {"rounds": 2, "square_from": 2}, "cer": {"mode": "mandatory"}}
     game = SandboxGame(EXAMPLE, pack_dir, seed=1, settings=settings)
-    try:
-        assert game.rules["rounds"] == 2 and game.view()["cer"]["mode"] == "mandatory"
+    try:  # round 1 is the probability stage's last round, so it asks for CER
+        assert game.rules["rounds"] == 2 and game.view()["cer"]["mode"] == "mandatory" and game.view()["cer"]["ask"]
         move = game.student_moves()[0]
         with pytest.raises(ValueError, match="claim, evidence, and reasoning"):
             game.act(move)
@@ -212,7 +212,7 @@ def test_gate_refused_legal_move(tmp_path):
 
 
 def test_gate_accepting_unknown_actions(tmp_path):
-    engine = broken(tmp_path, '            raise ValueError(f"unknown action type {action[\'type\']!r}; use predict or pass")', "            return None")
+    engine = broken(tmp_path, '            raise ValueError(f"unknown action type {action[\'type\']!r}; use predict, square or pass")', "            return None")
     report = gates(engine, seeds=1)
     assert any("unknown action type was accepted" in i for i in report.issues)
 
@@ -227,3 +227,73 @@ def test_gate_engine_that_never_explains(tmp_path):
     engine = broken(tmp_path, "        return ExplanationRequest(", "        return None and ExplanationRequest(")
     report = gates(engine, seeds=2)
     assert report.issues == ["the rival never explained a move: student actions with an answer must return an ExplanationRequest"]
+
+
+# --------------------------------------------------------------------------- the Punnett square stage
+
+
+def test_later_rounds_ask_for_a_punnett_square(pack_dir):
+    settings = {"schema_version": "0.1", "settings_id": "s", "name": "S", "rules": {"square_from": 2}, "cer": {"mode": "off"}}
+    game = SandboxGame(EXAMPLE, pack_dir, seed=1, settings=settings)
+    try:
+        first = game.view()
+        assert first["state"]["stage"] == "predict" and {m["type"] for m in first["student_moves"]} == {"predict", "pass"}
+        assert all("square" not in card for card in first["state"]["table"])
+        game.act(first["student_moves"][0])
+
+        view = game.view()
+        state = view["state"]
+        assert state["stage"] == "square" and {m["type"] for m in view["student_moves"]} == {"square", "pass"}
+        card = state["table"][0]
+        assert len(card["square"]["top"]) == len(card["square"]["side"]) == 2 and card["square"]["choices"]
+        assert all("boxes" not in card["square"] for card in state["table"])  # the gametes, never the answer
+        with pytest.raises(Exception, match="Punnett square"):
+            game.act({"type": "predict", "challenge": card["id"], "answer": "1/4"})
+        with pytest.raises(Exception, match="boxes must list 4 boxes"):
+            game.act({"type": "square", "challenge": card["id"], "boxes": ["nope"] * 4})
+        assert game.round == 2  # refused moves change nothing
+    finally:
+        game.close()
+
+
+def test_a_square_is_right_only_if_every_box_matches_the_calculator(pack_dir):
+    from games.examples.punnett_duel.engine import Game, cross_result
+
+    challenge = next(c for c in PACK["challenges"] if c["parent1"] == "L/l" and c["parent2"] == "L/l")
+    truth = Game.true_boxes(cross_result(PACK, challenge))
+    assert truth == ["long tail", "long tail", "long tail", "short tail"]  # L/L, L/l, L/l, l/l
+    settings = {"schema_version": "0.1", "settings_id": "s", "name": "S", "rules": {"square_from": 1}, "cer": {"mode": "off"}}
+    for boxes, correct in ((truth, True), (["long tail"] * 4, False)):
+        game = SandboxGame(EXAMPLE, pack_dir, seed=1, settings=settings)
+        try:
+            for _ in range(6):  # play until the cross is on the table
+                if challenge["id"] in [c["id"] for c in game.view()["state"]["table"]]:
+                    break
+                game.act({"type": "pass"})
+            game.act({"type": "square", "challenge": challenge["id"], "boxes": boxes})
+            last = game.view()["state"]["history"][-1]
+            assert last["correct"] is correct and last["square"] and last["boxes_right"] == (4 if correct else 3)
+            assert all(e["data"]["passed"] for e in game.events if e["kind"] == "grounding")
+        finally:
+            game.close()
+
+
+def test_cer_is_tiered_by_stage(pack_dir):
+    """No CER on the early probability questions, one look back on the stage's last one, then on every square."""
+    settings = {"schema_version": "0.1", "settings_id": "s", "name": "S", "cer": {"mode": "mandatory"}}
+    game = SandboxGame(EXAMPLE, pack_dir, seed=1, settings=settings)
+    try:
+        asks = []
+        for _ in range(5):
+            view = game.view()
+            asks.append((view["state"]["stage"], view["cer"]["ask"], bool(view["cer"]["prompt"])))
+            move = next(m for m in view["student_moves"] if m["type"] != "pass")
+            if view["cer"]["ask"]:
+                with pytest.raises(Exception, match="claim, evidence, and reasoning"):
+                    game.act(move)  # mandatory where it is asked
+                move = {**move, "reasoning": {k: "x" * 20 for k in ("claim", "evidence", "reasoning")}}
+            game.act(move)  # and not asked for where it isn't, even though the settings make CER mandatory
+        assert asks == [("predict", False, True), ("predict", False, True), ("predict", True, True), ("square", True, True), ("square", True, True)]
+        assert game.view()["scores"]["student"] >= 3  # the CER bonus on the three questions that asked
+    finally:
+        game.close()

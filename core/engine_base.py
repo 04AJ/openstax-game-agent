@@ -120,6 +120,15 @@ class BaseGame:
     def winner(self) -> str | None:
         return None
 
+    def reasoning_asked(self) -> bool:
+        """Whether this turn's question asks for claim-evidence-reasoning (when the settings turn CER on).
+        Override to tier it by level: none in an early level, one at its end, every question in a hard one."""
+        return True
+
+    def reasoning_prompt(self) -> str | None:
+        """What the CER boxes ask about this turn, when it isn't simply this question (a look back at a level)."""
+        return None
+
     def scores(self) -> dict[str, int]:
         return {"student": 0, "opponent": 0}
 
@@ -152,7 +161,7 @@ class BaseGame:
         Raises ValueError (before anything changes) if CER is mandatory and incomplete. Call it first."""
         mode = self.rules["cer_mode"]
         reasoning = action.get("reasoning") or {}
-        if mode == "off":
+        if mode == "off" or not self.reasoning_asked():
             return 0
         complete = all(len(str(reasoning.get(k, "")).strip()) >= self.rules["reasoning_min_chars"] for k in ("claim", "evidence", "reasoning"))
         if mode == "mandatory" and not complete:
@@ -194,7 +203,13 @@ class BaseGame:
             "over": self.over,
             "winner": self.winner_id,
             "rules": _jsonable(self.rules),
-            "cer": {"mode": self.rules["cer_mode"], "min_chars": self.rules["reasoning_min_chars"], "bonus": self.rules["reasoning_bonus"]},
+            "cer": {
+                "mode": self.rules["cer_mode"],
+                "min_chars": self.rules["reasoning_min_chars"],
+                "bonus": self.rules["reasoning_bonus"],
+                "ask": self.rules["cer_mode"] != "off" and self.reasoning_asked(),
+                "prompt": self.reasoning_prompt(),
+            },
             "section": self.pack.section,
             "license": self.pack.data["license"],
             "scores": self.scores(),

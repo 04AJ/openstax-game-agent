@@ -21,8 +21,8 @@ from test_engine_gen import document, fake_client, generate  # tests/sandbox is 
 from test_sandbox import CONCEPTS, EXAMPLE, EXTRACT, PACK
 
 MANIFEST = json.loads((EXAMPLE / "manifest.json").read_text(encoding="utf-8"))
-RULES = {"rounds": 6, "correct_points": 2, "wrong_points": 1, "claim_points": 1, "offered": 3}
-MOVES = {"predict", "pass"}
+RULES = {"rounds": 6, "correct_points": 2, "wrong_points": 1, "claim_points": 1, "offered": 3, "square_from": 4}
+MOVES = {"predict", "square", "pass"}
 
 
 def manifest(**changes):
@@ -111,7 +111,7 @@ def test_the_gate_checks_instructions_after_the_simulated_games(tmp_path):
     (folder / "manifest.json").write_text(json.dumps(manifest(how_to_play=None)), encoding="utf-8")
     report = run_gates(folder, PACK, CONCEPTS, EXTRACT)
     assert not report.passed and "no how_to_play" in report.issues[0]
-    assert report.games and all(g["move_types"] == ["pass", "predict"] and g["rules"]["rounds"] == 6 for g in report.games)
+    assert report.games and all(g["move_types"] == ["pass", "predict", "square"] and g["rules"]["rounds"] == 6 for g in report.games)
 
 
 def test_generation_sends_instruction_problems_back_and_keeps_the_instructions():

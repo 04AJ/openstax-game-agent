@@ -34,6 +34,11 @@
   --tile-line: #e0d6c2;
   --shadow: 0 1px 2px rgba(60, 40, 20, 0.06), 0 6px 18px rgba(60, 40, 20, 0.07);
   --radius: 16px;
+  /* Spacing: room between the screen's parts (--k-gap), inside a panel (--k-pad), and between
+     items in a row, a legend or a list of chips (--k-space). */
+  --k-gap: 20px;
+  --k-pad: 18px 22px;
+  --k-space: 14px;
   /* One color per category of content (a trait, a kind of card), in this order. */
   --cat-1: #f08c00;
   --cat-2: #12b886;
@@ -44,8 +49,10 @@
   /* Creatures and drawn things keep a dark outline in both themes. */
   --outline: #3b2a1e;
   font-family: "Nunito", ui-rounded, "Segoe UI", system-ui, -apple-system, sans-serif;
+  /* Text outside the board must read easily: no size in the kit goes below about 15 px. */
+  font-size: 17px;
   color: var(--ink);
-  line-height: 1.4;
+  line-height: 1.5;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -129,8 +136,8 @@ button.ghost {
 }
 
 button.small {
-  padding: 3px 10px;
-  font-size: 0.8rem;
+  padding: 4px 12px;
+  font-size: 0.92rem;
 }
 
 button.big {
@@ -168,24 +175,48 @@ textarea:focus {
 }
 
 .k-small {
-  font-size: 0.8rem;
+  font-size: 0.92rem;
 }
 
 /* ------------------------------------------------------------------ layout */
 
+/* The screen fills the frame: the HUD and the coach line on top, then the board and the side
+   panel share the rest of the height. */
 .k-screen {
-  display: grid;
-  gap: 12px;
-  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--k-gap);
+  padding: 16px;
+  min-height: 100vh;
   animation: k-fade 0.25s ease;
 }
 
-/* The board gets two thirds of the frame; the side panel holds the controls. */
+/* The board and the side panel (the controls and the current problem) each get half the width. */
 .k-main {
+  flex: 1 0 auto;
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
-  gap: 12px;
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--k-gap);
+}
+
+.k-stack {
+  display: grid;
+  gap: var(--k-gap);
+  min-width: 0;
+  align-content: start;
+}
+
+/* The board's column fills the height, and its panel with it, so the board can grow into the
+   space (see .k-board). */
+.k-main > .k-stack:first-child {
+  display: flex;
+  flex-direction: column;
+}
+
+.k-main > .k-stack:first-child > .k-panel {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
 }
 
 @media (max-width: 720px) {
@@ -194,17 +225,11 @@ textarea:focus {
   }
 }
 
-.k-stack {
-  display: grid;
-  gap: 12px;
-  min-width: 0;
-}
-
 .k-panel {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 12px 14px;
+  padding: var(--k-pad);
   box-shadow: var(--shadow);
   animation: k-fade 0.25s ease;
   min-width: 0;
@@ -214,24 +239,24 @@ textarea:focus {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--k-space);
   flex-wrap: wrap;
-  margin-bottom: 8px;
+  margin-bottom: 14px;
 }
 
 .k-panel-head h2 {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: 1.15rem;
 }
 
 .k-panel-head .k-muted {
-  font-size: 0.8rem;
+  font-size: 0.92rem;
 }
 
 .k-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--k-space);
   align-items: center;
 }
 
@@ -242,12 +267,12 @@ textarea:focus {
 .k-hud {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 6px 16px;
+  gap: 10px 24px;
   align-items: center;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 5px 12px 5px 6px;
+  padding: 8px 18px 8px 8px;
   box-shadow: var(--shadow);
 }
 
@@ -260,23 +285,23 @@ textarea:focus {
 .k-players {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--k-space);
   flex-wrap: wrap;
 }
 
 .k-vs {
   font-weight: 800;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: 0.9rem;
 }
 
 .k-player {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 12px 4px 6px;
+  gap: 10px;
+  padding: 5px 16px 5px 6px;
   border-radius: 999px;
-  min-width: 150px;
+  min-width: 160px;
 }
 
 .k-player.student {
@@ -293,7 +318,7 @@ textarea:focus {
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  font-size: 0.85rem;
+  font-size: 0.9rem;
   font-weight: 900;
   color: #fff;
   flex: none;
@@ -311,11 +336,11 @@ textarea:focus {
   display: flex;
   flex-direction: column;
   flex: 1;
-  font-size: 0.78rem;
+  font-size: 0.9rem;
 }
 
 .k-player-info strong {
-  font-size: 0.88rem;
+  font-size: 1rem;
 }
 
 .k-player-score {
@@ -338,15 +363,15 @@ textarea:focus {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 4px 16px;
-  font-size: 0.8rem;
+  gap: 6px 24px;
+  font-size: 0.92rem;
 }
 
 .k-meter-row {
   display: grid;
   grid-template-columns: auto 1fr;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   min-width: 150px;
 }
 
@@ -374,7 +399,7 @@ textarea:focus {
 /* ------------------------------------------------------------------ messages */
 
 .k-coach {
-  padding: 9px 14px;
+  padding: 12px 18px;
   border-radius: 12px;
   background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 14%, var(--panel)), var(--panel));
   border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
@@ -399,11 +424,11 @@ textarea:focus {
 
 .k-over {
   text-align: center;
-  padding: 18px 14px;
+  padding: 24px 18px;
 }
 
 .k-over h2 {
-  margin: 0 0 4px;
+  margin: 0 0 10px;
   font-size: 1.5rem;
 }
 
@@ -413,27 +438,27 @@ textarea:focus {
   list-style: none;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 14px;
-  margin: 8px 2px 0;
+  gap: 10px 22px;
+  margin: 14px 2px 0;
   padding: 0;
-  font-size: 0.78rem;
+  font-size: 0.9rem;
   color: var(--muted);
 }
 
 .k-legend li {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 8px;
 }
 
 .k-swatch {
   display: inline-grid;
   place-items: center;
-  min-width: 14px;
-  height: 14px;
-  padding: 0 2px;
-  border-radius: 7px;
-  font-size: 0.65rem;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  border-radius: 8px;
+  font-size: 0.72rem;
   font-weight: 900;
   color: #fff;
 }
@@ -441,7 +466,7 @@ textarea:focus {
 .k-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 10px;
 }
 
 .k-chip {
@@ -461,7 +486,7 @@ textarea:focus {
   text-align: left;
   font: inherit;
   color: inherit;
-  padding: 10px 12px;
+  padding: 14px 16px;
   border-radius: 14px;
   border: 2px solid var(--line);
   background: var(--panel-2);
@@ -491,12 +516,12 @@ textarea:focus {
 
 .k-grid {
   border-collapse: separate;
-  border-spacing: 5px;
+  border-spacing: 8px;
   margin: 0 auto;
 }
 
 .k-grid th {
-  font-size: 0.78rem;
+  font-size: 0.9rem;
   font-weight: 800;
   color: var(--muted);
   padding: 2px 4px;
@@ -504,7 +529,7 @@ textarea:focus {
 
 .k-grid td {
   min-width: 72px;
-  height: 64px;
+  height: 56px;
   padding: 0;
   border-radius: 12px;
   background: var(--panel-2);
@@ -532,11 +557,42 @@ textarea:focus {
 .k-grid td button {
   width: 100%;
   height: 100%;
-  min-height: 60px;
+  min-height: 52px;
   border: none;
   border-radius: 10px;
   background: transparent;
   color: inherit;
+}
+
+/* A read-only copy beside something else (the square while explaining it). */
+.k-grid.compact {
+  border-spacing: 5px;
+}
+
+.k-grid.compact td {
+  height: 36px;
+  padding: 0 8px;
+}
+
+/* A grid that is the main task on screen (a Punnett square to fill in). */
+.k-grid.large {
+  border-spacing: 10px;
+}
+
+.k-grid.large th {
+  font-size: 1.05rem;
+  color: var(--ink);
+  padding: 4px 8px;
+}
+
+.k-grid.large td {
+  min-width: 132px;
+  height: 104px;
+  font-size: 1rem;
+}
+
+.k-grid.large td button {
+  min-height: 100px;
 }
 
 .k-grid td button:hover:not(:disabled) {
@@ -547,20 +603,26 @@ textarea:focus {
 
 /* ------------------------------------------------------------------ the board (SVG) */
 
-/* The board fills its column and scales its coordinates to it, but never grows taller than the
-   frame leaves room for (the HUD, the coach line and the panel's head take about 230 px), so a
-   screen doesn't scroll: a tall board is scaled down to fit, centered in its width. */
+/* The board takes all the space its panel has left (the frame doesn't scroll), and the table
+   color fills that space. Its coordinates are scaled to fit, centered: a screen that lays its
+   board out for the space's shape (useBoardSpace in kit.tsx) fills it edge to edge. */
 .k-board {
   display: block;
+  flex: 1 1 0;
+  min-height: 240px;
   width: 100%;
-  height: auto;
-  max-height: max(320px, calc(100vh - 230px));
+  background: var(--stage);
+  border: 1px solid var(--tile-line);
   border-radius: 14px;
 }
 
-.k-board .k-stage {
-  fill: var(--stage);
-  stroke: var(--tile-line);
+/* Stacked in one column, the board takes the height its own shape needs. */
+@media (max-width: 720px) {
+  .k-board {
+    flex: none;
+    height: auto;
+    min-height: 0;
+  }
 }
 
 .k-board text {

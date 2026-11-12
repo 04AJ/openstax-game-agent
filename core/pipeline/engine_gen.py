@@ -321,13 +321,15 @@ def brief_lines(brief: dict[str, Any]) -> list[str]:
             "- Levels, in order. Implement each one: its task, its answers from exactly the named facts or calculator, "
             "and its retry feedback. Unlock the next level only when the student shows the level's mastery evidence on a "
             "fresh case (a correct answer to a case they haven't seen, never a lucky sample); they may keep practising "
-            "after a mistake:"
+            "after a mistake. Ask for claim-evidence-reasoning as each level says (reasoning_asked() and reasoning_prompt() in "
+            "core.engine_base): none, once at the level's end (a look back at the level), or on each question:"
         )
         for n, level in enumerate(brief["levels"], 1):
             lines.append(
                 f"  {n}. {level['title']} ({level['id']}, concept {level['concept']}): {level['task']} "
                 f"Answers from {json.dumps(level['answer'], ensure_ascii=False)}. Mastery evidence: {level['mastery_evidence']} "
                 f"Retry feedback: {level['retry_feedback']} Transfer variant: {level['transfer_variant']}"
+                + f" Reasoning (CER): {level.get('reasoning', 'each')}."
                 + (f" Chance: {level['randomness']}" if level.get("randomness") else "")
             )
     if brief.get("transfer_task"):

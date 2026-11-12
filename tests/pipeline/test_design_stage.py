@@ -255,3 +255,19 @@ def test_the_design_is_saved_with_the_run(job, design_doc):
     answer(folder, "design", design_doc("12.2"))
     rehearse(runner, tmp_path)
     assert json.loads((tmp_path / "rehearsal/design.json").read_text(encoding="utf-8"))["id"] == "cross-planner"
+
+
+def test_each_level_says_when_it_asks_for_cer_and_the_engine_generator_is_told():
+    from core.pipeline.engine_gen import brief_lines
+
+    design = copy.deepcopy(DESIGN_12_2)
+    tiers = ["none", "end"] + ["each"] * (len(design["levels"]) - 2)
+    for level, tier in zip(design["levels"], tiers):
+        level["reasoning"] = tier
+    assert problems(design) == ""
+    brief = design_to_brief(design, CONCEPTS_12_2)
+    assert [lv["reasoning"] for lv in brief["levels"]] == tiers
+    text = "\n".join(brief_lines(brief))
+    assert "reasoning_asked()" in text and "Reasoning (CER): none." in text and "Reasoning (CER): end." in text
+    design["levels"][0]["reasoning"] = "sometimes"
+    assert "sometimes" in problems(design)  # only none, end or each

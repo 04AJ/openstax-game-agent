@@ -154,7 +154,10 @@ def _simulate(engine_dir: Path, pack_dir: Path, seed: int, score_field: str, max
             if not moves:
                 issues.append(f"{where}: round {view.get('round')} offers the student no moves, but the game is not over")
                 break
-            action = rng.choice(moves)
+            # A move type first, then a move of that type: a few kinds of move with many variants each
+            # (a square of boxes to fill) would otherwise crowd the rare kinds out of the test.
+            kind = rng.choice(sorted({str(m.get("type")) if isinstance(m, dict) else "" for m in moves}))
+            action = rng.choice([m for m in moves if (str(m.get("type")) if isinstance(m, dict) else "") == kind])
             try:
                 game.act(action)
             except ValueError as err:

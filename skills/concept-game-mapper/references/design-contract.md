@@ -11,7 +11,7 @@ Deliver a reviewable design, scaled to the request. Use the following fields, in
 
 ## Level contract
 
-For each stage provide ID, prerequisite IDs, one principal new concept, initial state and permitted actions, challenge, feedback tied to the model, mastery predicate, a fresh variant, retry behavior, and estimated time. Make chapter extensions explicit. A bigger board or more resources alone is not a new learning objective.
+For each stage provide ID, prerequisite IDs, one principal new concept, initial state and permitted actions, challenge, feedback tied to the model, mastery predicate, a fresh variant, retry behavior, estimated time, and its reasoning tier (`reasoning`: none, end, or each; early levels none or end, harder levels each). Make chapter extensions explicit. A bigger board or more resources alone is not a new learning objective.
 
 The central loop is predict or construct → commit → observe rule-based consequences → diagnose/revise → apply to a fresh case. A prediction can be expressed by a diagram or arrangement, not necessarily prose. Worked examples and reveals are scaffolds. Do not count copying a visible answer as independent evidence.
 

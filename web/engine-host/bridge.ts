@@ -20,7 +20,8 @@ export interface EngineView {
   /** Who won, once the game is over: "student", "opponent", "tie", or null. */
   winner?: string | null;
   rules: Record<string, number | string>;
-  cer: { mode: "off" | "optional" | "mandatory"; min_chars: number; bonus: number };
+  /** ask: whether this turn's question asks for CER (the engine tiers it by level); prompt: what it asks about. */
+  cer: { mode: "off" | "optional" | "mandatory"; min_chars: number; bonus: number; ask?: boolean; prompt?: string | null };
   section: { number: string; title: string };
   scores: { student: number; opponent: number };
   opponent?: { mode: string; label: string };

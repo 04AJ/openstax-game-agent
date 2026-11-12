@@ -328,7 +328,7 @@ def design_to_brief(design: dict[str, Any], concepts: dict[str, Any], scout_card
         "objective": design["objective"],
         "transfer_task": design["transfer_task"],
         "levels": [
-            {k: level[k] for k in ("id", "title", "concept", "task", "answer", "mastery_evidence", "retry_feedback", "transfer_variant", "prerequisites", "randomness") if k in level}
+            {k: level[k] for k in ("id", "title", "concept", "task", "answer", "mastery_evidence", "retry_feedback", "transfer_variant", "reasoning", "prerequisites", "randomness") if k in level}
             for level in design["levels"]
         ],
         "bypass_audit": design["bypass_audit"],
