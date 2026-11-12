@@ -6,7 +6,8 @@ import type {
   GenerationRequest,
   EngineOverview,
   LibraryEntry,
-  PackOverview,
+  PackEditResult,
+  PackEditorData,
   LibraryKind,
   LibraryVersion,
   LibraryVersions,
@@ -77,7 +78,11 @@ export const api = {
         `/api/library/engines/${encodeURIComponent(id)}/v/${version}/overview` +
           (settings ? `?settings=${encodeURIComponent(settings.id)}${settings.version ? `&settings_version=${settings.version}` : ""}` : ""),
       ),
-    packOverview: (id: string, version: number) => request<PackOverview>(`/api/library/packs/${encodeURIComponent(id)}/v/${version}/overview`),
+    packEditor: (id: string, version: number) => request<PackEditorData>(`/api/library/packs/${encodeURIComponent(id)}/v/${version}/editor`),
+    checkPack: (id: string, version: number, pack: unknown) =>
+      request<{ problems: string[] }>(`/api/library/packs/${encodeURIComponent(id)}/v/${version}/check`, { method: "POST", body: JSON.stringify({ pack }) }),
+    editPack: (id: string, version: number, pack: unknown, game?: Ref) =>
+      request<PackEditResult>(`/api/library/packs/${encodeURIComponent(id)}/v/${version}/edit`, { method: "POST", body: JSON.stringify({ pack, game }) }),
     addSettings: (settings: SettingsPreset) =>
       request<LibraryEntry>("/api/library/settings", { method: "POST", body: JSON.stringify(settings) }),
     pair: (body: { game_id: string; title: string; engine: Ref; pack: Ref; settings: Ref }) =>

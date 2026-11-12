@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../api";
 import type { LibraryEntry, LibraryKind, RecordedRequest, Ref, Run, RunStage } from "../types";
 import { EnginePanel, PackPanel } from "./DraftPanels";
@@ -30,6 +30,7 @@ const OUTPUT_KINDS: [keyof Run["report"]["outputs"], LibraryKind][] = [
  */
 export default function RunPage() {
   const { runId = "" } = useParams();
+  const navigate = useNavigate();
   const [run, setRun] = useState<Run | null>(null);
   const [parts, setParts] = useState<{ kind: LibraryKind; entry: LibraryEntry }[]>([]);
   const [opened, setOpened] = useState<LibraryKind | null>(null); // the Engine or Pack row whose panel is open
@@ -86,6 +87,7 @@ export default function RunPage() {
   }, {});
   const drafts = parts.filter((p) => p.entry.status === "draft");
   const settingsPart = parts.find((p) => p.kind === "settings")?.entry;
+  const gamePart = parts.find((p) => p.kind === "games")?.entry;
   const opens = (kind: LibraryKind) => kind === "engines" || kind === "packs";
   const adapters = run.report.stages.some((s) => s.name === "adapters") || run.stage === "adapters" ? ["adapters"] : [];
   const planned = request ? ["extract", "concepts", ...adapters, ...("new" in request.engine ? ["design", "engine"] : []), "pack", "save"] : [];
@@ -200,7 +202,14 @@ export default function RunPage() {
                         {p.kind === "engines" ? (
                           <EnginePanel entry={p.entry} settings={settingsPart && { id: settingsPart.id, version: settingsPart.version }} />
                         ) : (
-                          <PackPanel entry={p.entry} />
+                          <PackPanel
+                            entry={p.entry}
+                            game={gamePart && { id: gamePart.id, version: gamePart.version }}
+                            onSaved={(saved) => {
+                              setOpened("packs");
+                              navigate(`/instructor/runs/${saved.run}`);
+                            }}
+                          />
                         )}
                       </td>
                     </tr>
@@ -319,6 +328,8 @@ function describeRecorded(kind: Run["kind"], request: RecordedRequest): string {
   switch (kind) {
     case "pair":
       return `Paired on the Pair page: engine ${ref(request.engine)}, pack ${ref(request.pack)}, settings ${ref(request.settings)}`;
+    case "edit":
+      return `${request.note ?? "Edited in the pack editor"}`;
     case "settings": {
       const rules = Object.entries(request.rules ?? {}).map(([k, v]) => `${k} ${String(v)}`);
       return `Saved on the Settings page: ${rules.length ? rules.join(", ") : "default rules"} · claim, evidence, reasoning ${request.cer?.mode ?? "optional"}`;

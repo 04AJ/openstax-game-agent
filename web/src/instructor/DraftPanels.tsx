@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
-import type { EngineOverview, GeneratedOrigin, LibraryEntry, PackOverview, Ref } from "../types";
+import type { EngineOverview, GeneratedOrigin, LibraryEntry, PackEditResult, Ref } from "../types";
+import PackEditor from "./PackEditor";
 import { ProblemBanner, kindLabel, toProblem, type Problem } from "./common";
 
 // Loaded when a panel first opens, then kept for the page (versions never change).
@@ -158,78 +159,12 @@ function Origin({ origin: from }: { origin: EngineOverview["origin"] }) {
   );
 }
 
-/** What a pack is built from: the concepts applied to the engine and every passage it cites (core/overview.py). */
-export function PackPanel({ entry }: { entry: LibraryEntry }) {
-  const [o, problem] = useOverview<PackOverview>(`pack/${entry.id}/${entry.version}`, () => api.library.packOverview(entry.id, entry.version));
-  if (problem) return <ProblemBanner problem={problem} />;
-  if (!o) return <div className="spinner" />;
-  const engineKinds = new Set(o.engine_content?.fact_kinds ?? []);
-  const conceptName = new Map(o.concepts.map((c) => [c.id, c.name]));
+/** A pack as a tree an instructor can edit: its levels, questions, and the textbook facts they ask (PackEditor.tsx).
+ * `game` is the game data on the same run page that plays this pack: saving re-pins it to the edited version. */
+export function PackPanel({ entry, game, onSaved }: { entry: LibraryEntry; game?: Ref; onSaved?: (result: PackEditResult) => void }) {
   return (
     <div className="draft-panel">
-      <h4>
-        Concepts applied to the engine ({o.counts.concepts_used} of {o.counts.concepts_total}, in {o.counts.items} pack items)
-      </h4>
-      <div className="table-wrap">
-        <table className="table compact">
-          <thead>
-            <tr>
-              <th>Concept</th>
-              <th>Pack items</th>
-              <th>Facts used</th>
-              <th>Made of</th>
-            </tr>
-          </thead>
-          <tbody>
-            {o.concepts.map((c) => (
-              <tr key={c.id}>
-                <td>
-                  {c.name}
-                  {c.selected && c.items.length === 0 && <span className="tag bad">selected, not used</span>}
-                  {!c.selected && <span className="tag">not selected</span>}
-                </td>
-                <td title={c.items.join(", ")}>{c.items.length}</td>
-                <td>{c.facts_total ? `${c.facts_used} of ${c.facts_total}` : "—"}</td>
-                <td>
-                  {c.fact_kinds.map((k) => (
-                    <span key={k} className={`tag${engineKinds.has(k) ? " facts" : ""}`} title={engineKinds.has(k) ? "This engine's packs use this kind of fact" : undefined}>
-                      {kindLabel(k)}
-                    </span>
-                  ))}
-                  {c.calculator && <span className="tag computed">calculator: {c.calculator.replace(/_/g, " ")}</span>}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {o.unselected.length > 0 && <p className="muted small-text">Not in this pack: {o.unselected.map((c) => c.name).join(", ")}.</p>}
-
-      <h4>
-        {o.counts.passages_cited} passages cited, of {o.counts.passages_total} in §{o.section}
-      </h4>
-      <p className="muted small-text">
-        The textbook's own words, in book order. {o.counts.passages_cited_by_items} are cited by pack items; the rest are passages of the concepts it applies.
-      </p>
-      <div className="passage-list">
-        {o.passages.map((p) => (
-          <details key={p.id} className="passage-fold">
-            <summary>
-              <span className="passage-where">
-                {p.heading_path.join(" › ") || "Introduction"} <code>{p.id}</code>
-              </span>
-              <span className="passage-first">{p.text}</span>
-            </summary>
-            <figure className="passage">
-              <blockquote>{p.text}</blockquote>
-            </figure>
-            <p className="small-text muted">
-              Cited by: {[...p.cited_by.items, ...p.cited_by.concepts.map((c) => `the concept “${conceptName.get(c) ?? c}”`)].join(", ")}
-            </p>
-          </details>
-        ))}
-      </div>
-      <p className="attribution">Passages from OpenStax Biology 2e, licensed CC BY-NC-SA 4.0.</p>
+      <PackEditor entry={entry} game={game} onSaved={onSaved} />
     </div>
   );
 }

@@ -204,7 +204,29 @@ class Library:
         status: str = "draft",
     ) -> Entry:
         """A new pack version, stored with its own concept map and extract. Refused if it fails validation."""
+        contents, check = self._pack_contents(pack, concepts, extract)
+        pack = contents["pack.json"]
+        return self._write("packs", pack_id, pack.get("title") or pack_id, status, contents, check=check)
+
+    def check_pack(self, pack: dict[str, Any], concepts: dict[str, Any], extract: dict[str, Any]) -> list[str]:
+        """The problems put_pack would refuse this pack for, without saving anything (the pack editor's live check)."""
+        contents, check = self._pack_contents(pack, concepts, extract)
+        scratch = self.root / ".checks" / uuid.uuid4().hex
+        try:
+            for rel, data in contents.items():
+                scratch.mkdir(parents=True, exist_ok=True)
+                _write_json(scratch / rel, data)
+            return [str(p) for p in check(scratch)]
+        finally:
+            shutil.rmtree(scratch, ignore_errors=True)
+
+    def _pack_contents(
+        self, pack: dict[str, Any], concepts: dict[str, Any], extract: dict[str, Any]
+    ) -> tuple[dict[str, Any], Callable[[Path], list[Any]]]:
+        """A pack version's files (pack pointing at the concepts and extract beside it) and its validation check."""
         pack, concepts = copy.deepcopy(pack), copy.deepcopy(concepts)
+        if not isinstance(pack.get("source"), dict):
+            raise LibraryError("invalid pack", ["pack needs a 'source' object"])
         pack["concepts"] = "concepts.json"
         pack["source"]["extract"] = concepts["source"]["extract"] = "extract.json"
         validator = PACK_VALIDATORS.get(pack.get("game"))
@@ -213,7 +235,7 @@ class Library:
             raise LibraryError(f"no validator for packs of game {pack.get('game')!r}")
         contents = {"pack.json": pack, "concepts.json": concepts, "extract.json": extract}
         check = (lambda d: errors(validator(pack, d))) if validator else (lambda d: checker(pack, d))
-        return self._write("packs", pack_id, pack.get("title") or pack_id, status, contents, check=check)
+        return contents, check
 
     def put_pack_files(self, pack_id: str, pack_path: str | Path, root: str | Path, status: str = "draft") -> Entry:
         """put_pack from files on disk, e.g. the golden pack in the repo (paths in it resolve against `root`)."""

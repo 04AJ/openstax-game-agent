@@ -383,7 +383,7 @@ export interface RunStage {
 }
 
 /** What made a run (core/runs.py): only generated runs call Claude; the others finish when their entries are saved. */
-export type RunKind = "generate" | "pair" | "settings" | "import" | "built-in";
+export type RunKind = "generate" | "pair" | "settings" | "edit" | "import" | "built-in";
 
 /** The request of a run that isn't generated: pair (title, game_id, engine, pack, settings), settings (the preset), import and built-in (title, note). */
 export interface RecordedRequest {
@@ -451,21 +451,50 @@ export interface WrittenOrigin {
   description: string;
 }
 
-/** GET /api/library/packs/{id}/v/{n}/overview (core/overview.py) */
-export interface PackOverview {
-  section: string;
-  concepts: {
-    id: string;
-    name: string;
-    selected: boolean;
-    items: string[];
-    facts_used: number;
-    facts_total: number;
-    fact_kinds: string[];
-    calculator: string | null;
-  }[];
-  unselected: { id: string; name: string }[];
-  passages: { id: string; heading_path: string[]; kind: string | null; text: string; cited_by: { concepts: string[]; items: string[] } }[];
-  counts: { items: number; concepts_used: number; concepts_total: number; passages_cited: number; passages_cited_by_items: number; passages_total: number };
-  engine_content: { fact_kinds: string[]; calculators: string[] } | null;
+/** A JSON Schema, as much of it as the pack editor reads (an engine's pack.schema.json). */
+export interface JsonSchema {
+  $ref?: string;
+  type?: string | string[];
+  enum?: unknown[];
+  title?: string;
+  description?: string;
+  properties?: Record<string, JsonSchema>;
+  additionalProperties?: JsonSchema | boolean;
+  items?: JsonSchema;
+  required?: string[];
+  minimum?: number;
+  maximum?: number;
+  minItems?: number;
+  maxItems?: number;
+  [key: string]: unknown;
+}
+
+/** A textbook fact from a concept map (core/facts.py). */
+export interface TextbookFact {
+  id: string;
+  concept: string;
+  kind: string;
+  statement: string;
+  passage: string;
+  quote: string;
+  fields: Record<string, unknown>;
+}
+
+/** GET /api/library/packs/{id}/v/{n}/editor: what the pack editor draws the pack tree from. */
+export interface PackEditorData {
+  entry: LibraryEntry;
+  pack: Record<string, unknown>;
+  envelope: string[];
+  schema: JsonSchema | null;
+  concepts: { id: string; name: string; summary: string; passages: string[]; primary_passage?: string; adapter?: string | null; color: string }[];
+  facts: TextbookFact[];
+  passages: Record<string, { text: string; heading_path: string[]; kind?: string | null }>;
+}
+
+/** POST /api/library/packs/{id}/v/{n}/edit */
+export interface PackEditResult {
+  run: string;
+  pack: LibraryEntry;
+  game: LibraryEntry | null;
+  warnings: string[];
 }

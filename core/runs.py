@@ -5,6 +5,7 @@ A run is a row in the SQLite `runs` table. Its `kind` says what made it:
     generate   the pipeline (core.pipeline.Runner): stages, a report, drafts at the end
     pair       the Pair page: one game data entry pinning an engine, a pack, and settings
     settings   the Settings page: one settings preset version
+    edit       the pack editor on a run page: a new pack version, and the game it plays in re-pinned to it
     import     library versions saved some other way (a script, or before runs were kept)
     built-in   the entries the server seeds from the repo (already approved)
 
@@ -26,7 +27,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
-KINDS = ("generate", "pair", "settings", "import", "built-in")
+KINDS = ("generate", "pair", "settings", "edit", "import", "built-in")
 OUTPUT_KINDS = {"engine": "engines", "pack": "packs", "settings": "settings", "game": "games"}  # report key -> library kind
 LIBRARY_KEYS = {v: k for k, v in OUTPUT_KINDS.items()}
 

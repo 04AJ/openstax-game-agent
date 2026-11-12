@@ -96,6 +96,7 @@ export const RUN_KINDS: { kind: RunKind; label: string }[] = [
   { kind: "generate", label: "Generated" },
   { kind: "pair", label: "Paired" },
   { kind: "settings", label: "Settings" },
+  { kind: "edit", label: "Edited" },
   { kind: "import", label: "Imported" },
   { kind: "built-in", label: "Built in" },
 ];

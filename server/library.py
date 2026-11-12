@@ -8,12 +8,21 @@
     POST /api/library/{kind}/{id}/v/{version}/approve
     GET  /api/library/engines/{id}/v/{version}/overview   gameplay loop, win condition, origin, how to play (?settings=&settings_version=)
     GET  /api/library/packs/{id}/v/{version}/overview     concepts applied and the passages the pack cites (core/overview.py)
+    GET  /api/library/packs/{id}/v/{version}/editor       the pack editor's data: the pack, its engine's pack schema, the concept map's
+                                                          concepts (with topic colors) and facts, and the passages they cite
+    POST /api/library/packs/{id}/v/{version}/check        {pack} -> the problems saving it would be refused for (nothing saved)
+    POST /api/library/packs/{id}/v/{version}/edit         {pack, game?} -> a new draft pack version (and the game re-pinned to it), as an edit run
 
-Packs and engines are added by the pipeline (later steps), not by hand through this API.
+Packs are added by the pipeline; the pack editor saves edited versions of them, never new packs.
+An edited pack keeps its version's concept map and extract, and its envelope (game, section,
+source, license, ...) is taken from that version: only the game content and the title change.
+
+Engines are added by the pipeline (later steps), not by hand through this API.
 """
 
 from __future__ import annotations
 
+import json
 from typing import Any, Callable, Literal
 
 from fastapi import APIRouter, HTTPException
@@ -23,8 +32,12 @@ from core.instructions import shape_problems
 from core.library import KINDS, Entry, Library, LibraryError
 from core.overview import engine_origin, engine_overview, engine_rules, pack_overview
 from core.runs import RunStore
+from core.schema import load_schema
+from core.topic_colors import topic_colors
 
 Kind = Literal["engines", "packs", "settings", "games"]
+# Pack fields the editor never changes: an edited pack keeps its version's (the title is editable).
+PACK_ENVELOPE = ("schema_version", "game", "pack_id", "section", "concepts", "source", "license")
 Status = Literal["draft", "approved"]
 
 
@@ -40,6 +53,11 @@ class NewGameData(BaseModel):
     pack: Ref
     settings: Ref
     status: Status = "draft"
+
+
+class PackEdit(BaseModel):
+    pack: dict[str, Any]
+    game: Ref | None = None  # game data playing this pack, to re-pin to the edited version
 
 
 def library_router(library: Library, runs: RunStore, built_in: Callable[[Entry], bool]) -> APIRouter:
@@ -138,6 +156,100 @@ def library_router(library: Library, runs: RunStore, built_in: Callable[[Entry],
         except LibraryError:
             body["engine_content"] = None
         return body
+
+    def edited(found: Entry, pack: dict[str, Any]) -> dict[str, Any]:
+        """An edited pack: the instructor's content and title, this version's envelope."""
+        base = library.read(found)
+        return {**{k: v for k, v in pack.items() if k not in PACK_ENVELOPE}, **{k: base[k] for k in PACK_ENVELOPE if k in base}}
+
+    def pack_schema(game: str | None) -> dict[str, Any] | None:
+        """The JSON Schema of this engine's packs: a generated engine's pack.schema.json (its latest version, which
+        checks the packs), or Founders' own."""
+        if game == "founders":
+            return load_schema("founders-pack")
+        try:
+            path = library.get("engines", game or "").path / "pack.schema.json"
+        except LibraryError:
+            return None
+        return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+
+    @router.get("/packs/{id}/v/{version}/editor")
+    def pack_editor(id: str, version: int) -> dict[str, Any]:
+        found = entry("packs", id, version)
+        pack, concepts, extract = library.read(found), library.read(found, "concepts.json"), library.read(found, "extract.json")
+        colors = topic_colors(concepts.get("concepts", []))
+        facts = concepts.get("facts", [])
+        cited = {f.get("passage") for f in facts} | {p for c in concepts.get("concepts", []) for p in c.get("passages", [])}
+        return {
+            "entry": described(found),
+            "pack": pack,
+            "envelope": [k for k in PACK_ENVELOPE if k in pack],
+            "schema": pack_schema(pack.get("game")),
+            "concepts": [
+                {k: c.get(k) for k in ("id", "name", "summary", "passages", "primary_passage", "adapter")} | {"color": colors[c["id"]]["color"]}
+                for c in concepts.get("concepts", [])
+            ],
+            "facts": facts,
+            "passages": {
+                p["id"]: {"text": p.get("text", ""), "heading_path": p.get("heading_path", []), "kind": p.get("kind")}
+                for p in extract.get("passages", [])
+                if p.get("id") in cited
+            },
+        }
+
+    @router.post("/packs/{id}/v/{version}/check")
+    def check_pack(id: str, version: int, body: PackEdit) -> dict[str, Any]:
+        found = entry("packs", id, version)
+        try:
+            problems = library.check_pack(edited(found, body.pack), library.read(found, "concepts.json"), library.read(found, "extract.json"))
+        except LibraryError as err:
+            problems = err.issues or [str(err)]
+        return {"problems": problems}
+
+    @router.post("/packs/{id}/v/{version}/edit")
+    def edit_pack(id: str, version: int, body: PackEdit) -> dict[str, Any]:
+        found = entry("packs", id, version)
+        pack = edited(found, body.pack)
+        if pack == library.read(found):
+            raise HTTPException(400, {"message": "nothing changed", "issues": []})
+        game = None
+        if body.game:
+            game = entry("games", body.game.id, body.game.version)
+            pinned = library.read(game)
+            if pinned["pack"]["id"] != id:
+                raise HTTPException(400, {"message": f"game {game.id!r} does not play pack {id!r}", "issues": []})
+        try:
+            saved = library.put_pack(id, pack, library.read(found, "concepts.json"), library.read(found, "extract.json"))
+        except LibraryError as err:
+            raise fail(err) from None
+        outputs: dict[str, Any] = {"pack": saved.ref()}
+        warnings: list[str] = []
+        repinned = None
+        if game:
+            try:
+                repinned = library.pair(
+                    game.id,
+                    game.name,
+                    (pinned["engine"]["id"], pinned["engine"]["version"]),
+                    (id, saved.version),
+                    (pinned["settings"]["id"], pinned["settings"]["version"]),
+                )
+                outputs["game"] = repinned.ref()
+            except LibraryError as err:
+                warnings.append(f"the pack was saved, but game {game.id!r} could not be re-pinned to it: {err}")
+        request = {
+            "title": f"Edited {found.name}",
+            "note": f"Edited in the pack editor from pack {id} v{version}" + (f"; game {game.id} re-pinned to v{saved.version}" if repinned else ""),
+            "pack": found.ref(),
+            **({"game_id": game.id} if game else {}),
+        }
+        run = runs.record("edit", request, outputs)
+        return {
+            "run": run["id"],
+            "pack": described(saved),
+            "game": described(repinned) if repinned else None,
+            "warnings": warnings,
+        }
 
     @router.post("/settings")
     def add_settings(settings: dict[str, Any], status: Status = "draft") -> dict[str, Any]:
