@@ -194,7 +194,7 @@ def test_a_new_kind_of_game_through_the_handoff(handoff_runner, tmp_path, design
     answer(job, GOLD_CONCEPTS, "concepts")
     _, err = runner.rehearse(new, tmp_path / "rehearsal")
     assert isinstance(err, AwaitingDocument) and err.task == "design"
-    assert "concept-game-mapper" in (job / "design.task.md").read_text(encoding="utf-8")  # Xinghe's skill, sent unchanged
+    assert "concept-game-mapper" in (job / "design.task.md").read_text(encoding="utf-8")  # the skill, sent unchanged
     answer(job, design_doc("12.2"), "design")
     _, err = runner.rehearse(new, tmp_path / "rehearsal")
     assert isinstance(err, AwaitingDocument) and err.task == "engine"

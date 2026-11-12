@@ -1,9 +1,9 @@
-"""Pipeline stage 4: the game design for a new kind of game (Xinghe's concept-game-mapper).
+"""Pipeline stage 4: the game design for a new kind of game (concept-game-mapper).
 
 Before the engine generator writes a new engine, the concept-game-mapper designs the game:
 one observable objective and its transfer task, a mechanic from its pool of simple games
 whose recurring decision enacts the concept, scored for fit, audited for shortcuts, and a
-short progression of levels, each gated on mastery evidence. Its instructions are Xinghe's
+short progression of levels, each gated on mastery evidence. Its instructions are the
 skill sent unchanged (skills/concept-game-mapper/SKILL.md and its references/); "the supplied
 chapter" is the section's concept map and its passages. The request asks for JSON that follows
 core/schema/game-design.schema.json, built only from the concept map's concepts, facts and
@@ -11,7 +11,7 @@ calculators. There are no misconceptions: the format has no field for them.
 
 The mapper answers one of three ways (task `design`):
     selected      a design, checked by core/validation/design.py against the concept map;
-    needs_scout   no pool card fits: its handoff packet goes to Xinghe's game-idea-scout (task
+    needs_scout   no pool card fits: its handoff packet goes to the game-idea-scout (task
                   `scout`, with web search), whose source-backed cards come back to the mapper
                   (task `design-scouted`), which must then select one or say no_match;
     no_match      a hard stop: the run fails, naming the missing mechanic.

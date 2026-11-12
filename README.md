@@ -35,7 +35,7 @@ flowchart TB
   V1 -. "a calculation no calculator offers" .-> AW["Adapter writer"] --> VA{{"Adapter gate: every textbook check"}}
   VA -- "problems" --> AW
   VA -. "passes: unapproved until a person approves it" .-> ADP[("packs/adapters")]
-  V1 -- "a new kind of game" --> GD["Game designer: Xinghe's concept-game-mapper"] --> VD{{"validate_design"}}
+  V1 -- "a new kind of game" --> GD["Game designer: concept-game-mapper"] --> VD{{"validate_design"}}
   VD -- "problems" --> GD
   GD -. "no pool card fits" .-> SC["Game idea scout, with web search"] -. "cards" .-> GD
   VD -- "the design's levels become the brief" --> EG["Engine generator"] --> V2{{"Sandbox gates and screen build"}}
@@ -52,7 +52,7 @@ flowchart TB
   class RANK,V1,VA,VD,V2,V3 check
 ```
 
-Purple boxes are Claude API calls; green hexagons are deterministic checks. When a concept's answers are a calculation no calculator offers (a dihybrid cross, say), the concept mapper marks it `needs_adapter` with the results the book states; the adapter writer's Python adapter is kept only if it reproduces every one of them, and students never get it until a person approves it in `packs/adapters/bio2e/registry.json`. A new kind of game is designed before it is written: Xinghe's concept-game-mapper picks a mechanic from its pool of simple, well-reviewed games whose recurring decision needs the concept (its game-idea-scout searches for more when none fits), audits the shortcuts, and plans levels that each unlock only on mastery evidence; the engine generator builds to that design.
+Purple boxes are Claude API calls; green hexagons are deterministic checks. When a concept's answers are a calculation no calculator offers (a dihybrid cross, say), the concept mapper marks it `needs_adapter` with the results the book states; the adapter writer's Python adapter is kept only if it reproduces every one of them, and students never get it until a person approves it in `packs/adapters/bio2e/registry.json`. A new kind of game is designed before it is written: the concept-game-mapper picks a mechanic from its pool of simple, well-reviewed games whose recurring decision needs the concept (its game-idea-scout searches for more when none fits), audits the shortcuts, and plans levels that each unlock only on mastery evidence; the engine generator builds to that design.
 
 ### In Claude Code, with skills (no API key)
 
@@ -60,62 +60,31 @@ The same stages, in the same order, run as a flow of skills. Two orchestrator sk
 
 ```mermaid
 flowchart TB
-  I(["You, in Claude Code"])
-  subgraph GR["/game-research (orchestrator)"]
-    RANK{{"run-pipeline rank: free pre-score"}}
-    FIT["engine-fit-judge skill"]
-    RES["game-researcher skill, with WebSearch"]
+  YOU(["You, in Claude Code"])
+  subgraph GR["/game-research: which game?"]
+    direction LR
+    FIT["engine-fit-judge"] -. "nothing fits" .-> RES["game-researcher"]
   end
-  subgraph GP["/game-pipeline (orchestrator)"]
-    REQ[/"run-pipeline new: section, concepts, engine, title"/]
-    EX["Extract the section"]
-    CM["concept-mapper skill"]
-    V1{{"validate_concepts"}}
-    C1(["Checkpoint: you choose concepts"])
-    AW["adapter-writer skill"]
-    VA{{"Adapter gate"}}
-    CA(["Checkpoint: adapters to approve"])
-    GD["concept-game-mapper skill (Xinghe's)"]
-    SC["game-idea-scout skill (Xinghe's)"]
-    VD{{"validate_design"}}
-    CD(["Checkpoint: you review the design"])
-    EG["engine-generator skill"]
-    V2{{"Sandbox gates and screen build"}}
-    C2(["Checkpoint: you review the engine and its screen"])
-    PB["pack-builder skill"]
-    V3{{"validate_pack or the engine's gates"}}
-    SAVE[("run-pipeline save: library drafts and a run")]
+  subgraph GP["/game-pipeline: build it"]
+    CM["concept-mapper"]
+    AW["adapter-writer"]
+    GD["concept-game-mapper<br/>+ game-idea-scout"]
+    EG["engine-generator"]
+    PB["pack-builder"]
   end
-  I --> RANK
-  RANK -. "judge the fit" .-> FIT
-  RANK -. "nothing fits" .-> RES -. "a brief you pick" .-> REQ
-  RANK --> REQ
-  REQ --> EX --> CM --> V1
-  V1 -- "problems, up to 2 retries" --> CM
-  V1 -- "passes" --> C1
-  C1 -. "needs_adapter" .-> AW --> VA
-  VA -- "problems" --> AW
-  VA -- "passes" --> CA
-  C1 -- "a new kind of game" --> GD --> VD
-  VD -- "problems" --> GD
-  GD -. "no pool card fits" .-> SC -. "cards" .-> GD
-  VD -- "passes" --> CD --> EG --> V2
-  V2 -- "problems" --> EG
-  V2 -- "passes" --> C2 --> SAVE
-  C1 -- "an existing engine" --> PB --> V3
-  V3 -- "problems" --> PB
-  V3 -- "passes" --> SAVE
-  SAVE --> OK(["Instructor: preview, then Approve all"]) --> S(["Students play"])
+  YOU --> GR --> CM
+  CM -. "a calculation no calculator offers" .-> AW
+  CM -- "a new kind of game" --> GD --> EG
+  CM -- "an existing engine" --> PB
+  EG --> SAVE[("Library drafts")]
+  PB --> SAVE
+  SAVE --> OK(["Instructor approves"]) --> S(["Students play"])
 
   classDef agent fill:#ece3ff,stroke:#6b4fbb,color:#24164d
-  classDef check fill:#dcf3e5,stroke:#2f8a57,color:#123d25
-  classDef stop fill:#fff3cc,stroke:#c08a00,color:#4a3600
-  class FIT,RES,CM,AW,GD,SC,EG,PB agent
-  class RANK,V1,VA,VD,V2,V3 check
-  class C1,CA,CD,C2 stop
+  class FIT,RES,CM,AW,GD,EG,PB agent
 ```
 
-It is the server diagram with three differences: each purple box is an **agent skill** run in its own subagent instead of an API call; the outlines show which **orchestrator skill** drives each part; and the yellow **checkpoints** are where `/game-pipeline` stops for you. The green checks are the same code as on the server, run by `run-pipeline step`. Each agent skill keeps fixing its own document until its check passes (3 attempts at most), and `run-pipeline reset` sends a problem back to the agent that owns it, at most twice per task before you decide. See [Running the agents in Claude Code](docs/agents.md#running-the-agents-in-claude-code).
+Each purple box is an **agent skill**, run in its own subagent; the two outlines are the **orchestrator skills** that drive them. Every arrow out of an agent passes through the same checks as on the server (`run-pipeline step`), and `/game-pipeline` stops for you after the concept map, any adapters, the design, and a new engine's screen. Each agent skill keeps fixing its own document until its check passes (3 attempts at most), and `run-pipeline reset` sends a problem back to the agent that owns it, at most twice per task before you decide. See [Running the agents in Claude Code](docs/agents.md#running-the-agents-in-claude-code).
 
 What the skill flow adds around the agents:
 

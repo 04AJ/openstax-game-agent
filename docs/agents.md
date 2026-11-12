@@ -126,7 +126,7 @@ Costs below are from the live runs (2026-10-26 to 2026-10-28), priced the way th
 
 ### Game designer
 
-Xinghe's **concept-game-mapper** skill, sent unchanged (`skills/concept-game-mapper/SKILL.md` and its `references/`: the pool guide, the design contract, and the pool of 18 checked game cards).
+The **concept-game-mapper** skill, sent unchanged (`skills/concept-game-mapper/SKILL.md` and its `references/`: the pool guide, the design contract, and the pool of 18 checked game cards).
 
 - **Reads:** "the supplied chapter": the selected concepts (each with its objectives, answer source, calculator and problem templates, and facts), the passages they cite, the calculators they use, the constraints (introductory college biology, a web game, 15 to 20 minutes), the instructor's name and gameplay for the game, and any researched brief they approved.
 - **Writes:** `selected` with a design (`core/schema/game-design.schema.json`): one objective and its transfer task, the mechanic (a pool card) and why it fits, the alternatives, the five fit scores, the shortcut audit, and a few levels, each with its concept, task, answer (the concept's calculator, or some of its facts), mastery evidence, retry feedback, transfer variant and minutes. Or `needs_scout` with its handoff packet, or `no_match`. There is no field for misconceptions.
@@ -146,7 +146,7 @@ Xinghe's **concept-game-mapper** skill, sent unchanged (`skills/concept-game-map
 
 ### Game idea scout
 
-Xinghe's **game-idea-scout** skill, sent unchanged (`skills/game-idea-scout/SKILL.md` and its research protocol).
+The **game-idea-scout** skill, sent unchanged (`skills/game-idea-scout/SKILL.md` and its research protocol).
 
 - **Reads:** the game designer's handoff packet: the objective, the concept model, the constraints, the rejected cards and why, and the missing thinking action.
 - **Writes:** `candidates_found`, `provisional`, or `no_match`, with source-backed game cards in the pool's format, and exclusions.
@@ -274,7 +274,7 @@ flowchart TB
     VGATE -- "problems, up to 2 retries" --> ADAPTERWRITER
     VGATE -- "passes: the concept switches over" --> ADAPTERS
     ADAPTERS -.-> CONCEPTMAP
-    DESIGNER["Game designer<br/>Xinghe's concept-game-mapper"]
+    DESIGNER["Game designer<br/>concept-game-mapper"]
     SCOUTER["Game idea scout<br/>with web search"]
     VDESIGN{{"validate_design<br/>selection rule, levels from<br/>the concept map, scope"}}
     REQUEST -- "a new kind of game" --> DESIGNER
@@ -382,7 +382,7 @@ sequenceDiagram
   end
   opt a new kind of game
     loop until it passes, at most 3 attempts
-      Runner->>Claude: game designer (Xinghe's concept-game-mapper) with the concept map and passages
+      Runner->>Claude: game designer (concept-game-mapper) with the concept map and passages
       Claude-->>Runner: a design, or a handoff to the scout, or no match
       Runner->>Checks: validate_design
       Checks-->>Runner: problems
@@ -454,8 +454,8 @@ Every pipeline agent is also a Claude Code skill, and **the skill holds the agen
 |---|---|---|
 | Concept mapper | `concept-mapper` | `skills/concept-mapper/prompt.md` |
 | Adapter writer | `adapter-writer` | `skills/adapter-writer/prompt.md` |
-| Game designer | `concept-game-mapper` (Xinghe's, unchanged) | `skills/concept-game-mapper/SKILL.md` and `references/` |
-| Game idea scout | `game-idea-scout` (Xinghe's, unchanged) | `skills/game-idea-scout/SKILL.md` and `references/` |
+| Game designer | `concept-game-mapper` (unchanged) | `skills/concept-game-mapper/SKILL.md` and `references/` |
+| Game idea scout | `game-idea-scout` (unchanged) | `skills/game-idea-scout/SKILL.md` and `references/` |
 | Founders pack builder | `pack-builder` | `skills/pack-builder/founders.md` |
 | Generated pack builder | `pack-builder` | `skills/pack-builder/generated.md` |
 | Engine generator | `engine-generator` | `skills/engine-generator/prompt.md` |
@@ -463,7 +463,7 @@ Every pipeline agent is also a Claude Code skill, and **the skill holds the agen
 | Engine fit judge | `engine-fit-judge` | `skills/engine-fit-judge/prompt.md` |
 | Game researcher | `game-researcher` | `skills/game-researcher/prompt.md` |
 
-Without an API key, two orchestrator skills run them: **game-pipeline** (a run: concept mapper, adapter writer, then for a new kind of game the game designer, its scout and the engine generator, or else the pack builder) and **game-research** (fit judge, researcher). Neither writes documents itself. `run-pipeline step` (the runner, rehearsing without saving) finds the next task; `core/pipeline/handoff.py` writes its prompt to a task file in `data/skill-jobs/<job>/`; the orchestrator hands it to that agent's skill in a fresh subagent, which writes the JSON document and reruns the check until its stage passes, with the problems coming back as a feedback file and the same attempt limits. The orchestrator stops for the user after the concept map, after the adapters (a person approves each one in `packs/adapters/bio2e/registry.json`), after the design, and after a new engine, and then for the **screen review**: `run-pipeline screen` plays an example game in the sandbox and serves a page that shows the screen at every move (light and dark, 1100, 900 and 640 px wide, with every action it sends checked against the legal moves). The user approves it or asks for changes, which `run-pipeline revise` sends back to the engine generator in `engine.revision.md` (at most three rounds); the revised engine is checked again like any attempt. Xinghe's two skills don't know about job folders, so the orchestrator's prompt to their subagents says where the request is and where the answer goes. `run-pipeline step --stop-after <stage>` stops once a stage passes, and the next `step` resumes after checking every earlier document again. A response a person edits after it passed is checked and kept, never handed back to its agent; if the edit fails its checks, the problems go to the person (`EDITED`, exit 4). A task goes back to its agent at most twice before the user must decide. When every document passes, `run-pipeline save` runs the normal runner, so the run, its drafts and its checks are recorded exactly as on the API, at no API cost.
+Without an API key, two orchestrator skills run them: **game-pipeline** (a run: concept mapper, adapter writer, then for a new kind of game the game designer, its scout and the engine generator, or else the pack builder) and **game-research** (fit judge, researcher). Neither writes documents itself. `run-pipeline step` (the runner, rehearsing without saving) finds the next task; `core/pipeline/handoff.py` writes its prompt to a task file in `data/skill-jobs/<job>/`; the orchestrator hands it to that agent's skill in a fresh subagent, which writes the JSON document and reruns the check until its stage passes, with the problems coming back as a feedback file and the same attempt limits. The orchestrator stops for the user after the concept map, after the adapters (a person approves each one in `packs/adapters/bio2e/registry.json`), after the design, and after a new engine, and then for the **screen review**: `run-pipeline screen` plays an example game in the sandbox and serves a page that shows the screen at every move (light and dark, 1100, 900 and 640 px wide, with every action it sends checked against the legal moves). The user approves it or asks for changes, which `run-pipeline revise` sends back to the engine generator in `engine.revision.md` (at most three rounds); the revised engine is checked again like any attempt. The two design skills don't know about job folders, so the orchestrator's prompt to their subagents says where the request is and where the answer goes. `run-pipeline step --stop-after <stage>` stops once a stage passes, and the next `step` resumes after checking every earlier document again. A response a person edits after it passed is checked and kept, never handed back to its agent; if the edit fails its checks, the problems go to the person (`EDITED`, exit 4). A task goes back to its agent at most twice before the user must decide. When every document passes, `run-pipeline save` runs the normal runner, so the run, its drafts and its checks are recorded exactly as on the API, at no API cost.
 
 Two differences:
 

@@ -11,7 +11,7 @@ A pipeline (`core/pipeline`, run by the server) turns a textbook section into a 
 1. Extract the section text.
 2. Map it to concepts and **textbook facts**.
 3. Write a generated adapter for any calculation no calculator offers (kept only if it reproduces every result the book states).
-4. Pick an engine (an existing kind of game, or a new one: Xinghe's concept-game-mapper designs it, then Claude writes it), then build the game content from those concepts.
+4. Pick an engine (an existing kind of game, or a new one: the concept-game-mapper skill designs it, then Claude writes it), then build the game content from those concepts.
 
 **The textbook is the ground truth.** Every answer in every game is a fact the textbook states, stored with a word-for-word quote (`core/facts.py`), or, for the few topics that have one, an outcome a deterministic **calculator** computes (`core/calculators`; genetics is one plugin). A calculation no calculator offers gets a **generated adapter** (`packs/adapters/bio2e/`), kept only if it reproduces every result the book states for it, and served to students only after a person approves it. The game never relies on the LLM to get the science right, and any chapter can become a game. `docs/agents.md` lists every Claude call (agent) with its checks and fallback, and diagrams the full data flow; add a row there for any new Claude call (a test enforces it).
 
@@ -38,7 +38,7 @@ A pipeline (`core/pipeline`, run by the server) turns a textbook section into a 
   - after each turn, it explains the cross and cites the textbook passage.
 - Students can write their reasoning (claim, evidence, reasoning) to earn bonus resources. This writing is our critical-thinking measure.
 
-Teammates have other game concepts (Bloodlines, Allele Arena, a Civ-style game, Gene Poker). They reuse the same core. New kinds of game come from engine generation (a design from Xinghe's concept-game-mapper, optionally within a researched brief, then Claude writes the engine to its levels, checked by the sandbox gates), with two hand-written references: Cycle Sprint (§10.2, answers from facts) and Punnett Duel (§12.2, answers from the genetics calculator).
+Teammates have other game concepts (Bloodlines, Allele Arena, a Civ-style game, Gene Poker). They reuse the same core. New kinds of game come from engine generation (a design from the concept-game-mapper skill, optionally within a researched brief, then Claude writes the engine to its levels, checked by the sandbox gates), with two hand-written references: Cycle Sprint (§10.2, answers from facts) and Punnett Duel (§12.2, answers from the genetics calculator).
 
 ## Tech stack
 

@@ -12,7 +12,7 @@ approves it) and switches its concepts over; every later stage uses that concept
 run may use unapproved adapters (calculators.allow_unapproved); students can't, and the library
 refuses to approve a pack or game that needs one.
 
-A request for a new engine adds a "design" stage first: Xinghe's concept-game-mapper
+A request for a new engine adds a "design" stage first: the concept-game-mapper
 (core.pipeline.design) designs the game from the concept map, with the game-idea-scout as its
 fallback, and its design becomes the engine brief (merged with any researched brief). Then an
 "engine" stage: core.pipeline.engine_gen writes and gates the

@@ -1,4 +1,4 @@
-"""The design stage: Xinghe's concept-game-mapper designs a new kind of game from the concept map
+"""The design stage: the concept-game-mapper designs a new kind of game from the concept map
 (with the game-idea-scout as its fallback), the design is checked against the map, and it becomes
 the engine brief the engine generator builds to."""
 

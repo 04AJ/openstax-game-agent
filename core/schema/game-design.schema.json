@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://openstax-game-agent/schema/game-design.schema.json",
   "title": "Game design",
-  "description": "What Xinghe's concept-game-mapper chose for a section and why: one learning objective and its transfer task, a mechanic from its game pool (or one the game-idea-scout found), the fit scores, the shortcut audit, and a short progression of levels, each with its mastery evidence. Fields follow skills/concept-game-mapper/references/design-contract.md. Every level's concept and answer (an adapter or facts) must come from the section's concept map; core/pipeline/design.py turns the design into the engine brief the engine generator builds to. There is no field for misconceptions.",
+  "description": "What the concept-game-mapper chose for a section and why: one learning objective and its transfer task, a mechanic from its game pool (or one the game-idea-scout found), the fit scores, the shortcut audit, and a short progression of levels, each with its mastery evidence. Fields follow skills/concept-game-mapper/references/design-contract.md. Every level's concept and answer (an adapter or facts) must come from the section's concept map; core/pipeline/design.py turns the design into the engine brief the engine generator builds to. There is no field for misconceptions.",
   "type": "object",
   "additionalProperties": false,
   "required": ["kind", "schema_version", "id", "title", "objective", "transfer_task", "minutes", "mechanic", "scores", "bypass_audit", "levels"],

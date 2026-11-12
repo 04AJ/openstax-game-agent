@@ -126,23 +126,25 @@ export default function LibraryPage() {
                         </>
                       )}
                     </td>
-                    <td className="row-actions">
-                      {e.kind === "games" && (
-                        <Link to={e.status === "approved" ? `/play/${e.id}` : `/instructor/preview/${e.id}`} state={{ from: "/instructor" }}>{e.status === "approved" ? "Play" : "Preview"}</Link>
-                      )}
-                      {e.kind === "engines" && e.summary?.instructions === false && (
-                        <button className="small" onClick={() => addInstructions(e)} disabled={busy} title="Claude writes them from the engine's code (a few cents) as a new draft version">
-                          {instructing === e.id ? "Writing instructions…" : "Add instructions"}
+                    <td>
+                      <div className="row-actions">
+                        {e.kind === "games" && (
+                          <Link to={e.status === "approved" ? `/play/${e.id}` : `/instructor/preview/${e.id}`} state={{ from: "/instructor" }}>{e.status === "approved" ? "Play" : "Preview"}</Link>
+                        )}
+                        {e.kind === "engines" && e.summary?.instructions === false && (
+                          <button className="small" onClick={() => addInstructions(e)} disabled={busy} title="Claude writes them from the engine's code (a few cents) as a new draft version">
+                            {instructing === e.id ? "Writing instructions…" : "Add instructions"}
+                          </button>
+                        )}
+                        {e.status === "draft" && (e.kind !== "engines" || e.summary?.instructions !== false) && (
+                          <button className="small" onClick={() => approve(e)} disabled={busy}>
+                            Approve
+                          </button>
+                        )}
+                        <button className="small ghost" onClick={() => toggle(e)} aria-expanded={open === e.id}>
+                          {open === e.id ? "Hide versions" : "Versions"}
                         </button>
-                      )}
-                      {e.status === "draft" && (e.kind !== "engines" || e.summary?.instructions !== false) && (
-                        <button className="small" onClick={() => approve(e)} disabled={busy}>
-                          Approve
-                        </button>
-                      )}
-                      <button className="small ghost" onClick={() => toggle(e)} aria-expanded={open === e.id}>
-                        {open === e.id ? "Hide versions" : "Versions"}
-                      </button>
+                      </div>
                     </td>
                   </tr>
                   {open === e.id && (
