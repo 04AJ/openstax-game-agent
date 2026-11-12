@@ -42,6 +42,7 @@ from jsonschema import Draft202012Validator
 
 from core.grounding import ExplanationRequest, check
 from core.schema import load_schema
+from core.topic_colors import topic_colors
 
 SETTINGS_SCHEMA = Draft202012Validator(load_schema("game-settings"))
 CER_DEFAULTS = {"cer_mode": "optional", "reasoning_min_chars": 15, "reasoning_bonus": 1}
@@ -212,6 +213,7 @@ class BaseGame:
                 "prompt": self.reasoning_prompt(),
             },
             "section": self.pack.section,
+            "topics": topic_colors(list(self.pack.concepts.values())),  # concept id -> {name, color}: color every topic by it
             "license": self.pack.data["license"],
             "scores": self.scores(),
             "student_moves": [] if self.over else self.student_moves(),

@@ -22,6 +22,8 @@ export interface EngineView {
   rules: Record<string, number | string>;
   /** ask: whether this turn's question asks for CER (the engine tiers it by level); prompt: what it asks about. */
   cer: { mode: "off" | "optional" | "mandatory"; min_chars: number; bonus: number; ask?: boolean; prompt?: string | null };
+  /** The section's topics (concept id -> name and a palette color name): color topics with topicColor(view, id). */
+  topics?: Record<string, { name: string; color: string }>;
   section: { number: string; title: string };
   scores: { student: number; opponent: number };
   opponent?: { mode: string; label: string };

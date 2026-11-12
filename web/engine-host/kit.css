@@ -46,6 +46,20 @@
   --cat-4: #e64980;
   --cat-5: #1c7ed6;
   --cat-6: #8a6a10;
+  /* The topic palette: one color per topic of a section (core/topic_colors.py hands them out; kit.tsx
+     topicColor). None is the student's blue or the rival's red. */
+  --topic-amber: #f08c00;
+  --topic-teal: #12b886;
+  --topic-violet: #7c4dff;
+  --topic-pink: #f06595;
+  --topic-sky: #74c0fc;
+  --topic-olive: #8a6a10;
+  --topic-lime: #82c91e;
+  --topic-cyan: #1098ad;
+  --topic-plum: #ae3ec9;
+  --topic-forest: #2b8a3e;
+  --topic-gold: #fab005;
+  --topic-brown: #9c6644;
   /* Creatures and drawn things keep a dark outline in both themes. */
   --outline: #3b2a1e;
   font-family: "Nunito", ui-rounded, "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -80,6 +94,18 @@
     --cat-4: #f783ac;
     --cat-5: #4dabf7;
     --cat-6: #d9b45a;
+    --topic-amber: #ffa94d;
+    --topic-teal: #38d9a9;
+    --topic-violet: #9775fa;
+    --topic-pink: #faa2c1;
+    --topic-sky: #a5d8ff;
+    --topic-olive: #d9b45a;
+    --topic-lime: #a9e34b;
+    --topic-cyan: #66d9e8;
+    --topic-plum: #e599f7;
+    --topic-forest: #69db7c;
+    --topic-gold: #ffd43b;
+    --topic-brown: #d4a373;
   }
 }
 

@@ -13,19 +13,19 @@ import {
   Reasoning,
   Row,
   Screen,
-  category,
   emptyReasoning,
   fitGrid,
   lastEvent,
   reasoningAsked,
   reasoningReady,
+  topicColor,
   useBoardSpace,
   withReasoning,
 } from "./kit";
 
 // Cycle Sprint's screen, built with the screen kit (./kit): the reference for fact-based screens.
 // The board is a winding path of question spaces from Start to Finish, through the section's topics;
-// both tokens race along it. The question on the space ahead of the student's token is in the side
+// both tokens race along it. Each space's band is its topic's color (topicColor: the same in every game). The question on the space ahead of the student's token is in the side
 // panel: choose an answer, fill in a blank, match terms, or put stages in order.
 // The screen shows only what view.state holds: it never works out an answer.
 // The play page around it shows the rival's explanations and their textbook citations.
@@ -205,7 +205,6 @@ export default function Game({ view, act, busy, error }: GameProps) {
     setCer(emptyReasoning);
   }
   const n = state.track.length;
-  const zoneIndex = Object.fromEntries(state.zones.map((z, i) => [z.id, i]));
   const move = lastMove(view, state);
   const [spaceRef, space] = useBoardSpace();
   const grid = fitGrid(space, n + 1, { row: PATH.row, minCell: PATH.minCell, maxCell: PATH.maxCell, gap: PATH.gap, pad: PATH.pad, maxCols: PATH.maxCols });
@@ -254,7 +253,7 @@ export default function Game({ view, act, busy, error }: GameProps) {
           return (
             <g key={s.id} aria-label={`Space ${i}: ${KIND[s.ask].name}${finish ? ", Finish" : ""}`}>
               <rect x={x} y={y} width={box} height={box} rx={16} fill={passed ? C.tileAlt : C.tile} stroke={isNext ? C.accent : C.tileLine} strokeWidth={isNext ? 4 : 1.5} />
-              <path d={`M${x} ${y + 14} a14 14 0 0 1 14 -14 h${box - 28} a14 14 0 0 1 14 14 v6 h${-box} z`} fill={category(zoneIndex[s.zone] ?? 0)} />
+              <path d={`M${x} ${y + 14} a14 14 0 0 1 14 -14 h${box - 28} a14 14 0 0 1 14 14 v6 h${-box} z`} fill={topicColor(view, s.zone)} />
               <text x={p.x} y={y + box / 2 + 6} textAnchor="middle" fontSize={24} fontWeight={900}>
                 {KIND[s.ask].symbol}
               </text>
@@ -276,7 +275,7 @@ export default function Game({ view, act, busy, error }: GameProps) {
         items={[
           { label: "You", color: C.student },
           { label: "Rival", color: C.opponent },
-          ...state.zones.map((z, i) => ({ label: z.name, color: category(i) })),
+          ...state.zones.map((z) => ({ label: z.name, color: topicColor(view, z.id) })),
         ]}
       />
     </Panel>

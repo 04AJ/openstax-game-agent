@@ -38,9 +38,31 @@ export const C = {
   outline: "var(--outline)",
 } as const;
 
-/** One color per category of content (a trait, a kind of card): category(0) ... category(5), then repeats. */
+/** The topic palette's names, in the order core/topic_colors.py hands them out (kit.css --topic-<name>). */
+export const PALETTE = ["amber", "teal", "violet", "pink", "sky", "olive", "lime", "cyan", "plum", "forest", "gold", "brown"] as const;
+
+/** One color per category of content that isn't a topic (a kind of card, a gene): category(0) ... category(11), then repeats.
+ * For the section's topics use topicColor, so a topic has the same color in every game. */
 export function category(index: number): string {
-  return `var(--cat-${(((index % 6) + 6) % 6) + 1})`;
+  return `var(--topic-${PALETTE[((index % PALETTE.length) + PALETTE.length) % PALETTE.length]})`;
+}
+
+/**
+ * The color of one of the section's topics (a concept id), the same in every game: the view's topics
+ * dictionary gives each concept its own palette color. Use it for anything that belongs to a topic
+ * (a zone, a card's band, a legend entry); an id the dictionary doesn't know gets a steady color of its own.
+ */
+export function topicColor(view: EngineView, concept: string): string {
+  const named = view.topics?.[concept]?.color;
+  if (named && (PALETTE as readonly string[]).includes(named)) return `var(--topic-${named})`;
+  let h = 0;
+  for (const ch of concept) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return category(h);
+}
+
+/** The name of one of the section's topics, from the view's topics dictionary. */
+export function topicName(view: EngineView, concept: string): string {
+  return view.topics?.[concept]?.name ?? concept;
 }
 
 export type Side = "student" | "opponent";

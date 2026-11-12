@@ -297,3 +297,13 @@ def test_cer_is_tiered_by_stage(pack_dir):
         assert game.view()["scores"]["student"] >= 3  # the CER bonus on the three questions that asked
     finally:
         game.close()
+
+
+def test_every_view_carries_the_sections_topic_colors(pack_dir):
+    from core.topic_colors import topic_colors
+
+    game = SandboxGame(EXAMPLE, pack_dir, seed=1)
+    try:
+        assert game.view()["topics"] == topic_colors(CONCEPTS["concepts"])
+    finally:
+        game.close()
