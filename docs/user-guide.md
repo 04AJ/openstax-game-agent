@@ -237,7 +237,7 @@ The run gets two extra stages before the pack. First Claude **designs** the game
 
 If a check fails, the problems go back to Claude for another try (up to two). The run page shows each attempt's problems, and the simulated games once they pass.
 
-**What you get:** a draft engine, a draft pack, and a draft game. Preview the game from the run page and play it through before clicking **Approve all**. In a preview, **🏠 Back to instructor** at the top returns to the page you opened it from (the run, the Library, or Pair).
+**What you get:** a draft engine, a draft pack, and a draft game. Preview the game from the run page and play it through before clicking **Approve all**. In a preview, **🏠 Back to instructor** at the top returns to the page you opened it from (the run, the Library, or Pair). When the game has levels (Heart Courier, for example), a **Start at** menu beside it starts a new game at any level, so you can show each kind of question without playing through the levels before it. Students never see this menu.
 
 **How it plays:** the engine's own screen appears in the middle of the page, and the rival's explanations, with clickable textbook citations, appear beside it. If the screen couldn't be built, the page lists the legal moves as buttons instead, so the game is still playable. Generated games play the scripted rival; the AI rival is for Founders.
 

@@ -192,6 +192,26 @@
           "wrong": [
             "skeletal-muscle-helps"
           ]
+        },
+        {
+          "id": "chamber-jobs",
+          "ask": "match",
+          "fact": "atria-receive",
+          "pairs": [
+            "ventricles-pump",
+            "right-side-to-pulmonary",
+            "left-side-to-systemic"
+          ],
+          "by": "structure",
+          "field": "function",
+          "at": "right-ventricle"
+        },
+        {
+          "id": "type-ventricles",
+          "ask": "type",
+          "fact": "ventricles-pump",
+          "field": "structure",
+          "at": "left-ventricle"
         }
       ]
     },
@@ -302,6 +322,13 @@
           "wrong": [
             "right-semilunar-closes"
           ]
+        },
+        {
+          "id": "type-tricuspid",
+          "ask": "type",
+          "fact": "tricuspid-prevents-backflow",
+          "field": "structure",
+          "at": "right-atrium"
         }
       ]
     },
@@ -320,6 +347,13 @@
       "need": [
         "next-aorta"
       ],
+      "flow_stops": [
+        "aorta",
+        "major-arteries",
+        "minor-arteries",
+        "arterioles"
+      ],
+      "opens": "artery-destinations",
       "questions": [
         {
           "id": "main-artery",
@@ -430,13 +464,20 @@
             "venule-definition",
             "capillary-definition"
           ]
+        },
+        {
+          "id": "artery-destinations",
+          "ask": "match",
+          "fact": "carotid",
+          "pairs": [
+            "brachial",
+            "thoracic",
+            "iliac"
+          ],
+          "by": "structure",
+          "field": "function",
+          "at": "major-arteries"
         }
-      ],
-      "flow_stops": [
-        "aorta",
-        "major-arteries",
-        "minor-arteries",
-        "arterioles"
       ]
     },
     {
@@ -450,6 +491,7 @@
       "need": [
         "to-beds"
       ],
+      "opens": "type-capillary",
       "questions": [
         {
           "id": "bed-term",
@@ -511,6 +553,13 @@
             "arteriole-definition",
             "venule-definition"
           ]
+        },
+        {
+          "id": "type-capillary",
+          "ask": "type",
+          "fact": "capillary-definition",
+          "field": "term",
+          "at": "capillary-beds"
         }
       ]
     },
@@ -529,6 +578,13 @@
       "need": [
         "next-major-veins"
       ],
+      "flow_stops": [
+        "capillary-beds",
+        "venules",
+        "minor-veins",
+        "major-veins"
+      ],
+      "opens": "type-vein",
       "questions": [
         {
           "id": "venule-term",
@@ -595,13 +651,14 @@
             "aorta-main-artery",
             "tricuspid-also-av-valve"
           ]
+        },
+        {
+          "id": "type-vein",
+          "ask": "type",
+          "fact": "vein-definition",
+          "field": "term",
+          "at": "major-veins"
         }
-      ],
-      "flow_stops": [
-        "capillary-beds",
-        "venules",
-        "minor-veins",
-        "major-veins"
       ]
     },
     {
@@ -615,6 +672,7 @@
       "need": [
         "away"
       ],
+      "opens": "vessel-words",
       "questions": [
         {
           "id": "away",
@@ -678,6 +736,17 @@
             "arteries-thicker",
             "arteries-away-veins-back"
           ]
+        },
+        {
+          "id": "vessel-words",
+          "ask": "match",
+          "fact": "artery-definition",
+          "pairs": [
+            "vein-definition",
+            "venule-definition"
+          ],
+          "by": "term",
+          "field": "meaning"
         }
       ]
     },
@@ -693,6 +762,7 @@
       "flow": [
         "next"
       ],
+      "opens": "drain-match",
       "questions": [
         {
           "id": "ra-job",
@@ -724,6 +794,18 @@
             "pulmonary-arteries-function",
             "pulmonary-veins-function"
           ]
+        },
+        {
+          "id": "drain-match",
+          "ask": "match",
+          "fact": "svc-drains",
+          "pairs": [
+            "ivc-drains",
+            "coronary-sinus"
+          ],
+          "by": "structure",
+          "field": "function",
+          "at": "right-atrium"
         }
       ]
     }

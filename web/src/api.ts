@@ -53,10 +53,10 @@ export const api = {
   getGame: (id: string) => request<GameView>(`/api/games/${id}`),
   act: (id: string, action: Record<string, unknown>) =>
     request<GameView>(`/api/games/${id}/actions`, { method: "POST", body: JSON.stringify(action) }),
-  newEngineGame: (gameDataId: string, seed?: number) =>
+  newEngineGame: (gameDataId: string, seed?: number, startLevel?: string) =>
     request<EngineGameView>("/api/games", {
       method: "POST",
-      body: JSON.stringify({ game_data_id: gameDataId, opponent: "scripted", ...(seed !== undefined && { seed }) }),
+      body: JSON.stringify({ game_data_id: gameDataId, opponent: "scripted", ...(seed !== undefined && { seed }), ...(startLevel && { start_level: startLevel }) }),
     }),
   getEngineGame: (id: string) => request<EngineGameView>(`/api/games/${id}`),
   actEngine: (id: string, action: Record<string, unknown>) =>

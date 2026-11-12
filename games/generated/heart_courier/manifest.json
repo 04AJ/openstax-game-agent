@@ -304,7 +304,7 @@
     },
     {
       "title": "Your turn",
-      "body": "Your cell waits at a stop with one question about it. Pick one of the two or three choices, then click Answer. Take your time: there is no timer."
+      "body": "Your cell waits at a stop with one question about it. Most questions give two or three choices: pick one. Some ask you to type the missing words of the textbook's sentence, and some to match each part to what the textbook says of it. Then click Answer. Take your time: there is no timer."
     },
     {
       "title": "Moving",
@@ -322,7 +322,7 @@
   "move_names": {
     "answer": "Answer"
   },
-  "gameplay_loop": "Each round the student answers one question, with two or three choices, about the stop where their cell waits; a right answer moves the cell along the loop and lights the stretch it travels, and a run of right answers to different questions opens the next level. A wrong answer leaves the cell where it is and moves the rival's cell one stop along the same loop. The loop race is counted in answers: the student wins a loop when the cell gets back round, the rival when its steps reach the right answers the student's cell needs to get round.",
+  "gameplay_loop": "Each round the student answers one question about the stop where their cell waits: picking one of two or three choices, typing the missing words of a textbook sentence, or matching parts to what the textbook says of them. A right answer moves the cell along the loop and lights the stretch it travels, and a run of right answers to different questions opens the next level; a wrong answer moves the rival's cell one stop. The student wins a loop when the cell gets back round, the rival when its steps reach the answers the student's cell needs.",
   "win_condition": "The game ends after {rounds} questions or when the student clears the last level; whoever won more loops wins, then whoever has more of the current loop's answers, and otherwise it is a tie.",
   "content": {
     "fact_kinds": [

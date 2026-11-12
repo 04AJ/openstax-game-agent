@@ -160,6 +160,10 @@ export interface EngineGameView {
   engine_info: EngineInfo;
   /** The engine's instructions with this game's rules filled in, plus a reasoning step when the settings ask for one. */
   how_to_play: HowToPlayStep[];
+  /** The pack's levels, when it has a `levels` list (the instructor preview's level jump offers them). */
+  pack_levels?: { id: string; title: string }[];
+  /** The level an instructor's preview started this game at, or null. */
+  start_level?: string | null;
 }
 
 /** One library version with its content (GET /api/library/{kind}/{id}/v/{n}). */

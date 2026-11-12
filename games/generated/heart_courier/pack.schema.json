@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Heart Courier pack",
-  "description": "A loop of stops, and the levels played on it in order. A route chains legs, each one fact, into a closed loop: an ordering fact adds its items (up to `until`) from a stop already on the loop; a fact whose quote names two stops joins them (`from` the loop's last stop `to` the next); a fact whose quote names two names of one place makes them one stop (`same`), and closes the loop when the second is its first stop. So every stretch of the loop is one the textbook states, and the engine reads the stops' names from those facts. Each level plays on one route: its loop questions (flow, at flow_stops) plus its own questions, each naming a fact; the engine reads every answer from the fact. A stop is named by the slug of one of its names (lowercase, words joined by hyphens). The common envelope (schema_version, game, pack_id, title, section, concepts, source, license) is checked separately.",
+  "description": "A loop of stops, and the levels played on it in order. A route chains legs, each one fact, into a closed loop: an ordering fact adds its items (up to `until`) from a stop already on the loop; a fact whose quote names two stops joins them (`from` the loop's last stop `to` the next); a fact whose quote names two names of one place makes them one stop (`same`), and closes the loop when the second is its first stop. So every stretch of the loop is one the textbook states, and the engine reads the stops' names from those facts. Each level plays on one route: its loop questions (flow, at flow_stops) plus its own questions, each naming a fact (a match question names two to four: fact and pairs); the engine reads every answer from the fact. A stop is named by the slug of one of its names (lowercase, words joined by hyphens). The common envelope (schema_version, game, pack_id, title, section, concepts, source, license) is checked separately.",
   "type": "object",
   "required": [
     "routes",
@@ -215,9 +215,11 @@
                     "next",
                     "from",
                     "choose",
-                    "fill"
+                    "fill",
+                    "type",
+                    "match"
                   ],
-                  "description": "next/from: the stop after/before `at` in an ordering fact; choose: the fact's `field`, asked from its other fields; fill: the fact's `field` blanked out of its quote."
+                  "description": "next/from: the stop after/before `at` in an ordering fact; choose: the fact's `field`, asked from its other fields; fill: the fact's `field` blanked out of its quote, picked from choices; type: the same blank, typed in (no choices); match: the facts' `by` values each matched to their `field` values."
                 },
                 "fact": {
                   "type": "string",
@@ -225,7 +227,7 @@
                 },
                 "field": {
                   "type": "string",
-                  "description": "choose and fill: the fact field that is the answer."
+                  "description": "choose, fill, type: the fact field that is the answer; match: the field each `by` is matched to."
                 },
                 "at": {
                   "type": "string",
@@ -251,6 +253,19 @@
                     "toward-heart"
                   ],
                   "description": "Optional: a small drawing beside the question of what its own words describe, never its answer: an unnamed vessel cut across (a thick wall; a thin wall; a thin wall with a valve), or an unnamed vessel with an arrow away from or toward the heart."
+                },
+                "by": {
+                  "type": "string",
+                  "description": "match: the field of each fact that is shown (for example structure), matched to its `field` (for example function)."
+                },
+                "pairs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "minItems": 1,
+                  "maxItems": 3,
+                  "description": "match: Fact ids of the other facts to match beside `fact` (two to four facts in all, all of the same kind)."
                 }
               },
               "allOf": [
@@ -260,7 +275,9 @@
                       "ask": {
                         "enum": [
                           "choose",
-                          "fill"
+                          "fill",
+                          "type",
+                          "match"
                         ]
                       }
                     }
@@ -275,6 +292,21 @@
                       "at"
                     ]
                   }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "ask": {
+                        "const": "match"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "by",
+                      "pairs"
+                    ]
+                  }
                 }
               ]
             }
@@ -285,6 +317,10 @@
               "type": "string"
             },
             "description": "The stops (slugs) where the level asks its loop questions; all stops if left out."
+          },
+          "opens": {
+            "type": "string",
+            "description": "Optional: the id of the question the level asks first, wherever the cell is (for example a type or match question); not a gate."
           }
         },
         "allOf": [

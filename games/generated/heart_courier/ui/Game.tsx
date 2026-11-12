@@ -49,11 +49,12 @@ import {
 // great arteries leave.
 // The race is counted in answers (view.state race): the HUD shows each side's count of this loop's goal.
 // The side panel holds the textbook's sentence after a wrong answer (a few lines, the rest on
-// request), the one question with any picture it names, its choices, and the Answer button.
+// request), the one question with any picture it names, its choices (or, for a typed question, a box in
+// the textbook's sentence; for a match, a pick for each part), and the Answer button.
 // In a narrow frame the side panel comes first.
 // The screen shows only what view.state holds: it never works out an answer.
 
-type Ask = "next" | "from" | "choose" | "fill";
+type Ask = "next" | "from" | "choose" | "fill" | "type" | "match";
 type Picture = "thick-wall" | "thin-wall" | "thin-wall-valve" | "away-from-heart" | "toward-heart";
 
 interface Stop {
@@ -80,8 +81,9 @@ interface Question {
   counts: boolean; // false: on the way between the level's stops, or asked again after a mistake
   again: boolean; // asked again after a mistake
   prompt?: string;
-  before?: string; // fill: the textbook's sentence around the blank
+  before?: string; // fill, type: the textbook's sentence around the blank
   after?: string;
+  left?: string[]; // match: the parts to match, each to one of `choices`
   picture?: Picture;
 }
 
@@ -108,7 +110,8 @@ interface State {
   done: boolean;
 }
 
-const ASK_NAME: Record<Ask, string> = { next: "Next stop", from: "Came from", choose: "Choose", fill: "Fill in" };
+const ASK_NAME: Record<Ask, string> = { next: "Next stop", from: "Came from", choose: "Choose", fill: "Fill in", type: "Type it", match: "Match" };
+const LETTERS = ["A", "B", "C", "D"];
 const BUTTON = "Answer"; // move_names.answer
 const H = 540; // the board's height in board units
 const PANEL_TEXT = 17; // the side panel's body text, in px: names on the board are at least this big on screen
@@ -693,10 +696,43 @@ function VesselPicture({ kind }: { kind: Picture }) {
   );
 }
 
-/** The question: its words (or the textbook's sentence with a blank), any picture it names, and its choices. */
-function QuestionCard({ view, q, answer, setAnswer, disabled }: { view: GameProps["view"]; q: Question; answer: string | null; setAnswer: (a: string) => void; disabled: boolean }) {
+/** The question: its words (or the textbook's sentence with a blank), any picture it names, and its choices
+ * (a typed question: a box in the blank; a match: a letter for each part). */
+function QuestionCard({
+  view,
+  q,
+  answer,
+  setAnswer,
+  matches,
+  setMatches,
+  disabled,
+}: {
+  view: GameProps["view"];
+  q: Question;
+  answer: string | null;
+  setAnswer: (a: string) => void;
+  matches: (string | null)[];
+  setMatches: (m: (string | null)[]) => void;
+  disabled: boolean;
+}) {
   const words =
-    q.ask === "fill" ? (
+    q.ask === "type" ? (
+      <p style={{ margin: 0, lineHeight: 2 }}>
+        {q.before}
+        <input
+          type="text"
+          aria-label="The missing words"
+          value={answer ?? ""}
+          onChange={(e) => setAnswer(e.target.value)}
+          disabled={disabled}
+          maxLength={120}
+          autoComplete="off"
+          spellCheck={false}
+          style={{ font: "inherit", fontWeight: 800, width: 190, maxWidth: "100%", padding: "2px 8px", margin: "0 4px", border: "none", borderBottom: `3px solid ${C.accent}`, borderRadius: 4, background: C.tileAlt, color: "inherit" }}
+        />
+        {q.after}
+      </p>
+    ) : q.ask === "fill" ? (
       <p style={{ margin: 0, lineHeight: 1.6 }}>
         {q.before}
         <span style={{ display: "inline-block", minWidth: 110, padding: "0 8px", borderBottom: `3px solid ${C.accent}`, fontWeight: 800, textAlign: "center" }}>{answer ?? " "}</span>
@@ -720,8 +756,43 @@ function QuestionCard({ view, q, answer, setAnswer, disabled }: { view: GameProp
       ) : (
         words
       )}
-      <span className="k-small k-muted">{q.ask === "fill" ? "Choose the missing words:" : "Choose one:"}</span>
-      <Choices label="Choices" options={q.choices} value={answer} onChange={setAnswer} disabled={disabled} />
+      {q.ask === "type" ? (
+        <span className="k-small k-muted">Type the missing words in the box, as the textbook says them.</span>
+      ) : q.ask === "match" ? (
+        <MatchPicks q={q} matches={matches} setMatches={setMatches} disabled={disabled} />
+      ) : (
+        <>
+          <span className="k-small k-muted">{q.ask === "fill" ? "Choose the missing words:" : "Choose one:"}</span>
+          <Choices label="Choices" options={q.choices} value={answer} onChange={setAnswer} disabled={disabled} />
+        </>
+      )}
+    </div>
+  );
+}
+
+/** A match: the lettered list of what to match, then each part with a letter to pick (a letter used once). */
+function MatchPicks({ q, matches, setMatches, disabled }: { q: Question; matches: (string | null)[]; setMatches: (m: (string | null)[]) => void; disabled: boolean }) {
+  return (
+    <div style={{ display: "grid", gap: 12 }}>
+      <ol style={{ margin: 0, paddingLeft: 0, listStyle: "none", display: "grid", gap: 6 }}>
+        {q.choices.map((c, i) => (
+          <li key={c}>
+            <strong>{LETTERS[i]}.</strong> {c}
+          </li>
+        ))}
+      </ol>
+      {(q.left ?? []).map((part, t) => (
+        <Row key={part}>
+          <strong style={{ minWidth: 130 }}>{part}</strong>
+          <Choices
+            label={`Match for ${part}`}
+            options={q.choices.map((c, i) => ({ value: c, label: LETTERS[i] }))}
+            value={matches[t] ?? null}
+            onChange={(c) => setMatches((q.left ?? []).map((_, i) => (i === t ? c : matches[i] === c ? null : matches[i] ?? null)))}
+            disabled={disabled}
+          />
+        </Row>
+      ))}
     </div>
   );
 }
@@ -768,6 +839,7 @@ export default function Game({ view, act, busy, error }: GameProps) {
   const state = view.state as State;
   const q = state.question;
   const [answer, setAnswer] = useState<string | null>(null);
+  const [matches, setMatches] = useState<(string | null)[]>([]); // a match: the pick for each part
   const [cer, setCer] = useState(emptyReasoning);
   const [writing, setWriting] = useState(false); // the second step of a question that asks for reasoning
   const [quoteOpen, setQuoteOpen] = useState(false);
@@ -779,6 +851,7 @@ export default function Game({ view, act, busy, error }: GameProps) {
     // a new question: start its answer afresh
     setAsked(turn);
     setAnswer(null);
+    setMatches((q.left ?? []).map(() => null));
     setWriting(false);
     setQuoteOpen(false);
     setCer(emptyReasoning);
@@ -1031,9 +1104,13 @@ export default function Game({ view, act, busy, error }: GameProps) {
   );
 
   // ----------------------------------------------------------------------- the side panel
+  const ready = q.ask === "match" ? matches.length > 0 && matches.every((m) => m !== null) : !!answer?.trim();
+  const given = q.ask === "match" ? (q.left ?? []).map((part, i) => `${part}: ${matches[i]}`).join("; ") : answer?.trim();
+
   function send() {
-    if (!answer) return;
-    act(withReasoning(view, { type: "answer", question: q.id, choice: answer }, cer, q.reasoning));
+    if (!ready) return;
+    const action = q.ask === "match" ? { type: "answer", question: q.id, matches } : { type: "answer", question: q.id, choice: answer!.trim() };
+    act(withReasoning(view, action, cer, q.reasoning));
   }
 
   const levelsRow = (
@@ -1064,11 +1141,11 @@ export default function Game({ view, act, busy, error }: GameProps) {
     <Panel title="Explain your answer" note={level.title}>
       <div style={{ display: "grid", gap: 16 }}>
         <p style={{ margin: 0 }}>
-          Your answer: <strong>{answer}</strong>
+          Your answer: <strong>{given}</strong>
         </p>
         <Reasoning view={view} value={cer} onChange={setCer} asked={q.reasoning} />
         <Row>
-          <button className="big" onClick={send} disabled={!answer || busy || !reasoningReady(view, cer, q.reasoning)}>
+          <button className="big" onClick={send} disabled={!ready || busy || !reasoningReady(view, cer, q.reasoning)}>
             {busy ? "…" : BUTTON}
           </button>
           <button className="ghost" onClick={() => setWriting(false)} disabled={busy}>
@@ -1082,14 +1159,14 @@ export default function Game({ view, act, busy, error }: GameProps) {
       <div style={{ display: "grid", gap: 16 }}>
         {!wrongNote && levelsRow}
         {wrongNote}
-        <QuestionCard view={view} q={q} answer={answer} setAnswer={setAnswer} disabled={busy} />
+        <QuestionCard view={view} q={q} answer={answer} setAnswer={setAnswer} matches={matches} setMatches={setMatches} disabled={busy} />
         <Row>
           {needsReasoning ? (
-            <button className="big" onClick={() => setWriting(true)} disabled={!answer || busy}>
+            <button className="big" onClick={() => setWriting(true)} disabled={!ready || busy}>
               Next: explain
             </button>
           ) : (
-            <button className="big" onClick={send} disabled={!answer || busy}>
+            <button className="big" onClick={send} disabled={!ready || busy}>
               {busy ? "…" : BUTTON}
             </button>
           )}

@@ -3817,3 +3817,28 @@ button.pe-fact:hover:not(:disabled) {
   color: var(--ink);
   tab-size: 2;
 }
+
+/* The instructor preview's level jump (EngineGame.tsx) */
+.level-jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px 2px 10px;
+  border-radius: 999px;
+  border: 1.5px dashed var(--warn);
+  background: var(--warn-soft);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--warn);
+}
+.level-jump select {
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.8rem;
+  color: var(--ink);
+  padding: 3px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  max-width: 230px;
+}

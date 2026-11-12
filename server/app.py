@@ -8,6 +8,9 @@ core/library). The built-in Founders section 12.2 game data is seeded at startup
 default. Each pack is validated when it is first loaded (load_pack raises if it fails).
 Games live in memory; every event is also written to SQLite (FOUNDERS_DB, default
 data/founders.sqlite). The library sits beside that file (FOUNDERS_LIBRARY overrides it).
+An instructor's preview can start a game at any level of a pack that has `levels` (a list of
+objects with ids, as generated engines' packs do): `start_level` plays a copy of the pack that
+starts at that level (cached under <library>/.previews), checked like any pack first.
 If web/dist exists, the built client is served at / with a fallback to index.html, so
 client-side routes like /play/<id> load the app. A generated engine's built UI is served at
 /engines/<id>/v/<version>/ for the play page's sandboxed iframe; its games run in a sandboxed
@@ -52,6 +55,15 @@ class NewGame(BaseModel):
     opponent: Mode = "scripted"
     game_data_id: str = DEFAULT_GAME_ID
     game_data_version: int | None = None  # None means the latest version
+    start_level: str | None = None  # the instructor preview's level jump: start at this level of the pack's `levels`
+
+
+def pack_levels(pack: PackProtocol) -> list[dict[str, str]]:
+    """The pack's levels ({id, title}, in order), when it has a `levels` list of objects with ids; else []."""
+    levels = pack.data.get("levels") if isinstance(pack.data, dict) else None
+    if not isinstance(levels, list):
+        return []
+    return [{"id": lv["id"], "title": str(lv.get("title") or lv["id"])} for lv in levels if isinstance(lv, dict) and isinstance(lv.get("id"), str)]
 
 
 class SetOpponent(BaseModel):
@@ -124,6 +136,8 @@ def create_app(
     llm_by_pack: dict[tuple[str, int], Any] = {}  # built lazily: the system prompt holds the pack's passages
 
     loaded: dict[tuple[str, int], GameData] = {}  # versions are immutable, so this never goes stale
+    level_packs: dict[tuple[str, int, str], PackProtocol] = {}  # (pack id, version, level id) -> the pack starting there
+    start_level_of: dict[str, str] = {}  # game id -> the level a preview started it at
     games: dict[str, GameProtocol] = {}
     game_data_of: dict[str, GameData] = {}
     saved: dict[str, int] = {}
@@ -156,6 +170,39 @@ def create_app(
             return loaded[key]
 
     default_data = load_game_data(DEFAULT_GAME_ID)  # validates the built-in pack at startup
+
+    def pack_from_level(data: GameData, level_id: str) -> PackProtocol:
+        """The game data's pack, starting at this level: its levels from there on (or, if the engine's checks
+        refuse that, all of them from there round to the start). 400 if the pack has no such level or neither passes."""
+        ids = [lv["id"] for lv in pack_levels(data.pack)]
+        if level_id not in ids:
+            raise HTTPException(400, {"message": f"this game's pack has no level {level_id!r}", "issues": ids})
+        k = ids.index(level_id)
+        if k == 0:
+            return data.pack
+        key = (*data.pack_key, level_id)
+        with load_lock:
+            if key in level_packs:
+                return level_packs[key]
+            source = Path(data.pack.root)
+            names = {"concepts": data.pack.data["concepts"], "extract": data.pack.data["source"]["extract"]}
+            concepts = json.loads((source / names["concepts"]).read_text(encoding="utf-8"))
+            extract = json.loads((source / names["extract"]).read_text(encoding="utf-8"))
+            levels = data.pack.data["levels"]
+            problems: list[str] = []
+            for order in (levels[k:], levels[k:] + levels[:k]):
+                candidate = {**data.pack.data, "levels": order}
+                problems = library.check_pack(candidate, concepts, extract)
+                if not problems:
+                    break
+            if problems:
+                raise HTTPException(400, {"message": f"the game can't start at level {level_id!r}", "issues": problems})
+            folder = Path(library.root) / ".previews" / f"{data.pack_key[0]}-v{data.pack_key[1]}-{level_id}"
+            folder.mkdir(parents=True, exist_ok=True)
+            for name, content in ((names["concepts"], concepts), (names["extract"], extract), ("pack.json", candidate)):
+                (folder / name).write_text(json.dumps(content, ensure_ascii=False), encoding="utf-8")
+            level_packs[key] = data.engine.load_pack(folder / "pack.json", root=folder)
+            return level_packs[key]
 
     def llm_reason(data: GameData) -> str | None:
         """Why this game data cannot offer the AI rival, or None if it can."""
@@ -194,7 +241,15 @@ def create_app(
     def respond(game: GameProtocol) -> dict[str, Any]:
         data = game_data_of[game.id]
         view = game.view()
-        return {**view, "game_data": data.describe(), "engine_info": data.engine_info(), "how_to_play": data.how_to_play(view), "opponent_modes": modes(data)}
+        return {
+            **view,
+            "game_data": data.describe(),
+            "engine_info": data.engine_info(),
+            "how_to_play": data.how_to_play(view),
+            "opponent_modes": modes(data),
+            "pack_levels": pack_levels(data.pack),
+            "start_level": start_level_of.get(game.id),
+        }
 
     def flush(game: GameProtocol) -> None:
         new = game.events[saved.get(game.id, 0):]
@@ -222,12 +277,13 @@ def create_app(
         body = body or NewGame()
         data = load_game_data(body.game_data_id, body.game_data_version)
         opponent = opponent_for(body.opponent, data)
+        pack = pack_from_level(data, body.start_level) if body.start_level else data.pack
         # A draft is an instructor's preview, which may compute with generated adapters no one has
         # approved yet; an approved game never does (the library refuses to approve one that needs them).
         preview = allow_unapproved() if data.entry.status != "approved" else nullcontext()
         try:
             with preview:
-                game = data.engine.create_game(data.pack, seed=body.seed, opponent=opponent, settings=data.settings)
+                game = data.engine.create_game(pack, seed=body.seed, opponent=opponent, settings=data.settings)
         except ValueError as err:
             raise HTTPException(400, str(err)) from None
         with locks[game.id]:
@@ -236,6 +292,9 @@ def create_app(
             log.add_game(game.id, game.seed, data.pack.data["pack_id"])
             game.log_event("system", "game_data", {**data.describe(), **{k: data.refs[k] for k in ("engine", "pack", "settings")}})
             game.log_event("system", "opponent_mode", {"mode": body.opponent})
+            if body.start_level:
+                start_level_of[game.id] = body.start_level
+                game.log_event("system", "start_level", {"level": body.start_level})
             flush(game)
             return respond(game)
 

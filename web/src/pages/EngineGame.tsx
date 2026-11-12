@@ -31,6 +31,8 @@ function store(key: string, value: string) {
  * A game on a generated engine. The engine's own UI runs in an iframe sandboxed without
  * same-origin access: it gets the game's view by postMessage and asks this page to act
  * (web/engine-host/bridge.ts). Without a built UI, a generic view offers the legal moves.
+ * In an instructor's preview, a level menu starts a new game at any level of the pack (when it has
+ * levels), to show each kind of question without playing through the ones before.
  * Either way, this page shows the rival's explanations with their textbook citations, in a side
  * panel that starts collapsed (so the game fills the page) and counts the new ones on its button.
  */
@@ -180,6 +182,22 @@ export default function EngineGame({ gameDataId, preview = false }: { gameDataId
                 </span>
               )}
             </button>
+            {preview && (view.pack_levels?.length ?? 0) > 1 && (
+              <label className="level-jump" title="Instructors only: start a new game at this level">
+                <span>Start at</span>
+                <select
+                  value={view.start_level ?? view.pack_levels![0].id}
+                  disabled={busy}
+                  onChange={(e) => run(() => api.newEngineGame(gameDataId, undefined, e.target.value))}
+                >
+                  {view.pack_levels!.map((level, i) => (
+                    <option key={level.id} value={level.id}>
+                      Level {i + 1}: {level.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             {view.how_to_play?.length > 0 && (
               <button className="ghost small" onClick={() => setHelp(true)}>
                 ❓ How to play

@@ -5,9 +5,11 @@ the heart's chambers, the lungs, the aorta, the arteries, the capillary beds, th
 to the heart). Every stretch of the loop is one the textbook states: two stops next to each other
 in an ordering fact, or two stops a fact's quote joins ("the aorta that branches into major
 arteries"); a fact whose quote names two names of one place makes them one stop. The student's
-cell sits at a stop and the student answers one question about it, with two or three choices:
+cell sits at a stop and the student answers one question about it: with two or three choices,
 which stop the blood reaches next, which it came from, what a part does, which part fits a
-description, or the missing words of a textbook sentence. A right answer moves the cell along the
+description, or the missing words of a textbook sentence; or, with no choices, the missing words
+typed in (type), or two to four parts each matched to what the textbook says of them (match).
+A right answer moves the cell along the
 loop (one stop, or on to the next stop the level asks about) and lights the stretches it travels;
 a stop is labeled once the cell has reached it. A wrong answer leaves the cell where it is and
 moves the rival's cell RULES["wrong_steps"] stops (one) along the same loop.
@@ -23,7 +25,7 @@ reasoning bonus pushes the rival's cell back. The game ends after RULES["rounds"
 the student clears the last level; more loops won wins, then whoever has more of the current
 loop's goal.
 
-Levels come from the pack, in order, all with the same interaction (pick one named choice). Each
+Levels come from the pack, in order, each a mix of these questions. Each
 question is about the stop where the cell is: one of the level's questions placed there (or
 placed nowhere in particular), else the stop's own "where next?" question, which moves the cell
 on but doesn't count for the level.
@@ -35,6 +37,8 @@ on but doesn't count for the level.
     loop levels     a run once round the whole loop from the cell's stop: at each stop its own
                     questions, then where next?; the level unlocks after a run with at most
                     `misses` mistakes, otherwise a new run starts where the cell is
+    opens           the question the level asks first, wherever the cell is (a level can open
+                    with a typed or match question); after it, questions come as above
 Claim-evidence-reasoning follows each level's `cer`: none, end (only on the question that would
 clear the level, as a look back) or each.
 
@@ -46,13 +50,17 @@ cell has reached it.
 
 Every answer is read from the textbook facts the pack names (self.pack.facts); wrong choices are
 the same field of other facts the pack names, or other stops of the loop that no ordering fact
-puts on that side of the stop. Every answer is explained with core.grounding.fact_request, which
+puts on that side of the stop. A typed answer is right when it is the fact's words, ignoring case,
+punctuation, a leading "the"/"a"/"an", and plural endings; student_moves offers it among the wrong
+choices (so simulated games can play), and the view never shows them. A match's answer is each
+fact's `field` in the order of their `by`, shown shuffled. Every answer is explained with core.grounding.fact_request, which
 quotes the textbook; the quotes also go in view_state's `last`.
 """
 
 from __future__ import annotations
 
 import re
+from itertools import permutations
 from typing import Any
 
 from core.engine_base import BaseGame
@@ -60,7 +68,9 @@ from core.facts import normalize, quote_supports
 from core.grounding import ExplanationRequest, fact_request
 
 FLOW = ("next", "from")  # questions about the order of the loop
-ASKS = FLOW + ("choose", "fill")
+ASKS = FLOW + ("choose", "fill", "type", "match")
+BLANKS = ("fill", "type")  # the fact's field blanked out of its quote: picked from choices, or typed
+MAX_TYPED = 120  # characters in a typed answer
 
 # (fact kind, the field asked for) -> the question, worded from the fact's other fields
 PROMPTS = {
@@ -104,6 +114,23 @@ def soft(value: Any) -> str:
 def blank_span(quote: str, value: str) -> tuple[int, int] | None:
     found = re.search(re.escape(str(value)), quote, flags=re.IGNORECASE)
     return found.span() if found else None
+
+
+def same_words(typed: str, answer: str) -> bool:
+    """Whether a typed answer is the textbook's words: case, punctuation, a leading article and plural endings aside."""
+
+    def key(text: str) -> str:
+        words = re.sub(r"[^a-z0-9 ]+", " ", normalize(str(text))).split()
+        if words and words[0] in ("the", "a", "an"):
+            words = words[1:]
+        return stem(" ".join(words))
+
+    return bool(key(typed)) and key(typed) == key(answer)
+
+
+def match_facts(q: dict[str, Any]) -> list[str]:
+    """A match question's facts: its `fact`, then its `pairs`."""
+    return [q["fact"], *q.get("pairs", [])]
 
 
 # --------------------------------------------------------------------------- the loop
@@ -333,6 +360,12 @@ def question_parts(pack: Any, route: dict[str, Any], q: dict[str, Any]) -> dict[
         prompt = f"The blood is at the {soft(here)}. Where does it go next?" if q["ask"] == "next" else f"The blood has just reached the {soft(here)}. Where did it come from?"
         return {"prompt": prompt, "answer": answer, "pool": pool, "facts": facts}
     field = q["field"]
+    if q["ask"] == "match":
+        ids = match_facts(q)
+        left = [str(pack.facts.value(f, q["by"])) for f in ids]
+        right = [str(pack.facts.value(f, field)) for f in ids]
+        prompt = f"Match each {q['by'].replace('_', ' ')} to its {field.replace('_', ' ')}."
+        return {"prompt": prompt, "left": left, "answer": right, "pool": [], "facts": ids}
     answer = str(fields[field])
     if fact["kind"] == "comparison" and field == "subject":
         pool = [str(fields["other"])]  # which of the two compared things it describes
@@ -342,7 +375,7 @@ def question_parts(pack: Any, route: dict[str, Any], q: dict[str, Any]) -> dict[
         pool = [str(f["fields"][field]) for f in pack.facts.of_kind(fact["kind"]) if f["id"] != fact["id"] and isinstance(f["fields"].get(field), str)]
         pool = [v for v in pool if stem(answer) not in stem(v) and stem(v) not in stem(answer)]
     pool = list(dict.fromkeys(v for v in pool if normalize(v) != normalize(answer)))
-    if q["ask"] == "fill":
+    if q["ask"] in BLANKS:
         start, end = blank_span(fact["quote"], answer)
         return {"before": fact["quote"][:start], "after": fact["quote"][end:], "answer": answer, "pool": pool, "facts": [q["fact"]]}
     words = {k: soft(v) for k, v in fields.items() if k != field}
@@ -396,6 +429,7 @@ class Game(BaseGame):
         self.run: dict[str, Any] | None = None
         self.asked_last: str | None = None
         self.missed: str | None = None
+        self.opening: str | None = self.lvl.get("opens")  # asked first, wherever the cell is
         if self.lvl.get("walk"):
             walk = self.lvl["walk"]
             self.start_run("walk", self.n if walk is True else int(walk))
@@ -417,7 +451,10 @@ class Game(BaseGame):
         """Choose the question at the cell's stop and draw its choices."""
         filler = False
         own = route_question(self.route, "next", self.cell)
-        if self.run is not None and self.run["kind"] == "walk":
+        opening, self.opening = self.opening, None
+        if opening in self.pool:
+            q = self.pool[opening]
+        elif self.run is not None and self.run["kind"] == "walk":
             q = self.pool.get(own["id"], own)
         elif self.run is not None:
             here = [x for x in self.lvl.get("questions", []) if x["ask"] not in FLOW and x.get("at") and self.at_cell(x) and x["id"] not in self.run["done"]]
@@ -431,9 +468,14 @@ class Game(BaseGame):
             else:
                 q, filler = own, True
         parts = question_parts(self.pack, self.route, q)
-        wrong = self.rng.sample(parts["pool"], min(len(parts["pool"]), int(self.lvl["choices"]) - 1))
-        choices = wrong + [parts["answer"]]
-        self.rng.shuffle(choices)
+        if q["ask"] == "match":
+            choices = list(parts["answer"])
+            while len(choices) > 1 and choices == parts["answer"]:  # never shown already matched
+                self.rng.shuffle(choices)
+        else:
+            wrong = self.rng.sample(parts["pool"], min(len(parts["pool"]), int(self.lvl["choices"]) - 1))
+            choices = wrong + [parts["answer"]]
+            self.rng.shuffle(choices)
         retry = q["id"] == self.missed
         self.current = {"q": q, "parts": parts, "choices": choices, "filler": filler, "retry": retry}
         self.asked_last = q["id"]
@@ -489,8 +531,10 @@ class Game(BaseGame):
     def student_moves(self) -> list[dict[str, Any]]:
         if self.done:
             return []
-        qid = self.current["q"]["id"]
-        return [{"type": "answer", "question": qid, "choice": c} for c in self.current["choices"]]
+        q = self.current["q"]
+        if q["ask"] == "match":  # every way to match the parts (2 to 4 of them: at most 24)
+            return [{"type": "answer", "question": q["id"], "matches": list(m)} for m in permutations(self.current["choices"])]
+        return [{"type": "answer", "question": q["id"], "choice": c} for c in self.current["choices"]]
 
     def apply_student(self, action: dict[str, Any]) -> ExplanationRequest | None:
         if action["type"] != "answer":
@@ -500,12 +544,23 @@ class Game(BaseGame):
         q, parts = self.current["q"], self.current["parts"]
         if action.get("question") != q["id"]:
             raise ValueError("answer the question about the stop where your cell is")
-        choice = action.get("choice")
-        if choice not in self.current["choices"]:
-            raise ValueError(f"choose one of {self.current['choices']}")
+        if q["ask"] == "match":
+            choice = action.get("matches")
+            if not isinstance(choice, list) or sorted(map(str, choice)) != sorted(self.current["choices"]):
+                raise ValueError(f"give matches: each of {self.current['choices']} once, in the order of {parts['left']}")
+            choice = [str(c) for c in choice]
+        elif q["ask"] == "type":
+            choice = action.get("choice")
+            if not isinstance(choice, str) or not choice.strip() or len(choice) > MAX_TYPED:
+                raise ValueError(f"type the missing words (at most {MAX_TYPED} characters)")
+            choice = choice.strip()
+        else:
+            choice = action.get("choice")
+            if choice not in self.current["choices"]:
+                raise ValueError(f"choose one of {self.current['choices']}")
         bonus = self.reasoning_bonus(action)  # first: it may refuse the action
 
-        correct = choice == parts["answer"]
+        correct = same_words(choice, parts["answer"]) if q["ask"] == "type" else choice == parts["answer"]
         level_title = self.lvl["title"]
         reasoning = action.get("reasoning") or {}
         self.log_event(
@@ -627,8 +682,10 @@ class Game(BaseGame):
             return f"{verdict} The blood goes next to the {soft(parts['answer'])}."
         if q["ask"] == "from":
             return f"{verdict} The blood came from the {soft(parts['answer'])}."
-        if q["ask"] == "fill":
+        if q["ask"] in BLANKS:
             return f"{verdict} The missing words are “{parts['answer']}”."
+        if q["ask"] == "match":
+            return f"{verdict} " + "; ".join(f"{a}: {b}" for a, b in zip(parts["left"], parts["answer"])) + "."
         return f"{verdict} The answer is “{parts['answer']}”."
 
     # ----------------------------------------------------------------------- rival
@@ -675,8 +732,9 @@ class Game(BaseGame):
                 return i not in travelled or i == (self.cell + 1) % n
             if ask == "from":
                 return i != self.cell
-            a = stem(parts["answer"])
-            return any(a in stem(s) or stem(s) in a for s in [self.route["stops"][i]] + [k.replace("-", " ") for k in self.route["names"][i]])
+            answers = parts["answer"] if isinstance(parts["answer"], list) else [parts["answer"]]
+            names = [self.route["stops"][i]] + [k.replace("-", " ") for k in self.route["names"][i]]
+            return any(stem(a) in stem(s) or stem(s) in stem(a) for a in answers for s in names)
 
         gates = []
         for g in (x for x in self.pool.values() if x.get("gate")):
@@ -696,13 +754,13 @@ class Game(BaseGame):
             "id": q["id"],
             "ask": ask,
             "concept": fact["concept"],
-            "choices": list(self.current["choices"]),
+            "choices": [] if ask == "type" else list(self.current["choices"]),  # a typed answer has none to see
             "reasoning": self.reasoning_asked(),
             "gate": bool(q.get("gate")),
             "counts": self.run is not None or self.counts(),
             "again": self.current["retry"],
         }
-        question |= {k: parts[k] for k in ("prompt", "before", "after") if k in parts}  # never the answer
+        question |= {k: parts[k] for k in ("prompt", "before", "after", "left") if k in parts}  # never the answer
         if q.get("picture"):
             question["picture"] = q["picture"]  # a drawing of what the question's words describe
         diagram = self.diagrams[self.route["id"]]
@@ -778,6 +836,12 @@ def validate_pack(pack: Any) -> list[str]:
         for nid in lv.get("need", []):
             if nid not in ids:
                 problems.append(f"{where}: need names {nid!r}, which is not one of the level's questions")
+        if lv.get("opens") is not None:
+            opener = next((q for q in questions if q["id"] == lv["opens"]), None)
+            if opener is None:
+                problems.append(f"{where}: opens names {lv['opens']!r}, which is not one of the level's questions")
+            elif opener.get("gate"):
+                problems.append(f"{where}: opens names {lv['opens']!r}, a gate: a level opens with a question asked wherever the cell is")
         for q in questions:
             qw = f"{where}.{q['id']}"
             if q["fact"] not in pack.facts:
@@ -792,6 +856,31 @@ def validate_pack(pack: Any) -> list[str]:
                 if not q.get("at") or not set(keys) & route["names"][stop_index(route, q["at"])]:
                     problems.append(f"{qw}: a {q['ask']} question needs an ordering fact that names its stop (at)")
                     continue
+            elif q["ask"] == "match":
+                ids = match_facts(q)
+                by, field = q.get("by"), q.get("field")
+                if not 2 <= len(ids) <= 4:
+                    problems.append(f"{qw}: a match question has two to four facts (fact and pairs); has {len(ids)}")
+                    continue
+                missing = [f for f in ids if f not in pack.facts]
+                if missing:
+                    problems.append(f"{qw}: unknown facts {missing}")
+                    continue
+                if not by or not field or by == field:
+                    problems.append(f"{qw}: a match question needs by (the side shown) and field (the side to match), two different fields")
+                    continue
+                facts = [pack.facts.get(f) for f in ids]
+                bad = [f["id"] for f in facts if f["kind"] != fact["kind"] or not isinstance(f["fields"].get(by), str) or not isinstance(f["fields"].get(field), str)]
+                if bad:
+                    problems.append(f"{qw}: facts {bad} must be {fact['kind']} facts with text {by!r} and {field!r}")
+                    continue
+                for side in (by, field):
+                    values = [normalize(f["fields"][side]) for f in facts]
+                    if len(set(values)) != len(values):
+                        problems.append(f"{qw}: two of its facts have the same {side!r}, so they can't be told apart")
+                if q.get("gate"):
+                    problems.append(f"{qw}: a match question can't be a gate (a gate is named by one answer)")
+                continue
             elif q["ask"] not in FLOW:
                 field = q.get("field")
                 value = fact["fields"].get(field) if field else None
@@ -801,7 +890,7 @@ def validate_pack(pack: Any) -> list[str]:
                 if q["ask"] == "choose" and (fact["kind"], field) not in PROMPTS:
                     problems.append(f"{qw}: can't ask for the {field!r} of a {fact['kind']} fact; ask one of {sorted(k for k in PROMPTS if k[0] == fact['kind'])}")
                     continue
-                if q["ask"] == "fill" and blank_span(fact["quote"], value) is None:
+                if q["ask"] in BLANKS and blank_span(fact["quote"], value) is None:
                     problems.append(f"{qw}: {value!r} is not in the fact's quote, so it can't be blanked out")
                     continue
                 bad = [w for w in q.get("wrong", []) if w not in pack.facts or pack.facts.get(w)["kind"] != fact["kind"] or not isinstance(pack.facts.get(w)["fields"].get(field), str)]
@@ -815,7 +904,7 @@ def validate_pack(pack: Any) -> list[str]:
             except (ValueError, KeyError, StopIteration) as err:
                 problems.append(f"{qw}: {err}")
                 continue
-            if not parts["pool"]:
+            if not parts["pool"] and q["ask"] != "type":  # a typed answer needs none
                 problems.append(f"{qw}: no wrong choice to offer beside the answer")
         walk = lv.get("walk")
         if walk is not None and walk is not True and walk is not False and int(walk) < 1:
