@@ -1,0 +1,341 @@
+{
+  "engine_id": "heart-courier",
+  "name": "Heart Courier",
+  "description": "The student steers one blood cell around a simple board drawn as a loop of stops: the heart's chambers and valves, the lungs, and the body. Each turn asks one small question about the stop ahead, with two or three choices at most: which stop the blood reaches next, what a chamber, valve or vessel does, or whether a vessel is an artery, vein or capillary. A right answer moves the cell to the next stop and lights up that part of the route, so the student sees the path form; a wrong answer leaves the cell where it is and moves the rival's cell one stop ahead. Levels go from picking the next stop with two choices, to matching each stop to its job, to completing a full loop from memory. The first cell to finish a full loop of the circulation wins. Keep every screen calm: one question at a time, short labels, no timer. Use only facts the section states (the order blood flows through the heart, the jobs of its parts, and how vessels differ).",
+  "builtin": false,
+  "entry": "engine.py",
+  "pack_schema": "pack.schema.json",
+  "example_pack": "example-pack.json",
+  "score_field": "score",
+  "ui": "ui",
+  "genre": "resource conversion pathway",
+  "brief": {
+    "genre": "resource conversion pathway",
+    "design": {
+      "name": "Heart Courier",
+      "description": "The student is a courier steering one blood cell around a calm board drawn as a loop of stops: the heart's chambers and valves, the lungs, and the vessels of the body. Each turn asks one question about the stop ahead, with two or three choices: which stop the blood reaches next, what this chamber, valve or vessel does, or what kind of vessel this is. A right answer moves the cell to that stop and lights up that stretch of the route, and only then is the stop labeled, so the route forms as the student answers; a wrong answer leaves the cell where it is, shows the textbook sentence that answers it, and moves the rival's cell one stop ahead. The first cell to finish a full loop of the circulation wins the round. Eight short levels keep this one interaction and add one part of the route at a time, ending with a full loop from memory starting at an unfamiliar stop. No timer."
+    },
+    "content": {
+      "fact_kinds": [
+        "ordering",
+        "function",
+        "property",
+        "comparison",
+        "cause_effect",
+        "quantity",
+        "location",
+        "classification",
+        "example",
+        "definition"
+      ],
+      "calculators": []
+    },
+    "answers": "Next stop: textbook facts full-loop-order, systemic-veins-to-right-atrium, left-atrium-from-pulmonary, left-ventricle-to-aorta; Receive or pump: textbook facts atria-receive, ventricles-pump, one-of-each-per-side, right-side-to-pulmonary, left-side-to-systemic, right-side-smaller, heart-asymmetrical, four-chambers; Valve gates: textbook facts one-way-valves, tricuspid-location, tricuspid-also-av-valve, tricuspid-prevents-backflow, bicuspid-location, mitral-left-side, bicuspid-is-left-av-valve, semilunar-location, semilunar-kinds, right-semilunar-closes, aortic-valve-closes; Leaving the heart: textbook facts arteries-away, artery-definition, aorta-main-artery, aorta-branches, carotid, brachial, thoracic, hepatic-artery, renal-artery, gastric-artery, iliac, arteries-branch-order, arterioles-reach-deep, arteriole-definition; Capillary stop: textbook facts arterioles-to-beds, capillary-bed-definition, bed-capillary-count, capillaries-single-file, capillaries-exchange-full, capillary-single-layer, capillary-definition; The way home: textbook facts return-path-order, venule-definition, vein-definition, veins-bring-back, veins-summary, major-veins-carbon-dioxide, veins-drain-same-organs, vena-cava-major-vein; Artery or vein?: textbook facts arteries-away-veins-back, arteries-thicker, why-arteries-thicker, veins-thinner, veins-have-valves, skeletal-muscle-helps; Full loop from memory: textbook facts full-loop-order, systemic-veins-to-right-atrium, right-atrium-from-svc, svc-drains, ivc-drains, right-ventricle-to-lungs, pulmonary-arteries-function, left-atrium-from-pulmonary, left-atrium-receives, pulmonary-veins-function, left-side-path, left-ventricle-to-aorta, aorta-function, vena-cava-definition, double-circulation",
+    "objectives": [
+      "Describe the structure of the heart and explain how cardiac muscle is different from other muscles",
+      "Explain the structure of arteries, veins, and capillaries, and how blood flows through the body"
+    ],
+    "ui": "One interaction across every level: The student is a courier steering one blood cell around a calm board drawn as a loop of stops: the heart's chambers and valves, the lungs, and the vessels of the body. Each turn asks one question about the stop ahead, with two or three choices: which stop the blood reaches next, what this chamber, valve or vessel does, or what kind of vessel this is. A right answer moves the cell to that stop and lights up that stretch of the route, and only then is the stop labeled, so the route forms as the student answers; a wrong answer leaves the cell where it is, shows the textbook sentence that answers it, and moves the rival's cell one stop ahead. The first cell to finish a full loop of the circulation wins the round. Eight short levels keep this one interaction and add one part of the route at a time, ending with a full loop from memory starting at an unfamiliar stop. No timer. The screen shows the current level's task and, after each answer, feedback tied to the model.",
+    "why": "The cytosis card's adapted rule is that a product must pass required locations in the correct dependency order, and that each location has a job; that is exactly the structure of section 40.3. Concept to object: each structure the section names (right atrium, tricuspid valve, right ventricle, semilunar valve, pulmonary arteries, lungs, pulmonary veins, left atrium, bicuspid valve, left ventricle, aorta, major arteries, arterioles, capillary bed, venules, veins, venae cavae) is a stop on the board, and the blood cell is the item that must pass through them. Relationship to rule: the cell can move only to the stop the textbook's ordering facts say comes next (full-loop-order, systemic-veins-to-right-atrium, right-ventricle-to-lungs, left-side-path, arteries-branch-order, arterioles-to-beds, return-path-order), and each stop's question is answered by that structure's function, location or comparison fact. Reasoning to decision: every move is a decision the student makes from the model (which stop comes next, what this stop does, whether this vessel takes blood away from the heart or brings it back); there is no dice roll or free movement, so the only way forward is the circulation's own order. Evidence to progression: a level unlocks only after a run of correct answers on stops and starting points the student has not just been shown, graded against the facts; winning the race against the rival is never the unlock condition. Counterexample that rejects a thematic match: a heart-shaped track where the cell moves by dice and a trivia card about the heart is asked at each square would keep every label but not the relationship, because the order of the squares would not be the order of blood flow and answering a card would not decide where the cell can go. Here the next square is reachable only by naming the stop the book says comes next, and unvisited stops stay unlabeled so the board's layout cannot give the order away.",
+    "inspirations": [
+      "Cytosis: A Cell Biology Game"
+    ],
+    "sources": [
+      {
+        "title": "Cytosis: A Cell Biology Game",
+        "url": "https://genius-games.eu/products/cytosis-a-cell-biology-game"
+      }
+    ],
+    "objective": "Starting from any stop on the mammalian circulation route that section 40.3 describes (a heart chamber, a heart valve, the lungs, or a vessel of the body), the student names the stop blood reaches next, states the job the section gives that stop (an atrium receives, a ventricle pumps, a valve prevents backflow, a capillary exchanges with tissues), and tells an artery from a vein by whether it takes blood away from the heart or brings it back.",
+    "transfer_task": "Given an unfamiliar starting point that the game never used as a start (for example blood arriving in the right atrium from the inferior vena cava, or blood leaving the left ventricle on its way to the kidney), the student writes out the whole loop back to that point in order, naming each chamber, valve and kind of vessel, and for each one says whether it receives, pumps, prevents backflow, takes blood away from the heart, exchanges with tissues, or brings blood back.",
+    "levels": [
+      {
+        "id": "next-stop",
+        "title": "Next stop",
+        "concept": "blood-flow-path",
+        "task": "The board shows the heart-level loop only: veins of the body, right atrium, right ventricle, pulmonary circuit and lungs, left atrium, left ventricle, aorta, rest of the body. With the cell at one stop, the student picks which of two named stops the blood reaches next. A right answer moves the cell and labels the new stop; the first loop starts in the veins of the body and is a worked walk-through, later questions start elsewhere.",
+        "answer": {
+          "facts": [
+            "full-loop-order",
+            "systemic-veins-to-right-atrium",
+            "left-atrium-from-pulmonary",
+            "left-ventricle-to-aorta"
+          ]
+        },
+        "mastery_evidence": "After the worked first loop, five correct next-stop answers in a row from at least two starting stops other than the veins of the body, including at least one move across the lungs (pulmonary circuit to left atrium) and one out of the heart (left ventricle to aorta).",
+        "retry_feedback": "The cell stays put and the textbook sentence for that step is shown, for example that from the pulmonary circuit blood reenters the heart through the left atrium; the rival's cell moves one stop. The same step returns later as a fresh question.",
+        "transfer_variant": "The cell is placed at a stop it has not started from and the question asks which stop the blood came from, not where it goes next.",
+        "reasoning": "none",
+        "prerequisites": [],
+        "randomness": "Game chance only: the starting stop for mastery questions and the order of the two choices are drawn at random so a remembered sequence of presses does not pass. Chance never decides whether an answer is right."
+      },
+      {
+        "id": "receive-or-pump",
+        "title": "Receive or pump",
+        "concept": "heart-chambers",
+        "task": "Now each time the cell reaches a chamber, before it can leave, the student answers one question about that chamber: does it receive blood or pump it, which side of the heart is it on, and does that side send blood to the lungs (pulmonary circuit) or to the whole body (systemic circuit). Once per loop the board asks which side of the heart is smaller and why.",
+        "answer": {
+          "facts": [
+            "atria-receive",
+            "ventricles-pump",
+            "one-of-each-per-side",
+            "right-side-to-pulmonary",
+            "left-side-to-systemic",
+            "right-side-smaller",
+            "heart-asymmetrical",
+            "four-chambers"
+          ]
+        },
+        "mastery_evidence": "Five correct chamber answers in a row covering all four chambers, with at least one receive-or-pump answer for an atrium and one for a ventricle, and the side-and-circuit answer for both sides.",
+        "retry_feedback": "The textbook's sentence is shown next to the chamber: the atria are the chambers that receive blood and the ventricles pump it, or the right side sends blood to the pulmonary circuit and the left side to the whole body. The cell waits at the chamber and the rival moves one stop.",
+        "transfer_variant": "A chamber is highlighted on an unlabeled heart drawing and the student says whether it receives or pumps and where its side sends blood.",
+        "reasoning": "end",
+        "prerequisites": [
+          "next-stop"
+        ],
+        "randomness": "Game chance only: which chamber question is asked and the order of the choices are drawn at random. Chance never decides whether an answer is right."
+      },
+      {
+        "id": "valve-gates",
+        "title": "Valve gates",
+        "concept": "heart-valves",
+        "task": "Four valve gates now sit on the route: between the right atrium and right ventricle, at the exit of the right ventricle, between the left atrium and left ventricle, and between the left ventricle and the aorta. To pass a gate the student names the valve (tricuspid, bicuspid or mitral, pulmonary semilunar, aortic semilunar), and once the cell is through, says which way the closed valve keeps blood from flowing (back into the chamber behind it).",
+        "answer": {
+          "facts": [
+            "one-way-valves",
+            "tricuspid-location",
+            "tricuspid-also-av-valve",
+            "tricuspid-prevents-backflow",
+            "bicuspid-location",
+            "mitral-left-side",
+            "bicuspid-is-left-av-valve",
+            "semilunar-location",
+            "semilunar-kinds",
+            "right-semilunar-closes",
+            "aortic-valve-closes"
+          ]
+        },
+        "mastery_evidence": "Four correct valve answers in a row with three choices, naming the valve at both an atrium-to-ventricle gate and a ventricle-exit gate, on both sides of the heart, plus one correct answer about what a closed semilunar valve prevents.",
+        "retry_feedback": "The gate stays shut and the textbook sentence is shown, for example that the tricuspid valve lies between the atrium and the ventricle on the right side, or that the aortic semilunar valve closes to keep blood from flowing back into the left ventricle. The rival moves one stop.",
+        "transfer_variant": "The student is shown a gate on the left side between atrium and ventricle with no label and names it, then says which chamber the blood would flow back into if it could.",
+        "reasoning": "end",
+        "prerequisites": [
+          "next-stop",
+          "receive-or-pump"
+        ],
+        "randomness": "Game chance only: the gate where mastery questions start and the order of the choices are drawn at random. Chance never decides whether an answer is right."
+      },
+      {
+        "id": "leaving-the-heart",
+        "title": "Leaving the heart",
+        "concept": "arteries",
+        "task": "The body side of the board opens up. The cell leaves through the aorta carrying an errand card (brain, arms, thorax, lower limbs, liver, kidney or stomach). At the aorta the student picks the major artery that takes blood there, then picks the next vessels in order as the artery divides (minor arteries, then arterioles), and says what arteries do (take blood away from the heart).",
+        "answer": {
+          "facts": [
+            "arteries-away",
+            "artery-definition",
+            "aorta-main-artery",
+            "aorta-branches",
+            "carotid",
+            "brachial",
+            "thoracic",
+            "hepatic-artery",
+            "renal-artery",
+            "gastric-artery",
+            "iliac",
+            "arteries-branch-order",
+            "arterioles-reach-deep",
+            "arteriole-definition"
+          ]
+        },
+        "mastery_evidence": "Four correct answers in a row with three choices on errands not used in the level's first run, including at least two different major arteries and one correct branching-order step (major arteries to minor arteries to arterioles).",
+        "retry_feedback": "The cell waits at the branch and the textbook sentence is shown, for example that the iliac artery takes blood to the lower limbs or that major arteries diverge into minor arteries and then arterioles. The rival moves one stop.",
+        "transfer_variant": "An errand to an organ the student has not had yet, and the question asks which vessel comes just before the capillary bed.",
+        "reasoning": "end",
+        "prerequisites": [
+          "next-stop"
+        ],
+        "randomness": "Game chance only: the errand (which organ or limb) is drawn at random so each run is a fresh case. Chance never decides whether an answer is right."
+      },
+      {
+        "id": "capillary-stop",
+        "title": "Capillary stop",
+        "concept": "capillaries",
+        "task": "The cell reaches the end of the arterioles. The student picks where it goes next (a capillary bed), then answers one question about the capillaries: what is exchanged there with the tissues, why blood cells pass in single file, and what the capillary wall is made of.",
+        "answer": {
+          "facts": [
+            "arterioles-to-beds",
+            "capillary-bed-definition",
+            "bed-capillary-count",
+            "capillaries-single-file",
+            "capillaries-exchange-full",
+            "capillary-single-layer",
+            "capillary-definition"
+          ]
+        },
+        "mastery_evidence": "Four correct answers in a row with three choices, including the step from arterioles into a capillary bed and the job of capillaries (exchange of nutrients, waste and oxygen with the tissues), on an errand different from the one just played.",
+        "retry_feedback": "The cell waits at the capillary bed and the textbook sentence is shown, for example that capillaries are the sites of exchange of nutrients, waste and oxygen with tissues at the cellular level. The rival moves one stop.",
+        "transfer_variant": "Three vessels are shown as cross-sections (a thick wall, a thinner wall, a single layer of cells) and the student picks the capillary and says what happens there.",
+        "reasoning": "end",
+        "prerequisites": [
+          "leaving-the-heart"
+        ],
+        "randomness": "Game chance only: which capillary question is asked and the order of the choices are drawn at random. Chance never decides whether an answer is right."
+      },
+      {
+        "id": "way-home",
+        "title": "The way home",
+        "concept": "veins",
+        "task": "From the capillary bed the cell must get back to the heart. The student picks each next vessel in order (venules, minor veins, major veins, then the heart), says what veins do (bring blood back to the heart), and says which organs a major vein drains (the same organs and limbs the major arteries supply).",
+        "answer": {
+          "facts": [
+            "return-path-order",
+            "venule-definition",
+            "vein-definition",
+            "veins-bring-back",
+            "veins-summary",
+            "major-veins-carbon-dioxide",
+            "veins-drain-same-organs",
+            "vena-cava-major-vein"
+          ]
+        },
+        "mastery_evidence": "Four correct answers in a row with three choices on a return trip from an organ or limb not used before, including two consecutive return-path steps and the job of veins.",
+        "retry_feedback": "The cell waits in the vessel it is in and the textbook sentence is shown, for example that capillaries converge into venules, then minor veins, then major veins that return blood to the heart. The rival moves one stop.",
+        "transfer_variant": "The cell starts in a venule it was not in before and the question asks what vessel it came from.",
+        "reasoning": "each",
+        "prerequisites": [
+          "capillary-stop"
+        ],
+        "randomness": "Game chance only: the errand the cell is returning from and the order of the choices are drawn at random. Chance never decides whether an answer is right."
+      },
+      {
+        "id": "artery-or-vein",
+        "title": "Artery or vein?",
+        "concept": "arteries-versus-veins",
+        "task": "Each vessel the cell passes is shown unnamed: either as an arrow toward or away from the heart, or as a cross-section showing its wall and whether it has valves. The student sorts it as an artery or a vein, then answers one question about the difference: which has thicker smooth muscle and connective tissue and why, which has valves and what they prevent, and what helps blood in veins get back to the heart against gravity.",
+        "answer": {
+          "facts": [
+            "arteries-away-veins-back",
+            "arteries-thicker",
+            "why-arteries-thicker",
+            "veins-thinner",
+            "veins-have-valves",
+            "skeletal-muscle-helps"
+          ]
+        },
+        "mastery_evidence": "Five correct answers in a row, including at least one vessel sorted from its direction and one from its wall or valves, and one correct 'why' answer (the higher pressure and speed of freshly pumped blood, or veins working against gravity).",
+        "retry_feedback": "The trait the student missed is pointed out on the drawing with the textbook sentence, for example that arteries have thicker smooth muscle and connective tissue than veins to accommodate the higher pressure and speed of freshly pumped blood. The rival moves one stop.",
+        "transfer_variant": "An unnamed vessel that carries oxygen-rich blood toward the heart is shown, and the student sorts it by direction, not by what the blood carries.",
+        "reasoning": "each",
+        "prerequisites": [
+          "leaving-the-heart",
+          "way-home"
+        ],
+        "randomness": "Game chance only: which vessel is shown and in which form (arrow or cross-section) are drawn at random. Chance never decides whether an answer is right."
+      },
+      {
+        "id": "full-loop",
+        "title": "Full loop from memory",
+        "concept": "blood-flow-path",
+        "task": "The lit route is cleared and every stop is unlabeled. The cell starts at a stop it has never started from, and the student takes it all the way round and back, choosing each next stop from three named choices: chambers, valves, the pulmonary arteries and veins, the lungs, the aorta, the vessels of the body, and the venae cavae.",
+        "answer": {
+          "facts": [
+            "full-loop-order",
+            "systemic-veins-to-right-atrium",
+            "right-atrium-from-svc",
+            "svc-drains",
+            "ivc-drains",
+            "right-ventricle-to-lungs",
+            "pulmonary-arteries-function",
+            "left-atrium-from-pulmonary",
+            "left-atrium-receives",
+            "pulmonary-veins-function",
+            "left-side-path",
+            "left-ventricle-to-aorta",
+            "aorta-function",
+            "vena-cava-definition",
+            "double-circulation"
+          ]
+        },
+        "mastery_evidence": "One complete loop from an unfamiliar starting stop with no more than one wrong answer, where every stop of the heart (both atria, both ventricles, all four valves) and the pulmonary arteries and pulmonary veins are named in the right order; a loop with more mistakes can be played again from a new starting stop.",
+        "retry_feedback": "The cell stays put and the textbook sentence for that step is shown, for example that the left atrium receives the oxygen-rich blood from the lungs via the pulmonary veins. The rival moves one stop; the loop continues from where the cell is.",
+        "transfer_variant": "Starting in the superior or inferior vena cava, the student writes the whole loop back to that point as an ordered list, outside the board.",
+        "reasoning": "each",
+        "prerequisites": [
+          "next-stop",
+          "receive-or-pump",
+          "valve-gates",
+          "leaving-the-heart",
+          "capillary-stop",
+          "way-home",
+          "artery-or-vein"
+        ],
+        "randomness": "Game chance only: the starting stop is drawn from those the student has not started from, and the order of the choices is shuffled. Chance never decides whether an answer is right."
+      }
+    ],
+    "bypass_audit": [
+      {
+        "shortcut": "Repeated guessing: with two or three choices, a guess is right a third to a half of the time, and a wrong answer only costs one rival step.",
+        "repair": "A level unlocks only on a run of consecutive correct answers on fresh stops (five in a row with two choices, four in a row with three), which chance passes about 1 to 3 percent of the time; a wrong answer resets the run, and the stop missed comes back later in the level as a fresh question. Winning the race never unlocks anything."
+      },
+      {
+        "shortcut": "Copying the preview: the lit route behind the cell, or labels on stops ahead, would show the answer.",
+        "repair": "Stops ahead of the cell are drawn as unlabeled nodes, and a stop is labeled only after it is reached by a right answer. In the last level the route lit in earlier loops is cleared, and the question gives choices by name, never by board position."
+      },
+      {
+        "shortcut": "Memorized layout or button sequence: the loop always runs the same way round the board, so 'the next node clockwise' or a remembered sequence of presses could stand in for the order of flow.",
+        "repair": "Choices are names, not positions, and their order is shuffled each time. Mastery questions start the cell at a stop picked from those the student has not started from, and some ask which stop the blood came from rather than where it goes next, so a memorized sequence from one starting point does not carry over."
+      },
+      {
+        "shortcut": "Name cues: a vessel's name (pulmonary veins, carotid artery) answers 'artery or vein?' without the rule.",
+        "repair": "In the 'Artery or vein?' level the vessel is shown unnamed, as a cross-section with its wall and valves or as an arrow toward or away from the heart, and the student classifies it from the trait the textbook ties to arteries or veins."
+      },
+      {
+        "shortcut": "Another winning strategy: the rival only moves when the student is wrong, so stalling or quitting could avoid losing without answering.",
+        "repair": "There is no pass or skip move; the only action is choosing an answer. The race is motivation, not evidence: progression reads only the record of answers."
+      }
+    ],
+    "limits": "The model keeps only the order of blood flow and the jobs and traits the section states. It treats the body as one errand at a time and leaves out the coronary circuit's path (the coronary sinus is mentioned but not played), the heart's electrical signal and the cardiac cycle, how gas exchange works in the lungs, blood pressure regulation, and the lymphatic return of fluid. The rival is a race, not a model of anything: it moves one stop when the student is wrong. Play time is a design estimate, not a measurement."
+  },
+  "how_to_play": [
+    {
+      "title": "Your goal",
+      "body": "Steer your blood cell round the loop of stops and win more loops than the rival. Both cells start a loop at the same stop. You win the loop when your cell gets back round to it; the rival wins it when its steps reach the number of right answers your cell needs to get round."
+    },
+    {
+      "title": "Your turn",
+      "body": "Your cell waits at a stop with one question about it. Pick one of the two or three choices, then click Answer. Take your time: there is no timer."
+    },
+    {
+      "title": "Moving",
+      "body": "A right answer moves your cell on and lights the stretch it travels; a stop shows its name once your cell has reached it. A wrong answer leaves your cell where it is, shows the textbook's sentence, asks the question again, and moves the rival's cell one stop along the same loop. The race is counted in answers, so one wrong answer never wins the rival a loop."
+    },
+    {
+      "title": "Levels",
+      "body": "Each level asks about its own part of the loop. Answer a run of different questions right in a row to open the next level; a question on the way, or one asked again after a mistake, doesn't count. A mistake starts the run again, and you can keep practising. The last level is a whole loop from memory."
+    },
+    {
+      "title": "Winning",
+      "body": "The game ends after {rounds} questions, or when you clear the last level. Whoever won more loops wins; if that is level, whoever has more of the current loop's answers wins."
+    }
+  ],
+  "move_names": {
+    "answer": "Answer"
+  },
+  "gameplay_loop": "Each round the student answers one question, with two or three choices, about the stop where their cell waits; a right answer moves the cell along the loop and lights the stretch it travels, and a run of right answers to different questions opens the next level. A wrong answer leaves the cell where it is and moves the rival's cell one stop along the same loop. The loop race is counted in answers: the student wins a loop when the cell gets back round, the rival when its steps reach the right answers the student's cell needs to get round.",
+  "win_condition": "The game ends after {rounds} questions or when the student clears the last level; whoever won more loops wins, then whoever has more of the current loop's answers, and otherwise it is a tie.",
+  "content": {
+    "fact_kinds": [
+      "cause_effect",
+      "classification",
+      "comparison",
+      "definition",
+      "function",
+      "location",
+      "ordering",
+      "property"
+    ],
+    "min_facts": 26,
+    "calculators": []
+  }
+}

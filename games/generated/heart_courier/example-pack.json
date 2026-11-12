@@ -1,0 +1,731 @@
+{
+  "schema_version": "0.1",
+  "game": "heart-courier",
+  "pack_id": "heart-courier/heart-courier",
+  "title": "Heart Courier",
+  "section": "40.3",
+  "concepts": "concepts.json",
+  "source": {
+    "extract": "extract.json",
+    "commit": "5ae2f953cfe924469a6618578a00b3160439fc43"
+  },
+  "license": {
+    "name": "CC BY-NC-SA 4.0",
+    "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "attribution": "Derived from Biology 2e by Mary Ann Clark, Matthew Douglas, and Jung Choi, OpenStax. Access for free at https://openstax.org/books/biology-2e. Licensed under CC BY-NC-SA 4.0; this pack is non-commercial and shared under the same license."
+  },
+  "routes": [
+    {
+      "id": "loop",
+      "legs": [
+        {
+          "fact": "full-loop-order",
+          "until": "aorta"
+        },
+        {
+          "fact": "left-ventricle-to-aorta",
+          "until": "aorta"
+        },
+        {
+          "fact": "aorta-branches",
+          "from": "aorta",
+          "to": "major arteries"
+        },
+        {
+          "fact": "arteries-branch-order"
+        },
+        {
+          "fact": "arterioles-to-beds"
+        },
+        {
+          "fact": "capillary-bed-definition",
+          "same": [
+            "capillary beds",
+            "capillaries"
+          ]
+        },
+        {
+          "fact": "return-path-order"
+        },
+        {
+          "fact": "systemic-veins-to-right-atrium",
+          "same": [
+            "heart",
+            "right atrium"
+          ]
+        }
+      ],
+      "diagram": {
+        "kind": "circulation",
+        "places": {
+          "right-atrium": "right-atrium",
+          "right-ventricle": "right-ventricle",
+          "pulmonary-circuit": "pulmonary-circuit",
+          "lungs": "lungs",
+          "left-atrium": "left-atrium",
+          "left-ventricle": "left-ventricle",
+          "aorta": "aorta",
+          "major-arteries": "major-arteries",
+          "minor-arteries": "minor-arteries",
+          "arterioles": "arterioles",
+          "capillary-beds": "capillary-beds",
+          "venules": "venules",
+          "minor-veins": "minor-veins",
+          "major-veins": "major-veins"
+        }
+      }
+    }
+  ],
+  "levels": [
+    {
+      "id": "next-stop",
+      "title": "Next stop",
+      "concept": "blood-flow-path",
+      "route": "loop",
+      "choices": 2,
+      "cer": "none",
+      "walk": 3,
+      "flow": [
+        "next",
+        "from"
+      ],
+      "streak": 3,
+      "need": [
+        "next-lungs"
+      ],
+      "questions": [],
+      "flow_stops": [
+        "right-atrium",
+        "right-ventricle",
+        "pulmonary-circuit",
+        "lungs",
+        "left-atrium",
+        "left-ventricle",
+        "aorta"
+      ]
+    },
+    {
+      "id": "receive-or-pump",
+      "title": "Receive or pump",
+      "concept": "heart-chambers",
+      "route": "loop",
+      "choices": 2,
+      "cer": "end",
+      "streak": 3,
+      "need": [
+        "ra-receive"
+      ],
+      "questions": [
+        {
+          "id": "ra-receive",
+          "ask": "choose",
+          "fact": "atria-receive",
+          "field": "function",
+          "at": "right-atrium",
+          "wrong": [
+            "ventricles-pump"
+          ]
+        },
+        {
+          "id": "rv-pump",
+          "ask": "choose",
+          "fact": "ventricles-pump",
+          "field": "function",
+          "at": "right-ventricle",
+          "wrong": [
+            "atria-receive"
+          ]
+        },
+        {
+          "id": "right-side",
+          "ask": "choose",
+          "fact": "right-side-to-pulmonary",
+          "field": "function",
+          "at": "right-ventricle",
+          "wrong": [
+            "left-side-to-systemic"
+          ]
+        },
+        {
+          "id": "la-receive",
+          "ask": "fill",
+          "fact": "atria-receive",
+          "field": "function",
+          "at": "left-atrium",
+          "wrong": [
+            "ventricles-pump"
+          ]
+        },
+        {
+          "id": "smaller-side",
+          "ask": "choose",
+          "fact": "right-side-smaller",
+          "field": "subject",
+          "at": "left-atrium"
+        },
+        {
+          "id": "lv-pump",
+          "ask": "fill",
+          "fact": "ventricles-pump",
+          "field": "function",
+          "at": "left-ventricle",
+          "wrong": [
+            "atria-receive"
+          ]
+        },
+        {
+          "id": "left-side",
+          "ask": "choose",
+          "fact": "left-side-to-systemic",
+          "field": "function",
+          "at": "left-ventricle",
+          "wrong": [
+            "right-side-to-pulmonary"
+          ]
+        },
+        {
+          "id": "asymmetry",
+          "ask": "fill",
+          "fact": "heart-asymmetrical",
+          "field": "cause",
+          "at": "left-ventricle",
+          "wrong": [
+            "skeletal-muscle-helps"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "valve-gates",
+      "title": "Valve gates",
+      "concept": "heart-valves",
+      "route": "loop",
+      "choices": 3,
+      "cer": "end",
+      "streak": 3,
+      "need": [
+        "tricuspid-gate"
+      ],
+      "questions": [
+        {
+          "id": "tricuspid-gate",
+          "ask": "choose",
+          "fact": "tricuspid-location",
+          "field": "item",
+          "at": "right-atrium",
+          "wrong": [
+            "bicuspid-location",
+            "semilunar-location"
+          ],
+          "gate": true
+        },
+        {
+          "id": "tricuspid-kind",
+          "ask": "choose",
+          "fact": "tricuspid-also-av-valve",
+          "field": "category",
+          "at": "right-atrium",
+          "wrong": [
+            "aorta-main-artery",
+            "vena-cava-major-vein"
+          ]
+        },
+        {
+          "id": "tricuspid-backflow",
+          "ask": "fill",
+          "fact": "tricuspid-prevents-backflow",
+          "field": "function",
+          "at": "right-atrium",
+          "wrong": [
+            "one-way-valves",
+            "arterioles-reach-deep"
+          ]
+        },
+        {
+          "id": "right-exit-gate",
+          "ask": "next",
+          "fact": "right-ventricle-to-lungs",
+          "at": "right-ventricle",
+          "gate": true
+        },
+        {
+          "id": "right-backflow",
+          "ask": "choose",
+          "fact": "right-semilunar-closes",
+          "field": "function",
+          "at": "right-ventricle",
+          "wrong": [
+            "aortic-valve-closes"
+          ]
+        },
+        {
+          "id": "bicuspid-gate",
+          "ask": "choose",
+          "fact": "bicuspid-location",
+          "field": "item",
+          "at": "left-atrium",
+          "wrong": [
+            "tricuspid-location",
+            "semilunar-location"
+          ],
+          "gate": true
+        },
+        {
+          "id": "mitral-name",
+          "ask": "fill",
+          "fact": "mitral-left-side",
+          "field": "item",
+          "at": "left-atrium",
+          "wrong": [
+            "tricuspid-location",
+            "semilunar-location"
+          ]
+        },
+        {
+          "id": "aortic-gate",
+          "ask": "choose",
+          "fact": "semilunar-location",
+          "field": "item",
+          "at": "left-ventricle",
+          "wrong": [
+            "tricuspid-location",
+            "bicuspid-location"
+          ],
+          "gate": true
+        },
+        {
+          "id": "aortic-backflow",
+          "ask": "choose",
+          "fact": "aortic-valve-closes",
+          "field": "function",
+          "at": "left-ventricle",
+          "wrong": [
+            "right-semilunar-closes"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "leaving-the-heart",
+      "title": "Leaving the heart",
+      "concept": "arteries",
+      "route": "loop",
+      "choices": 3,
+      "cer": "end",
+      "flow": [
+        "next",
+        "from"
+      ],
+      "streak": 3,
+      "need": [
+        "next-aorta"
+      ],
+      "questions": [
+        {
+          "id": "main-artery",
+          "ask": "choose",
+          "fact": "aorta-main-artery",
+          "field": "item",
+          "at": "major-arteries",
+          "wrong": [
+            "vena-cava-major-vein",
+            "tricuspid-also-av-valve"
+          ]
+        },
+        {
+          "id": "aorta-job",
+          "ask": "choose",
+          "fact": "aorta-branches",
+          "field": "function",
+          "at": "major-arteries",
+          "wrong": [
+            "arterioles-reach-deep",
+            "veins-bring-back"
+          ]
+        },
+        {
+          "id": "brain",
+          "ask": "choose",
+          "fact": "carotid",
+          "field": "structure",
+          "at": "major-arteries",
+          "wrong": [
+            "brachial",
+            "iliac"
+          ]
+        },
+        {
+          "id": "arms",
+          "ask": "choose",
+          "fact": "brachial",
+          "field": "structure",
+          "at": "major-arteries",
+          "wrong": [
+            "carotid",
+            "thoracic"
+          ]
+        },
+        {
+          "id": "thorax",
+          "ask": "choose",
+          "fact": "thoracic",
+          "field": "structure",
+          "at": "major-arteries",
+          "wrong": [
+            "iliac",
+            "brachial"
+          ]
+        },
+        {
+          "id": "legs",
+          "ask": "choose",
+          "fact": "iliac",
+          "field": "structure",
+          "at": "major-arteries",
+          "wrong": [
+            "thoracic",
+            "carotid"
+          ]
+        },
+        {
+          "id": "artery-job",
+          "ask": "choose",
+          "fact": "arteries-away",
+          "field": "function",
+          "at": "minor-arteries",
+          "wrong": [
+            "veins-bring-back",
+            "capillaries-exchange-full"
+          ]
+        },
+        {
+          "id": "artery-term",
+          "ask": "choose",
+          "fact": "artery-definition",
+          "field": "term",
+          "at": "minor-arteries",
+          "wrong": [
+            "vein-definition",
+            "venule-definition"
+          ]
+        },
+        {
+          "id": "arteriole-job",
+          "ask": "choose",
+          "fact": "arterioles-reach-deep",
+          "field": "function",
+          "at": "arterioles",
+          "wrong": [
+            "aorta-branches",
+            "veins-bring-back"
+          ]
+        },
+        {
+          "id": "arteriole-term",
+          "ask": "choose",
+          "fact": "arteriole-definition",
+          "field": "term",
+          "at": "arterioles",
+          "wrong": [
+            "venule-definition",
+            "capillary-definition"
+          ]
+        }
+      ],
+      "flow_stops": [
+        "aorta",
+        "major-arteries",
+        "minor-arteries",
+        "arterioles"
+      ]
+    },
+    {
+      "id": "capillary-stop",
+      "title": "Capillary stop",
+      "concept": "capillaries",
+      "route": "loop",
+      "choices": 3,
+      "cer": "end",
+      "streak": 3,
+      "need": [
+        "to-beds"
+      ],
+      "questions": [
+        {
+          "id": "bed-term",
+          "ask": "choose",
+          "fact": "capillary-bed-definition",
+          "field": "term",
+          "at": "arterioles",
+          "wrong": [
+            "capillary-definition",
+            "venule-definition"
+          ]
+        },
+        {
+          "id": "to-beds",
+          "ask": "next",
+          "fact": "arterioles-to-beds",
+          "at": "arterioles"
+        },
+        {
+          "id": "exchange",
+          "ask": "choose",
+          "fact": "capillaries-exchange-full",
+          "field": "function",
+          "at": "capillary-beds",
+          "wrong": [
+            "veins-bring-back",
+            "arterioles-reach-deep"
+          ]
+        },
+        {
+          "id": "single-file",
+          "ask": "choose",
+          "fact": "capillaries-single-file",
+          "field": "property",
+          "at": "capillary-beds",
+          "wrong": [
+            "veins-drain-same-organs",
+            "one-of-each-per-side"
+          ]
+        },
+        {
+          "id": "wall",
+          "ask": "choose",
+          "fact": "capillary-single-layer",
+          "field": "property",
+          "at": "capillary-beds",
+          "wrong": [
+            "veins-drain-same-organs",
+            "double-circulation"
+          ]
+        },
+        {
+          "id": "capillary-term",
+          "ask": "choose",
+          "fact": "capillary-definition",
+          "field": "term",
+          "at": "capillary-beds",
+          "wrong": [
+            "arteriole-definition",
+            "venule-definition"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "way-home",
+      "title": "The way home",
+      "concept": "veins",
+      "route": "loop",
+      "choices": 3,
+      "cer": "each",
+      "flow": [
+        "next",
+        "from"
+      ],
+      "streak": 3,
+      "need": [
+        "next-major-veins"
+      ],
+      "questions": [
+        {
+          "id": "venule-term",
+          "ask": "choose",
+          "fact": "venule-definition",
+          "field": "term",
+          "at": "capillaries",
+          "wrong": [
+            "arteriole-definition",
+            "capillary-definition"
+          ]
+        },
+        {
+          "id": "vein-job",
+          "ask": "choose",
+          "fact": "veins-bring-back",
+          "field": "function",
+          "at": "minor-veins",
+          "wrong": [
+            "arteries-away",
+            "capillaries-exchange-full"
+          ]
+        },
+        {
+          "id": "vein-term",
+          "ask": "choose",
+          "fact": "vein-definition",
+          "field": "term",
+          "at": "major-veins",
+          "wrong": [
+            "artery-definition",
+            "arteriole-definition"
+          ]
+        },
+        {
+          "id": "major-veins-job",
+          "ask": "choose",
+          "fact": "major-veins-carbon-dioxide",
+          "field": "function",
+          "at": "major-veins",
+          "wrong": [
+            "arteries-away",
+            "arterioles-reach-deep"
+          ]
+        },
+        {
+          "id": "drain",
+          "ask": "choose",
+          "fact": "veins-drain-same-organs",
+          "field": "property",
+          "at": "major-veins",
+          "wrong": [
+            "capillary-single-layer",
+            "one-of-each-per-side"
+          ]
+        },
+        {
+          "id": "vena-cava",
+          "ask": "choose",
+          "fact": "vena-cava-major-vein",
+          "field": "category",
+          "at": "major-veins",
+          "wrong": [
+            "aorta-main-artery",
+            "tricuspid-also-av-valve"
+          ]
+        }
+      ],
+      "flow_stops": [
+        "capillary-beds",
+        "venules",
+        "minor-veins",
+        "major-veins"
+      ]
+    },
+    {
+      "id": "artery-or-vein",
+      "title": "Artery or vein?",
+      "concept": "arteries-versus-veins",
+      "route": "loop",
+      "choices": 3,
+      "cer": "each",
+      "streak": 3,
+      "need": [
+        "away"
+      ],
+      "questions": [
+        {
+          "id": "away",
+          "ask": "choose",
+          "fact": "arteries-away-veins-back",
+          "field": "subject",
+          "picture": "away-from-heart"
+        },
+        {
+          "id": "thicker",
+          "ask": "choose",
+          "fact": "arteries-thicker",
+          "field": "subject",
+          "picture": "thick-wall"
+        },
+        {
+          "id": "valves",
+          "ask": "choose",
+          "fact": "veins-have-valves",
+          "field": "subject",
+          "picture": "thin-wall-valve"
+        },
+        {
+          "id": "why-thick",
+          "ask": "choose",
+          "fact": "why-arteries-thicker",
+          "field": "cause",
+          "wrong": [
+            "veins-thinner",
+            "skeletal-muscle-helps"
+          ],
+          "picture": "thick-wall"
+        },
+        {
+          "id": "why-thin",
+          "ask": "choose",
+          "fact": "veins-thinner",
+          "field": "cause",
+          "wrong": [
+            "why-arteries-thicker",
+            "heart-asymmetrical"
+          ],
+          "picture": "thin-wall"
+        },
+        {
+          "id": "gravity",
+          "ask": "fill",
+          "fact": "skeletal-muscle-helps",
+          "field": "cause",
+          "wrong": [
+            "heart-asymmetrical",
+            "veins-thinner"
+          ]
+        },
+        {
+          "id": "valves-fill",
+          "ask": "fill",
+          "fact": "veins-have-valves",
+          "field": "difference",
+          "wrong": [
+            "arteries-thicker",
+            "arteries-away-veins-back"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "full-loop",
+      "title": "Full loop from memory",
+      "concept": "blood-flow-path",
+      "route": "loop",
+      "choices": 3,
+      "cer": "each",
+      "loop": true,
+      "misses": 2,
+      "flow": [
+        "next"
+      ],
+      "questions": [
+        {
+          "id": "ra-job",
+          "ask": "choose",
+          "fact": "right-atrium-from-svc",
+          "field": "function",
+          "at": "right-atrium",
+          "wrong": [
+            "left-atrium-receives"
+          ]
+        },
+        {
+          "id": "la-job",
+          "ask": "choose",
+          "fact": "left-atrium-receives",
+          "field": "function",
+          "at": "left-atrium",
+          "wrong": [
+            "right-atrium-from-svc"
+          ]
+        },
+        {
+          "id": "aorta-job",
+          "ask": "choose",
+          "fact": "aorta-function",
+          "field": "function",
+          "at": "aorta",
+          "wrong": [
+            "pulmonary-arteries-function",
+            "pulmonary-veins-function"
+          ]
+        }
+      ]
+    }
+  ]
+}

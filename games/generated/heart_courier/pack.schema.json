@@ -1,0 +1,317 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Heart Courier pack",
+  "description": "A loop of stops, and the levels played on it in order. A route chains legs, each one fact, into a closed loop: an ordering fact adds its items (up to `until`) from a stop already on the loop; a fact whose quote names two stops joins them (`from` the loop's last stop `to` the next); a fact whose quote names two names of one place makes them one stop (`same`), and closes the loop when the second is its first stop. So every stretch of the loop is one the textbook states, and the engine reads the stops' names from those facts. Each level plays on one route: its loop questions (flow, at flow_stops) plus its own questions, each naming a fact; the engine reads every answer from the fact. A stop is named by the slug of one of its names (lowercase, words joined by hyphens). The common envelope (schema_version, game, pack_id, title, section, concepts, source, license) is checked separately.",
+  "type": "object",
+  "required": [
+    "routes",
+    "levels"
+  ],
+  "properties": {
+    "routes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "legs"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "legs": {
+            "type": "array",
+            "minItems": 1,
+            "description": "Facts chained in order into one closed loop of stops.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "fact"
+              ],
+              "properties": {
+                "fact": {
+                  "type": "string",
+                  "description": "A fact id from the concept map."
+                },
+                "until": {
+                  "type": "string",
+                  "description": "Ordering facts: the last item to use."
+                },
+                "same": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "description": "Two names, both in the fact's quote, of one stop: the loop's last stop, then another name for it (the loop's first stop closes the loop)."
+                },
+                "from": {
+                  "type": "string",
+                  "description": "Other facts: the loop's last stop, named in the fact's quote."
+                },
+                "to": {
+                  "type": "string",
+                  "description": "Other facts: the stop the blood reaches from it, named in the fact's quote."
+                }
+              }
+            }
+          },
+          "diagram": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "places"
+            ],
+            "description": "Optional: draw the loop as a picture instead of a ring of stops. kind names the picture the screen draws; places gives every stop (by the slug of one of its names) its place in it. The picture shows shapes only: a stop's name still appears only once the cell has reached it.",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "circulation"
+                ],
+                "description": "circulation: the heart's four chambers and valves, the lungs, and the body's arteries, capillary bed and veins."
+              },
+              "places": {
+                "type": "object",
+                "description": "Stop slug -> its place in the picture; every stop once, each place at most once.",
+                "additionalProperties": {
+                  "enum": [
+                    "right-atrium",
+                    "right-ventricle",
+                    "pulmonary-circuit",
+                    "lungs",
+                    "left-atrium",
+                    "left-ventricle",
+                    "aorta",
+                    "major-arteries",
+                    "minor-arteries",
+                    "arterioles",
+                    "capillary-beds",
+                    "venules",
+                    "minor-veins",
+                    "major-veins"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "levels": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "concept",
+          "route",
+          "choices",
+          "questions"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "concept": {
+            "type": "string",
+            "description": "The concept the level teaches (a concept id)."
+          },
+          "route": {
+            "type": "string",
+            "description": "The id of the route the level plays on."
+          },
+          "choices": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 3,
+            "description": "Choices per question (fewer when fewer wrong choices exist)."
+          },
+          "cer": {
+            "enum": [
+              "none",
+              "end",
+              "each"
+            ],
+            "description": "Claim-evidence-reasoning: never, on the question that would clear the level, or on every question."
+          },
+          "flow": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "next",
+                "from"
+              ]
+            },
+            "uniqueItems": true,
+            "description": "Loop questions to add for every stretch of the loop (or those at flow_stops): next-<stop> and from-<stop>."
+          },
+          "walk": {
+            "type": [
+              "boolean",
+              "integer"
+            ],
+            "minimum": 1,
+            "description": "Open with an ungraded walk of this many stops (true: the whole loop), where next? at each one."
+          },
+          "shuffle": {
+            "type": "boolean",
+            "description": "Kept for older packs; questions are always asked at the cell's stop."
+          },
+          "streak": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Right answers in a row, each to a different question of the level, that clear the level."
+          },
+          "need": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Question ids that must each be answered right first time before the level clears."
+          },
+          "loop": {
+            "type": "boolean",
+            "description": "Clear the level with a run once round the whole loop from the cell's stop: each stop's own questions, then its next stop."
+          },
+          "misses": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Loop levels: the mistakes a run may have and still clear the level."
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "ask",
+                "fact"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                },
+                "ask": {
+                  "enum": [
+                    "next",
+                    "from",
+                    "choose",
+                    "fill"
+                  ],
+                  "description": "next/from: the stop after/before `at` in an ordering fact; choose: the fact's `field`, asked from its other fields; fill: the fact's `field` blanked out of its quote."
+                },
+                "fact": {
+                  "type": "string",
+                  "description": "A fact id from the concept map."
+                },
+                "field": {
+                  "type": "string",
+                  "description": "choose and fill: the fact field that is the answer."
+                },
+                "at": {
+                  "type": "string",
+                  "description": "The stop (a slug of one of its names) where the cell waits for this question; next/from: the stop the fact asks from. Left out: the question can come at any stop."
+                },
+                "wrong": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Fact ids of the same kind whose same field gives the wrong choices (otherwise: other facts of the kind)."
+                },
+                "gate": {
+                  "type": "boolean",
+                  "description": "Draw this question as a gate on the stretch after its stop, named once passed."
+                },
+                "picture": {
+                  "enum": [
+                    "thick-wall",
+                    "thin-wall",
+                    "thin-wall-valve",
+                    "away-from-heart",
+                    "toward-heart"
+                  ],
+                  "description": "Optional: a small drawing beside the question of what its own words describe, never its answer: an unnamed vessel cut across (a thick wall; a thin wall; a thin wall with a valve), or an unnamed vessel with an arrow away from or toward the heart."
+                }
+              },
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "ask": {
+                        "enum": [
+                          "choose",
+                          "fill"
+                        ]
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "field"
+                    ]
+                  },
+                  "else": {
+                    "required": [
+                      "at"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "flow_stops": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The stops (slugs) where the level asks its loop questions; all stops if left out."
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "loop": {
+                  "const": true
+                }
+              },
+              "required": [
+                "loop"
+              ]
+            },
+            "then": {
+              "required": [
+                "misses"
+              ]
+            },
+            "else": {
+              "required": [
+                "streak"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  }
+}
