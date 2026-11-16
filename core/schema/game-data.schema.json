@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openstax-game-agent/schema/game-data.schema.json",
+  "title": "Game data",
+  "description": "What students play: one engine version, one pack version, and one settings version from the library. Versions are pinned, so a game data entry always plays the same way.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "game_id", "title", "engine", "pack", "settings"],
+  "properties": {
+    "schema_version": { "const": "0.1" },
+    "game_id": { "$ref": "#/$defs/id" },
+    "title": { "type": "string", "minLength": 1 },
+    "engine": { "$ref": "#/$defs/ref" },
+    "pack": { "$ref": "#/$defs/ref" },
+    "settings": { "$ref": "#/$defs/ref" }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "version": { "type": "integer", "minimum": 1 }
+      }
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "schema_version": "0.1",
+  "game": "punnett-duel",
+  "pack_id": "punnett-duel/bio2e-12-2",
+  "title": "Punnett Duel: Characteristics and Traits",
+  "section": "12.2",
+  "concepts": "concepts.json",
+  "source": { "extract": "extract.json", "commit": "89c14e6d065606fdbe1e696ce2e8d9612a080147" },
+  "license": {
+    "name": "CC BY-NC-SA 4.0",
+    "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "attribution": "Derived from Biology 2e by Mary Ann Clark, Matthew Douglas, and Jung Choi, OpenStax. Access for free at https://openstax.org/books/biology-2e. Licensed under CC BY-NC-SA 4.0; this pack is non-commercial and shared under the same license."
+  },
+  "species": { "name": "shorehopper", "description": "A fictional island rodent. Each colony is tracked at a single gene." },
+  "genes": {
+    "tail-length": { "name": "tail length", "pattern": "complete_dominance", "alleles": ["L", "l"], "x_linked": false, "phenotypes": { "L/L": "long tail", "L/l": "long tail", "l/l": "short tail" }, "lethal": [] },
+    "coat-shade": { "name": "coat shade", "pattern": "incomplete_dominance", "alleles": ["CB", "CW"], "x_linked": false, "phenotypes": { "CB/CB": "black coat", "CB/CW": "gray coat", "CW/CW": "white coat" }, "lethal": [] },
+    "ear-color": { "name": "ear color", "pattern": "codominance", "alleles": ["EB", "ES"], "x_linked": false, "phenotypes": { "EB/EB": "black ears", "EB/ES": "black-and-silver speckled ears", "ES/ES": "silver ears" }, "lethal": [] }
+  },
+  "challenges": [
+    { "id": "tails-hybrid", "concept": "monohybrid-cross", "gene": "tail-length", "parent1": "L/l", "parent2": "L/l", "phenotype": "short tail", "passages": ["fs-id1780695", "fs-id1552731"] },
+    { "id": "tails-test", "concept": "monohybrid-cross", "gene": "tail-length", "parent1": "L/l", "parent2": "l/l", "phenotype": "long tail", "passages": ["fs-id1780695"] },
+    { "id": "tails-true", "concept": "monohybrid-cross", "gene": "tail-length", "parent1": "L/L", "parent2": "l/l", "phenotype": "short tail", "passages": ["fs-id1780695", "fs-id1883145"] },
+    { "id": "tails-recessive", "concept": "monohybrid-cross", "gene": "tail-length", "parent1": "l/l", "parent2": "l/l", "phenotype": "short tail", "passages": ["fs-id1780695"] },
+    { "id": "coats-gray", "concept": "incomplete-dominance", "gene": "coat-shade", "parent1": "CB/CW", "parent2": "CB/CW", "phenotype": "gray coat", "passages": ["fs-id1871522", "fs-id2012396"] },
+    { "id": "coats-pure", "concept": "incomplete-dominance", "gene": "coat-shade", "parent1": "CB/CB", "parent2": "CW/CW", "phenotype": "gray coat", "passages": ["fs-id1871522"] },
+    { "id": "coats-back", "concept": "incomplete-dominance", "gene": "coat-shade", "parent1": "CB/CW", "parent2": "CW/CW", "phenotype": "white coat", "passages": ["fs-id1871522"] },
+    { "id": "ears-speckled", "concept": "codominance", "gene": "ear-color", "parent1": "EB/ES", "parent2": "EB/ES", "phenotype": "black-and-silver speckled ears", "passages": ["fs-id1684660", "eip-929"] },
+    { "id": "ears-silver", "concept": "codominance", "gene": "ear-color", "parent1": "EB/ES", "parent2": "ES/ES", "phenotype": "silver ears", "passages": ["fs-id1684660"] },
+    { "id": "ears-pure", "concept": "codominance", "gene": "ear-color", "parent1": "EB/EB", "parent2": "ES/ES", "phenotype": "black-and-silver speckled ears", "passages": ["fs-id1684660"] },
+    { "id": "ears-black", "concept": "codominance", "gene": "ear-color", "parent1": "EB/EB", "parent2": "EB/ES", "phenotype": "black ears", "passages": ["fs-id1684660"] },
+    { "id": "coats-black", "concept": "incomplete-dominance", "gene": "coat-shade", "parent1": "CB/CB", "parent2": "CB/CW", "phenotype": "black coat", "passages": ["fs-id1871522"] }
+  ]
+}

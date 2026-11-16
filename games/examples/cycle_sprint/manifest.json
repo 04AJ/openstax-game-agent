@@ -1,0 +1,54 @@
+{
+  "engine_id": "cycle-sprint",
+  "name": "Cycle Sprint",
+  "description": "Race the rival along a path through the section's topics: answer the question on the space ahead to move (choose an answer, fill in a blank, match terms, or put stages in order), and reach Finish first. Every answer is a textbook fact; the rival quotes the textbook after each answer.",
+  "genre": "race along a path",
+  "content": {
+    "fact_kinds": [
+      "classification",
+      "definition",
+      "ordering",
+      "property",
+      "sequence"
+    ],
+    "min_facts": 9,
+    "calculators": []
+  },
+  "builtin": false,
+  "entry": "engine.py",
+  "pack_schema": "pack.schema.json",
+  "example_pack": "example-pack.json",
+  "score_field": "score",
+  "ui": "ui",
+  "how_to_play": [
+    {
+      "title": "Your goal",
+      "body": "Race the rival along the path from Start to Finish. The first token to reach Finish wins."
+    },
+    {
+      "title": "Your turn",
+      "body": "Answer the question on the space ahead of your token: Answer a question, Fill in a blank, Check matches between terms and meanings, or Check order for stages."
+    },
+    {
+      "title": "Moving",
+      "body": "A right answer moves your token onto that space. A wrong answer leaves it where it is and gives the rival {wrong_steps} extra step. Not sure? Click Pass this round."
+    },
+    {
+      "title": "The rival",
+      "body": "The rival's token moves one space every {rival_pace} rounds, plus any extra steps you give it. After your turn it explains the answer and quotes the textbook passage it comes from."
+    },
+    {
+      "title": "Winning",
+      "body": "Whoever reaches Finish first wins. If the {rounds} rounds run out first, whoever is further along wins."
+    }
+  ],
+  "move_names": {
+    "choose": "Answer",
+    "fill": "Fill in",
+    "match": "Check matches",
+    "order": "Check order",
+    "pass": "Pass this round"
+  },
+  "gameplay_loop": "Each round you answer the question on the space ahead of your token (or pass): choose an answer, fill in a blank, match terms, or order stages. A right answer moves you one space; a wrong one gives the rival {wrong_steps} extra step. The rival moves one space every {rival_pace} rounds and explains your answer, quoting the textbook passage.",
+  "win_condition": "The first token to reach Finish wins; if the {rounds} rounds run out first, whoever is further along wins, and level tokens tie."
+}

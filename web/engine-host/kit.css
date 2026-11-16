@@ -1,0 +1,739 @@
+/* The screen kit's styles: Founders' look for every generated engine's screen.
+ *
+ * main.tsx imports this file, so every screen gets the tokens, the page background, and
+ * Founders' buttons and text areas, whether or not it uses the components in kit.tsx.
+ * The tokens are Founders' own (web/src/styles.css); tests/sandbox/test_screen_kit.py keeps
+ * the two in step. Screens use them as CSS variables, for example fill="var(--student)".
+ */
+
+:root {
+  --bg: #f4efe4;
+  --bg-2: #ebe3d3;
+  --panel: #fffdf8;
+  --panel-2: #f8f3e9;
+  --ink: #1f2430;
+  --muted: #6b6f7a;
+  --line: #e4dccb;
+  --student: #2f6fed;
+  --student-soft: #dfe8fd;
+  --opponent: #e5484d;
+  --opponent-soft: #fde2e2;
+  --good: #1f9d55;
+  --good-soft: #dcf5e6;
+  --bad: #d64545;
+  --bad-soft: #fde4e4;
+  --warn: #c77700;
+  --warn-soft: #fff1d6;
+  --accent: #2f6fed;
+  --accent-2: #7c4dff;
+  --stage: #fbf3e1;
+  /* Fills for things drawn on the board. The stage stays light in dark mode, like Founders'
+     island, so these do too, and text on the board stays dark. */
+  --tile: #fffdf8;
+  --tile-alt: #e3ebfd;
+  --tile-line: #e0d6c2;
+  --shadow: 0 1px 2px rgba(60, 40, 20, 0.06), 0 6px 18px rgba(60, 40, 20, 0.07);
+  --radius: 16px;
+  /* Spacing: room between the screen's parts (--k-gap), inside a panel (--k-pad), and between
+     items in a row, a legend or a list of chips (--k-space). */
+  --k-gap: 20px;
+  --k-pad: 18px 22px;
+  --k-space: 14px;
+  /* One color per category of content (a trait, a kind of card), in this order. */
+  --cat-1: #f08c00;
+  --cat-2: #12b886;
+  --cat-3: #7c4dff;
+  --cat-4: #e64980;
+  --cat-5: #1c7ed6;
+  --cat-6: #8a6a10;
+  /* The topic palette: one color per topic of a section (core/topic_colors.py hands them out; kit.tsx
+     topicColor). None is the student's blue or the rival's red. */
+  --topic-amber: #f08c00;
+  --topic-teal: #12b886;
+  --topic-violet: #7c4dff;
+  --topic-pink: #f06595;
+  --topic-sky: #74c0fc;
+  --topic-olive: #8a6a10;
+  --topic-lime: #82c91e;
+  --topic-cyan: #1098ad;
+  --topic-plum: #ae3ec9;
+  --topic-forest: #2b8a3e;
+  --topic-gold: #fab005;
+  --topic-brown: #9c6644;
+  /* Creatures and drawn things keep a dark outline in both themes. */
+  --outline: #3b2a1e;
+  font-family: "Nunito", ui-rounded, "Segoe UI", system-ui, -apple-system, sans-serif;
+  /* Text outside the board must read easily: no size in the kit goes below about 15 px. */
+  font-size: 17px;
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14181f;
+    --bg-2: #1b212a;
+    --panel: #1d232c;
+    --panel-2: #242b36;
+    --ink: #e8ebf0;
+    --muted: #9aa3b0;
+    --line: #313a46;
+    --student-soft: #1e2d4f;
+    --opponent-soft: #4a2226;
+    --good-soft: #17382a;
+    --bad-soft: #43201f;
+    --warn-soft: #3d2e12;
+    --stage: #e6dccb;
+    --tile: #f6efe0;
+    --tile-alt: #d6e0f6;
+    --tile-line: #cbbfa8;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 18px rgba(0, 0, 0, 0.25);
+    --cat-1: #ffa94d;
+    --cat-2: #38d9a9;
+    --cat-3: #9775fa;
+    --cat-4: #f783ac;
+    --cat-5: #4dabf7;
+    --cat-6: #d9b45a;
+    --topic-amber: #ffa94d;
+    --topic-teal: #38d9a9;
+    --topic-violet: #9775fa;
+    --topic-pink: #faa2c1;
+    --topic-sky: #a5d8ff;
+    --topic-olive: #d9b45a;
+    --topic-lime: #a9e34b;
+    --topic-cyan: #66d9e8;
+    --topic-plum: #e599f7;
+    --topic-forest: #69db7c;
+    --topic-gold: #ffd43b;
+    --topic-brown: #d4a373;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background: radial-gradient(900px 500px at 20% -10%, var(--bg-2), transparent), var(--bg);
+  min-height: 100vh;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+}
+
+/* ------------------------------------------------------------------ controls */
+
+button {
+  font: inherit;
+  font-weight: 700;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.12s ease,
+    background 0.12s ease,
+    opacity 0.12s;
+}
+
+button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(47, 111, 237, 0.25);
+}
+
+button:focus-visible,
+.k-card:focus-visible,
+.k-target:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  outline-offset: 2px;
+}
+
+button.ghost {
+  background: transparent;
+  color: var(--accent);
+}
+
+button.small {
+  padding: 4px 12px;
+  font-size: 0.92rem;
+}
+
+button.big {
+  padding: 11px 24px;
+  font-size: 1.02rem;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  border: none;
+  box-shadow: 0 6px 16px rgba(80, 80, 230, 0.3);
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+textarea {
+  font: inherit;
+  color: inherit;
+  background: var(--panel-2);
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  padding: 7px 10px;
+  width: 100%;
+  min-height: 2.8em;
+  resize: vertical;
+}
+
+textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.k-muted {
+  color: var(--muted);
+}
+
+.k-small {
+  font-size: 0.92rem;
+}
+
+/* ------------------------------------------------------------------ layout */
+
+/* The screen fills the frame: the HUD and the coach line on top, then the board and the side
+   panel share the rest of the height. */
+.k-screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--k-gap);
+  padding: 16px;
+  min-height: 100vh;
+  animation: k-fade 0.25s ease;
+}
+
+/* The board and the side panel (the controls and the current problem) each get half the width. */
+.k-main {
+  flex: 1 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--k-gap);
+}
+
+.k-stack {
+  display: grid;
+  gap: var(--k-gap);
+  min-width: 0;
+  align-content: start;
+}
+
+/* The board's column fills the height, and its panel with it, so the board can grow into the
+   space (see .k-board). */
+.k-main > .k-stack:first-child {
+  display: flex;
+  flex-direction: column;
+}
+
+.k-main > .k-stack:first-child > .k-panel {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (max-width: 720px) {
+  .k-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.k-panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--k-pad);
+  box-shadow: var(--shadow);
+  animation: k-fade 0.25s ease;
+  min-width: 0;
+}
+
+.k-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--k-space);
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.k-panel-head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.k-panel-head .k-muted {
+  font-size: 0.92rem;
+}
+
+.k-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--k-space);
+  align-items: center;
+}
+
+/* ------------------------------------------------------------------ hud */
+
+/* One slim line: the players on the left, the round (and any meters) on the right. The play
+   page shows the game's name and section above the screen. */
+.k-hud {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px 24px;
+  align-items: center;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 8px 18px 8px 8px;
+  box-shadow: var(--shadow);
+}
+
+@media (max-width: 720px) {
+  .k-hud {
+    grid-template-columns: 1fr;
+  }
+}
+
+.k-players {
+  display: flex;
+  align-items: center;
+  gap: var(--k-space);
+  flex-wrap: wrap;
+}
+
+.k-vs {
+  font-weight: 800;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.k-player {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 16px 5px 6px;
+  border-radius: 999px;
+  min-width: 160px;
+}
+
+.k-player.student {
+  background: var(--student-soft);
+}
+
+.k-player.opponent {
+  background: var(--opponent-soft);
+}
+
+.k-avatar {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-size: 0.9rem;
+  font-weight: 900;
+  color: #fff;
+  flex: none;
+}
+
+.k-player.student .k-avatar {
+  background: var(--student);
+}
+
+.k-player.opponent .k-avatar {
+  background: var(--opponent);
+}
+
+.k-player-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  font-size: 0.9rem;
+}
+
+.k-player-info strong {
+  font-size: 1rem;
+}
+
+.k-player-score {
+  font-size: 1.5rem;
+  font-weight: 900;
+  min-width: 1.4em;
+  text-align: right;
+  transition: color 0.2s;
+}
+
+.k-player.student .k-player-score {
+  color: var(--student);
+}
+
+.k-player.opponent .k-player-score {
+  color: var(--opponent);
+}
+
+.k-progress {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px 24px;
+  font-size: 0.92rem;
+}
+
+.k-meter-row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 10px;
+  min-width: 150px;
+}
+
+.k-meter {
+  height: 8px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+  min-width: 70px;
+}
+
+.k-meter span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #f59f00, #f76707);
+  border-radius: 999px;
+  transition: width 0.5s ease;
+}
+
+.k-meter.good span {
+  background: linear-gradient(90deg, #20c997, #2f9e44);
+}
+
+/* ------------------------------------------------------------------ messages */
+
+.k-coach {
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 14%, var(--panel)), var(--panel));
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+  font-weight: 700;
+  animation: k-fade 0.3s ease;
+}
+
+.k-coach.good {
+  background: var(--good-soft);
+  border-color: color-mix(in srgb, var(--good) 40%, var(--line));
+}
+
+.k-coach.bad {
+  background: var(--bad-soft);
+  border-color: color-mix(in srgb, var(--bad) 40%, var(--line));
+}
+
+.k-coach.warn {
+  background: var(--warn-soft);
+  border-color: color-mix(in srgb, var(--warn) 40%, var(--line));
+}
+
+.k-over {
+  text-align: center;
+  padding: 24px 18px;
+}
+
+.k-over h2 {
+  margin: 0 0 10px;
+  font-size: 1.5rem;
+}
+
+/* ------------------------------------------------------------------ legend, chips, cards */
+
+.k-legend {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  margin: 14px 2px 0;
+  padding: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.k-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.k-swatch {
+  display: inline-grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  border-radius: 8px;
+  font-size: 0.72rem;
+  font-weight: 900;
+  color: #fff;
+}
+
+.k-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.k-chip {
+  padding: 5px 14px;
+  background: transparent;
+  color: var(--accent);
+}
+
+.k-chip[aria-checked="true"] {
+  background: var(--accent);
+  color: #fff;
+}
+
+.k-card {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 2px solid var(--line);
+  background: var(--panel-2);
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.12s;
+}
+
+.k-card:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow);
+}
+
+.k-card.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+.k-card:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ------------------------------------------------------------------ answer grid */
+
+.k-grid {
+  border-collapse: separate;
+  border-spacing: 8px;
+  margin: 0 auto;
+}
+
+.k-grid th {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--muted);
+  padding: 2px 4px;
+}
+
+.k-grid td {
+  min-width: 72px;
+  height: 56px;
+  padding: 0;
+  border-radius: 12px;
+  background: var(--panel-2);
+  border: 2px dashed var(--line);
+  text-align: center;
+  vertical-align: middle;
+  font-weight: 700;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+
+.k-grid td.filled {
+  border-style: solid;
+  background: var(--stage);
+  color: #2b2b2b;
+}
+
+.k-grid td.active {
+  border-color: var(--accent);
+  border-style: solid;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+.k-grid td button {
+  width: 100%;
+  height: 100%;
+  min-height: 52px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+}
+
+/* A read-only copy beside something else (the square while explaining it). */
+.k-grid.compact {
+  border-spacing: 5px;
+}
+
+.k-grid.compact td {
+  height: 36px;
+  padding: 0 8px;
+}
+
+/* A grid that is the main task on screen (a Punnett square to fill in). */
+.k-grid.large {
+  border-spacing: 10px;
+}
+
+.k-grid.large th {
+  font-size: 1.05rem;
+  color: var(--ink);
+  padding: 4px 8px;
+}
+
+.k-grid.large td {
+  min-width: 132px;
+  height: 104px;
+  font-size: 1rem;
+}
+
+.k-grid.large td button {
+  min-height: 100px;
+}
+
+.k-grid td button:hover:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+/* ------------------------------------------------------------------ the board (SVG) */
+
+/* The board takes all the space its panel has left (the frame doesn't scroll), and the table
+   color fills that space. Its coordinates are scaled to fit, centered: a screen that lays its
+   board out for the space's shape (useBoardSpace in kit.tsx) fills it edge to edge. */
+.k-board {
+  display: block;
+  flex: 1 1 0;
+  min-height: 240px;
+  width: 100%;
+  background: var(--stage);
+  border: 1px solid var(--tile-line);
+  border-radius: 14px;
+}
+
+/* Stacked in one column, the board takes the height its own shape needs. */
+@media (max-width: 720px) {
+  .k-board {
+    flex: none;
+    height: auto;
+    min-height: 0;
+  }
+}
+
+.k-board text {
+  font-family: inherit;
+  fill: #2b2b2b;
+}
+
+.k-board text.k-light {
+  fill: #6b6f7a;
+}
+
+.k-target {
+  cursor: pointer;
+  outline: none;
+}
+
+.k-target > .k-hit {
+  transition:
+    stroke 0.15s,
+    stroke-width 0.15s,
+    filter 0.15s;
+}
+
+.k-target:hover > .k-hit {
+  filter: drop-shadow(0 3px 6px rgba(60, 40, 20, 0.18));
+}
+
+.k-target.selected > .k-hit {
+  stroke: var(--accent);
+  stroke-width: 3.5;
+}
+
+.k-target.disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.k-piece {
+  transition: transform 0.35s ease;
+}
+
+.k-glow {
+  fill: rgba(255, 212, 59, 0.45);
+  stroke: #f5b700;
+  stroke-width: 2;
+}
+
+/* ------------------------------------------------------------------ motion */
+
+@keyframes k-fade {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes k-pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.k-pop {
+  animation: k-pop 0.35s ease both;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

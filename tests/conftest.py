@@ -1,0 +1,70 @@
+"""Shared fixtures.
+
+Every test gets its own empty folder of generated adapters (OPENSTAX_ADAPTERS_DIR), so no test
+reads or writes packs/adapters/bio2e/. `adapters` fills it with the adapter-writer's worked
+example (§12.3's two_gene_cross), unapproved.
+"""
+
+import json
+import shutil
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+EXAMPLE = ROOT / "skills/adapter-writer/examples"
+
+
+@pytest.fixture(autouse=True)
+def _own_adapters_dir(tmp_path_factory, monkeypatch):
+    folder = tmp_path_factory.mktemp("adapters") / "bio2e"
+    folder.mkdir()
+    monkeypatch.setenv("OPENSTAX_ADAPTERS_DIR", str(folder))
+    return folder
+
+
+class Adapters:
+    """The worked example installed as a book's generated adapters."""
+
+    def __init__(self, folder: Path):
+        self.folder = folder
+        self.registry = folder / "registry.json"
+        self.file = folder / "two_gene_cross.py"
+        self.concepts = EXAMPLE / "bio2e-12-3.concepts.json"
+
+    def read(self) -> dict:
+        return json.loads(self.registry.read_text(encoding="utf-8"))
+
+    def write(self, data: dict) -> None:
+        self.registry.write_text(json.dumps(data, indent=2), encoding="utf-8")
+
+    def approve(self, by: str = "a reviewer") -> None:
+        data = self.read()
+        for entry in data["adapters"]:
+            entry.update(approved=True, approved_by=by)
+        self.write(data)
+
+
+@pytest.fixture
+def adapters(_own_adapters_dir) -> Adapters:
+    a = Adapters(_own_adapters_dir)
+    shutil.copy(EXAMPLE / "two_gene_cross.py", a.file)
+    registry = json.loads((EXAMPLE / "registry.json").read_text(encoding="utf-8"))
+    for entry in registry["adapters"]:
+        entry["used_by"] = [{**u, "concept_map": str(EXAMPLE / "bio2e-12-3.concepts.json")} for u in entry["used_by"]]
+    a.write(registry)
+    return a
+
+
+DESIGNS = Path(__file__).resolve().parent / "fixtures/designs"
+
+
+def design_response(section: str) -> dict:
+    """The concept-game-mapper's answer for a new kind of game on §12.2 or §10.2: a selected design."""
+    design = json.loads((DESIGNS / f"bio2e-{section.replace('.', '-')}.design.json").read_text(encoding="utf-8"))
+    return {"status": "selected", "design": design}
+
+
+@pytest.fixture
+def design_doc():
+    return design_response

@@ -1,0 +1,66 @@
+{
+  "kind": "game-design",
+  "schema_version": "0.2",
+  "platform": "web",
+  "audience": "introductory college biology students",
+  "minutes": 15,
+  "id": "phase-sort",
+  "title": "Phase Sort",
+  "concept_map": "packs/concepts/bio2e-10-2.concepts.json",
+  "objective": "Order the stages of the cell cycle and say what each stage is.",
+  "transfer_task": "Place an unseen description of a stage in its place in the cycle.",
+  "mechanic": {
+    "card": "set",
+    "summary": "Sort stage cards into the cycle's order and match each to what defines it.",
+    "why_it_fits": "Stages are the cards, the cycle's order is the rule, placing a card is the decision, and a correct placement of an unseen card unlocks the next level."
+  },
+  "scores": {
+    "structural_fit": 2,
+    "reasoning_necessity": 2,
+    "scientific_fidelity": 2,
+    "simplicity": 1,
+    "extension": 1
+  },
+  "bypass_audit": [
+    {
+      "shortcut": "Memorizing one layout",
+      "repair": "Shuffle the cards each level."
+    }
+  ],
+  "levels": [
+    {
+      "id": "interphase",
+      "title": "Interphase",
+      "concept": "interphase",
+      "task": "Put the stages of interphase in order.",
+      "answer": {
+        "facts": [
+          "interphase-order"
+        ]
+      },
+      "mastery_evidence": "Orders a shuffled set correctly.",
+      "retry_feedback": "Show which card is out of place.",
+      "transfer_variant": "Place a single stage given only its description.",
+      "minutes": 7
+    },
+    {
+      "id": "mitosis",
+      "title": "Mitosis",
+      "concept": "mitosis-stages",
+      "prerequisites": [
+        "interphase"
+      ],
+      "task": "Put the phases of mitosis in order and name karyokinesis.",
+      "answer": {
+        "facts": [
+          "mitosis-order",
+          "karyokinesis-definition"
+        ]
+      },
+      "mastery_evidence": "Orders a shuffled set correctly.",
+      "retry_feedback": "Show which card is out of place.",
+      "transfer_variant": "Place a phase given only its description.",
+      "minutes": 8
+    }
+  ]
+}

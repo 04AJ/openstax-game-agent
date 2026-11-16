@@ -1,0 +1,807 @@
+{
+  "schema_version": "0.3",
+  "section": {
+    "number": "10.2",
+    "title": "The Cell Cycle"
+  },
+  "source": {
+    "extract": "content/extracted/bio2e-10-2.json",
+    "commit": "89c14e6d065606fdbe1e696ce2e8d9612a080147"
+  },
+  "license": {
+    "name": "CC BY-NC-SA 4.0",
+    "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "attribution": "Derived from Biology 2e by Mary Ann Clark, Matthew Douglas, and Jung Choi, OpenStax. Access for free at https://openstax.org/books/biology-2e. Licensed under CC BY-NC-SA 4.0; this concept map is non-commercial and shared under the same license."
+  },
+  "learning_objectives": [
+    "Describe the three stages of interphase",
+    "Discuss the behavior of chromosomes during karyokinesis/mitosis",
+    "Explain how the cytoplasmic content is divided during cytokinesis",
+    "Define the quiescent G₀ phase"
+  ],
+  "out_of_scope": {
+    "topics": [
+      "cell cycle checkpoints and regulators (10.3)",
+      "cancer and the cell cycle (10.4)",
+      "prokaryotic cell division and binary fission (10.5)",
+      "meiosis (chapter 11)",
+      "the mechanism of DNA replication (chapter 14)"
+    ],
+    "terms": [
+      "checkpoint*",
+      "cyclin*",
+      "cancer*",
+      "tumor*",
+      "oncogene*",
+      "binary fission",
+      "meiosis",
+      "meiotic",
+      "helicase",
+      "dna polymerase"
+    ]
+  },
+  "concepts": [
+    {
+      "id": "cell-cycle",
+      "name": "The cell cycle",
+      "summary": "The cell cycle is an ordered series of growth and division that produces two daughter cells. It has two major phases, interphase and the mitotic phase, and usually ends with cytokinesis.",
+      "objectives": [
+        0,
+        1,
+        2
+      ],
+      "passages": [
+        "fs-id1428511",
+        "fig-ch10_02_01",
+        "fs-id1443934",
+        "fs-id1519661",
+        "fs-id1280475"
+      ],
+      "primary_passage": "fs-id1428511",
+      "prerequisites": []
+    },
+    {
+      "id": "interphase",
+      "name": "The three stages of interphase",
+      "summary": "Interphase prepares the cell to divide. In G₁ the cell builds up resources, in S it replicates its DNA into sister chromatids, and in G₂ it makes final preparations for mitosis.",
+      "objectives": [
+        0
+      ],
+      "passages": [
+        "fs-id1712664",
+        "fs-id2955338",
+        "fs-id1798381",
+        "fs-id1760961",
+        "fs-id1719151",
+        "fs-id2135035",
+        "fs-id1986334",
+        "fs-id1397818"
+      ],
+      "primary_passage": "fs-id1712664",
+      "prerequisites": [
+        "cell-cycle"
+      ]
+    },
+    {
+      "id": "mitosis-stages",
+      "name": "The stages of mitosis",
+      "summary": "Karyokinesis (mitosis) divides the nucleus in five stages: prophase, prometaphase, metaphase, anaphase, and telophase. Chromosomes condense, attach to the spindle, line up at the metaphase plate, separate, and arrive at opposite poles.",
+      "objectives": [
+        1
+      ],
+      "passages": [
+        "fs-id1479399",
+        "fs-id2762821",
+        "fig-ch10_02_02real",
+        "fs-id1694835",
+        "fs-id2988670",
+        "fig-ch10_02_03",
+        "fs-id1415542",
+        "fs-id2046795",
+        "fs-id1627195",
+        "eip-idm463527296",
+        "fs-id2084903",
+        "fs-id1454068",
+        "fs-id2929890",
+        "fs-id1428966",
+        "fs-id1291341",
+        "fs-id2962755",
+        "fs-id1104425",
+        "fs-id1262220",
+        "fs-id1358050",
+        "fs-id1455149"
+      ],
+      "primary_passage": "fs-id2762821",
+      "prerequisites": [
+        "interphase"
+      ]
+    },
+    {
+      "id": "mitotic-spindle",
+      "name": "Centrosomes and the mitotic spindle",
+      "summary": "The centrosome is duplicated in S phase, and the two centrosomes give rise to the mitotic spindle, the microtubule apparatus that moves chromosomes during mitosis.",
+      "objectives": [
+        1
+      ],
+      "passages": [
+        "fs-id1798381",
+        "fs-id2645938",
+        "fs-id1387495"
+      ],
+      "primary_passage": "fs-id1798381",
+      "prerequisites": [
+        "interphase"
+      ]
+    },
+    {
+      "id": "cytokinesis",
+      "name": "Cytokinesis in animal and plant cells",
+      "summary": "Cytokinesis divides the cytoplasm into two daughter cells: an actin ring pinches animal cells in two at the cleavage furrow, while plant cells build a cell plate that becomes a new cell wall.",
+      "objectives": [
+        2
+      ],
+      "passages": [
+        "fs-id2022386",
+        "fs-id2199309",
+        "fs-id1466552",
+        "fig-ch10_02_04",
+        "fs-id1428511",
+        "fs-id1519661",
+        "fs-id1812272",
+        "fs-id1519627",
+        "fs-id1791551"
+      ],
+      "primary_passage": "fs-id2022386",
+      "prerequisites": [
+        "mitosis-stages"
+      ]
+    },
+    {
+      "id": "g0-phase",
+      "name": "The quiescent G₀ phase",
+      "summary": "Cells in G₀ have left the cell cycle and are not preparing to divide. Some enter G₀ for a while because of conditions such as nutrients; others, like mature cardiac muscle and nerve cells, stay there permanently.",
+      "objectives": [
+        3
+      ],
+      "passages": [
+        "fs-id2168285",
+        "fs-id1250798",
+        "fs-id2065754"
+      ],
+      "primary_passage": "fs-id2168285",
+      "prerequisites": [
+        "cell-cycle"
+      ]
+    },
+    {
+      "id": "stage-timing",
+      "name": "Estimating how long each stage takes",
+      "summary": "Counting how many cells on a slide are in each stage estimates how long the stage lasts: most cells are in interphase, and larger samples give more accurate estimates.",
+      "objectives": [],
+      "passages": [
+        "eip-id1165221566476",
+        "fs-id1651041",
+        "fs-id1426300",
+        "fs-id1806393",
+        "fs-id1595360",
+        "fs-id1720501",
+        "fs-id1770335",
+        "fs-id2682614",
+        "fs-id1770259"
+      ],
+      "primary_passage": "fs-id1426300",
+      "prerequisites": [
+        "mitosis-stages"
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "id": "cell-cycle-definition",
+      "concept": "cell-cycle",
+      "kind": "definition",
+      "statement": "The cell cycle is the ordered series of growth and division events that produces two daughter cells.",
+      "passage": "fs-id1443934",
+      "quote": "cell cycle: ordered series of events involving cell growth and cell division that produces two new daughter cells",
+      "fields": {
+        "term": "cell cycle",
+        "meaning": "ordered series of events involving cell growth and cell division"
+      }
+    },
+    {
+      "id": "two-major-phases",
+      "concept": "cell-cycle",
+      "kind": "quantity",
+      "statement": "The cell cycle has two major phases.",
+      "passage": "fs-id1428511",
+      "quote": "The cell cycle has two major phases: interphase and the mitotic phase",
+      "fields": {
+        "subject": "major phases",
+        "value": 2
+      }
+    },
+    {
+      "id": "cell-cycle-order",
+      "concept": "cell-cycle",
+      "kind": "ordering",
+      "statement": "Interphase comes before the mitotic phase.",
+      "passage": "fs-id1428511",
+      "quote": "The cell cycle has two major phases: interphase and the mitotic phase",
+      "fields": {
+        "sequence": "cell cycle",
+        "items": [
+          "interphase",
+          "mitotic phase"
+        ]
+      }
+    },
+    {
+      "id": "interphase-grows-and-replicates",
+      "concept": "cell-cycle",
+      "kind": "property",
+      "statement": "During interphase the cell grows and copies its DNA.",
+      "passage": "fs-id1428511",
+      "quote": "During interphase, the cell grows and DNA is replicated",
+      "fields": {
+        "subject": "interphase",
+        "property": "the cell grows and DNA is replicated"
+      }
+    },
+    {
+      "id": "three-stages-of-interphase",
+      "concept": "interphase",
+      "kind": "quantity",
+      "statement": "Interphase has three stages.",
+      "passage": "fs-id1712664",
+      "quote": "The three stages of interphase are called G₁, S, and G₂",
+      "fields": {
+        "subject": "stages of interphase",
+        "value": 3
+      }
+    },
+    {
+      "id": "interphase-order",
+      "concept": "interphase",
+      "kind": "ordering",
+      "statement": "Interphase runs G₁, then S, then G₂.",
+      "passage": "fs-id1712664",
+      "quote": "The three stages of interphase are called G₁, S, and G₂",
+      "fields": {
+        "sequence": "interphase",
+        "items": [
+          "G₁",
+          "S",
+          "G₂"
+        ]
+      }
+    },
+    {
+      "id": "g1-first",
+      "concept": "interphase",
+      "kind": "sequence",
+      "statement": "G₁ is the first stage of interphase.",
+      "passage": "fs-id2955338",
+      "quote": "The first stage of interphase is called the G₁ phase",
+      "fields": {
+        "sequence": "interphase",
+        "item": "G₁ phase",
+        "position": 1
+      }
+    },
+    {
+      "id": "s-second",
+      "concept": "interphase",
+      "kind": "sequence",
+      "statement": "S phase is the second stage of interphase.",
+      "passage": "fs-id1986334",
+      "quote": "S phase: second, or synthesis, stage of interphase during which DNA replication occurs",
+      "fields": {
+        "sequence": "interphase",
+        "item": "S phase",
+        "position": 2
+      }
+    },
+    {
+      "id": "g2-third",
+      "concept": "interphase",
+      "kind": "sequence",
+      "statement": "G₂ is the third stage of interphase.",
+      "passage": "fs-id1397818",
+      "quote": "G₂ phase: (also, second gap) third phase of interphase during which the cell undergoes final preparations for mitosis",
+      "fields": {
+        "sequence": "interphase",
+        "item": "G₂ phase",
+        "position": 3
+      }
+    },
+    {
+      "id": "g1-is-active",
+      "concept": "interphase",
+      "kind": "property",
+      "statement": "Little is visible in G₁, but the cell is busy at the biochemical level.",
+      "passage": "fs-id2955338",
+      "quote": "during the G₁ stage, the cell is quite active at the biochemical level",
+      "fields": {
+        "subject": "G₁ stage",
+        "property": "quite active at the biochemical level"
+      }
+    },
+    {
+      "id": "s-replicates-dna",
+      "concept": "interphase",
+      "kind": "property",
+      "statement": "DNA replication happens in S phase.",
+      "passage": "fs-id1986334",
+      "quote": "S phase: second, or synthesis, stage of interphase during which DNA replication occurs",
+      "fields": {
+        "subject": "S phase",
+        "property": "DNA replication occurs"
+      }
+    },
+    {
+      "id": "sister-chromatids-definition",
+      "concept": "interphase",
+      "kind": "definition",
+      "statement": "Sister chromatids are the identical pair of DNA molecules made in S phase, joined at the centromere.",
+      "passage": "fs-id1798381",
+      "quote": "the formation of identical pairs of DNA molecules—sister chromatids—that are firmly attached at the centromeric region",
+      "fields": {
+        "term": "sister chromatids",
+        "meaning": "identical pairs of DNA molecules"
+      }
+    },
+    {
+      "id": "g2-prepares",
+      "concept": "interphase",
+      "kind": "property",
+      "statement": "In G₂ the cell restores its energy and makes the proteins needed to move chromosomes.",
+      "passage": "fs-id1760961",
+      "quote": "In the G₂ phase, the cell replenishes its energy stores and synthesizes proteins necessary for chromosome manipulation and movement",
+      "fields": {
+        "subject": "G₂ phase",
+        "property": "replenishes its energy stores"
+      }
+    },
+    {
+      "id": "mitosis-order",
+      "concept": "mitosis-stages",
+      "kind": "ordering",
+      "statement": "Mitosis runs prophase, prometaphase, metaphase, anaphase, then telophase.",
+      "passage": "fs-id2762821",
+      "quote": "Karyokinesis, also known as mitosis, is divided into a series of phases—prophase, prometaphase, metaphase, anaphase, and telophase",
+      "fields": {
+        "sequence": "mitosis",
+        "items": [
+          "prophase",
+          "prometaphase",
+          "metaphase",
+          "anaphase",
+          "telophase"
+        ]
+      }
+    },
+    {
+      "id": "five-phases-of-mitosis",
+      "concept": "mitosis-stages",
+      "kind": "quantity",
+      "statement": "Mitosis has five phases.",
+      "passage": "fig-ch10_02_02real",
+      "quote": "Although there are 5 phases in mitosis",
+      "fields": {
+        "subject": "phases in mitosis",
+        "value": 5
+      }
+    },
+    {
+      "id": "prophase-first",
+      "concept": "mitosis-stages",
+      "kind": "sequence",
+      "statement": "Prophase is the first stage of mitosis.",
+      "passage": "fig-ch10_02_02real",
+      "quote": "Prophase is the first stage in mitosis",
+      "fields": {
+        "sequence": "mitosis",
+        "item": "Prophase",
+        "position": 1
+      }
+    },
+    {
+      "id": "karyokinesis-definition",
+      "concept": "mitosis-stages",
+      "kind": "definition",
+      "statement": "Karyokinesis is the division of the nucleus in mitosis.",
+      "passage": "fs-id2962755",
+      "quote": "karyokinesis: mitotic nuclear division",
+      "fields": {
+        "term": "karyokinesis",
+        "meaning": "mitotic nuclear division"
+      }
+    },
+    {
+      "id": "prophase-definition",
+      "concept": "mitosis-stages",
+      "kind": "definition",
+      "statement": "In prophase, chromosomes condense and the spindle begins to form.",
+      "passage": "fs-id2084903",
+      "quote": "prophase: stage of mitosis during which chromosomes condense and the mitotic spindle begins to form",
+      "fields": {
+        "term": "prophase",
+        "meaning": "chromosomes condense and the mitotic spindle begins to form"
+      }
+    },
+    {
+      "id": "prometaphase-definition",
+      "concept": "mitosis-stages",
+      "kind": "definition",
+      "statement": "In prometaphase, the nuclear membrane breaks down and spindle fibers attach to kinetochores.",
+      "passage": "fs-id1454068",
+      "quote": "prometaphase: stage of mitosis during which the nuclear membrane breaks down and mitotic spindle fibers attach to kinetochores",
+      "fields": {
+        "term": "prometaphase",
+        "meaning": "nuclear membrane breaks down and mitotic spindle fibers attach to kinetochores"
+      }
+    },
+    {
+      "id": "metaphase-definition",
+      "concept": "mitosis-stages",
+      "kind": "definition",
+      "statement": "In metaphase, chromosomes line up at the metaphase plate.",
+      "passage": "fs-id2929890",
+      "quote": "metaphase: stage of mitosis during which chromosomes are aligned at the metaphase plate",
+      "fields": {
+        "term": "metaphase",
+        "meaning": "chromosomes are aligned at the metaphase plate"
+      }
+    },
+    {
+      "id": "anaphase-definition",
+      "concept": "mitosis-stages",
+      "kind": "definition",
+      "statement": "In anaphase, sister chromatids separate.",
+      "passage": "fs-id1428966",
+      "quote": "anaphase: stage of mitosis during which sister chromatids are separated from each other",
+      "fields": {
+        "term": "anaphase",
+        "meaning": "sister chromatids are separated from each other"
+      }
+    },
+    {
+      "id": "telophase-definition",
+      "concept": "mitosis-stages",
+      "kind": "definition",
+      "statement": "In telophase, chromosomes reach the poles, decondense, and get new nuclear envelopes.",
+      "passage": "fs-id1291341",
+      "quote": "telophase: stage of mitosis during which chromosomes arrive at opposite poles, decondense, and are surrounded by a new nuclear envelope",
+      "fields": {
+        "term": "telophase",
+        "meaning": "chromosomes arrive at opposite poles, decondense, and are surrounded by a new nuclear envelope"
+      }
+    },
+    {
+      "id": "chromatids-visible-in-prophase",
+      "concept": "mitosis-stages",
+      "kind": "property",
+      "statement": "In prophase, the coiling chromatids become visible under a light microscope.",
+      "passage": "fs-id1694835",
+      "quote": "The sister chromatids begin to coil more tightly with the aid of condensin proteins and now become visible under a light microscope",
+      "fields": {
+        "subject": "sister chromatids",
+        "property": "visible under a light microscope"
+      }
+    },
+    {
+      "id": "metaphase-maximally-condensed",
+      "concept": "mitosis-stages",
+      "kind": "property",
+      "statement": "Chromosomes are most condensed in metaphase, while the chromatids are still held together.",
+      "passage": "fs-id1415542",
+      "quote": "Metaphase (the “change phase”): All the chromosomes are aligned in a plane called the metaphase plate, or the equatorial plane, roughly midway between the two poles of the cell. The sister chromatids are still tightly attached to each other by cohesin proteins. At this time, the chromosomes are maximally condensed",
+      "fields": {
+        "subject": "Metaphase",
+        "property": "the chromosomes are maximally condensed"
+      }
+    },
+    {
+      "id": "anaphase-separates-chromatids",
+      "concept": "mitosis-stages",
+      "kind": "property",
+      "statement": "In anaphase, cohesin breaks down and sister chromatids separate at the centromere.",
+      "passage": "fs-id2046795",
+      "quote": "Anaphase (“upward phase”): The cohesin proteins degrade, and the sister chromatids separate at the centromere",
+      "fields": {
+        "subject": "Anaphase",
+        "property": "the sister chromatids separate at the centromere"
+      }
+    },
+    {
+      "id": "kinetochore-definition",
+      "concept": "mitosis-stages",
+      "kind": "definition",
+      "statement": "A kinetochore is the protein structure at each chromatid's centromere that binds spindle microtubules.",
+      "passage": "fs-id1104425",
+      "quote": "kinetochore: protein structure associated with the centromere of each sister chromatid that attracts and binds spindle microtubules during prometaphase",
+      "fields": {
+        "term": "kinetochore",
+        "meaning": "protein structure associated with the centromere of each sister chromatid"
+      }
+    },
+    {
+      "id": "metaphase-plate-definition",
+      "concept": "mitosis-stages",
+      "kind": "definition",
+      "statement": "The metaphase plate is the plane midway between the poles where chromosomes line up.",
+      "passage": "fs-id1262220",
+      "quote": "metaphase plate: equatorial plane midway between the two poles of a cell where the chromosomes align during metaphase",
+      "fields": {
+        "term": "metaphase plate",
+        "meaning": "equatorial plane midway between the two poles of a cell"
+      }
+    },
+    {
+      "id": "mitotic-spindle-definition",
+      "concept": "mitotic-spindle",
+      "kind": "definition",
+      "statement": "The mitotic spindle is the microtubule apparatus that moves chromosomes during mitosis.",
+      "passage": "fs-id2645938",
+      "quote": "mitotic spindle: apparatus composed of microtubules that orchestrates the movement of chromosomes during mitosis",
+      "fields": {
+        "term": "mitotic spindle",
+        "meaning": "apparatus composed of microtubules"
+      }
+    },
+    {
+      "id": "centrosome-duplicated-in-s",
+      "concept": "mitotic-spindle",
+      "kind": "property",
+      "statement": "The centrosome is copied in S phase.",
+      "passage": "fs-id1798381",
+      "quote": "The centrosome is also duplicated during the S phase",
+      "fields": {
+        "subject": "centrosome",
+        "property": "duplicated during the S phase"
+      }
+    },
+    {
+      "id": "centrosomes-make-spindle",
+      "concept": "mitotic-spindle",
+      "kind": "function",
+      "statement": "The two centrosomes give rise to the mitotic spindle.",
+      "passage": "fs-id1798381",
+      "quote": "The two centrosomes will give rise to the mitotic spindle",
+      "fields": {
+        "structure": "centrosomes",
+        "function": "give rise to the mitotic spindle"
+      }
+    },
+    {
+      "id": "no-centrioles-in-plants",
+      "concept": "mitotic-spindle",
+      "kind": "property",
+      "statement": "Plants and most fungi have no centrioles in their centrosomes.",
+      "passage": "fs-id1798381",
+      "quote": "centrioles are not present in the centrosomes of other eukaryotic organisms, such as plants and most fungi",
+      "fields": {
+        "subject": "centrioles",
+        "property": "not present in the centrosomes of other eukaryotic organisms"
+      }
+    },
+    {
+      "id": "cytokinesis-definition",
+      "concept": "cytokinesis",
+      "kind": "definition",
+      "statement": "Cytokinesis divides the cytoplasm after mitosis, forming two daughter cells.",
+      "passage": "fs-id1812272",
+      "quote": "cytokinesis: division of the cytoplasm following mitosis that forms two daughter cells",
+      "fields": {
+        "term": "cytokinesis",
+        "meaning": "division of the cytoplasm following mitosis"
+      }
+    },
+    {
+      "id": "cytokinesis-is-final",
+      "concept": "cytokinesis",
+      "kind": "property",
+      "statement": "Cytokinesis is the final stage of cell division.",
+      "passage": "fs-id1519661",
+      "quote": "The final stage of the cell division process, and sometimes viewed as the final stage of the mitotic phase, is cytokinesis",
+      "fields": {
+        "subject": "cytokinesis",
+        "property": "final stage of the cell division process"
+      }
+    },
+    {
+      "id": "cytokinesis-may-not-follow",
+      "concept": "cytokinesis",
+      "kind": "property",
+      "statement": "Cytokinesis is a separate phase that does not always follow mitosis.",
+      "passage": "fs-id2022386",
+      "quote": "cytokinesis can also be viewed as a separate phase, which may or may not take place following mitosis",
+      "fields": {
+        "subject": "cytokinesis",
+        "property": "may or may not take place following mitosis"
+      }
+    },
+    {
+      "id": "multinucleate-without-cytokinesis",
+      "concept": "cytokinesis",
+      "kind": "cause_effect",
+      "statement": "Without cytokinesis, mitosis produces cells with multiple nuclei.",
+      "passage": "fs-id1428511",
+      "quote": "interphase and mitosis (karyokinesis) may take place without cytokinesis, in which case cells with multiple nuclei (multinucleate cells) are produced",
+      "fields": {
+        "cause": "without cytokinesis",
+        "effect": "cells with multiple nuclei"
+      }
+    },
+    {
+      "id": "animal-vs-plant-cytokinesis",
+      "concept": "cytokinesis",
+      "kind": "comparison",
+      "statement": "Animal cells divide with an actin ring; plant cells form a cell plate.",
+      "passage": "fs-id1519661",
+      "quote": "the cytoplasmic components of the daughter cells are separated either by an actin ring (animal cells) or by cell plate formation (plant cells)",
+      "fields": {
+        "subject": "animal cells",
+        "other": "plant cells",
+        "difference": "actin ring"
+      }
+    },
+    {
+      "id": "cleavage-furrow-in-animals",
+      "concept": "cytokinesis",
+      "kind": "classification",
+      "statement": "The cleavage furrow forms in animal cells.",
+      "passage": "fs-id1519627",
+      "quote": "cleavage furrow: constriction formed by an actin ring during cytokinesis in animal cells that leads to cytoplasmic division",
+      "fields": {
+        "item": "cleavage furrow",
+        "category": "animal cells"
+      }
+    },
+    {
+      "id": "cell-plate-in-plants",
+      "concept": "cytokinesis",
+      "kind": "classification",
+      "statement": "The cell plate forms in plant cells.",
+      "passage": "fs-id1791551",
+      "quote": "cell plate: structure formed during plant cell cytokinesis by Golgi vesicles",
+      "fields": {
+        "item": "cell plate",
+        "category": "plant cell"
+      }
+    },
+    {
+      "id": "animal-cytokinesis-starts-in-anaphase",
+      "concept": "cytokinesis",
+      "kind": "property",
+      "statement": "In animal cells, cytokinesis usually starts in late anaphase.",
+      "passage": "fs-id2199309",
+      "quote": "In animal cells, cytokinesis typically starts during late anaphase",
+      "fields": {
+        "subject": "cytokinesis",
+        "property": "starts during late anaphase"
+      }
+    },
+    {
+      "id": "plant-cells-need-new-wall",
+      "concept": "cytokinesis",
+      "kind": "property",
+      "statement": "Plant cells must build a new cell wall between the daughter cells.",
+      "passage": "fs-id1466552",
+      "quote": "In plant cells, a new cell wall must form between the daughter cells",
+      "fields": {
+        "subject": "plant cells",
+        "property": "a new cell wall must form between the daughter cells"
+      }
+    },
+    {
+      "id": "g0-definition",
+      "concept": "g0-phase",
+      "kind": "definition",
+      "statement": "A cell in G₀ is not preparing to divide; G₀ is not the same as G₁.",
+      "passage": "fs-id1250798",
+      "quote": "G₀ phase: distinct from the G₁ phase of interphase; a cell in G₀ is not preparing to divide",
+      "fields": {
+        "term": "G₀ phase",
+        "meaning": "not preparing to divide"
+      }
+    },
+    {
+      "id": "quiescent-definition",
+      "concept": "g0-phase",
+      "kind": "definition",
+      "statement": "A quiescent cell carries out normal functions but is not preparing to divide.",
+      "passage": "fs-id2065754",
+      "quote": "quiescent: refers to a cell that is performing normal cell functions and has not initiated preparations for cell division",
+      "fields": {
+        "term": "quiescent",
+        "meaning": "has not initiated preparations for cell division"
+      }
+    },
+    {
+      "id": "g0-exits-cycle",
+      "concept": "g0-phase",
+      "kind": "property",
+      "statement": "G₀ is a quiescent stage entered when cells exit the cell cycle.",
+      "passage": "fs-id2168285",
+      "quote": "The cell is in a quiescent (inactive) stage that occurs when cells exit the cell cycle",
+      "fields": {
+        "subject": "quiescent (inactive) stage",
+        "property": "cells exit the cell cycle"
+      }
+    },
+    {
+      "id": "g0-temporary-by-conditions",
+      "concept": "g0-phase",
+      "kind": "cause_effect",
+      "statement": "Some cells enter G₀ for a while because of conditions such as nutrient supply.",
+      "passage": "fs-id2168285",
+      "quote": "Some cells enter G₀ temporarily due to environmental conditions such as availability of nutrients",
+      "fields": {
+        "cause": "availability of nutrients",
+        "effect": "enter G₀ temporarily"
+      }
+    },
+    {
+      "id": "g0-permanent-cells",
+      "concept": "g0-phase",
+      "kind": "example",
+      "statement": "Mature cardiac muscle and nerve cells stay in G₀ permanently.",
+      "passage": "fs-id2168285",
+      "quote": "Other cells that never or rarely divide, such as mature cardiac muscle and nerve cells, remain in G₀ permanently",
+      "fields": {
+        "example": "mature cardiac muscle and nerve cells",
+        "of": "G₀"
+      }
+    },
+    {
+      "id": "count-100-cells",
+      "concept": "stage-timing",
+      "kind": "quantity",
+      "statement": "Counting 100 cells by stage estimates how long each stage takes.",
+      "passage": "fs-id1426300",
+      "quote": "If 100 cells are examined, the number of cells in each identifiable cell-cycle stage will give an estimate of the time it takes for the cell to complete that stage",
+      "fields": {
+        "subject": "cells",
+        "value": 100
+      }
+    },
+    {
+      "id": "multiply-by-24-hours",
+      "concept": "stage-timing",
+      "kind": "quantity",
+      "statement": "A stage's share of cells times 24 hours estimates its length.",
+      "passage": "fs-id2682614",
+      "quote": "multiply the percent (recorded as a decimal) by 24 hours",
+      "fields": {
+        "subject": "percent",
+        "value": 24,
+        "unit": "hours"
+      }
+    },
+    {
+      "id": "most-cells-in-interphase",
+      "concept": "stage-timing",
+      "kind": "property",
+      "statement": "Most cells on the slide are in interphase, not mitosis.",
+      "passage": "fs-id1720501",
+      "quote": "most of the cells are not undergoing mitosis but are in the interphase period of the cell cycle",
+      "fields": {
+        "subject": "most of the cells",
+        "property": "in the interphase period"
+      }
+    },
+    {
+      "id": "larger-samples-more-accurate",
+      "concept": "stage-timing",
+      "kind": "cause_effect",
+      "statement": "Counting more cells gives more accurate estimates.",
+      "passage": "fs-id1720501",
+      "quote": "The larger the sample size (total number of cells counted), the more accurate the results",
+      "fields": {
+        "cause": "larger the sample size",
+        "effect": "more accurate the results"
+      }
+    }
+  ]
+}

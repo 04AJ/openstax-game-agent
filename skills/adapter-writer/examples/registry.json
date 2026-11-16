@@ -1,0 +1,22 @@
+{
+  "kind": "adapter-registry",
+  "schema_version": "0.1",
+  "book": "bio2e",
+  "adapters": [
+    {
+      "name": "two_gene_cross",
+      "file": "two_gene_cross.py",
+      "description": "A cross of two parents for two genes that sort independently, with each dominance class's phenotype given (so one gene can mask the other). Returns genotype and phenotype probabilities, the phenotype ratio, and each parent's gametes.",
+      "asks": ["phenotype_ratio", "phenotype_probability", "genotype_probability", "gametes"],
+      "inputs": ["parent1", "parent2", "phenotypes"],
+      "sample_field": "genotypes",
+      "used_by": [
+        { "concept_map": "skills/adapter-writer/examples/bio2e-12-3.concepts.json", "concept": "independent-assortment" },
+        { "concept_map": "skills/adapter-writer/examples/bio2e-12-3.concepts.json", "concept": "epistasis" }
+      ],
+      "generated": true,
+      "approved": false,
+      "notes": "A worked example of the adapter-writer's output. The pipeline keeps a book's real registry at packs/adapters/<book>/registry.json."
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "kind": "game-design",
+  "schema_version": "0.2",
+  "platform": "web",
+  "audience": "introductory college biology students",
+  "minutes": 15,
+  "id": "cross-planner",
+  "title": "Cross Planner",
+  "concept_map": "packs/concepts/bio2e-12-2.concepts.json",
+  "objective": "Predict the offspring phenotype ratio of a single-gene cross from the parents' genotypes and the inheritance pattern.",
+  "transfer_task": "Given two parents of an unfamiliar trait and its pattern, predict the offspring ratio before seeing any offspring.",
+  "mechanic": {
+    "card": "genotype",
+    "summary": "Plan a cross: pick two parents, predict the offspring ratio, then see a litter sampled from the exact ratio.",
+    "why_it_fits": "Alleles are the pieces, the Punnett square is the rule, choosing parents and predicting is the decision, and a correct prediction on a fresh pair unlocks the next pattern."
+  },
+  "alternatives": [
+    {
+      "card": "set",
+      "reason": "Classifying phenotypes doesn't require predicting a cross."
+    }
+  ],
+  "scores": {
+    "structural_fit": 2,
+    "reasoning_necessity": 2,
+    "scientific_fidelity": 2,
+    "simplicity": 1,
+    "extension": 1
+  },
+  "bypass_audit": [
+    {
+      "shortcut": "Copying the litter's ratio as the prediction",
+      "repair": "Grade the prediction before the litter is drawn."
+    },
+    {
+      "shortcut": "Guessing until right",
+      "repair": "Unlock only on a fresh pair, answered right the first time."
+    }
+  ],
+  "levels": [
+    {
+      "id": "dominance",
+      "title": "Dominant and recessive",
+      "concept": "monohybrid-cross",
+      "task": "Predict the phenotype ratio of a monohybrid cross.",
+      "answer": {
+        "adapter": "monohybrid_cross",
+        "asks": [
+          "phenotype_ratio"
+        ]
+      },
+      "randomness": "The litter is sampled from the exact ratio, after grading.",
+      "mastery_evidence": "Predicts the ratio of a new pair of parents correctly.",
+      "retry_feedback": "Show the Punnett square for the cross.",
+      "transfer_variant": "A cross of two heterozygotes for a new trait.",
+      "minutes": 5
+    },
+    {
+      "id": "in-between",
+      "title": "In-between phenotypes",
+      "concept": "incomplete-dominance",
+      "prerequisites": [
+        "dominance"
+      ],
+      "task": "Predict the ratio when the heterozygote looks different.",
+      "answer": {
+        "adapter": "incomplete_dominance",
+        "asks": [
+          "phenotype_ratio"
+        ]
+      },
+      "mastery_evidence": "Predicts a new incomplete-dominance cross correctly.",
+      "retry_feedback": "Point out the heterozygote's own phenotype.",
+      "transfer_variant": "A heterozygote crossed with a homozygote.",
+      "minutes": 5
+    },
+    {
+      "id": "hidden-genotype",
+      "title": "Hidden genotypes",
+      "concept": "test-cross",
+      "prerequisites": [
+        "dominance"
+      ],
+      "task": "Choose the cross that reveals an unknown parent's genotype.",
+      "answer": {
+        "adapter": "test_cross",
+        "asks": [
+          "test_cross_inference"
+        ]
+      },
+      "mastery_evidence": "Infers the unknown genotype from a new test-cross result.",
+      "retry_feedback": "Compare the two possible outcomes.",
+      "transfer_variant": "An unknown parent of a new trait.",
+      "minutes": 5
+    }
+  ],
+  "limits": "One gene at a time; no linkage or interacting genes."
+}

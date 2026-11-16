@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openstax-game-agent/schema/game-design.schema.json",
+  "title": "Game design",
+  "description": "What the concept-game-mapper chose for a section and why: one learning objective and its transfer task, a mechanic from its game pool (or one the game-idea-scout found), the fit scores, the shortcut audit, and a short progression of levels, each with its mastery evidence. Fields follow skills/concept-game-mapper/references/design-contract.md. Every level's concept and answer (an adapter or facts) must come from the section's concept map; core/pipeline/design.py turns the design into the engine brief the engine generator builds to. There is no field for misconceptions.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind", "schema_version", "id", "title", "objective", "transfer_task", "minutes", "mechanic", "scores", "bypass_audit", "levels"],
+  "properties": {
+    "kind": { "const": "game-design" },
+    "schema_version": { "const": "0.2" },
+    "id": { "$ref": "#/$defs/slug" },
+    "title": { "type": "string", "minLength": 1 },
+    "platform": { "const": "web", "description": "Every game here is a web game; the field is kept for designs made elsewhere." },
+    "concept_map": { "type": "string", "description": "Optional: repo-relative path to the concept map, for validating the design as a file." },
+    "objective": { "type": "string", "minLength": 1, "description": "One observable learning objective." },
+    "transfer_task": { "type": "string", "minLength": 1, "description": "What the learner should do on an unfamiliar example after playing." },
+    "audience": { "type": "string" },
+    "minutes": { "type": "number", "exclusiveMinimum": 0, "description": "Estimated total play time: a design estimate, not a measurement." },
+    "mechanic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["card", "summary", "why_it_fits"],
+      "properties": {
+        "card": { "type": "string", "description": "Card id from skills/concept-game-mapper/references/game-pool.json, or one the scout returned." },
+        "summary": { "type": "string", "description": "The one interaction kept across levels, in plain terms." },
+        "why_it_fits": { "type": "string", "description": "The concept -> object, relationship -> rule, reasoning -> decision, evidence -> progression mapping." }
+      }
+    },
+    "alternatives": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["card", "reason"],
+        "properties": { "card": { "type": "string" }, "reason": { "type": "string" } }
+      }
+    },
+    "scores": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["structural_fit", "reasoning_necessity", "scientific_fidelity", "simplicity", "extension"],
+      "properties": {
+        "structural_fit": { "$ref": "#/$defs/score" },
+        "reasoning_necessity": { "$ref": "#/$defs/score" },
+        "scientific_fidelity": { "$ref": "#/$defs/score" },
+        "simplicity": { "$ref": "#/$defs/score" },
+        "extension": { "$ref": "#/$defs/score" }
+      }
+    },
+    "bypass_audit": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["shortcut", "repair"],
+        "properties": { "shortcut": { "type": "string" }, "repair": { "type": "string" } }
+      }
+    },
+    "levels": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/level" } },
+    "limits": { "type": "string", "description": "What the design's model deliberately leaves out." },
+    "edits": {
+      "type": "array",
+      "description": "Changes a person made after generation, so reports can separate generated from edited content.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["by", "date", "change"],
+        "properties": { "by": { "type": "string" }, "date": { "type": "string" }, "change": { "type": "string" } }
+      }
+    }
+  },
+  "$defs": {
+    "slug": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "score": { "type": "integer", "minimum": 0, "maximum": 2 },
+    "level": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "concept", "task", "answer", "mastery_evidence", "retry_feedback", "transfer_variant", "minutes"],
+      "properties": {
+        "id": { "$ref": "#/$defs/slug" },
+        "title": { "type": "string" },
+        "concept": { "type": "string", "description": "Concept id in the concept map." },
+        "prerequisites": { "type": "array", "items": { "$ref": "#/$defs/slug" }, "uniqueItems": true, "description": "Earlier levels." },
+        "task": { "type": "string" },
+        "answer": {
+          "description": "Where this level's answers come from: the concept's calculator (adapter), or some of its facts.",
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["adapter"],
+              "properties": {
+                "adapter": { "type": "string" },
+                "asks": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+                "examples": { "type": "array", "items": { "type": "object" }, "description": "Calculator inputs the level uses." }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["facts"],
+              "properties": { "facts": { "type": "array", "minItems": 1, "items": { "type": "string" }, "uniqueItems": true } }
+            }
+          ]
+        },
+        "randomness": { "type": "string", "description": "Where and why chance is part of this level (sampled outcomes, or game chance). Omit it for a level with no chance." },
+        "mastery_evidence": { "type": "string", "description": "What the student must do, on a fresh case, to unlock the next level." },
+        "retry_feedback": { "type": "string" },
+        "transfer_variant": { "type": "string" },
+        "reasoning": { "enum": ["none", "end", "each"], "description": "When the level asks for claim-evidence-reasoning (if the instructor's settings turn CER on): none (no CER), end (one CER on the level's last question, looking back at the level), or each (on every question). Early, easy levels use none or end; later, harder levels use each. Missing means each." },
+        "minutes": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    }
+  }
+}

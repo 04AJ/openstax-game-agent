@@ -1,0 +1,94 @@
+{
+  "schema_version": "0.1",
+  "game": "cycle-sprint",
+  "pack_id": "cycle-sprint/bio2e-10-2",
+  "title": "Cycle Sprint: The Cell Cycle",
+  "section": "10.2",
+  "concepts": "concepts.json",
+  "source": {
+    "extract": "extract.json",
+    "commit": "89c14e6d065606fdbe1e696ce2e8d9612a080147"
+  },
+  "license": {
+    "name": "CC BY-NC-SA 4.0",
+    "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "attribution": "Derived from Biology 2e by Mary Ann Clark, Matthew Douglas, and Jung Choi, OpenStax. Access for free at https://openstax.org/books/biology-2e. Licensed under CC BY-NC-SA 4.0; this pack is non-commercial and shared under the same license."
+  },
+  "track": [
+    {
+      "id": "interphase-fill",
+      "ask": "fill",
+      "fact": "interphase-grows-and-replicates",
+      "field": "subject"
+    },
+    {
+      "id": "cycle-order",
+      "ask": "order",
+      "fact": "cell-cycle-order"
+    },
+    {
+      "id": "g1-fill",
+      "ask": "fill",
+      "fact": "g1-first",
+      "field": "item"
+    },
+    {
+      "id": "interphase-order",
+      "ask": "order",
+      "fact": "interphase-order"
+    },
+    {
+      "id": "prophase-choose",
+      "ask": "choose",
+      "fact": "prophase-definition"
+    },
+    {
+      "id": "metaphase-choose",
+      "ask": "choose",
+      "fact": "metaphase-definition"
+    },
+    {
+      "id": "stages-match",
+      "ask": "match",
+      "facts": [
+        "prometaphase-definition",
+        "anaphase-definition",
+        "telophase-definition"
+      ]
+    },
+    {
+      "id": "spindle-match",
+      "ask": "match",
+      "facts": [
+        "kinetochore-definition",
+        "metaphase-plate-definition",
+        "mitotic-spindle-definition"
+      ]
+    },
+    {
+      "id": "mitosis-order",
+      "ask": "order",
+      "fact": "mitosis-order"
+    },
+    {
+      "id": "furrow-choose",
+      "ask": "choose",
+      "fact": "cleavage-furrow-in-animals"
+    },
+    {
+      "id": "cell-plate-fill",
+      "ask": "fill",
+      "fact": "cell-plate-in-plants",
+      "field": "category"
+    },
+    {
+      "id": "g0-match",
+      "ask": "match",
+      "facts": [
+        "g0-definition",
+        "quiescent-definition",
+        "cytokinesis-definition"
+      ]
+    }
+  ]
+}

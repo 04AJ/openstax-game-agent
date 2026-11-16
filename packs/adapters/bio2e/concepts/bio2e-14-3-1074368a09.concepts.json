@@ -1,0 +1,728 @@
+{
+  "schema_version": "0.3",
+  "section": {
+    "number": "14.3",
+    "title": "Basics of DNA Replication"
+  },
+  "source": {
+    "extract": "extract.json",
+    "commit": "5ae2f953cfe924469a6618578a00b3160439fc43"
+  },
+  "license": {
+    "name": "CC BY-NC-SA 4.0",
+    "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "attribution": "Derived from Biology 2e by Mary Ann Clark, Matthew Douglas, and Jung Choi, OpenStax. Access for free at https://openstax.org/books/biology-2e. Licensed under CC BY-NC-SA 4.0; this concept map is non-commercial and shared under the same license."
+  },
+  "learning_objectives": [
+    "Explain how the structure of DNA reveals the replication process",
+    "Describe the Meselson and Stahl experiments"
+  ],
+  "out_of_scope": {
+    "topics": [
+      "Chargaff's rules and base percentages (14.1)",
+      "replication enzymes and the replication fork in prokaryotes and eukaryotes (14.4)",
+      "telomeres and telomerase (14.5)",
+      "DNA repair and mutations (14.6)"
+    ],
+    "terms": [
+      "chargaff*",
+      "helicase*",
+      "primase*",
+      "primer*",
+      "dna polymerase*",
+      "ligase*",
+      "topoisomerase*",
+      "okazaki*",
+      "leading strand*",
+      "lagging strand*",
+      "replication fork*",
+      "origin of replication",
+      "telomer*",
+      "dna repair",
+      "mismatch repair",
+      "proofreading",
+      "mutation*"
+    ]
+  },
+  "concepts": [
+    {
+      "id": "dna-replication",
+      "name": "DNA replication from the double helix",
+      "summary": "The double-helix structure hints at how DNA copies itself: the two strands separate, and each strand is a template for a new strand, so each daughter cell gets a copy of each DNA molecule.",
+      "objectives": [
+        0
+      ],
+      "passages": [
+        "fs-id2265995",
+        "fs-id2854117",
+        "fs-id2682756",
+        "fs-id2171177"
+      ],
+      "primary_passage": "fs-id2854117",
+      "prerequisites": []
+    },
+    {
+      "id": "complementary-strands",
+      "name": "Complementary strands",
+      "summary": "Because bases pair specifically, the sequence of one DNA strand can be predicted from the other, and each new strand is complementary to its parental strand. A strand written 5′ to 3′ has its complement written 3′ to 5′.",
+      "objectives": [
+        0
+      ],
+      "passages": [
+        "fs-id2265995",
+        "fs-id2854117",
+        "fs-id2300016"
+      ],
+      "primary_passage": "fs-id2265995",
+      "prerequisites": [
+        "dna-replication"
+      ],
+      "needs_adapter": "complementary_strand",
+      "textbook_checks": [
+        {
+          "passage": "fs-id2300016",
+          "sequence": "AATGCTAC",
+          "direction": "5'-3'",
+          "expect": {
+            "complement.sequence": "TTACGATG",
+            "complement.direction": "3'-5'",
+            "complement.written": "3'-TTACGATG-5'"
+          }
+        }
+      ]
+    },
+    {
+      "id": "replication-models",
+      "name": "Three models of DNA replication",
+      "summary": "Three models were proposed: in conservative replication the parental DNA stays together; in semi-conservative replication each copy has one old and one new strand; in the dispersive model both copies mix old and new segments.",
+      "objectives": [
+        0,
+        1
+      ],
+      "passages": [
+        "fs-id2265995",
+        "fig-ch14_03_01",
+        "fs-id1685167",
+        "fs-id2682756",
+        "eip-917"
+      ],
+      "primary_passage": "fs-id1685167",
+      "prerequisites": [
+        "dna-replication"
+      ]
+    },
+    {
+      "id": "meselson-stahl",
+      "name": "The Meselson and Stahl experiment",
+      "summary": "Meselson and Stahl grew E. coli in heavy nitrogen (15N), moved it to 14N, and spun the DNA in a density gradient. One intermediate band after one generation, then intermediate and 14N bands after two, showed that replication is semi-conservative.",
+      "objectives": [
+        1
+      ],
+      "passages": [
+        "fs-id2216817",
+        "fig-ch14_03_02",
+        "fs-id2589720",
+        "fs-id2682756",
+        "fs-id2956539",
+        "fs-id1958775",
+        "eip-281"
+      ],
+      "primary_passage": "fs-id2589720",
+      "prerequisites": [
+        "replication-models"
+      ],
+      "needs_adapter": "replication_bands",
+      "textbook_checks": [
+        {
+          "passage": "fig-ch14_03_02",
+          "model": "semi-conservative",
+          "grown_in": "15N",
+          "moved_to": "14N",
+          "rounds": 1,
+          "expect": {
+            "band_count": 1,
+            "bands.intermediate": true,
+            "percent_14N_in_dna": 50
+          }
+        },
+        {
+          "passage": "fs-id2589720",
+          "model": "semi-conservative",
+          "grown_in": "15N",
+          "moved_to": "14N",
+          "rounds": 1,
+          "expect": {
+            "band_count": 1,
+            "bands.15N": false,
+            "bands.intermediate": true,
+            "bands.14N": false,
+            "dna_percent.intermediate": 100
+          }
+        },
+        {
+          "passage": "fs-id2589720",
+          "model": "semi-conservative",
+          "grown_in": "15N",
+          "moved_to": "14N",
+          "rounds": 2,
+          "expect": {
+            "band_count": 2,
+            "bands.15N": false,
+            "bands.intermediate": true,
+            "bands.14N": true
+          }
+        },
+        {
+          "passage": "fs-id2589720",
+          "model": "dispersive",
+          "grown_in": "15N",
+          "moved_to": "14N",
+          "rounds": 1,
+          "expect": {
+            "band_count": 1,
+            "bands.intermediate": true
+          }
+        },
+        {
+          "passage": "eip-281",
+          "model": "conservative",
+          "grown_in": "15N",
+          "moved_to": "14N",
+          "rounds": 2,
+          "expect": {
+            "band_count": 2,
+            "bands.15N": true,
+            "bands.14N": true,
+            "dna_percent.15N": 25,
+            "dna_percent.14N": 75
+          }
+        }
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "id": "double-helix-hint",
+      "concept": "dna-replication",
+      "kind": "cause_effect",
+      "statement": "The structure of the double helix hinted at how DNA copies itself.",
+      "passage": "fs-id2265995",
+      "quote": "The elucidation of the structure of the double helix provided a hint as to how DNA divides and makes copies of itself.",
+      "fields": {
+        "cause": "the structure of the double helix",
+        "effect": "a hint as to how DNA divides and makes copies of itself"
+      }
+    },
+    {
+      "id": "watson-crick-1953",
+      "concept": "dna-replication",
+      "kind": "quantity",
+      "statement": "Watson and Crick published their double-helix paper in 1953.",
+      "passage": "fs-id2265995",
+      "quote": "In their 1953 paper, Watson and Crick penned an incredible understatement",
+      "fields": {
+        "subject": "Watson and Crick",
+        "value": 1953,
+        "unit": "paper"
+      }
+    },
+    {
+      "id": "specific-pairing-copying",
+      "concept": "dna-replication",
+      "kind": "cause_effect",
+      "statement": "Watson and Crick saw that specific base pairing suggests a way to copy genetic material.",
+      "passage": "fs-id2265995",
+      "quote": "the specific pairing we have postulated immediately suggests a possible copying mechanism for the genetic material",
+      "fields": {
+        "cause": "the specific pairing",
+        "effect": "a possible copying mechanism for the genetic material"
+      }
+    },
+    {
+      "id": "predict-from-complement",
+      "concept": "complementary-strands",
+      "kind": "cause_effect",
+      "statement": "Because bases pair specifically, one strand's sequence can be predicted from its complement.",
+      "passage": "fs-id2265995",
+      "quote": "With specific base pairs, the sequence of one DNA strand can be predicted from its complement.",
+      "fields": {
+        "cause": "specific base pairs",
+        "effect": "the sequence of one DNA strand can be predicted from its complement"
+      }
+    },
+    {
+      "id": "strands-separate",
+      "concept": "dna-replication",
+      "kind": "property",
+      "statement": "In the double-helix model, the two strands separate during replication.",
+      "passage": "fs-id2265995",
+      "quote": "The double-helix model suggests that the two strands of the double helix separate during replication",
+      "fields": {
+        "subject": "the two strands of the double helix",
+        "property": "separate during replication"
+      }
+    },
+    {
+      "id": "strand-template-new-complement",
+      "concept": "complementary-strands",
+      "kind": "function",
+      "statement": "Each strand is a template for copying a new complementary strand.",
+      "passage": "fs-id2265995",
+      "quote": "each strand serves as a template from which the new complementary strand is copied",
+      "fields": {
+        "structure": "each strand",
+        "function": "a template from which the new complementary strand is copied"
+      }
+    },
+    {
+      "id": "three-models",
+      "concept": "replication-models",
+      "kind": "quantity",
+      "statement": "Three models of DNA replication were suggested.",
+      "passage": "fs-id2265995",
+      "quote": "There were three models suggested ([fig-ch14_03_01]): conservative, semi-conservative, and dispersive.",
+      "fields": {
+        "subject": "models suggested",
+        "value": 3
+      }
+    },
+    {
+      "id": "three-models-named",
+      "concept": "replication-models",
+      "kind": "classification",
+      "statement": "Semi-conservative is one of the three suggested models of DNA replication.",
+      "passage": "fs-id2265995",
+      "quote": "There were three models suggested ([fig-ch14_03_01]): conservative, semi-conservative, and dispersive.",
+      "fields": {
+        "item": "semi-conservative",
+        "category": "three models suggested"
+      }
+    },
+    {
+      "id": "figure-models-colors",
+      "concept": "replication-models",
+      "kind": "property",
+      "statement": "In the figure of the three models, blue marks newly synthesized DNA.",
+      "passage": "fig-ch14_03_01",
+      "quote": "Gray indicates the original DNA strands, and blue indicates newly synthesized DNA.",
+      "fields": {
+        "subject": "blue",
+        "property": "newly synthesized DNA"
+      }
+    },
+    {
+      "id": "conservative-definition",
+      "concept": "replication-models",
+      "kind": "definition",
+      "statement": "In conservative replication, the parental DNA stays together and the new daughter strands stay together.",
+      "passage": "fs-id1685167",
+      "quote": "In conservative replication, the parental DNA remains together, and the newly formed daughter strands are together.",
+      "fields": {
+        "term": "conservative replication",
+        "meaning": "the parental DNA remains together, and the newly formed daughter strands are together"
+      }
+    },
+    {
+      "id": "semiconservative-definition",
+      "concept": "replication-models",
+      "kind": "definition",
+      "statement": "In the semi-conservative method, each parental strand is a template for new DNA.",
+      "passage": "fs-id1685167",
+      "quote": "The semi-conservative method suggests that each of the two parental DNA strands acts as a template for new DNA to be synthesized",
+      "fields": {
+        "term": "semi-conservative method",
+        "meaning": "each of the two parental DNA strands acts as a template for new DNA to be synthesized"
+      }
+    },
+    {
+      "id": "semiconservative-old-new",
+      "concept": "replication-models",
+      "kind": "property",
+      "statement": "After semi-conservative replication, each double-stranded DNA has one old strand and one new strand.",
+      "passage": "fs-id1685167",
+      "quote": "after replication, each double-stranded DNA includes one parental or “old” strand and one “new” strand",
+      "fields": {
+        "subject": "each double-stranded DNA",
+        "property": "one parental or “old” strand and one “new” strand"
+      }
+    },
+    {
+      "id": "dispersive-definition",
+      "concept": "replication-models",
+      "kind": "definition",
+      "statement": "In the dispersive model, both DNA copies mix segments of parental and new DNA.",
+      "passage": "fs-id1685167",
+      "quote": "In the dispersive model, both copies of DNA have double-stranded segments of parental DNA and newly synthesized DNA interspersed.",
+      "fields": {
+        "term": "dispersive model",
+        "meaning": "both copies of DNA have double-stranded segments of parental DNA and newly synthesized DNA interspersed"
+      }
+    },
+    {
+      "id": "meselson-stahl-goal",
+      "concept": "meselson-stahl",
+      "kind": "property",
+      "statement": "Meselson and Stahl wanted to understand how DNA replicates.",
+      "passage": "fs-id2216817",
+      "quote": "Meselson and Stahl were interested in understanding how DNA replicates.",
+      "fields": {
+        "subject": "Meselson and Stahl",
+        "property": "interested in understanding how DNA replicates"
+      }
+    },
+    {
+      "id": "ecoli-heavy-medium",
+      "concept": "meselson-stahl",
+      "kind": "location",
+      "statement": "Meselson and Stahl grew E. coli for several generations in a medium with heavy nitrogen.",
+      "passage": "fs-id2216817",
+      "quote": "They grew E. coli for several generations in a medium containing a “heavy” isotope of nitrogen (^{15}N)",
+      "fields": {
+        "item": "E. coli",
+        "place": "a medium containing a “heavy” isotope of nitrogen"
+      }
+    },
+    {
+      "id": "heavy-nitrogen-into-dna",
+      "concept": "meselson-stahl",
+      "kind": "property",
+      "statement": "The heavy nitrogen isotope is built into nitrogenous bases and then into DNA.",
+      "passage": "fs-id2216817",
+      "quote": "a “heavy” isotope of nitrogen (^{15}N), which gets incorporated into nitrogenous bases, and eventually into the DNA",
+      "fields": {
+        "subject": "isotope of nitrogen",
+        "property": "gets incorporated into nitrogenous bases, and eventually into the DNA"
+      }
+    },
+    {
+      "id": "heavy-then-light",
+      "concept": "meselson-stahl",
+      "kind": "ordering",
+      "statement": "E. coli was grown first in heavy nitrogen (15N) and then in 14N.",
+      "passage": "fig-ch14_03_02",
+      "quote": "Meselson and Stahl experimented with E. coli grown first in heavy nitrogen (^{15}N) then in ^{14}N.",
+      "fields": {
+        "sequence": "E. coli grown",
+        "items": [
+          "heavy nitrogen",
+          "^{14}N"
+        ]
+      }
+    },
+    {
+      "id": "heavy-dna-heavier",
+      "concept": "meselson-stahl",
+      "kind": "comparison",
+      "statement": "DNA grown in 15N is heavier than DNA grown in 14N and sinks lower in cesium chloride.",
+      "passage": "fig-ch14_03_02",
+      "quote": "DNA grown in ^{15}N (red band) is heavier than DNA grown in ^{14}N (orange band), and sediments to a lower level in cesium chloride solution in an ultracentrifuge.",
+      "fields": {
+        "subject": "DNA grown in ^{15}N",
+        "other": "DNA grown in ^{14}N",
+        "difference": "heavier"
+      }
+    },
+    {
+      "id": "one-round-halfway",
+      "concept": "meselson-stahl",
+      "kind": "cause_effect",
+      "statement": "After one round of division in 14N, the DNA sits halfway between the 15N and 14N levels, so it is half 14N.",
+      "passage": "fig-ch14_03_02",
+      "quote": "after one round of cell division the DNA sediments halfway between the ^{15}N and ^{14}N levels, indicating that it now contains fifty percent ^{14}N",
+      "fields": {
+        "cause": "after one round of cell division",
+        "effect": "the DNA sediments halfway between the ^{15}N and ^{14}N levels"
+      }
+    },
+    {
+      "id": "one-round-fifty-percent",
+      "concept": "meselson-stahl",
+      "kind": "property",
+      "statement": "After one round of division in 14N, the DNA contains fifty percent 14N.",
+      "passage": "fig-ch14_03_02",
+      "quote": "after one round of cell division the DNA sediments halfway between the ^{15}N and ^{14}N levels, indicating that it now contains fifty percent ^{14}N",
+      "fields": {
+        "subject": "the DNA",
+        "property": "contains fifty percent ^{14}N"
+      }
+    },
+    {
+      "id": "later-rounds-light",
+      "concept": "meselson-stahl",
+      "kind": "property",
+      "statement": "In later cell divisions, more and more DNA contains only 14N.",
+      "passage": "fig-ch14_03_02",
+      "quote": "In subsequent cell divisions, an increasing amount of DNA contains ^{14}N only.",
+      "fields": {
+        "subject": "subsequent cell divisions",
+        "property": "an increasing amount of DNA contains ^{14}N only"
+      }
+    },
+    {
+      "id": "data-support-semiconservative",
+      "concept": "meselson-stahl",
+      "kind": "property",
+      "statement": "The band data support the semi-conservative replication model.",
+      "passage": "fig-ch14_03_02",
+      "quote": "These data support the semi-conservative replication model.",
+      "fields": {
+        "subject": "These data",
+        "property": "support the semi-conservative replication model"
+      }
+    },
+    {
+      "id": "moved-to-light",
+      "concept": "meselson-stahl",
+      "kind": "location",
+      "statement": "The E. coli culture was then moved to a medium with 14N for several generations.",
+      "passage": "fs-id2589720",
+      "quote": "The E. coli culture was then placed into medium containing ^{14}N and allowed to grow for several generations.",
+      "fields": {
+        "item": "The E. coli culture",
+        "place": "medium containing ^{14}N"
+      }
+    },
+    {
+      "id": "ultracentrifuge",
+      "concept": "meselson-stahl",
+      "kind": "property",
+      "statement": "After each of the first few generations, the DNA was isolated and spun in an ultracentrifuge.",
+      "passage": "fs-id2589720",
+      "quote": "After each of the first few generations, the cells were harvested and the DNA was isolated, then centrifuged at high speeds in an ultracentrifuge.",
+      "fields": {
+        "subject": "the DNA",
+        "property": "centrifuged at high speeds in an ultracentrifuge"
+      }
+    },
+    {
+      "id": "gradient-example",
+      "concept": "meselson-stahl",
+      "kind": "example",
+      "statement": "Cesium chloride is an example of a salt solution used for the gradient.",
+      "passage": "fs-id2589720",
+      "quote": "the DNA was loaded into a gradient (typically a solution of salt such as cesium chloride or sucrose)",
+      "fields": {
+        "example": "cesium chloride",
+        "of": "a solution of salt"
+      }
+    },
+    {
+      "id": "buoyant-density",
+      "concept": "meselson-stahl",
+      "kind": "definition",
+      "statement": "Buoyant density is the density within the gradient at which DNA floats, and it sets where the DNA forms a band.",
+      "passage": "fs-id2589720",
+      "quote": "the DNA will form a band according to its buoyant density: the density within the gradient at which it floats",
+      "fields": {
+        "term": "buoyant density",
+        "meaning": "the density within the gradient at which it floats"
+      }
+    },
+    {
+      "id": "heavy-band-lower",
+      "concept": "meselson-stahl",
+      "kind": "comparison",
+      "statement": "DNA grown in 15N forms a band at a higher density position, farther down the tube, than DNA grown in 14N.",
+      "passage": "fs-id2589720",
+      "quote": "DNA grown in ^{15}N will form a band at a higher density position (i.e., farther down the centrifuge tube) than that grown in ^{14}N.",
+      "fields": {
+        "subject": "DNA grown in ^{15}N",
+        "other": "that grown in ^{14}N",
+        "difference": "a higher density position"
+      }
+    },
+    {
+      "id": "one-generation-single-band",
+      "concept": "meselson-stahl",
+      "kind": "property",
+      "statement": "After one generation in 14N, a single band appeared at an intermediate position.",
+      "passage": "fs-id2589720",
+      "quote": "Meselson and Stahl noted that after one generation of growth in ^{14}N after they had been shifted from ^{15}N, the single band observed was intermediate in position",
+      "fields": {
+        "subject": "after one generation of growth in ^{14}N",
+        "property": "the single band observed was intermediate in position"
+      }
+    },
+    {
+      "id": "one-generation-two-models",
+      "concept": "meselson-stahl",
+      "kind": "cause_effect",
+      "statement": "The single intermediate band after one generation pointed to either semi-conservative or dispersive replication.",
+      "passage": "fs-id2589720",
+      "quote": "This suggested either a semi-conservative or dispersive mode of replication.",
+      "fields": {
+        "cause": "This",
+        "effect": "either a semi-conservative or dispersive mode of replication"
+      }
+    },
+    {
+      "id": "two-generations-two-bands",
+      "concept": "meselson-stahl",
+      "kind": "quantity",
+      "statement": "DNA from cells grown for two generations in 14N formed two bands.",
+      "passage": "fs-id2589720",
+      "quote": "The DNA harvested from cells grown for two generations in ^{14}N formed two bands",
+      "fields": {
+        "subject": "DNA harvested from cells grown for two generations",
+        "value": 2,
+        "unit": "bands"
+      }
+    },
+    {
+      "id": "two-generations-band-positions",
+      "concept": "meselson-stahl",
+      "kind": "property",
+      "statement": "After two generations, one band was intermediate and the other matched 14N DNA.",
+      "passage": "fs-id2589720",
+      "quote": "one DNA band was at the intermediate position between ^{15}N and ^{14}N, and the other corresponded to the band of ^{14}N DNA",
+      "fields": {
+        "subject": "one DNA band",
+        "property": "at the intermediate position between ^{15}N and ^{14}N"
+      }
+    },
+    {
+      "id": "only-semiconservative",
+      "concept": "meselson-stahl",
+      "kind": "cause_effect",
+      "statement": "The two-generation results could only be explained by semi-conservative replication.",
+      "passage": "fs-id2589720",
+      "quote": "These results could only be explained if DNA replicates in a semi-conservative manner.",
+      "fields": {
+        "cause": "These results",
+        "effect": "DNA replicates in a semi-conservative manner"
+      }
+    },
+    {
+      "id": "other-models-ruled-out",
+      "concept": "meselson-stahl",
+      "kind": "property",
+      "statement": "The conservative and dispersive models were ruled out.",
+      "passage": "fs-id2589720",
+      "quote": "And for this reason, therefore, the other two models were ruled out.",
+      "fields": {
+        "subject": "the other two models",
+        "property": "ruled out"
+      }
+    },
+    {
+      "id": "each-strand-template",
+      "concept": "dna-replication",
+      "kind": "function",
+      "statement": "During replication, each of the two strands of the double helix is a template for a new strand.",
+      "passage": "fs-id2854117",
+      "quote": "During DNA replication, each of the two strands that make up the double helix serves as a template from which new strands are copied.",
+      "fields": {
+        "structure": "each of the two strands",
+        "function": "a template from which new strands are copied"
+      }
+    },
+    {
+      "id": "new-strands-complementary",
+      "concept": "complementary-strands",
+      "kind": "property",
+      "statement": "New strands are complementary to the old parental strands.",
+      "passage": "fs-id2854117",
+      "quote": "The new strands will be complementary to the parental or “old” strands.",
+      "fields": {
+        "subject": "The new strands",
+        "property": "complementary to the parental or “old” strands"
+      }
+    },
+    {
+      "id": "daughter-copies-same-sequence",
+      "concept": "dna-replication",
+      "kind": "property",
+      "statement": "The two daughter DNA copies have the same sequence and are split equally between the two daughter cells.",
+      "passage": "fs-id2854117",
+      "quote": "When two daughter DNA copies are formed, they have the same sequence and are divided equally into the two daughter cells.",
+      "fields": {
+        "subject": "two daughter DNA copies",
+        "property": "have the same sequence"
+      }
+    },
+    {
+      "id": "dna-replication-definition",
+      "concept": "dna-replication",
+      "kind": "definition",
+      "statement": "DNA replication is how each daughter cell receives a copy of each DNA molecule during cell division.",
+      "passage": "fs-id2682756",
+      "quote": "During cell division, each daughter cell receives a copy of each molecule of DNA by a process known as DNA replication.",
+      "fields": {
+        "term": "DNA replication",
+        "meaning": "each daughter cell receives a copy of each molecule of DNA"
+      }
+    },
+    {
+      "id": "chromosome-one-helix",
+      "concept": "dna-replication",
+      "kind": "property",
+      "statement": "Each eukaryotic chromosome, or the single prokaryotic chromosome, is one continuous double helix.",
+      "passage": "fs-id2682756",
+      "quote": "The single chromosome of a prokaryote or each chromosome of a eukaryote consists of a single continuous double helix.",
+      "fields": {
+        "subject": "each chromosome of a eukaryote",
+        "property": "a single continuous double helix"
+      }
+    },
+    {
+      "id": "conservative-model-summary",
+      "concept": "replication-models",
+      "kind": "definition",
+      "statement": "In the conservative model, the parental DNA is kept whole and the daughter DNA is all new.",
+      "passage": "fs-id2682756",
+      "quote": "In the conservative model of replication, the parental DNA is conserved, and the daughter DNA is newly synthesized.",
+      "fields": {
+        "term": "conservative model of replication",
+        "meaning": "the parental DNA is conserved, and the daughter DNA is newly synthesized"
+      }
+    },
+    {
+      "id": "semiconservative-retains-old",
+      "concept": "replication-models",
+      "kind": "property",
+      "statement": "In the semi-conservative model, each double-stranded DNA keeps one old strand and gets one new strand.",
+      "passage": "fs-id2682756",
+      "quote": "after replication, each double-stranded DNA retains the parental or “old” strand and one “new” strand",
+      "fields": {
+        "subject": "each double-stranded DNA",
+        "property": "retains the parental or “old” strand and one “new” strand"
+      }
+    },
+    {
+      "id": "dispersive-model-summary",
+      "concept": "replication-models",
+      "kind": "property",
+      "statement": "The dispersive model said both DNA copies would have segments of parental and new DNA.",
+      "passage": "fs-id2682756",
+      "quote": "The dispersive model suggested that the two copies of the DNA would have segments of parental DNA and newly synthesized DNA.",
+      "fields": {
+        "subject": "The dispersive model",
+        "property": "segments of parental DNA and newly synthesized DNA"
+      }
+    },
+    {
+      "id": "experiment-supported-semiconservative",
+      "concept": "meselson-stahl",
+      "kind": "property",
+      "statement": "The Meselson and Stahl experiment supported the semi-conservative model.",
+      "passage": "fs-id2682756",
+      "quote": "The Meselson and Stahl experiment supported the semi-conservative model of replication",
+      "fields": {
+        "subject": "The Meselson and Stahl experiment",
+        "property": "supported the semi-conservative model of replication"
+      }
+    },
+    {
+      "id": "replicated-chromosome-strands",
+      "concept": "replication-models",
+      "kind": "property",
+      "statement": "In semi-conservative replication, a replicated chromosome has one parental strand and one new strand.",
+      "passage": "fs-id2682756",
+      "quote": "an entire replicated chromosome consists of one parental strand and one newly synthesized strand of DNA",
+      "fields": {
+        "subject": "an entire replicated chromosome",
+        "property": "one parental strand and one newly synthesized strand of DNA"
+      }
+    }
+  ]
+}

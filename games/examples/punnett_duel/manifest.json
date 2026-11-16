@@ -1,0 +1,58 @@
+{
+  "engine_id": "punnett-duel",
+  "name": "Punnett Duel",
+  "description": "Pick a cross from the table and predict how likely a phenotype is, then fill in Punnett squares in the later rounds; the rival claims crosses too and explains every one.",
+  "genre": "prediction card race",
+  "content": {
+    "fact_kinds": [],
+    "min_facts": 0,
+    "calculators": [
+      "codominance",
+      "dominant_lethal",
+      "incomplete_dominance",
+      "monohybrid_cross",
+      "multiple_alleles",
+      "recessive_lethal",
+      "x_linked"
+    ]
+  },
+  "builtin": false,
+  "entry": "engine.py",
+  "pack_schema": "pack.schema.json",
+  "example_pack": "example-pack.json",
+  "score_field": "score",
+  "ui": "ui",
+  "how_to_play": [
+    {
+      "title": "Your goal",
+      "body": "Score more points than your rival by predicting the offspring of crosses. The game lasts {rounds} rounds."
+    },
+    {
+      "title": "Your turn",
+      "body": "Up to {offered} cross cards are on the table. Pick one, choose the chance that an offspring shows the trait asked about, and click Predict. Not sure? Click Pass this round instead."
+    },
+    {
+      "title": "Punnett squares",
+      "body": "From round {square_from}, picking a cross opens its Punnett square. Click each box, choose what that offspring looks like, and click Check square."
+    },
+    {
+      "title": "Scoring",
+      "body": "A right prediction, or a square with every box right, scores +{correct_points}. A wrong one gives your rival +{wrong_points}."
+    },
+    {
+      "title": "The rival",
+      "body": "After your turn, the rival claims one of the crosses left on the table for +{claim_points}. Then it works out your cross and cites the textbook passage that explains it."
+    },
+    {
+      "title": "Winning",
+      "body": "After the last round, whoever has more points wins."
+    }
+  ],
+  "move_names": {
+    "predict": "Predict",
+    "square": "Check square",
+    "pass": "Pass this round"
+  },
+  "gameplay_loop": "Each round, up to {offered} cross cards are on the table. You pick one and predict the chance that an offspring shows the trait (or pass); from round {square_from}, you fill in the cross's Punnett square instead. A right answer scores +{correct_points}, a wrong one gives the rival +{wrong_points}. Then the rival claims one of the crosses left for +{claim_points} and works out your cross with the calculator, citing the textbook passage.",
+  "win_condition": "After {rounds} rounds, the player with more points wins; equal scores are a tie."
+}

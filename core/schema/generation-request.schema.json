@@ -1,0 +1,142 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openstax-game-agent/schema/generation-request.schema.json",
+  "title": "Generation request",
+  "description": "What an instructor asks the pipeline to build: a section, which of its concepts to use, an engine (existing, or a new one to generate), the settings to pair with, and how to name the result. The pipeline saves the pack and game data as library drafts.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "section", "engine", "game_id", "title"],
+  "properties": {
+    "schema_version": { "const": "0.1" },
+    "section": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+$" },
+    "ref": { "type": "string", "minLength": 1, "description": "Commit sha or branch of the OpenStax bundle repo. Omit to use a cached extract or the latest." },
+    "concepts": {
+      "description": "Concept ids from the section's concept map to build habitats from. Empty or omitted means every concept an adapter can compute.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/id" }
+    },
+    "engine": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["existing"],
+          "properties": { "existing": { "$ref": "#/$defs/id" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["new"],
+          "properties": {
+            "new": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "description"],
+              "properties": {
+                "name": { "type": "string", "minLength": 1 },
+                "description": { "type": "string", "minLength": 1, "description": "The gameplay the new engine should have." },
+                "brief": { "$ref": "#/$defs/brief" }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "version": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "game_id": { "$ref": "#/$defs/id" },
+    "title": { "type": "string", "minLength": 1 },
+    "theme": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "species_name": { "type": "string", "minLength": 1, "description": "Fictional; never human." },
+        "species_description": { "type": "string" },
+        "setting": { "type": "string" }
+      }
+    },
+    "notes": { "type": "string", "description": "Anything else the instructor wants the builder to know." }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "brief": {
+      "description": "An engine brief from game research (core/pipeline/game_research.py) that the instructor approved. Engine generation builds to it.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "genre": { "type": "string" },
+        "design": {
+          "description": "The researched design's name and gameplay as research wrote them, kept so the run page can show them when the instructor edited the gameplay first. Generation doesn't read it.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": { "name": { "type": "string" }, "description": { "type": "string" } }
+        },
+        "content": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "fact_kinds": { "type": "array", "uniqueItems": true, "items": { "enum": ["definition", "sequence", "ordering", "classification", "property", "function", "location", "cause_effect", "comparison", "quantity", "example"] } },
+            "calculators": { "type": "array", "uniqueItems": true, "items": { "type": "string" } }
+          }
+        },
+        "answers": { "type": "string", "description": "How the engine derives each answer from the content." },
+        "objectives": { "type": "array", "items": { "type": "string" }, "description": "Learning objectives the game teaches, in the book's words." },
+        "ui": { "type": "string", "description": "What the screen shows and what the student clicks." },
+        "why": { "type": "string" },
+        "inspirations": { "type": "array", "items": { "type": "string" } },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["title", "url"],
+            "properties": { "title": { "type": "string" }, "url": { "type": "string" } }
+          }
+        },
+        "objective": { "type": "string", "description": "From a game design (core/pipeline/design.py): the one observable learning objective." },
+        "transfer_task": { "type": "string", "description": "From a game design: what the student should do on an unfamiliar example after playing." },
+        "levels": {
+          "description": "From a game design: the progression the engine implements in order, each level unlocked only by its mastery evidence.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "concept", "task", "answer", "mastery_evidence", "retry_feedback", "transfer_variant"],
+            "properties": {
+              "id": { "type": "string" },
+              "title": { "type": "string" },
+              "concept": { "type": "string" },
+              "task": { "type": "string" },
+              "answer": { "type": "object" },
+              "mastery_evidence": { "type": "string" },
+              "retry_feedback": { "type": "string" },
+              "transfer_variant": { "type": "string" },
+              "reasoning": { "enum": ["none", "end", "each"], "description": "When the level asks for claim-evidence-reasoning (if the instructor's settings turn CER on): none (no CER), end (one CER on the level's last question, looking back at the level), or each (on every question). Early, easy levels use none or end; later, harder levels use each. Missing means each." },
+              "prerequisites": { "type": "array", "items": { "type": "string" } },
+              "randomness": { "type": "string" }
+            }
+          }
+        },
+        "bypass_audit": {
+          "description": "From a game design: shortcuts that would let a student win without the concept, and how the engine closes each.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["shortcut", "repair"],
+            "properties": { "shortcut": { "type": "string" }, "repair": { "type": "string" } }
+          }
+        },
+        "limits": { "type": "string", "description": "From a game design: what its model deliberately leaves out." }
+      }
+    }
+  }
+}

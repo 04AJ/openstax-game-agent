@@ -1,0 +1,2618 @@
+{
+  "schema_version": "0.3",
+  "section": {
+    "number": "40.3",
+    "title": "Mammalian Heart and Blood Vessels"
+  },
+  "source": {
+    "extract": "extract.json",
+    "commit": "5ae2f953cfe924469a6618578a00b3160439fc43"
+  },
+  "license": {
+    "name": "CC BY-NC-SA 4.0",
+    "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "attribution": "Derived from Biology 2e by Mary Ann Clark, Matthew Douglas, and Jung Choi, OpenStax. Access for free at https://openstax.org/books/biology-2e. Licensed under CC BY-NC-SA 4.0; this concept map is non-commercial and shared under the same license."
+  },
+  "learning_objectives": [
+    "Describe the structure of the heart and explain how cardiac muscle is different from other muscles",
+    "Describe the cardiac cycle",
+    "Explain the structure of arteries, veins, and capillaries, and how blood flows through the body"
+  ],
+  "out_of_scope": {
+    "topics": [
+      "blood composition and blood cells (40.2)",
+      "regulation of blood flow and blood pressure (40.4)",
+      "circulatory systems of other animals: open and closed systems, fish and amphibian hearts (40.1)",
+      "gas exchange and breathing in the lungs (chapter 39)",
+      "the lymphatic and immune systems (chapter 42)",
+      "how muscle fibers contract (chapter 38)"
+    ],
+    "terms": [
+      "hemoglobin",
+      "plasma",
+      "platelet*",
+      "white blood cell*",
+      "leukocyte*",
+      "erythrocyte*",
+      "clotting",
+      "hemolymph",
+      "gill*",
+      "open circulatory system*",
+      "closed circulatory system*",
+      "two-chambered",
+      "three-chambered",
+      "baroreceptor*",
+      "cardiac output",
+      "stroke volume",
+      "hypertension",
+      "hydrostatic pressure",
+      "osmotic pressure",
+      "alveol*",
+      "lymph node*",
+      "spleen",
+      "antibod*",
+      "sarcomere*",
+      "myosin",
+      "actin"
+    ]
+  },
+  "concepts": [
+    {
+      "id": "circulatory-divisions",
+      "name": "The three divisions of the circulatory system",
+      "summary": "The heart pumps blood through the coronary, pulmonary, and systemic divisions. The right side pumps only to the nearby lungs, so its wall is thinner than the left side's.",
+      "objectives": [
+        0,
+        2
+      ],
+      "passages": [
+        "fs-idm49489856",
+        "fig-ch40_03_01",
+        "fs-idm146392688"
+      ],
+      "primary_passage": "fs-idm49489856",
+      "prerequisites": [],
+      "adapter": null
+    },
+    {
+      "id": "heart-chambers",
+      "name": "The four chambers of the heart",
+      "summary": "The heart has two atria, which receive blood, and two ventricles, which pump it. The right side is smaller than the left because it sends blood only to the lungs.",
+      "objectives": [
+        0
+      ],
+      "passages": [
+        "fs-idp58983376",
+        "fig-ch40_03_02",
+        "fs-idm146392688"
+      ],
+      "primary_passage": "fs-idp58983376",
+      "prerequisites": [
+        "circulatory-divisions"
+      ],
+      "adapter": null
+    },
+    {
+      "id": "blood-flow-path",
+      "name": "The path of blood through the heart, lungs, and body",
+      "summary": "Deoxygenated blood from the venae cavae enters the right atrium, goes to the right ventricle, and is pumped to the lungs. Oxygen-rich blood returns to the left atrium, goes to the left ventricle, and leaves through the aorta for the body.",
+      "objectives": [
+        0,
+        2
+      ],
+      "passages": [
+        "fs-idp58983376",
+        "fig-ch40_03_01",
+        "fs-idm206689472",
+        "fs-idm135402432",
+        "fs-idp480880",
+        "fs-idm213817520"
+      ],
+      "primary_passage": "fs-idp58983376",
+      "prerequisites": [
+        "heart-chambers"
+      ],
+      "adapter": null
+    },
+    {
+      "id": "heart-valves",
+      "name": "The valves of the heart",
+      "summary": "One-way valves keep blood from flowing backward: the tricuspid valve on the right and the bicuspid (mitral) valve on the left sit between atrium and ventricle, and semilunar valves guard the exits of the ventricles.",
+      "objectives": [
+        0
+      ],
+      "passages": [
+        "fs-idp58983376",
+        "fig-ch40_03_02",
+        "fs-idp22427216",
+        "fs-idm122799552",
+        "fs-idm82339264",
+        "fs-idm164168128"
+      ],
+      "primary_passage": "fs-idp58983376",
+      "prerequisites": [
+        "heart-chambers"
+      ],
+      "adapter": null
+    },
+    {
+      "id": "heart-wall-layers",
+      "name": "The layers of the heart wall",
+      "summary": "The heart wall has three layers: the endocardium lining the inside, the myocardium of heart muscle cells, and the epicardium outside, with the pericardium protecting the heart.",
+      "objectives": [
+        0
+      ],
+      "passages": [
+        "fs-idm123004624",
+        "fig-ch40_03_02",
+        "fs-idm56911920",
+        "fs-idm212500192",
+        "fs-idm54360416",
+        "fs-idm224979536"
+      ],
+      "primary_passage": "fs-idm123004624",
+      "prerequisites": [],
+      "adapter": null
+    },
+    {
+      "id": "coronary-circulation",
+      "name": "Coronary circulation and heart disease",
+      "summary": "Coronary arteries branch from the aorta to supply the heart muscle, and coronary veins return its blood to the right atrium. Blocked coronary arteries cause angina or a heart attack.",
+      "objectives": [
+        0,
+        2
+      ],
+      "passages": [
+        "fs-idm202630448",
+        "fs-idm49489856",
+        "fig-ch40_03_01",
+        "fig-ch40_03_02",
+        "fs-idm116194352",
+        "fs-idm161927600",
+        "fs-idm42536832",
+        "fs-idm84209056",
+        "fs-idp43819104"
+      ],
+      "primary_passage": "fs-idm202630448",
+      "prerequisites": [
+        "circulatory-divisions"
+      ],
+      "adapter": null
+    },
+    {
+      "id": "cardiac-cycle",
+      "name": "The cardiac cycle",
+      "summary": "In each cardiac cycle the heart contracts (systole) and then relaxes and fills (diastole). The atria contract first, then the ventricles; closing valves make the lup and dup sounds.",
+      "objectives": [
+        1
+      ],
+      "passages": [
+        "fs-idm116254208",
+        "fig-ch40_03_03",
+        "fs-idp23473632",
+        "fs-idm62709312",
+        "fs-idm130097184"
+      ],
+      "primary_passage": "fs-idm116254208",
+      "prerequisites": [
+        "heart-chambers",
+        "heart-valves"
+      ],
+      "adapter": null
+    },
+    {
+      "id": "cardiac-muscle",
+      "name": "Cardiac muscle cells",
+      "summary": "Cardiomyocytes pump the heart. They are striated like skeletal muscle but beat rhythmically and involuntarily like smooth muscle, and are joined by intercalated disks.",
+      "objectives": [
+        0
+      ],
+      "passages": [
+        "fs-idm170442304",
+        "fig-ch40_03_04",
+        "fs-idm146392688",
+        "fs-idm126755088"
+      ],
+      "primary_passage": "fs-idm170442304",
+      "prerequisites": [],
+      "adapter": null
+    },
+    {
+      "id": "heart-pacemaker",
+      "name": "The heart's internal pacemaker",
+      "summary": "Electrical signals start at the SA node and make the atria contract, pause at the AV node, then travel through the bundle of His, the bundle branches, and the Purkinje fibers so the ventricles contract. An ECG records these impulses.",
+      "objectives": [
+        1
+      ],
+      "passages": [
+        "fs-idm94701888",
+        "fig-ch40_03_05",
+        "fs-idm356726752",
+        "fs-idm146392688",
+        "fs-idm118917696",
+        "fs-idm42352272"
+      ],
+      "primary_passage": "fs-idm94701888",
+      "prerequisites": [
+        "cardiac-cycle",
+        "cardiac-muscle"
+      ],
+      "adapter": null
+    },
+    {
+      "id": "arteries",
+      "name": "Arteries and where they carry blood",
+      "summary": "Arteries take blood away from the heart. The aorta branches into major arteries to the brain, arms, thorax, organs, and legs, which divide into minor arteries and arterioles.",
+      "objectives": [
+        2
+      ],
+      "passages": [
+        "fs-idm128248512",
+        "fig-ch40_03_06",
+        "fs-idm146392688",
+        "fs-idp26105072",
+        "fs-idm213817520",
+        "fs-idp51600688"
+      ],
+      "primary_passage": "fs-idm128248512",
+      "prerequisites": [
+        "blood-flow-path"
+      ],
+      "adapter": null
+    },
+    {
+      "id": "capillaries",
+      "name": "Capillaries and capillary beds",
+      "summary": "Arterioles lead into capillary beds. Capillaries are narrow tubes where nutrients, waste, and oxygen are exchanged with the tissues.",
+      "objectives": [
+        2
+      ],
+      "passages": [
+        "fs-idm204731312",
+        "fig-ch40_03_07",
+        "fs-idm130106400",
+        "fs-idm219981024"
+      ],
+      "primary_passage": "fs-idm204731312",
+      "prerequisites": [
+        "arteries"
+      ],
+      "adapter": null
+    },
+    {
+      "id": "veins",
+      "name": "Veins and the return of blood to the heart",
+      "summary": "Capillaries join into venules, then minor veins and major veins, which bring blood back to the heart. The venae cavae are the major veins.",
+      "objectives": [
+        2
+      ],
+      "passages": [
+        "fs-idm204731312",
+        "fs-idm146392688",
+        "fs-idm130828080",
+        "fs-idm24480528",
+        "fs-idp480880"
+      ],
+      "primary_passage": "fs-idm204731312",
+      "prerequisites": [
+        "capillaries"
+      ],
+      "adapter": null
+    },
+    {
+      "id": "vessel-walls",
+      "name": "The layers of blood vessel walls",
+      "summary": "Blood vessel walls have three tunics: an inner lining of endothelial cells, a middle layer of smooth muscle, and an outer layer of connective tissue. Capillaries have only the inner layer.",
+      "objectives": [
+        2
+      ],
+      "passages": [
+        "fs-idm69642496",
+        "fs-idm46223136",
+        "fig-ch40_03_07",
+        "fs-idm243460992",
+        "fs-idm194977840"
+      ],
+      "primary_passage": "fs-idm69642496",
+      "prerequisites": [
+        "arteries",
+        "veins"
+      ],
+      "adapter": null
+    },
+    {
+      "id": "arteries-versus-veins",
+      "name": "How arteries and veins differ",
+      "summary": "Arteries have thicker smooth muscle and connective tissue to handle the higher pressure of freshly pumped blood. Veins are thinner walled and have valves, and skeletal muscle helps push their blood back to the heart.",
+      "objectives": [
+        2
+      ],
+      "passages": [
+        "fs-idm46223136",
+        "fs-idm146392688"
+      ],
+      "primary_passage": "fs-idm46223136",
+      "prerequisites": [
+        "vessel-walls"
+      ],
+      "adapter": null
+    }
+  ],
+  "facts": [
+    {
+      "id": "three-divisions",
+      "concept": "circulatory-divisions",
+      "kind": "quantity",
+      "statement": "The heart pumps blood through three divisions of the circulatory system.",
+      "passage": "fs-idm49489856",
+      "quote": "The heart is a complex muscle that pumps blood through the three divisions of the circulatory system",
+      "fields": {
+        "subject": "divisions of the circulatory system",
+        "value": 3
+      }
+    },
+    {
+      "id": "coronary-division-meaning",
+      "concept": "circulatory-divisions",
+      "kind": "definition",
+      "statement": "The coronary division is the vessels that serve the heart.",
+      "passage": "fs-idm49489856",
+      "quote": "the coronary (vessels that serve the heart)",
+      "fields": {
+        "term": "coronary",
+        "meaning": "vessels that serve the heart"
+      }
+    },
+    {
+      "id": "pulmonary-division-meaning",
+      "concept": "circulatory-divisions",
+      "kind": "definition",
+      "statement": "The pulmonary division connects the heart and lungs.",
+      "passage": "fs-idm49489856",
+      "quote": "pulmonary (heart and lungs)",
+      "fields": {
+        "term": "pulmonary",
+        "meaning": "heart and lungs"
+      }
+    },
+    {
+      "id": "systemic-division-meaning",
+      "concept": "circulatory-divisions",
+      "kind": "definition",
+      "statement": "The systemic division serves the systems of the body.",
+      "passage": "fs-idm49489856",
+      "quote": "systemic (systems of the body)",
+      "fields": {
+        "term": "systemic",
+        "meaning": "systems of the body"
+      }
+    },
+    {
+      "id": "lungs-in-thoracic-cavity",
+      "concept": "circulatory-divisions",
+      "kind": "location",
+      "statement": "In vertebrates, the lungs sit close to the heart in the thoracic cavity.",
+      "passage": "fs-idm49489856",
+      "quote": "In vertebrates, the lungs are relatively close to the heart in the thoracic cavity",
+      "fields": {
+        "item": "lungs",
+        "place": "thoracic cavity"
+      }
+    },
+    {
+      "id": "right-wall-thinner",
+      "concept": "circulatory-divisions",
+      "kind": "comparison",
+      "statement": "The muscle wall on the right side of the heart is not as thick as the left side.",
+      "passage": "fs-idm49489856",
+      "quote": "the muscle wall on the right side of the heart is not as thick as the left side",
+      "fields": {
+        "subject": "right side of the heart",
+        "other": "left side",
+        "difference": "not as thick"
+      }
+    },
+    {
+      "id": "shorter-distance-thinner-wall",
+      "concept": "circulatory-divisions",
+      "kind": "cause_effect",
+      "statement": "Because the lungs are close, the right side's wall is thinner.",
+      "passage": "fs-idm49489856",
+      "quote": "The shorter distance to pump means that the muscle wall on the right side of the heart is not as thick as the left side",
+      "fields": {
+        "cause": "shorter distance to pump",
+        "effect": "not as thick"
+      }
+    },
+    {
+      "id": "left-side-pressure",
+      "concept": "circulatory-divisions",
+      "kind": "property",
+      "statement": "The left side must make enough pressure to pump blood all the way to the toes.",
+      "passage": "fs-idm49489856",
+      "quote": "the left side which must have enough pressure to pump blood all the way to your big toe",
+      "fields": {
+        "subject": "left side",
+        "property": "enough pressure to pump blood all the way to your big toe"
+      }
+    },
+    {
+      "id": "three-circuits",
+      "concept": "circulatory-divisions",
+      "kind": "quantity",
+      "statement": "The mammalian circulatory system is divided into three circuits.",
+      "passage": "fig-ch40_03_01",
+      "quote": "The mammalian circulatory system is divided into three circuits: the systemic circuit, the pulmonary circuit, and the coronary circuit",
+      "fields": {
+        "subject": "circuits",
+        "value": 3
+      }
+    },
+    {
+      "id": "coronary-is-a-division",
+      "concept": "circulatory-divisions",
+      "kind": "classification",
+      "statement": "The coronary circuit is one of the three divisions of the circulatory system.",
+      "passage": "fs-idm146392688",
+      "quote": "The heart muscle pumps blood through three divisions of the circulatory system: coronary, pulmonary, and systemic",
+      "fields": {
+        "item": "coronary",
+        "category": "divisions of the circulatory system"
+      }
+    },
+    {
+      "id": "pulmonary-is-a-division",
+      "concept": "circulatory-divisions",
+      "kind": "classification",
+      "statement": "The pulmonary circuit is one of the three divisions of the circulatory system.",
+      "passage": "fs-idm146392688",
+      "quote": "The heart muscle pumps blood through three divisions of the circulatory system: coronary, pulmonary, and systemic",
+      "fields": {
+        "item": "pulmonary",
+        "category": "divisions of the circulatory system"
+      }
+    },
+    {
+      "id": "systemic-is-a-division",
+      "concept": "circulatory-divisions",
+      "kind": "classification",
+      "statement": "The systemic circuit is one of the three divisions of the circulatory system.",
+      "passage": "fs-idm146392688",
+      "quote": "The heart muscle pumps blood through three divisions of the circulatory system: coronary, pulmonary, and systemic",
+      "fields": {
+        "item": "systemic",
+        "category": "divisions of the circulatory system"
+      }
+    },
+    {
+      "id": "pulmonary-circuit-oxygenates",
+      "concept": "circulatory-divisions",
+      "kind": "function",
+      "statement": "In the pulmonary circuit, blood is oxygenated by the lungs.",
+      "passage": "fig-ch40_03_01",
+      "quote": "Blood then enters the pulmonary circuit, and is oxygenated by the lungs",
+      "fields": {
+        "structure": "pulmonary circuit",
+        "function": "oxygenated by the lungs"
+      }
+    },
+    {
+      "id": "heart-asymmetrical",
+      "concept": "heart-chambers",
+      "kind": "cause_effect",
+      "statement": "The heart is asymmetrical because blood travels different distances in the two circuits.",
+      "passage": "fs-idp58983376",
+      "quote": "The heart muscle is asymmetrical as a result of the distance blood must travel in the pulmonary and systemic circuits",
+      "fields": {
+        "cause": "the distance blood must travel",
+        "effect": "asymmetrical"
+      }
+    },
+    {
+      "id": "right-side-smaller",
+      "concept": "heart-chambers",
+      "kind": "comparison",
+      "statement": "The right side of the heart is smaller than the left side.",
+      "passage": "fs-idp58983376",
+      "quote": "Since the right side of the heart sends blood to the pulmonary circuit it is smaller than the left side which must send blood out to the whole body in the systemic circuit",
+      "fields": {
+        "subject": "right side of the heart",
+        "other": "left side",
+        "difference": "smaller"
+      }
+    },
+    {
+      "id": "right-side-to-pulmonary",
+      "concept": "heart-chambers",
+      "kind": "function",
+      "statement": "The right side of the heart sends blood to the pulmonary circuit.",
+      "passage": "fs-idp58983376",
+      "quote": "the right side of the heart sends blood to the pulmonary circuit",
+      "fields": {
+        "structure": "right side of the heart",
+        "function": "sends blood to the pulmonary circuit"
+      }
+    },
+    {
+      "id": "left-side-to-systemic",
+      "concept": "heart-chambers",
+      "kind": "function",
+      "statement": "The left side of the heart sends blood out to the whole body in the systemic circuit.",
+      "passage": "fs-idp58983376",
+      "quote": "the left side which must send blood out to the whole body in the systemic circuit",
+      "fields": {
+        "structure": "left side",
+        "function": "send blood out to the whole body"
+      }
+    },
+    {
+      "id": "heart-size",
+      "concept": "heart-chambers",
+      "kind": "property",
+      "statement": "A human heart is about the size of a clenched fist.",
+      "passage": "fs-idp58983376",
+      "quote": "In humans, the heart is about the size of a clenched fist",
+      "fields": {
+        "subject": "heart",
+        "property": "about the size of a clenched fist"
+      }
+    },
+    {
+      "id": "four-chambers",
+      "concept": "heart-chambers",
+      "kind": "quantity",
+      "statement": "The heart has four chambers.",
+      "passage": "fs-idp58983376",
+      "quote": "it is divided into four chambers: two atria and two ventricles",
+      "fields": {
+        "subject": "chambers",
+        "value": 4
+      }
+    },
+    {
+      "id": "two-atria",
+      "concept": "heart-chambers",
+      "kind": "quantity",
+      "statement": "The heart has two atria.",
+      "passage": "fs-idp58983376",
+      "quote": "it is divided into four chambers: two atria and two ventricles",
+      "fields": {
+        "subject": "atria",
+        "value": 2
+      }
+    },
+    {
+      "id": "two-ventricles",
+      "concept": "heart-chambers",
+      "kind": "quantity",
+      "statement": "The heart has two ventricles.",
+      "passage": "fs-idp58983376",
+      "quote": "it is divided into four chambers: two atria and two ventricles",
+      "fields": {
+        "subject": "ventricles",
+        "value": 2
+      }
+    },
+    {
+      "id": "one-of-each-per-side",
+      "concept": "heart-chambers",
+      "kind": "property",
+      "statement": "Each side of the heart has one atrium and one ventricle.",
+      "passage": "fs-idp58983376",
+      "quote": "There is one atrium and one ventricle on the right side and one atrium and one ventricle on the left side",
+      "fields": {
+        "subject": "right side",
+        "property": "one atrium and one ventricle"
+      }
+    },
+    {
+      "id": "atria-receive",
+      "concept": "heart-chambers",
+      "kind": "function",
+      "statement": "The atria are the chambers that receive blood.",
+      "passage": "fs-idp58983376",
+      "quote": "The atria are the chambers that receive blood",
+      "fields": {
+        "structure": "atria",
+        "function": "receive blood"
+      }
+    },
+    {
+      "id": "ventricles-pump",
+      "concept": "heart-chambers",
+      "kind": "function",
+      "statement": "The ventricles are the chambers that pump blood.",
+      "passage": "fs-idp58983376",
+      "quote": "the ventricles are the chambers that pump blood",
+      "fields": {
+        "structure": "ventricles",
+        "function": "pump blood"
+      }
+    },
+    {
+      "id": "full-loop-order",
+      "concept": "blood-flow-path",
+      "kind": "ordering",
+      "statement": "Blood goes right atrium, right ventricle, pulmonary circuit and lungs, left atrium, left ventricle, aorta, then the rest of the body.",
+      "passage": "fig-ch40_03_01",
+      "quote": "Blood is pumped from veins of the systemic circuit into the right atrium of the heart, then into the right ventricle. Blood then enters the pulmonary circuit, and is oxygenated by the lungs. From the pulmonary circuit, blood reenters the heart through the left atrium. From the left ventricle, blood reenters the systemic circuit through the aorta and is distributed to the rest of the body",
+      "fields": {
+        "sequence": "blood",
+        "items": [
+          "right atrium",
+          "right ventricle",
+          "pulmonary circuit",
+          "lungs",
+          "left atrium",
+          "left ventricle",
+          "aorta",
+          "rest of the body"
+        ]
+      }
+    },
+    {
+      "id": "systemic-veins-to-right-atrium",
+      "concept": "blood-flow-path",
+      "kind": "ordering",
+      "statement": "Blood from the veins of the systemic circuit enters the right atrium, then the right ventricle.",
+      "passage": "fig-ch40_03_01",
+      "quote": "Blood is pumped from veins of the systemic circuit into the right atrium of the heart, then into the right ventricle",
+      "fields": {
+        "sequence": "blood",
+        "items": [
+          "veins of the systemic circuit",
+          "right atrium",
+          "right ventricle"
+        ]
+      }
+    },
+    {
+      "id": "left-atrium-from-pulmonary",
+      "concept": "blood-flow-path",
+      "kind": "ordering",
+      "statement": "From the pulmonary circuit, blood reenters the heart through the left atrium.",
+      "passage": "fig-ch40_03_01",
+      "quote": "From the pulmonary circuit, blood reenters the heart through the left atrium",
+      "fields": {
+        "sequence": "blood",
+        "items": [
+          "pulmonary circuit",
+          "left atrium"
+        ]
+      }
+    },
+    {
+      "id": "left-ventricle-to-aorta",
+      "concept": "blood-flow-path",
+      "kind": "ordering",
+      "statement": "From the left ventricle, blood goes through the aorta to the rest of the body.",
+      "passage": "fig-ch40_03_01",
+      "quote": "From the left ventricle, blood reenters the systemic circuit through the aorta and is distributed to the rest of the body",
+      "fields": {
+        "sequence": "blood",
+        "items": [
+          "left ventricle",
+          "aorta",
+          "rest of the body"
+        ]
+      }
+    },
+    {
+      "id": "right-atrium-from-svc",
+      "concept": "blood-flow-path",
+      "kind": "function",
+      "statement": "The right atrium receives deoxygenated blood from the superior vena cava.",
+      "passage": "fs-idp58983376",
+      "quote": "The right atrium receives deoxygenated blood from the superior vena cava",
+      "fields": {
+        "structure": "right atrium",
+        "function": "receives deoxygenated blood from the superior vena cava"
+      }
+    },
+    {
+      "id": "svc-drains",
+      "concept": "blood-flow-path",
+      "kind": "function",
+      "statement": "The superior vena cava drains blood from the brain and the arms.",
+      "passage": "fs-idp58983376",
+      "quote": "the superior vena cava, which drains blood from the jugular vein that comes from the brain and from the veins that come from the arms",
+      "fields": {
+        "structure": "superior vena cava",
+        "function": "drains blood from the jugular vein that comes from the brain and from the veins that come from the arms"
+      }
+    },
+    {
+      "id": "ivc-drains",
+      "concept": "blood-flow-path",
+      "kind": "function",
+      "statement": "The inferior vena cava drains blood from the lower organs and the legs.",
+      "passage": "fs-idp58983376",
+      "quote": "the inferior vena cava which drains blood from the veins that come from the lower organs and the legs",
+      "fields": {
+        "structure": "inferior vena cava",
+        "function": "drains blood from the veins that come from the lower organs and the legs"
+      }
+    },
+    {
+      "id": "coronary-sinus",
+      "concept": "blood-flow-path",
+      "kind": "function",
+      "statement": "The coronary sinus drains deoxygenated blood from the heart itself into the right atrium.",
+      "passage": "fs-idp58983376",
+      "quote": "the right atrium receives blood from the coronary sinus which drains deoxygenated blood from the heart itself",
+      "fields": {
+        "structure": "coronary sinus",
+        "function": "drains deoxygenated blood from the heart itself"
+      }
+    },
+    {
+      "id": "right-atrium-to-right-ventricle",
+      "concept": "blood-flow-path",
+      "kind": "ordering",
+      "statement": "Deoxygenated blood passes from the right atrium to the right ventricle through the tricuspid valve.",
+      "passage": "fs-idp58983376",
+      "quote": "This deoxygenated blood then passes to the right ventricle through the atrioventricular valve or the tricuspid valve",
+      "fields": {
+        "sequence": "deoxygenated blood",
+        "items": [
+          "right ventricle",
+          "tricuspid valve"
+        ]
+      }
+    },
+    {
+      "id": "right-ventricle-to-lungs",
+      "concept": "blood-flow-path",
+      "kind": "ordering",
+      "statement": "The right ventricle pumps blood through the semilunar valve to the pulmonary arteries and on to the lungs.",
+      "passage": "fs-idp58983376",
+      "quote": "the right ventricle pumps the blood through the semilunar valve (or pulmonic valve or pulmonary) to the pulmonary arteries and on to the lungs for re-oxygenation",
+      "fields": {
+        "sequence": "blood",
+        "items": [
+          "right ventricle",
+          "semilunar valve",
+          "pulmonary arteries",
+          "lungs"
+        ]
+      }
+    },
+    {
+      "id": "pulmonary-arteries-function",
+      "concept": "blood-flow-path",
+      "kind": "function",
+      "statement": "The pulmonary arteries carry blood on to the lungs for re-oxygenation.",
+      "passage": "fs-idp58983376",
+      "quote": "to the pulmonary arteries and on to the lungs for re-oxygenation",
+      "fields": {
+        "structure": "pulmonary arteries",
+        "function": "lungs for re-oxygenation"
+      }
+    },
+    {
+      "id": "left-atrium-receives",
+      "concept": "blood-flow-path",
+      "kind": "function",
+      "statement": "The left atrium receives oxygen-rich blood from the lungs via the pulmonary veins.",
+      "passage": "fs-idp58983376",
+      "quote": "The left atrium then receives the oxygen-rich blood from the lungs via the pulmonary veins",
+      "fields": {
+        "structure": "left atrium",
+        "function": "receives the oxygen-rich blood from the lungs via the pulmonary veins"
+      }
+    },
+    {
+      "id": "pulmonary-veins-function",
+      "concept": "blood-flow-path",
+      "kind": "function",
+      "statement": "The pulmonary veins bring oxygen-rich blood from the lungs to the left atrium.",
+      "passage": "fs-idp58983376",
+      "quote": "The left atrium then receives the oxygen-rich blood from the lungs via the pulmonary veins",
+      "fields": {
+        "structure": "pulmonary veins",
+        "function": "oxygen-rich blood from the lungs"
+      }
+    },
+    {
+      "id": "left-side-path",
+      "concept": "blood-flow-path",
+      "kind": "ordering",
+      "statement": "Blood passes through the bicuspid valve to the left ventricle and is pumped out through the aorta.",
+      "passage": "fs-idp58983376",
+      "quote": "This blood passes through the bicuspid valve or mitral valve (the atrioventricular valve on the left side of the heart) to the left ventricle where the blood is pumped out through the aorta",
+      "fields": {
+        "sequence": "blood",
+        "items": [
+          "bicuspid valve",
+          "left ventricle",
+          "aorta"
+        ]
+      }
+    },
+    {
+      "id": "aorta-function",
+      "concept": "blood-flow-path",
+      "kind": "function",
+      "statement": "The aorta, the major artery of the body, takes oxygenated blood to the organs and muscles.",
+      "passage": "fs-idp58983376",
+      "quote": "the aorta, the major artery of the body, taking oxygenated blood to the organs and muscles of the body",
+      "fields": {
+        "structure": "aorta",
+        "function": "taking oxygenated blood to the organs and muscles of the body"
+      }
+    },
+    {
+      "id": "double-circulation",
+      "concept": "blood-flow-path",
+      "kind": "property",
+      "statement": "This pattern of pumping, double circulation, is found in all mammals.",
+      "passage": "fs-idp58983376",
+      "quote": "This pattern of pumping is referred to as double circulation and is found in all mammals",
+      "fields": {
+        "subject": "double circulation",
+        "property": "found in all mammals"
+      }
+    },
+    {
+      "id": "vena-cava-definition",
+      "concept": "blood-flow-path",
+      "kind": "definition",
+      "statement": "The vena cava is the major vein returning blood from the upper and lower body.",
+      "passage": "fs-idp480880",
+      "quote": "vena cava: major vein of the body returning blood from the upper and lower parts of the body",
+      "fields": {
+        "term": "vena cava",
+        "meaning": "major vein of the body returning blood from the upper and lower parts of the body"
+      }
+    },
+    {
+      "id": "one-way-valves",
+      "concept": "heart-valves",
+      "kind": "function",
+      "statement": "One-way valves separate the four chambers of the heart.",
+      "passage": "fig-ch40_03_02",
+      "quote": "One-way valves separate the four chambers",
+      "fields": {
+        "structure": "One-way valves",
+        "function": "separate the four chambers"
+      }
+    },
+    {
+      "id": "tricuspid-prevents-backflow",
+      "concept": "heart-valves",
+      "kind": "function",
+      "statement": "The tricuspid valve opens in only one direction to prevent the backflow of blood.",
+      "passage": "fs-idp58983376",
+      "quote": "the tricuspid valve, a flap of connective tissue that opens in only one direction to prevent the backflow of blood",
+      "fields": {
+        "structure": "tricuspid valve",
+        "function": "prevent the backflow of blood"
+      }
+    },
+    {
+      "id": "tricuspid-is-flap",
+      "concept": "heart-valves",
+      "kind": "property",
+      "statement": "The tricuspid valve is a flap of connective tissue.",
+      "passage": "fs-idp58983376",
+      "quote": "the tricuspid valve, a flap of connective tissue",
+      "fields": {
+        "subject": "tricuspid valve",
+        "property": "flap of connective tissue"
+      }
+    },
+    {
+      "id": "tricuspid-location",
+      "concept": "heart-valves",
+      "kind": "location",
+      "statement": "The tricuspid valve lies between the atrium and the ventricle on the right side of the heart.",
+      "passage": "fs-idm122799552",
+      "quote": "tricuspid valve: one-way membranous flap of connective tissue between the atrium and the ventricle in the right side of the heart",
+      "fields": {
+        "item": "tricuspid valve",
+        "place": "between the atrium and the ventricle in the right side of the heart"
+      }
+    },
+    {
+      "id": "tricuspid-also-av-valve",
+      "concept": "heart-valves",
+      "kind": "classification",
+      "statement": "The tricuspid valve is also known as the atrioventricular valve.",
+      "passage": "fs-idm122799552",
+      "quote": "tricuspid valve: one-way membranous flap of connective tissue between the atrium and the ventricle in the right side of the heart; also known as atrioventricular valve",
+      "fields": {
+        "item": "tricuspid valve",
+        "category": "atrioventricular valve"
+      }
+    },
+    {
+      "id": "mitral-left-side",
+      "concept": "heart-valves",
+      "kind": "location",
+      "statement": "The bicuspid or mitral valve separates the chambers on the left side of the heart.",
+      "passage": "fs-idp58983376",
+      "quote": "The valve separating the chambers on the left side of the heart valve is called the bicuspid or mitral valve",
+      "fields": {
+        "item": "mitral valve",
+        "place": "left side of the heart"
+      }
+    },
+    {
+      "id": "bicuspid-is-left-av-valve",
+      "concept": "heart-valves",
+      "kind": "classification",
+      "statement": "The bicuspid (mitral) valve is the atrioventricular valve on the left side of the heart.",
+      "passage": "fs-idp58983376",
+      "quote": "the bicuspid valve or mitral valve (the atrioventricular valve on the left side of the heart)",
+      "fields": {
+        "item": "bicuspid valve",
+        "category": "atrioventricular valve on the left side of the heart"
+      }
+    },
+    {
+      "id": "bicuspid-location",
+      "concept": "heart-valves",
+      "kind": "location",
+      "statement": "The bicuspid valve lies between the atrium and the ventricle on the left side of the heart.",
+      "passage": "fs-idm82339264",
+      "quote": "bicuspid valve: (also, mitral valve; left atrioventricular valve) one-way membranous flap between the atrium and the ventricle in the left side of the heart",
+      "fields": {
+        "item": "bicuspid valve",
+        "place": "between the atrium and the ventricle in the left side of the heart"
+      }
+    },
+    {
+      "id": "right-semilunar-closes",
+      "concept": "heart-valves",
+      "kind": "function",
+      "statement": "The right semilunar valves close to keep blood from flowing back into the right ventricle.",
+      "passage": "fs-idp58983376",
+      "quote": "the right semilunar valves close preventing the blood from flowing backwards into the right ventricle",
+      "fields": {
+        "structure": "right semilunar valves",
+        "function": "preventing the blood from flowing backwards into the right ventricle"
+      }
+    },
+    {
+      "id": "aortic-valve-closes",
+      "concept": "heart-valves",
+      "kind": "function",
+      "statement": "The aortic semilunar valve closes to keep blood from flowing back into the left ventricle.",
+      "passage": "fs-idp58983376",
+      "quote": "the aortic semilunar valve (or aortic valve) closes preventing blood from flowing backward into the left ventricle",
+      "fields": {
+        "structure": "aortic semilunar valve",
+        "function": "preventing blood from flowing backward into the left ventricle"
+      }
+    },
+    {
+      "id": "semilunar-location",
+      "concept": "heart-valves",
+      "kind": "location",
+      "statement": "A semilunar valve lies between the aorta and a ventricle of the heart.",
+      "passage": "fs-idm164168128",
+      "quote": "semilunar valve: membranous flap of connective tissue between the aorta and a ventricle of the heart",
+      "fields": {
+        "item": "semilunar valve",
+        "place": "between the aorta and a ventricle of the heart"
+      }
+    },
+    {
+      "id": "semilunar-kinds",
+      "concept": "heart-valves",
+      "kind": "example",
+      "statement": "The aortic and pulmonary valves are semilunar valves.",
+      "passage": "fs-idm164168128",
+      "quote": "(the aortic or pulmonary semilunar valves)",
+      "fields": {
+        "example": "aortic",
+        "of": "semilunar valves"
+      }
+    },
+    {
+      "id": "three-heart-layers",
+      "concept": "heart-wall-layers",
+      "kind": "quantity",
+      "statement": "The heart is composed of three layers.",
+      "passage": "fs-idm123004624",
+      "quote": "The heart is composed of three layers; the epicardium, the myocardium, and the endocardium",
+      "fields": {
+        "subject": "layers",
+        "value": 3
+      }
+    },
+    {
+      "id": "endocardium-lining",
+      "concept": "heart-wall-layers",
+      "kind": "location",
+      "statement": "The endocardium lines the inner wall of the heart.",
+      "passage": "fs-idm123004624",
+      "quote": "The inner wall of the heart has a lining called the endocardium",
+      "fields": {
+        "item": "endocardium",
+        "place": "inner wall of the heart"
+      }
+    },
+    {
+      "id": "myocardium-definition",
+      "concept": "heart-wall-layers",
+      "kind": "definition",
+      "statement": "The myocardium is the heart muscle cells that make up the middle layer and bulk of the heart wall.",
+      "passage": "fs-idm123004624",
+      "quote": "The myocardium consists of the heart muscle cells that make up the middle layer and the bulk of the heart wall",
+      "fields": {
+        "term": "myocardium",
+        "meaning": "heart muscle cells that make up the middle layer and the bulk of the heart wall"
+      }
+    },
+    {
+      "id": "epicardium-outer",
+      "concept": "heart-wall-layers",
+      "kind": "definition",
+      "statement": "The epicardium is the outer layer of cells of the heart.",
+      "passage": "fs-idm123004624",
+      "quote": "The outer layer of cells is called the epicardium",
+      "fields": {
+        "term": "epicardium",
+        "meaning": "outer layer of cells"
+      }
+    },
+    {
+      "id": "pericardium-protects",
+      "concept": "heart-wall-layers",
+      "kind": "function",
+      "statement": "The pericardium surrounds and protects the heart.",
+      "passage": "fs-idm123004624",
+      "quote": "a membranous layered structure called the pericardium that surrounds and protects the heart",
+      "fields": {
+        "structure": "pericardium",
+        "function": "surrounds and protects the heart"
+      }
+    },
+    {
+      "id": "pericardium-reduces-friction",
+      "concept": "heart-wall-layers",
+      "kind": "function",
+      "statement": "The pericardium keeps the heart in place to reduce friction with other structures.",
+      "passage": "fs-idm123004624",
+      "quote": "pericardium that surrounds and protects the heart; it allows enough room for vigorous pumping but also keeps the heart in place to reduce friction between the heart and other structures",
+      "fields": {
+        "structure": "pericardium",
+        "function": "keeps the heart in place to reduce friction"
+      }
+    },
+    {
+      "id": "myocardium-thick",
+      "concept": "heart-wall-layers",
+      "kind": "property",
+      "statement": "The heart is mainly a thick muscle layer, the myocardium, surrounded by membranes.",
+      "passage": "fig-ch40_03_02",
+      "quote": "The heart is primarily made of a thick muscle layer, called the myocardium, surrounded by membranes",
+      "fields": {
+        "subject": "myocardium",
+        "property": "thick muscle layer"
+      }
+    },
+    {
+      "id": "endocardium-innermost",
+      "concept": "heart-wall-layers",
+      "kind": "definition",
+      "statement": "The endocardium is the innermost layer of tissue in the heart.",
+      "passage": "fs-idm56911920",
+      "quote": "endocardium: innermost layer of tissue in the heart",
+      "fields": {
+        "term": "endocardium",
+        "meaning": "innermost layer of tissue in the heart"
+      }
+    },
+    {
+      "id": "epicardium-outermost",
+      "concept": "heart-wall-layers",
+      "kind": "definition",
+      "statement": "The epicardium is the outermost tissue layer of the heart.",
+      "passage": "fs-idm54360416",
+      "quote": "epicardium: outermost tissue layer of the heart",
+      "fields": {
+        "term": "epicardium",
+        "meaning": "outermost tissue layer of the heart"
+      }
+    },
+    {
+      "id": "pericardium-part-of-epicardium",
+      "concept": "heart-wall-layers",
+      "kind": "classification",
+      "statement": "The pericardium is part of the epicardium.",
+      "passage": "fs-idm224979536",
+      "quote": "pericardium: membrane layer protecting the heart; also part of the epicardium",
+      "fields": {
+        "item": "pericardium",
+        "category": "epicardium"
+      }
+    },
+    {
+      "id": "coronary-from-aorta",
+      "concept": "coronary-circulation",
+      "kind": "property",
+      "statement": "Coronary circulation takes blood directly from the aorta.",
+      "passage": "fs-idm49489856",
+      "quote": "Coronary circulation intrinsic to the heart takes blood directly from the main artery (aorta) coming from the heart",
+      "fields": {
+        "subject": "Coronary circulation",
+        "property": "takes blood directly from the main artery (aorta)"
+      }
+    },
+    {
+      "id": "coronary-circuit-supplies-heart",
+      "concept": "coronary-circulation",
+      "kind": "function",
+      "statement": "The coronary circuit provides blood to the heart.",
+      "passage": "fig-ch40_03_01",
+      "quote": "The coronary circuit, which provides blood to the heart",
+      "fields": {
+        "structure": "coronary circuit",
+        "function": "provides blood to the heart"
+      }
+    },
+    {
+      "id": "heart-own-vessels",
+      "concept": "coronary-circulation",
+      "kind": "function",
+      "statement": "The heart has its own blood vessels that supply the heart muscle with blood.",
+      "passage": "fs-idm202630448",
+      "quote": "The heart has its own blood vessels that supply the heart muscle with blood",
+      "fields": {
+        "structure": "its own blood vessels",
+        "function": "supply the heart muscle with blood"
+      }
+    },
+    {
+      "id": "coronary-arteries-branch",
+      "concept": "coronary-circulation",
+      "kind": "property",
+      "statement": "The coronary arteries branch from the aorta.",
+      "passage": "fs-idm202630448",
+      "quote": "The coronary arteries branch from the aorta",
+      "fields": {
+        "subject": "coronary arteries",
+        "property": "branch from the aorta"
+      }
+    },
+    {
+      "id": "coronary-arteries-crown",
+      "concept": "coronary-circulation",
+      "kind": "location",
+      "statement": "The coronary arteries surround the outer surface of the heart like a crown.",
+      "passage": "fs-idm202630448",
+      "quote": "The coronary arteries branch from the aorta and surround the outer surface of the heart like a crown",
+      "fields": {
+        "item": "coronary arteries",
+        "place": "outer surface of the heart"
+      }
+    },
+    {
+      "id": "coronary-path",
+      "concept": "coronary-circulation",
+      "kind": "ordering",
+      "statement": "Coronary arteries diverge into capillaries, which converge into coronary veins that return blood to the right atrium.",
+      "passage": "fs-idm202630448",
+      "quote": "They diverge into capillaries where the heart muscle is supplied with oxygen before converging again into the coronary veins to take the deoxygenated blood back to the right atrium",
+      "fields": {
+        "sequence": "deoxygenated blood",
+        "items": [
+          "capillaries",
+          "coronary veins",
+          "right atrium"
+        ]
+      }
+    },
+    {
+      "id": "coronary-veins-function",
+      "concept": "coronary-circulation",
+      "kind": "function",
+      "statement": "The coronary veins take deoxygenated blood back to the right atrium.",
+      "passage": "fs-idm202630448",
+      "quote": "the coronary veins to take the deoxygenated blood back to the right atrium",
+      "fields": {
+        "structure": "coronary veins",
+        "function": "take the deoxygenated blood back to the right atrium"
+      }
+    },
+    {
+      "id": "heart-needs-blood",
+      "concept": "coronary-circulation",
+      "kind": "cause_effect",
+      "statement": "Without a steady supply of blood, the heart muscle will die.",
+      "passage": "fs-idm202630448",
+      "quote": "The heart muscle will die without a steady supply of blood",
+      "fields": {
+        "cause": "without a steady supply of blood",
+        "effect": "heart muscle will die"
+      }
+    },
+    {
+      "id": "atherosclerosis-definition",
+      "concept": "coronary-circulation",
+      "kind": "definition",
+      "statement": "Atherosclerosis is the blockage of an artery by a buildup of fatty plaques.",
+      "passage": "fs-idm202630448",
+      "quote": "Atherosclerosis is the blockage of an artery by the buildup of fatty plaques",
+      "fields": {
+        "term": "Atherosclerosis",
+        "meaning": "the blockage of an artery by the buildup of fatty plaques"
+      }
+    },
+    {
+      "id": "atherosclerosis-deadly",
+      "concept": "coronary-circulation",
+      "kind": "cause_effect",
+      "statement": "Because coronary arteries are narrow and serve the heart, atherosclerosis can be deadly in them.",
+      "passage": "fs-idm202630448",
+      "quote": "Because of the size (narrow) of the coronary arteries and their function in serving the heart itself, atherosclerosis can be deadly in these arteries",
+      "fields": {
+        "cause": "the size (narrow) of the coronary arteries",
+        "effect": "atherosclerosis can be deadly"
+      }
+    },
+    {
+      "id": "angina-cause",
+      "concept": "coronary-circulation",
+      "kind": "cause_effect",
+      "statement": "Slowed blood flow and oxygen deprivation from atherosclerosis cause severe pain called angina.",
+      "passage": "fs-idm202630448",
+      "quote": "The slowdown of blood flow and subsequent oxygen deprivation that results from atherosclerosis causes severe pain, known as angina",
+      "fields": {
+        "cause": "slowdown of blood flow and subsequent oxygen deprivation",
+        "effect": "severe pain, known as angina"
+      }
+    },
+    {
+      "id": "heart-attack-cause",
+      "concept": "coronary-circulation",
+      "kind": "cause_effect",
+      "statement": "Complete blockage of the arteries causes myocardial infarction, a heart attack.",
+      "passage": "fs-idm202630448",
+      "quote": "complete blockage of the arteries will cause myocardial infarction: the death of cardiac muscle tissue, commonly known as a heart attack",
+      "fields": {
+        "cause": "complete blockage of the arteries",
+        "effect": "myocardial infarction"
+      }
+    },
+    {
+      "id": "myocardial-infarction-definition",
+      "concept": "coronary-circulation",
+      "kind": "definition",
+      "statement": "Myocardial infarction is the death of cardiac muscle tissue, a heart attack.",
+      "passage": "fs-idm202630448",
+      "quote": "myocardial infarction: the death of cardiac muscle tissue, commonly known as a heart attack",
+      "fields": {
+        "term": "myocardial infarction",
+        "meaning": "the death of cardiac muscle tissue"
+      }
+    },
+    {
+      "id": "marie-daly",
+      "concept": "coronary-circulation",
+      "kind": "property",
+      "statement": "Marie M. Daly was the first to link cholesterol, high blood pressure, and the causes of atherosclerosis.",
+      "passage": "fs-idm202630448",
+      "quote": "Marie M. Daly was the first to associate cholesterol, high blood pressure, and the causes of atheroclerosis",
+      "fields": {
+        "subject": "Marie M. Daly",
+        "property": "first to associate cholesterol, high blood pressure, and the causes of atheroclerosis"
+      }
+    },
+    {
+      "id": "coronary-vessels-oxygenate",
+      "concept": "coronary-circulation",
+      "kind": "function",
+      "statement": "Coronary arteries and veins keep the heart musculature oxygenated.",
+      "passage": "fig-ch40_03_02",
+      "quote": "Blood vessels of the coronary system, including the coronary arteries and veins, keep the heart musculature oxygenated",
+      "fields": {
+        "structure": "coronary arteries and veins",
+        "function": "keep the heart musculature oxygenated"
+      }
+    },
+    {
+      "id": "coronary-artery-definition",
+      "concept": "coronary-circulation",
+      "kind": "definition",
+      "statement": "A coronary artery is a vessel that supplies the heart tissue with blood.",
+      "passage": "fs-idm116194352",
+      "quote": "coronary artery: vessel that supplies the heart tissue with blood",
+      "fields": {
+        "term": "coronary artery",
+        "meaning": "vessel that supplies the heart tissue with blood"
+      }
+    },
+    {
+      "id": "coronary-vein-definition",
+      "concept": "coronary-circulation",
+      "kind": "definition",
+      "statement": "A coronary vein takes blood from the heart tissue back to the heart's chambers.",
+      "passage": "fs-idm161927600",
+      "quote": "coronary vein: vessel that takes blood away from the heart tissue back to the chambers in the heart",
+      "fields": {
+        "term": "coronary vein",
+        "meaning": "vessel that takes blood away from the heart tissue back to the chambers in the heart"
+      }
+    },
+    {
+      "id": "heart-main-purpose",
+      "concept": "cardiac-cycle",
+      "kind": "function",
+      "statement": "The main purpose of the heart is to pump blood through the body.",
+      "passage": "fs-idm116254208",
+      "quote": "The main purpose of the heart is to pump blood through the body",
+      "fields": {
+        "structure": "heart",
+        "function": "pump blood through the body"
+      }
+    },
+    {
+      "id": "cardiac-cycle-repeats",
+      "concept": "cardiac-cycle",
+      "kind": "property",
+      "statement": "The heart pumps in a repeating sequence called the cardiac cycle.",
+      "passage": "fs-idm116254208",
+      "quote": "it does so in a repeating sequence called the cardiac cycle",
+      "fields": {
+        "subject": "cardiac cycle",
+        "property": "repeating sequence"
+      }
+    },
+    {
+      "id": "cardiac-cycle-definition",
+      "concept": "cardiac-cycle",
+      "kind": "definition",
+      "statement": "The cardiac cycle is the coordinated filling and emptying of the heart, driven by electrical signals.",
+      "passage": "fs-idm116254208",
+      "quote": "The cardiac cycle is the coordination of the filling and emptying of the heart of blood by electrical signals that cause the heart muscles to contract and relax",
+      "fields": {
+        "term": "cardiac cycle",
+        "meaning": "the coordination of the filling and emptying of the heart of blood by electrical signals"
+      }
+    },
+    {
+      "id": "beats-per-day",
+      "concept": "cardiac-cycle",
+      "kind": "property",
+      "statement": "The human heart beats over 100,000 times per day.",
+      "passage": "fs-idm116254208",
+      "quote": "The human heart beats over 100,000 times per day",
+      "fields": {
+        "subject": "human heart",
+        "property": "beats over 100,000 times per day"
+      }
+    },
+    {
+      "id": "systole-meaning",
+      "concept": "cardiac-cycle",
+      "kind": "definition",
+      "statement": "Systole is when the heart contracts, pushing blood out through the body.",
+      "passage": "fs-idm116254208",
+      "quote": "In each cardiac cycle, the heart contracts (systole), pushing out the blood and pumping it through the body",
+      "fields": {
+        "term": "systole",
+        "meaning": "the heart contracts"
+      }
+    },
+    {
+      "id": "diastole-meaning",
+      "concept": "cardiac-cycle",
+      "kind": "definition",
+      "statement": "Diastole is the relaxation phase, when the heart fills with blood.",
+      "passage": "fs-idm116254208",
+      "quote": "this is followed by a relaxation phase (diastole), where the heart fills with blood",
+      "fields": {
+        "term": "diastole",
+        "meaning": "relaxation phase"
+      }
+    },
+    {
+      "id": "diastole-fills",
+      "concept": "cardiac-cycle",
+      "kind": "property",
+      "statement": "During diastole the heart fills with blood.",
+      "passage": "fs-idm116254208",
+      "quote": "a relaxation phase (diastole), where the heart fills with blood",
+      "fields": {
+        "subject": "diastole",
+        "property": "the heart fills with blood"
+      }
+    },
+    {
+      "id": "systole-then-diastole",
+      "concept": "cardiac-cycle",
+      "kind": "ordering",
+      "statement": "In each cardiac cycle, systole is followed by diastole.",
+      "passage": "fs-idm116254208",
+      "quote": "In each cardiac cycle, the heart contracts (systole), pushing out the blood and pumping it through the body; this is followed by a relaxation phase (diastole)",
+      "fields": {
+        "sequence": "cardiac cycle",
+        "items": [
+          "systole",
+          "diastole"
+        ]
+      }
+    },
+    {
+      "id": "atria-contract-together",
+      "concept": "cardiac-cycle",
+      "kind": "function",
+      "statement": "The atria contract at the same time, forcing blood through the atrioventricular valves into the ventricles.",
+      "passage": "fs-idm116254208",
+      "quote": "The atria contract at the same time, forcing blood through the atrioventricular valves into the ventricles",
+      "fields": {
+        "structure": "atria",
+        "function": "forcing blood through the atrioventricular valves into the ventricles"
+      }
+    },
+    {
+      "id": "ventricles-contract-together",
+      "concept": "cardiac-cycle",
+      "kind": "function",
+      "statement": "The ventricles contract together, forcing blood through the semilunar valves into the aorta and pulmonary artery.",
+      "passage": "fs-idm116254208",
+      "quote": "the ventricles contract at the same time forcing blood through the semilunar valves into the aorta and the artery transporting blood to the lungs (via the pulmonary artery)",
+      "fields": {
+        "structure": "ventricles",
+        "function": "forcing blood through the semilunar valves"
+      }
+    },
+    {
+      "id": "atria-then-ventricles",
+      "concept": "cardiac-cycle",
+      "kind": "ordering",
+      "statement": "The atria contract first; after a brief delay, the ventricles contract.",
+      "passage": "fs-idm116254208",
+      "quote": "The atria contract at the same time, forcing blood through the atrioventricular valves into the ventricles. Closing of the atrioventricular valves produces a monosyllabic “lup” sound. Following a brief delay, the ventricles contract",
+      "fields": {
+        "sequence": "atria",
+        "items": [
+          "atria contract",
+          "ventricles contract"
+        ]
+      }
+    },
+    {
+      "id": "lup-sound",
+      "concept": "cardiac-cycle",
+      "kind": "cause_effect",
+      "statement": "Closing of the atrioventricular valves produces the “lup” sound.",
+      "passage": "fs-idm116254208",
+      "quote": "Closing of the atrioventricular valves produces a monosyllabic “lup” sound",
+      "fields": {
+        "cause": "Closing of the atrioventricular valves",
+        "effect": "“lup” sound"
+      }
+    },
+    {
+      "id": "dup-sound",
+      "concept": "cardiac-cycle",
+      "kind": "cause_effect",
+      "statement": "Closing of the semilunar valves produces the “dup” sound.",
+      "passage": "fs-idm116254208",
+      "quote": "Closing of the semilunar valves produces a monosyllabic “dup” sound",
+      "fields": {
+        "cause": "Closing of the semilunar valves",
+        "effect": "“dup” sound"
+      }
+    },
+    {
+      "id": "lup-then-dup",
+      "concept": "cardiac-cycle",
+      "kind": "ordering",
+      "statement": "The “lup” sound comes before the “dup” sound.",
+      "passage": "fs-idm116254208",
+      "quote": "Closing of the atrioventricular valves produces a monosyllabic “lup” sound. Following a brief delay, the ventricles contract at the same time forcing blood through the semilunar valves into the aorta and the artery transporting blood to the lungs (via the pulmonary artery). Closing of the semilunar valves produces a monosyllabic “dup” sound",
+      "fields": {
+        "sequence": "sound",
+        "items": [
+          "lup",
+          "dup"
+        ]
+      }
+    },
+    {
+      "id": "cardiac-diastole-figure",
+      "concept": "cardiac-cycle",
+      "kind": "property",
+      "statement": "During cardiac diastole, the heart muscle is relaxed and blood flows into the heart.",
+      "passage": "fig-ch40_03_03",
+      "quote": "During (a) cardiac diastole, the heart muscle is relaxed and blood flows into the heart",
+      "fields": {
+        "subject": "cardiac diastole",
+        "property": "the heart muscle is relaxed and blood flows into the heart"
+      }
+    },
+    {
+      "id": "atrial-systole-figure",
+      "concept": "cardiac-cycle",
+      "kind": "property",
+      "statement": "During atrial systole, the atria contract and push blood into the ventricles.",
+      "passage": "fig-ch40_03_03",
+      "quote": "During (b) atrial systole, the atria contract, pushing blood into the ventricles",
+      "fields": {
+        "subject": "atrial systole",
+        "property": "the atria contract, pushing blood into the ventricles"
+      }
+    },
+    {
+      "id": "ventricles-force-blood-out",
+      "concept": "cardiac-cycle",
+      "kind": "property",
+      "statement": "In the last stage shown, the ventricles contract, forcing blood out of the heart.",
+      "passage": "fig-ch40_03_03",
+      "quote": "the ventricles contract, forcing blood out of the heart",
+      "fields": {
+        "subject": "ventricles",
+        "property": "forcing blood out of the heart"
+      }
+    },
+    {
+      "id": "systole-glossary",
+      "concept": "cardiac-cycle",
+      "kind": "definition",
+      "statement": "Systole is the contraction phase, when the ventricles pump blood into the arteries.",
+      "passage": "fs-idm62709312",
+      "quote": "systole: contraction phase of cardiac cycle when the ventricles are pumping blood into the arteries",
+      "fields": {
+        "term": "systole",
+        "meaning": "contraction phase of cardiac cycle when the ventricles are pumping blood into the arteries"
+      }
+    },
+    {
+      "id": "diastole-glossary",
+      "concept": "cardiac-cycle",
+      "kind": "definition",
+      "statement": "Diastole is the relaxation phase, when the heart relaxes and the ventricles fill with blood.",
+      "passage": "fs-idm130097184",
+      "quote": "diastole: relaxation phase of the cardiac cycle when the heart is relaxed and the ventricles are filling with blood",
+      "fields": {
+        "term": "diastole",
+        "meaning": "relaxation phase of the cardiac cycle when the heart is relaxed and the ventricles are filling with blood"
+      }
+    },
+    {
+      "id": "cardiomyocytes-pump",
+      "concept": "cardiac-muscle",
+      "kind": "function",
+      "statement": "The pumping of the heart is done by cardiac muscle cells, or cardiomyocytes.",
+      "passage": "fs-idm170442304",
+      "quote": "The pumping of the heart is a function of the cardiac muscle cells, or cardiomyocytes",
+      "fields": {
+        "structure": "cardiomyocytes",
+        "function": "pumping of the heart"
+      }
+    },
+    {
+      "id": "striated-like-skeletal",
+      "concept": "cardiac-muscle",
+      "kind": "comparison",
+      "statement": "Cardiomyocytes are striated like skeletal muscle.",
+      "passage": "fs-idm146392688",
+      "quote": "cardiomyocytes, distinctive muscle cells that are striated like skeletal muscle",
+      "fields": {
+        "subject": "cardiomyocytes",
+        "other": "skeletal muscle",
+        "difference": "striated"
+      }
+    },
+    {
+      "id": "involuntary-like-smooth",
+      "concept": "cardiac-muscle",
+      "kind": "comparison",
+      "statement": "Cardiomyocytes pump rhythmically and involuntarily like smooth muscle.",
+      "passage": "fs-idm146392688",
+      "quote": "cardiomyocytes, distinctive muscle cells that are striated like skeletal muscle but pump rhythmically and involuntarily like smooth muscle",
+      "fields": {
+        "subject": "cardiomyocytes",
+        "other": "smooth muscle",
+        "difference": "pump rhythmically and involuntarily"
+      }
+    },
+    {
+      "id": "intercalated-disks",
+      "concept": "cardiac-muscle",
+      "kind": "property",
+      "statement": "Cardiomyocytes are connected by intercalated disks found only in cardiac muscle.",
+      "passage": "fs-idm170442304",
+      "quote": "they are connected by intercalated disks exclusive to cardiac muscle",
+      "fields": {
+        "subject": "intercalated disks",
+        "property": "exclusive to cardiac muscle"
+      }
+    },
+    {
+      "id": "self-stimulated",
+      "concept": "cardiac-muscle",
+      "kind": "property",
+      "statement": "Cardiomyocytes are self-stimulated for a period of time.",
+      "passage": "fs-idm170442304",
+      "quote": "They are self-stimulated for a period of time and isolated cardiomyocytes will beat",
+      "fields": {
+        "subject": "cardiomyocytes",
+        "property": "self-stimulated for a period of time"
+      }
+    },
+    {
+      "id": "isolated-cells-beat",
+      "concept": "cardiac-muscle",
+      "kind": "property",
+      "statement": "Isolated cardiomyocytes will beat if given the right balance of nutrients and electrolytes.",
+      "passage": "fs-idm170442304",
+      "quote": "isolated cardiomyocytes will beat if given the correct balance of nutrients and electrolytes",
+      "fields": {
+        "subject": "isolated cardiomyocytes",
+        "property": "will beat if given the correct balance of nutrients and electrolytes"
+      }
+    },
+    {
+      "id": "cardiomyocytes-in-cardiac-tissue",
+      "concept": "cardiac-muscle",
+      "kind": "location",
+      "statement": "Cardiomyocytes are striated muscle cells found in cardiac tissue.",
+      "passage": "fig-ch40_03_04",
+      "quote": "Cardiomyocytes are striated muscle cells found in cardiac tissue",
+      "fields": {
+        "item": "Cardiomyocytes",
+        "place": "cardiac tissue"
+      }
+    },
+    {
+      "id": "cardiomyocyte-definition",
+      "concept": "cardiac-muscle",
+      "kind": "definition",
+      "statement": "A cardiomyocyte is a specialized heart muscle cell that is striated but contracts involuntarily.",
+      "passage": "fs-idm126755088",
+      "quote": "cardiomyocyte: specialized heart muscle cell that is striated but contracts involuntarily like smooth muscle",
+      "fields": {
+        "term": "cardiomyocyte",
+        "meaning": "specialized heart muscle cell that is striated but contracts involuntarily like smooth muscle"
+      }
+    },
+    {
+      "id": "pacemaker-times-beat",
+      "concept": "heart-pacemaker",
+      "kind": "function",
+      "statement": "The heart's internal pacemaker uses electrical signals to time the heartbeat.",
+      "passage": "fs-idm94701888",
+      "quote": "the heart’s internal pacemaker that uses electrical signals to time the beating of the heart",
+      "fields": {
+        "structure": "internal pacemaker",
+        "function": "uses electrical signals to time the beating of the heart"
+      }
+    },
+    {
+      "id": "sa-node-location",
+      "concept": "heart-pacemaker",
+      "kind": "location",
+      "statement": "The internal pacemaker starts at the SA node, near the wall of the right atrium.",
+      "passage": "fs-idm94701888",
+      "quote": "The internal pacemaker starts at the sinoatrial (SA) node, which is located near the wall of the right atrium",
+      "fields": {
+        "item": "sinoatrial (SA) node",
+        "place": "near the wall of the right atrium"
+      }
+    },
+    {
+      "id": "pacemaker-starts-sa",
+      "concept": "heart-pacemaker",
+      "kind": "property",
+      "statement": "The internal pacemaker starts at the sinoatrial node.",
+      "passage": "fs-idm94701888",
+      "quote": "The internal pacemaker starts at the sinoatrial (SA) node",
+      "fields": {
+        "subject": "internal pacemaker",
+        "property": "starts at the sinoatrial (SA) node"
+      }
+    },
+    {
+      "id": "sa-pulse-atria",
+      "concept": "heart-pacemaker",
+      "kind": "cause_effect",
+      "statement": "Electrical charges pulsing from the SA node make the two atria contract together.",
+      "passage": "fs-idm94701888",
+      "quote": "Electrical charges spontaneously pulse from the SA node causing the two atria to contract in unison",
+      "fields": {
+        "cause": "Electrical charges spontaneously pulse from the SA node",
+        "effect": "the two atria to contract in unison"
+      }
+    },
+    {
+      "id": "av-node-location",
+      "concept": "heart-pacemaker",
+      "kind": "location",
+      "statement": "The AV node lies between the right atrium and right ventricle.",
+      "passage": "fs-idm94701888",
+      "quote": "a second node, called the atrioventricular (AV) node, between the right atrium and right ventricle",
+      "fields": {
+        "item": "atrioventricular (AV) node",
+        "place": "between the right atrium and right ventricle"
+      }
+    },
+    {
+      "id": "av-node-second",
+      "concept": "heart-pacemaker",
+      "kind": "sequence",
+      "statement": "The AV node is the second node the pulse reaches.",
+      "passage": "fs-idm94701888",
+      "quote": "The pulse reaches a second node, called the atrioventricular (AV) node",
+      "fields": {
+        "sequence": "pulse",
+        "item": "atrioventricular (AV) node",
+        "position": 2
+      }
+    },
+    {
+      "id": "av-pause",
+      "concept": "heart-pacemaker",
+      "kind": "quantity",
+      "statement": "The pulse pauses at the AV node for about 0.1 second.",
+      "passage": "fs-idm94701888",
+      "quote": "where it pauses for approximately 0.1 second before spreading to the walls of the ventricles",
+      "fields": {
+        "subject": "pauses",
+        "value": 0.1,
+        "unit": "second"
+      }
+    },
+    {
+      "id": "impulse-path",
+      "concept": "heart-pacemaker",
+      "kind": "ordering",
+      "statement": "The impulse goes SA node, AV node, bundle of His, bundle branches, Purkinje fibers, then the ventricles contract.",
+      "passage": "fs-idm94701888",
+      "quote": "Electrical charges spontaneously pulse from the SA node causing the two atria to contract in unison. The pulse reaches a second node, called the atrioventricular (AV) node, between the right atrium and right ventricle where it pauses for approximately 0.1 second before spreading to the walls of the ventricles. From the AV node, the electrical impulse enters the bundle of His, then to the left and right bundle branches extending through the interventricular septum. Finally, the Purkinje fibers conduct the impulse from the apex of the heart up the ventricular myocardium, and then the ventricles contract",
+      "fields": {
+        "sequence": "electrical impulse",
+        "items": [
+          "SA node",
+          "atrioventricular (AV) node",
+          "bundle of His",
+          "bundle branches",
+          "Purkinje fibers",
+          "ventricles contract"
+        ]
+      }
+    },
+    {
+      "id": "bundle-of-his",
+      "concept": "heart-pacemaker",
+      "kind": "ordering",
+      "statement": "From the AV node, the impulse enters the bundle of His, then the left and right bundle branches.",
+      "passage": "fs-idm94701888",
+      "quote": "From the AV node, the electrical impulse enters the bundle of His, then to the left and right bundle branches",
+      "fields": {
+        "sequence": "electrical impulse",
+        "items": [
+          "AV node",
+          "bundle of His",
+          "bundle branches"
+        ]
+      }
+    },
+    {
+      "id": "bundle-branches-location",
+      "concept": "heart-pacemaker",
+      "kind": "location",
+      "statement": "The bundle branches extend through the interventricular septum.",
+      "passage": "fs-idm94701888",
+      "quote": "the left and right bundle branches extending through the interventricular septum",
+      "fields": {
+        "item": "bundle branches",
+        "place": "interventricular septum"
+      }
+    },
+    {
+      "id": "purkinje-function",
+      "concept": "heart-pacemaker",
+      "kind": "function",
+      "statement": "The Purkinje fibers conduct the impulse from the apex of the heart up the ventricular myocardium.",
+      "passage": "fs-idm94701888",
+      "quote": "the Purkinje fibers conduct the impulse from the apex of the heart up the ventricular myocardium",
+      "fields": {
+        "structure": "Purkinje fibers",
+        "function": "conduct the impulse from the apex of the heart up the ventricular myocardium"
+      }
+    },
+    {
+      "id": "pause-lets-atria-empty",
+      "concept": "heart-pacemaker",
+      "kind": "cause_effect",
+      "statement": "The pause lets the atria empty completely into the ventricles before the ventricles pump.",
+      "passage": "fs-idm94701888",
+      "quote": "This pause allows the atria to empty completely into the ventricles before the ventricles pump out the blood",
+      "fields": {
+        "cause": "This pause",
+        "effect": "allows the atria to empty completely into the ventricles"
+      }
+    },
+    {
+      "id": "currents-measured-on-skin",
+      "concept": "heart-pacemaker",
+      "kind": "property",
+      "statement": "The heart's electrical currents can be measured on the skin with electrodes.",
+      "passage": "fs-idm94701888",
+      "quote": "The electrical impulses in the heart produce electrical currents that flow through the body and can be measured on the skin using electrodes",
+      "fields": {
+        "subject": "electrical currents",
+        "property": "measured on the skin using electrodes"
+      }
+    },
+    {
+      "id": "ecg-definition",
+      "concept": "heart-pacemaker",
+      "kind": "definition",
+      "statement": "An electrocardiogram (ECG) is a recording of the electrical impulses of the cardiac muscle.",
+      "passage": "fs-idm94701888",
+      "quote": "an electrocardiogram (ECG)—a recording of the electrical impulses of the cardiac muscle",
+      "fields": {
+        "term": "electrocardiogram (ECG)",
+        "meaning": "a recording of the electrical impulses of the cardiac muscle"
+      }
+    },
+    {
+      "id": "signal-starts-sa",
+      "concept": "heart-pacemaker",
+      "kind": "location",
+      "statement": "The heartbeat signal is initiated at the sinoatrial node.",
+      "passage": "fig-ch40_03_05",
+      "quote": "The signal is initiated at the sinoatrial node",
+      "fields": {
+        "item": "signal",
+        "place": "sinoatrial node"
+      }
+    },
+    {
+      "id": "delay-lets-atria-relax",
+      "concept": "heart-pacemaker",
+      "kind": "cause_effect",
+      "statement": "The delay at the AV node allows the atria to relax before the ventricles contract.",
+      "passage": "fig-ch40_03_05",
+      "quote": "The delay allows the atria to relax before the (d) ventricles contract",
+      "fields": {
+        "cause": "The delay",
+        "effect": "allows the atria to relax"
+      }
+    },
+    {
+      "id": "sa-node-is-pacemaker",
+      "concept": "heart-pacemaker",
+      "kind": "definition",
+      "statement": "The sinoatrial (SA) node is the heart's internal pacemaker.",
+      "passage": "fs-idm118917696",
+      "quote": "sinoatrial (SA) node: the heart’s internal pacemaker",
+      "fields": {
+        "term": "sinoatrial (SA) node",
+        "meaning": "internal pacemaker"
+      }
+    },
+    {
+      "id": "network-of-vessels",
+      "concept": "arteries",
+      "kind": "property",
+      "statement": "Blood from the heart is carried through the body by a complex network of blood vessels.",
+      "passage": "fs-idm128248512",
+      "quote": "The blood from the heart is carried through the body by a complex network of blood vessels",
+      "fields": {
+        "subject": "blood from the heart",
+        "property": "carried through the body by a complex network of blood vessels"
+      }
+    },
+    {
+      "id": "arteries-away",
+      "concept": "arteries",
+      "kind": "function",
+      "statement": "Arteries take blood away from the heart.",
+      "passage": "fs-idm128248512",
+      "quote": "Arteries take blood away from the heart",
+      "fields": {
+        "structure": "Arteries",
+        "function": "take blood away from the heart"
+      }
+    },
+    {
+      "id": "aorta-main-artery",
+      "concept": "arteries",
+      "kind": "classification",
+      "statement": "The aorta is the main artery.",
+      "passage": "fs-idm128248512",
+      "quote": "The main artery is the aorta that branches into major arteries that take blood to different limbs and organs",
+      "fields": {
+        "item": "aorta",
+        "category": "main artery"
+      }
+    },
+    {
+      "id": "aorta-branches",
+      "concept": "arteries",
+      "kind": "function",
+      "statement": "The aorta branches into major arteries that take blood to different limbs and organs.",
+      "passage": "fs-idm128248512",
+      "quote": "the aorta that branches into major arteries that take blood to different limbs and organs",
+      "fields": {
+        "structure": "aorta",
+        "function": "branches into major arteries"
+      }
+    },
+    {
+      "id": "carotid",
+      "concept": "arteries",
+      "kind": "function",
+      "statement": "The carotid artery takes blood to the brain.",
+      "passage": "fs-idm128248512",
+      "quote": "the carotid artery that takes blood to the brain",
+      "fields": {
+        "structure": "carotid artery",
+        "function": "takes blood to the brain"
+      }
+    },
+    {
+      "id": "brachial",
+      "concept": "arteries",
+      "kind": "function",
+      "statement": "The brachial arteries take blood to the arms.",
+      "passage": "fs-idm128248512",
+      "quote": "the brachial arteries that take blood to the arms",
+      "fields": {
+        "structure": "brachial arteries",
+        "function": "take blood to the arms"
+      }
+    },
+    {
+      "id": "thoracic",
+      "concept": "arteries",
+      "kind": "function",
+      "statement": "The thoracic artery takes blood to the thorax.",
+      "passage": "fs-idm128248512",
+      "quote": "the thoracic artery that takes blood to the thorax",
+      "fields": {
+        "structure": "thoracic artery",
+        "function": "takes blood to the thorax"
+      }
+    },
+    {
+      "id": "hepatic-artery",
+      "concept": "arteries",
+      "kind": "function",
+      "statement": "The hepatic arteries take blood to the liver.",
+      "passage": "fs-idm128248512",
+      "quote": "the hepatic, renal, and gastric arteries for the liver, kidney, and stomach, respectively",
+      "fields": {
+        "structure": "hepatic",
+        "function": "liver"
+      }
+    },
+    {
+      "id": "renal-artery",
+      "concept": "arteries",
+      "kind": "function",
+      "statement": "The renal arteries take blood to the kidney.",
+      "passage": "fs-idm128248512",
+      "quote": "the hepatic, renal, and gastric arteries for the liver, kidney, and stomach, respectively",
+      "fields": {
+        "structure": "renal",
+        "function": "kidney"
+      }
+    },
+    {
+      "id": "gastric-artery",
+      "concept": "arteries",
+      "kind": "function",
+      "statement": "The gastric arteries take blood to the stomach.",
+      "passage": "fs-idm128248512",
+      "quote": "the hepatic, renal, and gastric arteries for the liver, kidney, and stomach, respectively",
+      "fields": {
+        "structure": "gastric",
+        "function": "stomach"
+      }
+    },
+    {
+      "id": "iliac",
+      "concept": "arteries",
+      "kind": "function",
+      "statement": "The iliac artery takes blood to the lower limbs.",
+      "passage": "fs-idm128248512",
+      "quote": "The iliac artery takes blood to the lower limbs",
+      "fields": {
+        "structure": "iliac artery",
+        "function": "takes blood to the lower limbs"
+      }
+    },
+    {
+      "id": "arteries-branch-order",
+      "concept": "arteries",
+      "kind": "ordering",
+      "statement": "Major arteries diverge into minor arteries and then arterioles.",
+      "passage": "fs-idm128248512",
+      "quote": "The major arteries diverge into minor arteries, and then smaller vessels called arterioles, to reach more deeply into the muscles and organs of the body",
+      "fields": {
+        "sequence": "major arteries",
+        "items": [
+          "major arteries",
+          "minor arteries",
+          "arterioles"
+        ]
+      }
+    },
+    {
+      "id": "arterioles-reach-deep",
+      "concept": "arteries",
+      "kind": "function",
+      "statement": "Arterioles reach more deeply into the muscles and organs of the body.",
+      "passage": "fs-idm128248512",
+      "quote": "smaller vessels called arterioles, to reach more deeply into the muscles and organs of the body",
+      "fields": {
+        "structure": "arterioles",
+        "function": "reach more deeply into the muscles and organs of the body"
+      }
+    },
+    {
+      "id": "artery-definition",
+      "concept": "arteries",
+      "kind": "definition",
+      "statement": "An artery is a blood vessel that takes blood away from the heart.",
+      "passage": "fs-idp26105072",
+      "quote": "artery: blood vessel that takes blood away from the heart",
+      "fields": {
+        "term": "artery",
+        "meaning": "blood vessel that takes blood away from the heart"
+      }
+    },
+    {
+      "id": "aorta-definition",
+      "concept": "arteries",
+      "kind": "definition",
+      "statement": "The aorta is the major artery of the body, taking blood away from the heart.",
+      "passage": "fs-idm213817520",
+      "quote": "aorta: major artery of the body that takes blood away from the heart",
+      "fields": {
+        "term": "aorta",
+        "meaning": "major artery of the body that takes blood away from the heart"
+      }
+    },
+    {
+      "id": "arteriole-definition",
+      "concept": "arteries",
+      "kind": "definition",
+      "statement": "An arteriole is a small vessel that connects an artery to a capillary bed.",
+      "passage": "fs-idp51600688",
+      "quote": "arteriole: small vessel that connects an artery to a capillary bed",
+      "fields": {
+        "term": "arteriole",
+        "meaning": "small vessel that connects an artery to a capillary bed"
+      }
+    },
+    {
+      "id": "arterioles-to-beds",
+      "concept": "capillaries",
+      "kind": "ordering",
+      "statement": "Arterioles diverge into capillary beds.",
+      "passage": "fs-idm204731312",
+      "quote": "Arterioles diverge into capillary beds",
+      "fields": {
+        "sequence": "Arterioles",
+        "items": [
+          "Arterioles",
+          "capillary beds"
+        ]
+      }
+    },
+    {
+      "id": "bed-capillary-count",
+      "concept": "capillaries",
+      "kind": "property",
+      "statement": "A capillary bed contains a large number (10 to 100) of capillaries.",
+      "passage": "fs-idm204731312",
+      "quote": "Capillary beds contain a large number (10 to 100) of capillaries that branch among the cells and tissues of the body",
+      "fields": {
+        "subject": "Capillary beds",
+        "property": "a large number (10 to 100) of capillaries"
+      }
+    },
+    {
+      "id": "capillaries-single-file",
+      "concept": "capillaries",
+      "kind": "property",
+      "statement": "Capillaries are narrow tubes that fit red blood cells through in single file.",
+      "passage": "fs-idm204731312",
+      "quote": "Capillaries are narrow-diameter tubes that can fit red blood cells through in single file",
+      "fields": {
+        "subject": "Capillaries",
+        "property": "narrow-diameter tubes that can fit red blood cells through in single file"
+      }
+    },
+    {
+      "id": "capillaries-exchange-full",
+      "concept": "capillaries",
+      "kind": "function",
+      "statement": "Capillaries are the sites of exchange of nutrients, waste, and oxygen with tissues at the cellular level.",
+      "passage": "fs-idm204731312",
+      "quote": "Capillaries are narrow-diameter tubes that can fit red blood cells through in single file and are the sites for the exchange of nutrients, waste, and oxygen with tissues at the cellular level",
+      "fields": {
+        "structure": "Capillaries",
+        "function": "exchange of nutrients, waste, and oxygen with tissues at the cellular level"
+      }
+    },
+    {
+      "id": "fluid-to-interstitial",
+      "concept": "capillaries",
+      "kind": "property",
+      "statement": "Fluid crosses from the capillaries into the interstitial space.",
+      "passage": "fs-idm204731312",
+      "quote": "Fluid also crosses into the interstitial space from the capillaries",
+      "fields": {
+        "subject": "Fluid",
+        "property": "crosses into the interstitial space from the capillaries"
+      }
+    },
+    {
+      "id": "capillary-single-layer",
+      "concept": "capillaries",
+      "kind": "property",
+      "statement": "Capillaries consist of a single layer of epithelial cells, the tunica intima.",
+      "passage": "fig-ch40_03_07",
+      "quote": "Capillaries consist of a single layer of epithelial cells, the tunica intima",
+      "fields": {
+        "subject": "Capillaries",
+        "property": "a single layer of epithelial cells"
+      }
+    },
+    {
+      "id": "capillary-definition",
+      "concept": "capillaries",
+      "kind": "definition",
+      "statement": "A capillary is the smallest blood vessel and the site of oxygen diffusion and nutrient exchange.",
+      "passage": "fs-idm130106400",
+      "quote": "capillary: smallest blood vessel that allows the passage of individual blood cells and the site of diffusion of oxygen and nutrient exchange",
+      "fields": {
+        "term": "capillary",
+        "meaning": "smallest blood vessel that allows the passage of individual blood cells"
+      }
+    },
+    {
+      "id": "capillary-bed-definition",
+      "concept": "capillaries",
+      "kind": "definition",
+      "statement": "A capillary bed is a large number of capillaries that take blood to a particular organ or tissue.",
+      "passage": "fs-idm219981024",
+      "quote": "capillary bed: large number of capillaries that converge to take blood to a particular organ or tissue",
+      "fields": {
+        "term": "capillary bed",
+        "meaning": "large number of capillaries that converge to take blood to a particular organ or tissue"
+      }
+    },
+    {
+      "id": "return-path-order",
+      "concept": "veins",
+      "kind": "ordering",
+      "statement": "Capillaries converge into venules, then minor veins, then major veins that return blood to the heart.",
+      "passage": "fs-idm204731312",
+      "quote": "The capillaries converge again into venules that connect to minor veins that finally connect to major veins that take blood high in carbon dioxide back to the heart",
+      "fields": {
+        "sequence": "capillaries",
+        "items": [
+          "capillaries",
+          "venules",
+          "minor veins",
+          "major veins",
+          "heart"
+        ]
+      }
+    },
+    {
+      "id": "major-veins-carbon-dioxide",
+      "concept": "veins",
+      "kind": "function",
+      "statement": "Major veins take blood high in carbon dioxide back to the heart.",
+      "passage": "fs-idm204731312",
+      "quote": "major veins that take blood high in carbon dioxide back to the heart",
+      "fields": {
+        "structure": "major veins",
+        "function": "take blood high in carbon dioxide back to the heart"
+      }
+    },
+    {
+      "id": "veins-bring-back",
+      "concept": "veins",
+      "kind": "function",
+      "statement": "Veins are blood vessels that bring blood back to the heart.",
+      "passage": "fs-idm204731312",
+      "quote": "Veins are blood vessels that bring blood back to the heart",
+      "fields": {
+        "structure": "Veins",
+        "function": "bring blood back to the heart"
+      }
+    },
+    {
+      "id": "veins-drain-same-organs",
+      "concept": "veins",
+      "kind": "property",
+      "statement": "The major veins drain blood from the same organs and limbs that the major arteries supply.",
+      "passage": "fs-idm204731312",
+      "quote": "The major veins drain blood from the same organs and limbs that the major arteries supply",
+      "fields": {
+        "subject": "major veins",
+        "property": "drain blood from the same organs and limbs that the major arteries supply"
+      }
+    },
+    {
+      "id": "lymphatic-returns-fluid",
+      "concept": "veins",
+      "kind": "function",
+      "statement": "Fluid is also brought back to the heart through the lymphatic system.",
+      "passage": "fs-idm204731312",
+      "quote": "Fluid is also brought back to the heart via the lymphatic system",
+      "fields": {
+        "structure": "lymphatic system",
+        "function": "Fluid is also brought back to the heart"
+      }
+    },
+    {
+      "id": "veins-summary",
+      "concept": "veins",
+      "kind": "function",
+      "statement": "Veins bring blood back to the heart.",
+      "passage": "fs-idm146392688",
+      "quote": "veins bring blood back to the heart",
+      "fields": {
+        "structure": "veins",
+        "function": "bring blood back to the heart"
+      }
+    },
+    {
+      "id": "vein-definition",
+      "concept": "veins",
+      "kind": "definition",
+      "statement": "A vein is a blood vessel that brings blood back to the heart.",
+      "passage": "fs-idm130828080",
+      "quote": "vein: blood vessel that brings blood back to the heart",
+      "fields": {
+        "term": "vein",
+        "meaning": "blood vessel that brings blood back to the heart"
+      }
+    },
+    {
+      "id": "venule-definition",
+      "concept": "veins",
+      "kind": "definition",
+      "statement": "A venule is a blood vessel that connects a capillary bed to a vein.",
+      "passage": "fs-idm24480528",
+      "quote": "venule: blood vessel that connects a capillary bed to a vein",
+      "fields": {
+        "term": "venule",
+        "meaning": "blood vessel that connects a capillary bed to a vein"
+      }
+    },
+    {
+      "id": "vena-cava-major-vein",
+      "concept": "veins",
+      "kind": "classification",
+      "statement": "The vena cava is the major vein of the body.",
+      "passage": "fs-idp480880",
+      "quote": "vena cava: major vein of the body",
+      "fields": {
+        "item": "vena cava",
+        "category": "major vein of the body"
+      }
+    },
+    {
+      "id": "structure-reflects-function",
+      "concept": "vessel-walls",
+      "kind": "property",
+      "statement": "The structure of each type of blood vessel reflects its function or layers.",
+      "passage": "fs-idm69642496",
+      "quote": "The structure of the different types of blood vessels reflects their function or layers",
+      "fields": {
+        "subject": "structure of the different types of blood vessels",
+        "property": "reflects their function or layers"
+      }
+    },
+    {
+      "id": "three-tunics",
+      "concept": "vessel-walls",
+      "kind": "quantity",
+      "statement": "Three distinct layers, or tunics, form the walls of blood vessels.",
+      "passage": "fs-idm69642496",
+      "quote": "There are three distinct layers, or tunics, that form the walls of blood vessels",
+      "fields": {
+        "subject": "tunics",
+        "value": 3
+      }
+    },
+    {
+      "id": "first-tunic",
+      "concept": "vessel-walls",
+      "kind": "sequence",
+      "statement": "The first tunic is a smooth inner lining of endothelial cells.",
+      "passage": "fs-idm69642496",
+      "quote": "The first tunic is a smooth, inner lining of endothelial cells that are in contact with the red blood cells",
+      "fields": {
+        "sequence": "tunic",
+        "item": "smooth, inner lining of endothelial cells",
+        "position": 1
+      }
+    },
+    {
+      "id": "endothelium-continuous",
+      "concept": "vessel-walls",
+      "kind": "property",
+      "statement": "The endothelial tunic is continuous with the endocardium of the heart.",
+      "passage": "fs-idm69642496",
+      "quote": "The endothelial tunic is continuous with the endocardium of the heart",
+      "fields": {
+        "subject": "endothelial tunic",
+        "property": "continuous with the endocardium of the heart"
+      }
+    },
+    {
+      "id": "capillary-diffusion-site",
+      "concept": "vessel-walls",
+      "kind": "function",
+      "statement": "In capillaries, the single layer of cells is where oxygen and carbon dioxide diffuse.",
+      "passage": "fs-idm69642496",
+      "quote": "In capillaries, this single layer of cells is the location of diffusion of oxygen and carbon dioxide between the endothelial cells and red blood cells",
+      "fields": {
+        "structure": "single layer of cells",
+        "function": "diffusion of oxygen and carbon dioxide"
+      }
+    },
+    {
+      "id": "capillary-endo-exocytosis",
+      "concept": "vessel-walls",
+      "kind": "property",
+      "statement": "Capillaries are also an exchange site via endocytosis and exocytosis.",
+      "passage": "fs-idm69642496",
+      "quote": "as well as the exchange site via endocytosis and exocytosis",
+      "fields": {
+        "subject": "exchange site",
+        "property": "endocytosis and exocytosis"
+      }
+    },
+    {
+      "id": "vasoconstriction-meaning",
+      "concept": "vessel-walls",
+      "kind": "definition",
+      "statement": "Vasoconstriction is the narrowing of the blood vessels.",
+      "passage": "fs-idm69642496",
+      "quote": "vasoconstriction, narrowing of the blood vessels",
+      "fields": {
+        "term": "vasoconstriction",
+        "meaning": "narrowing of the blood vessels"
+      }
+    },
+    {
+      "id": "vasodilation-meaning",
+      "concept": "vessel-walls",
+      "kind": "definition",
+      "statement": "Vasodilation is the widening of the blood vessels.",
+      "passage": "fs-idm69642496",
+      "quote": "vasodilation, widening of the blood vessels",
+      "fields": {
+        "term": "vasodilation",
+        "meaning": "widening of the blood vessels"
+      }
+    },
+    {
+      "id": "movement-regulated",
+      "concept": "vessel-walls",
+      "kind": "cause_effect",
+      "statement": "Vasoconstriction and vasodilation regulate movement of materials at the capillaries.",
+      "passage": "fs-idm69642496",
+      "quote": "The movement of materials at the site of capillaries is regulated by vasoconstriction, narrowing of the blood vessels, and vasodilation",
+      "fields": {
+        "cause": "vasoconstriction",
+        "effect": "movement of materials at the site of capillaries"
+      }
+    },
+    {
+      "id": "two-further-tunics",
+      "concept": "vessel-walls",
+      "kind": "quantity",
+      "statement": "Veins and arteries both have two further tunics around the endothelium.",
+      "passage": "fs-idm46223136",
+      "quote": "Veins and arteries both have two further tunics that surround the endothelium",
+      "fields": {
+        "subject": "further tunics",
+        "value": 2
+      }
+    },
+    {
+      "id": "middle-tunic-smooth-muscle",
+      "concept": "vessel-walls",
+      "kind": "property",
+      "statement": "The middle tunic is made of smooth muscle.",
+      "passage": "fs-idm46223136",
+      "quote": "the middle tunic is composed of smooth muscle",
+      "fields": {
+        "subject": "middle tunic",
+        "property": "smooth muscle"
+      }
+    },
+    {
+      "id": "outer-layer-connective",
+      "concept": "vessel-walls",
+      "kind": "property",
+      "statement": "The outermost layer is connective tissue made of collagen and elastic fibers.",
+      "passage": "fs-idm46223136",
+      "quote": "the outermost layer is connective tissue (collagen and elastic fibers)",
+      "fields": {
+        "subject": "outermost layer",
+        "property": "connective tissue"
+      }
+    },
+    {
+      "id": "elastic-tissue-function",
+      "concept": "vessel-walls",
+      "kind": "function",
+      "statement": "Elastic connective tissue stretches and supports the blood vessels.",
+      "passage": "fs-idm46223136",
+      "quote": "The elastic connective tissue stretches and supports the blood vessels",
+      "fields": {
+        "structure": "elastic connective tissue",
+        "function": "stretches and supports the blood vessels"
+      }
+    },
+    {
+      "id": "smooth-muscle-function",
+      "concept": "vessel-walls",
+      "kind": "function",
+      "statement": "The smooth muscle layer helps regulate blood flow by altering vascular resistance.",
+      "passage": "fs-idm46223136",
+      "quote": "the smooth muscle layer helps regulate blood flow by altering vascular resistance through vasoconstriction and vasodilation",
+      "fields": {
+        "structure": "smooth muscle layer",
+        "function": "helps regulate blood flow"
+      }
+    },
+    {
+      "id": "tunica-externa",
+      "concept": "vessel-walls",
+      "kind": "location",
+      "statement": "The tunica externa is the outer layer of arteries and veins.",
+      "passage": "fig-ch40_03_07",
+      "quote": "an outer tunica externa",
+      "fields": {
+        "item": "tunica externa",
+        "place": "outer"
+      }
+    },
+    {
+      "id": "tunica-media",
+      "concept": "vessel-walls",
+      "kind": "location",
+      "statement": "The tunica media is the middle layer of arteries and veins.",
+      "passage": "fig-ch40_03_07",
+      "quote": "a middle tunica media",
+      "fields": {
+        "item": "tunica media",
+        "place": "middle"
+      }
+    },
+    {
+      "id": "tunica-intima",
+      "concept": "vessel-walls",
+      "kind": "location",
+      "statement": "The tunica intima is the inner layer of arteries and veins.",
+      "passage": "fig-ch40_03_07",
+      "quote": "an inner tunica intima",
+      "fields": {
+        "item": "tunica intima",
+        "place": "inner"
+      }
+    },
+    {
+      "id": "arteries-veins-three-layers",
+      "concept": "vessel-walls",
+      "kind": "quantity",
+      "statement": "Arteries and veins consist of three layers.",
+      "passage": "fig-ch40_03_07",
+      "quote": "Arteries and veins consist of three layers",
+      "fields": {
+        "subject": "layers",
+        "value": 3
+      }
+    },
+    {
+      "id": "vasoconstriction-glossary",
+      "concept": "vessel-walls",
+      "kind": "definition",
+      "statement": "Vasoconstriction is the narrowing of a blood vessel.",
+      "passage": "fs-idm243460992",
+      "quote": "vasoconstriction: narrowing of a blood vessel",
+      "fields": {
+        "term": "vasoconstriction",
+        "meaning": "narrowing of a blood vessel"
+      }
+    },
+    {
+      "id": "vasodilation-glossary",
+      "concept": "vessel-walls",
+      "kind": "definition",
+      "statement": "Vasodilation is the widening of a blood vessel.",
+      "passage": "fs-idm194977840",
+      "quote": "vasodilation: widening of a blood vessel",
+      "fields": {
+        "term": "vasodilation",
+        "meaning": "widening of a blood vessel"
+      }
+    },
+    {
+      "id": "arteries-thicker",
+      "concept": "arteries-versus-veins",
+      "kind": "comparison",
+      "statement": "Arteries have thicker smooth muscle and connective tissue than veins.",
+      "passage": "fs-idm46223136",
+      "quote": "The arteries have thicker smooth muscle and connective tissue than the veins",
+      "fields": {
+        "subject": "arteries",
+        "other": "veins",
+        "difference": "thicker smooth muscle and connective tissue"
+      }
+    },
+    {
+      "id": "why-arteries-thicker",
+      "concept": "arteries-versus-veins",
+      "kind": "cause_effect",
+      "statement": "Arteries are thicker to accommodate the higher pressure and speed of freshly pumped blood.",
+      "passage": "fs-idm46223136",
+      "quote": "The arteries have thicker smooth muscle and connective tissue than the veins to accommodate the higher pressure and speed of freshly pumped blood",
+      "fields": {
+        "cause": "higher pressure and speed of freshly pumped blood",
+        "effect": "thicker smooth muscle and connective tissue"
+      }
+    },
+    {
+      "id": "veins-thinner",
+      "concept": "arteries-versus-veins",
+      "kind": "cause_effect",
+      "statement": "Veins are thinner walled because their pressure and rate of flow are much lower.",
+      "passage": "fs-idm46223136",
+      "quote": "The veins are thinner walled as the pressure and rate of flow are much lower",
+      "fields": {
+        "cause": "the pressure and rate of flow are much lower",
+        "effect": "thinner walled"
+      }
+    },
+    {
+      "id": "veins-have-valves",
+      "concept": "arteries-versus-veins",
+      "kind": "comparison",
+      "statement": "Unlike arteries, veins have valves to prevent the backflow of blood.",
+      "passage": "fs-idm46223136",
+      "quote": "veins are structurally different than arteries in that veins have valves to prevent the backflow of blood",
+      "fields": {
+        "subject": "veins",
+        "other": "arteries",
+        "difference": "valves to prevent the backflow of blood"
+      }
+    },
+    {
+      "id": "skeletal-muscle-helps",
+      "concept": "arteries-versus-veins",
+      "kind": "cause_effect",
+      "statement": "Because veins work against gravity, skeletal muscle contraction helps move blood back to the heart.",
+      "passage": "fs-idm46223136",
+      "quote": "Because veins have to work against gravity to get blood back to the heart, contraction of skeletal muscle assists with the flow of blood back to the heart",
+      "fields": {
+        "cause": "work against gravity",
+        "effect": "contraction of skeletal muscle assists with the flow of blood back to the heart"
+      }
+    },
+    {
+      "id": "arteries-away-veins-back",
+      "concept": "arteries-versus-veins",
+      "kind": "comparison",
+      "statement": "Arteries take blood away from the heart, while veins bring it back.",
+      "passage": "fs-idm146392688",
+      "quote": "arteries take blood away from the heart, and veins bring blood back to the heart",
+      "fields": {
+        "subject": "arteries",
+        "other": "veins",
+        "difference": "take blood away from the heart"
+      }
+    }
+  ]
+}

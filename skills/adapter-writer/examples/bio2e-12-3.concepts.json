@@ -1,0 +1,133 @@
+{
+  "schema_version": "0.3",
+  "section": { "number": "12.3", "title": "Laws of Inheritance" },
+  "source": { "extract": "content/extracted/bio2e-12-3.json", "commit": "89c14e6d065606fdbe1e696ce2e8d9612a080147" },
+  "license": {
+    "name": "CC BY-NC-SA 4.0",
+    "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "attribution": "Derived from Biology 2e by Mary Ann Clark, Matthew Douglas, and Jung Choi, OpenStax. Access for free at https://openstax.org/books/biology-2e. Licensed under CC BY-NC-SA 4.0; this concept map is non-commercial and shared under the same license."
+  },
+  "learning_objectives": [
+    "Explain Mendel’s law of segregation and independent assortment in terms of genetics and the events of meiosis",
+    "Use the forked-line method and the probability rules to calculate the probability of genotypes and phenotypes from multiple gene crosses",
+    "Explain the effect of linkage and recombination on gamete genotypes",
+    "Explain the phenotypic outcomes of epistatic effects between genes"
+  ],
+  "out_of_scope": {
+    "topics": ["codominance", "sex-linked traits", "population genetics"],
+    "terms": ["codominan*", "sex-linked", "x-linked", "hardy-weinberg"]
+  },
+  "concepts": [
+    {
+      "id": "independent-assortment",
+      "name": "Independent assortment in dihybrid crosses",
+      "summary": "Genes on different chromosomes sort into gametes independently, so a cross between two dihybrids gives every combination of the two traits, in a 9:3:3:1 phenotypic ratio when each gene shows dominance.",
+      "objectives": [0, 1],
+      "passages": ["fs-id846110", "fs-id1419827", "fs-id2117483", "fs-id1381227", "fs-id1253878", "fs-id1340122"],
+      "primary_passage": "fs-id1419827",
+      "needs_adapter": "two_gene_cross",
+      "textbook_checks": [
+        {
+          "passage": "fs-id1419827",
+          "parent1": "RrYy",
+          "parent2": "RrYy",
+          "phenotypes": { "R_Y_": "round yellow", "R_yy": "round green", "rrY_": "wrinkled yellow", "rryy": "wrinkled green" },
+          "expect": {
+            "phenotypes.round yellow": "9/16",
+            "phenotypes.wrinkled green": "1/16",
+            "phenotypes.round green": "3/16",
+            "phenotypes.wrinkled yellow": "3/16"
+          }
+        },
+        {
+          "passage": "fs-id2117483",
+          "parent1": "TtIi",
+          "parent2": "TtIi",
+          "phenotypes": { "T_I_": "tall/inflated", "T_ii": "tall/constricted", "ttI_": "dwarf/inflated", "ttii": "dwarf/constricted" },
+          "expect": {
+            "phenotype_ratio": [["tall/inflated", 9], ["tall/constricted", 3], ["dwarf/inflated", 3], ["dwarf/constricted", 1]]
+          }
+        }
+      ]
+    },
+    {
+      "id": "linkage",
+      "name": "Linked genes",
+      "summary": "Genes close together on one chromosome tend to be inherited together, so they don't assort independently; crossovers between them make recombinant gametes.",
+      "objectives": [2],
+      "passages": ["fs-id1480432", "fs-id1398143"],
+      "primary_passage": "fs-id1480432",
+      "no_adapter_reason": "The book states no recombination frequency or offspring ratio for linked genes that an adapter could be checked against."
+    },
+    {
+      "id": "epistasis",
+      "name": "Epistasis",
+      "summary": "When one gene masks or interferes with another's expression, a cross between two dihybrids still gives sixteen parts, but grouped into fewer phenotypes: 9:3:4 for mouse coat color, 12:3:1 for squash fruit color, and 15:1 for shepherd's purse seeds.",
+      "objectives": [3],
+      "passages": ["fs-id1445150", "fs-id883702", "fs-id1780846", "fs-id1478682", "fs-id1812321"],
+      "primary_passage": "fs-id883702",
+      "needs_adapter": "two_gene_cross",
+      "textbook_checks": [
+        {
+          "passage": "fs-id883702",
+          "parent1": "AaCc",
+          "parent2": "AaCc",
+          "phenotypes": { "A_C_": "agouti", "aaC_": "solid color", "A_cc": "albino", "aacc": "albino" },
+          "expect": { "phenotype_ratio": [["agouti", 9], ["solid color", 3], ["albino", 4]] }
+        },
+        {
+          "passage": "fs-id1780846",
+          "parent1": "WwYy",
+          "parent2": "WwYy",
+          "phenotypes": { "W_Y_": "white", "W_yy": "white", "wwY_": "yellow", "wwyy": "green" },
+          "expect": { "phenotype_ratio": [["white", 12], ["yellow", 3], ["green", 1]] }
+        },
+        {
+          "passage": "fs-id1478682",
+          "parent1": "AaBb",
+          "parent2": "AaBb",
+          "phenotypes": { "A_B_": "triangular", "A_bb": "triangular", "aaB_": "triangular", "aabb": "ovoid" },
+          "expect": { "phenotype_ratio": [["triangular", 15], ["ovoid", 1]] }
+        }
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "id": "independent-assortment-definition",
+      "concept": "independent-assortment",
+      "kind": "definition",
+      "statement": "The law of independent assortment says genes don't influence each other as their alleles sort into gametes.",
+      "passage": "fs-id1381227",
+      "quote": "law of independent assortment: genes do not influence each other with regard to sorting of alleles into gametes",
+      "fields": { "term": "law of independent assortment", "meaning": "genes do not influence each other with regard to sorting of alleles into gametes" }
+    },
+    {
+      "id": "segregation-definition",
+      "concept": "independent-assortment",
+      "kind": "definition",
+      "statement": "The law of segregation says paired genes separate equally into gametes.",
+      "passage": "fs-id1253878",
+      "quote": "law of segregation: paired unit factors (i.e., genes) segregate equally into gametes",
+      "fields": { "term": "law of segregation", "meaning": "paired unit factors (i.e., genes) segregate equally into gametes" }
+    },
+    {
+      "id": "linkage-definition",
+      "concept": "linkage",
+      "kind": "definition",
+      "statement": "Linkage means alleles close together on one chromosome are more likely to be inherited together.",
+      "passage": "fs-id1398143",
+      "quote": "linkage: phenomenon in which alleles that are located in close proximity to each other on the same chromosome are more likely to be inherited together",
+      "fields": { "term": "linkage", "meaning": "alleles that are located in close proximity to each other on the same chromosome are more likely to be inherited together" }
+    },
+    {
+      "id": "epistasis-definition",
+      "concept": "epistasis",
+      "kind": "definition",
+      "statement": "Epistasis is an antagonistic interaction in which one gene masks or interferes with another's expression.",
+      "passage": "fs-id1812321",
+      "quote": "epistasis: antagonistic interaction between genes such that one gene masks or interferes with the expression of another",
+      "fields": { "term": "epistasis", "meaning": "antagonistic interaction between genes such that one gene masks or interferes with the expression of another" }
+    }
+  ]
+}
