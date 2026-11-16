@@ -3,7 +3,7 @@
 An online game where undergraduate biology students apply concepts from [OpenStax Biology 2e](https://openstax.org/details/books/biology-2e) against an AI opponent that targets the concepts they find hardest.
 
 This is a project by group **ARKX**:
-Adharsh Vanchinathan, Alan Johnson, and Xinghe Chen.
+Adharsh Vanchinathan, Alan Johnson, Alex Lyon, and Xinghe Chen.
 
 ## Documentation
 

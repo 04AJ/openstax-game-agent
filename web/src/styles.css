@@ -3842,3 +3842,12 @@ button.pe-fact:hover:not(:disabled) {
   background: var(--panel);
   max-width: 230px;
 }
+.pe-panel-sep {
+  width: 1px;
+  align-self: stretch;
+  margin: 2px 4px;
+  background: var(--line);
+}
+.pe-panel-head {
+  align-items: center;
+}

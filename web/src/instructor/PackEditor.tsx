@@ -587,6 +587,15 @@ function TreeNode({ node }: { node: TNode }) {
 
 // --------------------------------------------------------------------------- the selected node
 
+/** A trash can: the button that deletes (✕ only ever closes). */
+function TrashIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ verticalAlign: "-2px" }}>
+      <path d="M2.5 4.5h11M6.5 4.5V3a1 1 0 0 1 1-1h1a1 1 0 0 1 1 1v1.5M4 4.5l.7 8.6a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9l.7-8.6M6.8 7v4.5M9.2 7v4.5" />
+    </svg>
+  );
+}
+
 function NodePanel({ node }: { node: TNode | null }) {
   const { root, set, facts, openFact, problemsAt, pack, envelope, select, expand } = useEditor();
   if (!node) {
@@ -650,22 +659,28 @@ function NodePanel({ node }: { node: TNode | null }) {
       <div className="pe-panel-head">
         <span className="tn-type">{node.kind === "list" ? "list" : node.type}</span>
         <strong>{node.label}</strong>
-        {node.kind === "item" && (
-          <span className="pe-panel-tools">
-            <button className="pe-icon" onClick={() => move(-1)} disabled={node.index === 0} title="Move up" aria-label="Move up">
-              ↑
-            </button>
-            <button className="pe-icon" onClick={() => move(1)} disabled={node.index === node.count! - 1} title="Move down" aria-label="Move down">
-              ↓
-            </button>
-            <button className="pe-icon" onClick={duplicate} title="Duplicate" aria-label="Duplicate">
-              ⧉
-            </button>
-            <button className="pe-icon danger" onClick={remove} title="Delete" aria-label="Delete">
-              ✕
-            </button>
-          </span>
-        )}
+        <span className="pe-panel-tools">
+          {node.kind === "item" && (
+            <>
+              <button className="pe-icon" onClick={() => move(-1)} disabled={node.index === 0} title="Move up" aria-label="Move up">
+                ↑
+              </button>
+              <button className="pe-icon" onClick={() => move(1)} disabled={node.index === node.count! - 1} title="Move down" aria-label="Move down">
+                ↓
+              </button>
+              <button className="pe-icon" onClick={duplicate} title="Duplicate" aria-label="Duplicate">
+                ⧉
+              </button>
+              <button className="pe-icon danger" onClick={remove} title={`Delete this ${node.type} (Undo brings it back)`} aria-label={`Delete this ${node.type}`}>
+                <TrashIcon />
+              </button>
+              <span className="pe-panel-sep" aria-hidden />
+            </>
+          )}
+          <button className="pe-icon" onClick={() => select(null)} title="Close" aria-label="Close">
+            ✕
+          </button>
+        </span>
       </div>
       {node.schema?.description && node.kind !== "item" && <p className="muted small-text pe-panel-desc">{node.schema.description}</p>}
       {own.length > 0 && (
@@ -729,10 +744,10 @@ function FieldRow({ name, path, value, schema, parent, optional }: { name: strin
             e.preventDefault();
             set(path, undefined);
           }}
-          title={`Remove ${humanize(name)}`}
+          title={`Remove ${humanize(name)} (Undo brings it back)`}
           aria-label={`Remove ${humanize(name)}`}
         >
-          ✕
+          <TrashIcon />
         </button>
       )}
     </div>
