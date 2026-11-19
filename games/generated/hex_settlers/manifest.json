@@ -1,0 +1,431 @@
+{
+  "engine_id": "hex-settlers",
+  "name": "Hex Settlers",
+  "description": "The student and a rival each settle a hex-grid island, starting with a few colonies of one fictional species. Every open hex is a habitat that only accepts animals with one phenotype, shown on the hex. Each turn the student picks two of their colonies as parents and an open hex next to one of them. They fill in the cross's Punnett square box by box, then predict the chance that an offspring has the phenotype that hex needs, and click Breed and settle. The prediction is graded against the exact answer before any offspring are shown. A right prediction settles the hex for the student and scores points; a wrong one leaves the hex open and gives the rival points. The student can instead run a test cross on one colony (with a homozygous recessive animal) to reveal a hidden allele, for a small cost, or pass. The rival settles one open hex each round. Each settled hex scores a point every round. After the last round, the higher score wins. Levels: each region of the island runs on one inheritance pattern from 12.2, unlocked in order: dominant and recessive (with the test cross), then incomplete dominance, then codominance, then multiple alleles, then X-linked traits, then lethal alleles. The next region opens only after the student gets a few crosses right in a row in the current one.",
+  "builtin": false,
+  "entry": "engine.py",
+  "pack_schema": "pack.schema.json",
+  "example_pack": "example-pack.json",
+  "score_field": "score",
+  "ui": "ui",
+  "genre": "cross planning and probabilistic sampling",
+  "brief": {
+    "genre": "cross planning and probabilistic sampling",
+    "design": {
+      "name": "Hex Settlers: Island Crosses",
+      "description": "A turn-based hex-island race against a rival. The board is a hex grid; each settled hex shows a glimmerback animal of its owner's colony with its visible phenotype (and its genotype tag when it is known), and each open hex shows the one phenotype its habitat accepts. On a turn the student does one of three things. (1) Breed and settle: pick two of their own colonies as parents and an open hex next to one of them; the empty Punnett square appears with the parents' genotypes; the student places each parent's gametes on the square's edges and fills every box with an offspring genotype; then the student sets the chance that one offspring has the hex's phenotype on a fraction picker (numerator and denominator steppers); then clicks Breed and settle. The game grades the square and the chance against the level's calculator before any offspring is shown. If both are right and the chance is above zero, the hex is settled by one offspring with the required phenotype and the student scores 2 points; if both are right and the chance is zero, the hex stays open and the correct prediction still counts as evidence (no offspring could live there); if either is wrong, the hex stays open and the rival scores 2 points. (2) Test cross (dominant-and-recessive region only, costs 1 point): pick one colony whose genotype tag is '?', choose its partner from a tester pen of three animals (homozygous dominant, heterozygous, homozygous recessive), say what offspring it would give if homozygous and if heterozygous, then read the sampled litter; afterwards the colony's genotype tag is filled in. (3) Pass. After the student's turn, a scripted rival settles one open hex (preferring one the student just mispredicted) and shows a short explanation of its cross from the calculator result, citing the textbook passage. Every settled hex scores its owner 1 point at the end of each round; after a region's last round the higher score wins the region, and region scores add up to the island score. The interaction never changes across regions; only the inheritance pattern of the region's gene changes. A region opens only after the student's streak of correct predictions in the current region, on fresh crosses, reaches the level's target; teacher navigation can open any region and is labeled separately from mastery."
+    },
+    "content": {
+      "fact_kinds": [],
+      "calculators": [
+        "monohybrid_cross",
+        "test_cross",
+        "incomplete_dominance",
+        "codominance",
+        "multiple_alleles",
+        "x_linked",
+        "recessive_lethal",
+        "dominant_lethal"
+      ]
+    },
+    "answers": "Region 1a: what the coat hides: the monohybrid_cross calculator (phenotype_ratio); Region 1b: crossing carriers: the monohybrid_cross calculator (genotype_ratio, phenotype_probability); Region 1c: test-cross the unknown: the test_cross calculator (test_cross_inference); Region 2: in-between coats: the incomplete_dominance calculator (phenotype_ratio, phenotype_probability); Region 3: both alleles show: the codominance calculator (phenotype_ratio, phenotype_probability); Region 4: more than two alleles: the multiple_alleles calculator (phenotype_ratio, phenotype_probability); Region 5: sons and daughters differ: the x_linked calculator (phenotype_ratio_by_sex, phenotype_probability); Region 6a: offspring that are never born: the recessive_lethal calculator (lethal_fraction, genotype_ratio); Region 6b: a late-acting allele: the dominant_lethal calculator (phenotype_probability)",
+    "objectives": [
+      "Explain the relationship between genotypes and phenotypes in dominant and recessive gene systems",
+      "Develop a Punnett square to calculate the expected proportions of genotypes and phenotypes in a monohybrid cross",
+      "Explain the purpose and methods of a test cross",
+      "Identify non-Mendelian inheritance patterns such as incomplete dominance, codominance, recessive lethals, multiple alleles, and sex linkage"
+    ],
+    "ui": "One interaction across every level: A turn-based hex-island race against a rival. The board is a hex grid; each settled hex shows a glimmerback animal of its owner's colony with its visible phenotype (and its genotype tag when it is known), and each open hex shows the one phenotype its habitat accepts. On a turn the student does one of three things. (1) Breed and settle: pick two of their own colonies as parents and an open hex next to one of them; the empty Punnett square appears with the parents' genotypes; the student places each parent's gametes on the square's edges and fills every box with an offspring genotype; then the student sets the chance that one offspring has the hex's phenotype on a fraction picker (numerator and denominator steppers); then clicks Breed and settle. The game grades the square and the chance against the level's calculator before any offspring is shown. If both are right and the chance is above zero, the hex is settled by one offspring with the required phenotype and the student scores 2 points; if both are right and the chance is zero, the hex stays open and the correct prediction still counts as evidence (no offspring could live there); if either is wrong, the hex stays open and the rival scores 2 points. (2) Test cross (dominant-and-recessive region only, costs 1 point): pick one colony whose genotype tag is '?', choose its partner from a tester pen of three animals (homozygous dominant, heterozygous, homozygous recessive), say what offspring it would give if homozygous and if heterozygous, then read the sampled litter; afterwards the colony's genotype tag is filled in. (3) Pass. After the student's turn, a scripted rival settles one open hex (preferring one the student just mispredicted) and shows a short explanation of its cross from the calculator result, citing the textbook passage. Every settled hex scores its owner 1 point at the end of each round; after a region's last round the higher score wins the region, and region scores add up to the island score. The interaction never changes across regions; only the inheritance pattern of the region's gene changes. A region opens only after the student's streak of correct predictions in the current region, on fresh crosses, reaches the level's target; teacher navigation can open any region and is labeled separately from mastery. The screen shows the current level's task and, after each answer, feedback tied to the model.",
+    "why": "The genotype card's adapted rule is that each parent contributes one allele, and that the exact offspring distribution (genotype probabilities mapped to phenotypes) is separate from any sampled offspring; that is the operation section 12.2 teaches. Concept to object: a colony is an animal of known or hidden genotype for the region's one gene; an allele is a token it carries in a pair (one, on its X, for a male in the X-linked region); a gamete is one token placed on the square's edge; a box is one equally likely offspring genotype; a habitat hex is a named phenotype. Relationship to rule: the region's inheritance pattern, computed by the concept's calculator, maps each box's genotype to a phenotype (dominant hides recessive; heterozygote intermediate; both alleles expressed; a dominance order among more than two alleles; sons get their one X from the mother; a lethal genotype is not born; a late-acting dominant allele affects carriers later), and the chance for the hex is the share of boxes whose phenotype matches. Reasoning to decision: to settle a hex the student must choose parents whose cross can produce the hex's phenotype and commit the exact chance from their own square before breeding; a wrong model costs the hex and gives the rival points, and a colony with a hidden genotype can be used as a parent only after a test cross. Evidence to progression: a region opens only on a streak of correct, committed squares and chances on fresh parent pairs, graded against the calculator, never on sampled offspring, region wins or points. Counterexample that rejects a thematic match: Hexcells also lives on a hex grid and its revealed counts constrain neighbouring hexes, but a version where the student deduces which hex 'must' hold a phenotype from neighbour counts would keep the board and the genetics labels while dropping segregation entirely; the hex board here is only the territory, and every settlement goes through a Punnett square and an exact chance.",
+    "inspirations": [
+      "Genotype: A Mendelian Genetics Game"
+    ],
+    "sources": [
+      {
+        "title": "Genotype: A Mendelian Genetics Game",
+        "url": "https://genius-games.eu/products/genotype-a-mendelian-genetics-game"
+      },
+      {
+        "title": "Genotype: A Mendelian Genetics Game",
+        "url": "https://boardgamegeek.com/boardgame/252752"
+      }
+    ],
+    "objective": "Given two parents of known genotype for one gene and the inheritance pattern that gene follows in section 12.2 (dominant and recessive alleles, incomplete dominance, codominance, multiple alleles, X-linked, recessive lethal or dominant lethal), the student builds the cross's Punnett square box by box and states, before any offspring is shown, the exact chance that one offspring has a named phenotype (split by sex for an X-linked gene, and among surviving offspring for a recessive lethal allele); for a parent showing the dominant trait whose genotype is unknown, the student picks the homozygous recessive partner of a test cross and says what offspring each possible genotype would give.",
+    "transfer_task": "On an unfamiliar organism and an unfamiliar one-gene cross whose inheritance pattern is named (for example a pea, snapdragon, chicken, rabbit, fruit fly or human example from the section, with parent genotypes the game never used), the student writes each parent's gametes, fills in the Punnett square, and states the chance that an offspring shows a named phenotype: among daughters and among sons for an X-linked gene, among survivors (plus the fraction of conceptions that do not survive) for a recessive lethal allele. Given a dominant-looking individual of unknown genotype, the student names its test-cross partner and says what offspring a homozygote and a heterozygote would each produce.",
+    "levels": [
+      {
+        "id": "hidden-alleles",
+        "title": "Region 1a: what the coat hides",
+        "concept": "genotype-phenotype",
+        "task": "The student starts with true-breeding colonies (their genotype tags read homozygous dominant or homozygous recessive, from the island's records). Open hexes need the dominant or the recessive phenotype. The student breeds two colonies, fills the 2-by-2 square, and sets the chance that an offspring shows the hex's phenotype from the phenotype ratio of the cross. A colony founded from a homozygous dominant by homozygous recessive cross shows the dominant phenotype but carries the recessive allele, and its tag says so.",
+        "answer": {
+          "adapter": "monohybrid_cross",
+          "asks": [
+            "phenotype_ratio"
+          ],
+          "examples": [
+            {
+              "gene": "pea_seed_shape",
+              "parent1": "R/R",
+              "parent2": "r/r"
+            },
+            {
+              "gene": "pea_seed_color",
+              "parent1": "Y/Y",
+              "parent2": "Y/Y"
+            }
+          ]
+        },
+        "mastery_evidence": "Two consecutive correct commits (square and chance) on different true-breeding parent pairs after the worked example, one of them homozygous dominant by homozygous recessive. Valid: homozygous dominant by homozygous recessive, hex needs the recessive phenotype, chance 0 (all offspring show the dominant trait). Invalid: chance 1/2 for that hex, or a square with a recessive homozygote in it.",
+        "retry_feedback": "Show the calculator's square beside the student's and highlight the first box that differs: every box gets one allele from each parent, so every offspring is heterozygous and shows the dominant trait while carrying the recessive allele. The genotype and phenotype definitions are quoted from the textbook. The hex stays open and the student can try a fresh pair next turn.",
+        "transfer_variant": "Predict the seed shape of offspring from a true-breeding round-seeded pea by a true-breeding wrinkled-seeded pea, and say which alleles the offspring carry.",
+        "reasoning": "none",
+        "prerequisites": [],
+        "randomness": "None in grading. When a hex is settled, the founder is one offspring with the hex's phenotype; with true-breeding parents every offspring has the same genotype, so nothing is sampled."
+      },
+      {
+        "id": "carrier-crosses",
+        "title": "Region 1b: crossing carriers",
+        "concept": "monohybrid-cross",
+        "task": "Colonies now include known heterozygotes. The student picks two colonies of known genotype and an open hex, places the gametes, fills the square, and sets the chance that one offspring has the hex's phenotype. From this level on, a colony founded with the dominant phenotype from a cross that could give more than one dominant genotype gets the tag '?', because its phenotype does not reveal its genotype.",
+        "answer": {
+          "adapter": "monohybrid_cross",
+          "asks": [
+            "genotype_ratio",
+            "phenotype_probability"
+          ],
+          "examples": [
+            {
+              "gene": "pea_seed_color",
+              "parent1": "Y/y",
+              "parent2": "Y/y"
+            },
+            {
+              "gene": "pea_seed_shape",
+              "parent1": "R/r",
+              "parent2": "r/r"
+            }
+          ]
+        },
+        "mastery_evidence": "Three consecutive correct commits (square box by box and chance) on fresh parent pairs, at least one heterozygote by heterozygote. Valid: heterozygote by heterozygote, hex needs the recessive phenotype, square with one homozygous dominant, two heterozygous and one homozygous recessive box, chance 1/4. Invalid: chance 1/2 for that hex, or chance 3/4 with a square that has the wrong boxes.",
+        "retry_feedback": "Compare the two squares box by box and point to the first difference; recount the boxes whose genotype gives the hex's phenotype, recalling that each box is equally likely. Quote the textbook's Punnett square passage. The streak resets; the next turn offers fresh parent pairs.",
+        "transfer_variant": "Predict the genotype ratio and the chance of a green seed when two heterozygous yellow-seeded peas are crossed.",
+        "reasoning": "end",
+        "prerequisites": [
+          "hidden-alleles"
+        ],
+        "randomness": "When a hex is settled, the founder's genotype is drawn from the calculator's genotype distribution among offspring with the hex's phenotype (for a dominant hex from a heterozygote by heterozygote cross, homozygous with chance 1/3 and heterozygous with chance 2/3). This is illustrative sampling that creates the hidden genotypes the test cross is for; grading happens before the draw and never depends on it."
+      },
+      {
+        "id": "test-the-unknown",
+        "title": "Region 1c: test-cross the unknown",
+        "concept": "test-cross",
+        "task": "Some of the student's colonies show the dominant phenotype with the tag '?', and the hexes they border can be reached only by breeding them, which needs a known genotype. The student chooses Test cross on a '?' colony, picks its partner from a tester pen of three animals (homozygous dominant, heterozygous, homozygous recessive), and says what offspring the cross would give if the colony is homozygous and if it is heterozygous. Then a litter is drawn and the student reads it: 'heterozygous' if any offspring shows the recessive trait, 'points to homozygous' if all show the dominant trait. The colony's tag is then filled in with its genotype and it can be bred.",
+        "answer": {
+          "adapter": "test_cross",
+          "asks": [
+            "test_cross_inference"
+          ],
+          "examples": [
+            {
+              "gene": "pea_seed_shape",
+              "phenotype": "round"
+            },
+            {
+              "gene": "pea_seed_color",
+              "phenotype": "yellow"
+            }
+          ]
+        },
+        "mastery_evidence": "Two consecutive correct test crosses on different '?' colonies: the homozygous recessive tester chosen, both predicted outcomes right (homozygous gives all offspring dominant; heterozygous gives 1:1 dominant to recessive), and the litter read correctly. Valid: tester homozygous recessive, 'homozygous: all round; heterozygous: half round, half wrinkled', litter with 5 wrinkled read as heterozygous. Invalid: heterozygous tester chosen, or an all-round litter read as proving heterozygous.",
+        "retry_feedback": "Show the two candidate squares side by side (unknown homozygous and unknown heterozygous, each with the homozygous recessive partner) and highlight that only the heterozygote can give recessive offspring; quote the textbook's test-cross passage. The point spent is not returned; the student can test another '?' colony next turn.",
+        "transfer_variant": "A breeder has a yellow-seeded pea of unknown genotype: name its test-cross partner and say what offspring each possible genotype would give.",
+        "reasoning": "end",
+        "prerequisites": [
+          "carrier-crosses"
+        ],
+        "randomness": "The test-cross litter (12 offspring) is drawn from the colony's true genotype to show why one recessive offspring settles the question while all-dominant offspring only point to a homozygote. The partner choice and both predicted outcomes are graded against the calculator before the draw, and the reading is graded as a reading of the litter shown, so an unusual litter never costs credit; if an all-dominant litter came from a heterozygote, the revealed tag says so and explains that a sample can mislead."
+      },
+      {
+        "id": "in-between-coats",
+        "title": "Region 2: in-between coats",
+        "concept": "incomplete-dominance",
+        "task": "In this region's gene neither allele is completely dominant: the heterozygote has an intermediate phenotype, so every colony's genotype is visible from its phenotype. Hexes need one of the three phenotypes. The student fills the square and sets the chance that an offspring has the hex's phenotype.",
+        "answer": {
+          "adapter": "incomplete_dominance",
+          "asks": [
+            "phenotype_ratio",
+            "phenotype_probability"
+          ],
+          "examples": [
+            {
+              "gene": "snapdragon_flower_color",
+              "parent1": "CR/CW",
+              "parent2": "CR/CW"
+            },
+            {
+              "gene": "snapdragon_flower_color",
+              "parent1": "CR/CW",
+              "parent2": "CW/CW"
+            }
+          ]
+        },
+        "mastery_evidence": "Three consecutive correct commits on fresh parent pairs, including one intermediate by intermediate cross for a hex that needs a parental (homozygous) phenotype. Valid: intermediate by intermediate, hex needs the red-type phenotype, chance 1/4. Invalid: chance 0 (treating intermediates as unable to give the parental phenotypes), or 3/4.",
+        "retry_feedback": "Show that each box still holds two separate alleles and that each genotype has its own phenotype, so two intermediates can give both parental phenotypes; quote the textbook's snapdragon passage.",
+        "transfer_variant": "Predict the chance of white flowers from a pink by pink snapdragon cross, and from pink by white.",
+        "reasoning": "end",
+        "prerequisites": [
+          "test-the-unknown"
+        ],
+        "randomness": "The settling founder is drawn from offspring with the hex's phenotype; here phenotype fixes genotype, so the draw only picks which animal is shown. Grading uses the committed square and chance only."
+      },
+      {
+        "id": "both-alleles-show",
+        "title": "Region 3: both alleles show",
+        "concept": "codominance",
+        "task": "In this region's gene the heterozygote expresses both alleles fully at the same time (for example a black coat with white speckles), not an intermediate. The student fills the square and sets the chance that an offspring has the hex's phenotype.",
+        "answer": {
+          "adapter": "codominance",
+          "asks": [
+            "phenotype_ratio",
+            "phenotype_probability"
+          ],
+          "examples": [
+            {
+              "gene": "chicken_feather_color",
+              "parent1": "FB/FW",
+              "parent2": "FB/FW"
+            },
+            {
+              "gene": "mn_blood_group",
+              "parent1": "LM/LN",
+              "parent2": "LN/LN"
+            }
+          ]
+        },
+        "mastery_evidence": "Three consecutive correct commits on fresh parent pairs, including one heterozygote by heterozygote cross. Valid: heterozygote by heterozygote, hex needs the both-alleles phenotype, chance 1/2. Invalid: chance 3/4 (treating one allele as dominant), or 1/4.",
+        "retry_feedback": "Contrast this square with the incomplete-dominance square: the same genotype boxes, but the heterozygote shows both alleles' products fully; quote the textbook's codominance passage.",
+        "transfer_variant": "Predict the chance that a child of an MN by MN couple has blood group MN, and of an MN by NN couple.",
+        "reasoning": "end",
+        "prerequisites": [
+          "in-between-coats"
+        ],
+        "randomness": "The settling founder is drawn from offspring with the hex's phenotype; phenotype fixes genotype here, so the draw only picks which animal is shown. Grading uses the committed square and chance only."
+      },
+      {
+        "id": "many-coat-alleles",
+        "title": "Region 4: more than two alleles",
+        "concept": "multiple-alleles",
+        "task": "This region's coat gene has more than two alleles in the island population, in a dominance order shown on the region's legend, but each animal still carries only two. Colony tags show genotypes from the island's records. The student places the two gametes each parent can give, fills the square, resolves each box with the dominance order, and sets the chance that an offspring has the hex's phenotype.",
+        "answer": {
+          "adapter": "multiple_alleles",
+          "asks": [
+            "phenotype_ratio",
+            "phenotype_probability"
+          ],
+          "examples": [
+            {
+              "gene": "rabbit_coat_color",
+              "parent1": "cch/c",
+              "parent2": "ch/c"
+            },
+            {
+              "gene": "rabbit_coat_color",
+              "parent1": "C+/ch",
+              "parent2": "cch/c"
+            }
+          ]
+        },
+        "mastery_evidence": "Three consecutive correct commits on fresh parent pairs carrying at least three different alleles across the streak, one of them a cross with four different genotypes in its square. Valid: chinchilla-allele carrier by Himalayan-allele carrier (cch/c by ch/c), hex needs albino, chance 1/4. Invalid: a square with three gametes from one parent, or chance 1/2 for albino.",
+        "retry_feedback": "Point out that each parent has only two alleles to give, then resolve each box with the dominance order on the legend; quote the textbook's passage on multiple alleles and the rabbit coat example.",
+        "transfer_variant": "Predict the chance of blood type O for a child of an IA i by IB i couple, and the chance of type AB.",
+        "reasoning": "each",
+        "prerequisites": [
+          "both-alleles-show"
+        ],
+        "randomness": "The settling founder's genotype is drawn from the calculator's genotypes among offspring with the hex's phenotype and shown on its tag; this is illustrative sampling only. Grading uses the committed square and chance only."
+      },
+      {
+        "id": "sons-and-daughters",
+        "title": "Region 5: sons and daughters differ",
+        "concept": "x-linked",
+        "task": "This region's gene is on the X chromosome. Each colony is marked female or male; females carry two alleles and males one, with a Y. The student must breed a female colony with a male colony, place X-bearing and Y-bearing gametes, fill the square (each box shows the offspring's sex), and set the chance that an offspring has the hex's phenotype among daughters and among sons, and overall.",
+        "answer": {
+          "adapter": "x_linked",
+          "asks": [
+            "phenotype_ratio_by_sex",
+            "phenotype_probability"
+          ],
+          "examples": [
+            {
+              "gene": "drosophila_eye_color",
+              "parent1": "W/w",
+              "parent2": "W/Y"
+            },
+            {
+              "gene": "drosophila_eye_color",
+              "parent1": "w/w",
+              "parent2": "W/Y"
+            }
+          ]
+        },
+        "mastery_evidence": "Three consecutive correct commits on fresh crosses, two of which are reciprocal (which parent shows the recessive trait is swapped), with the chances given by sex. Valid: carrier female by dominant-phenotype male, hex needs the recessive phenotype: daughters 0, sons 1/2, overall 1/4. Invalid: the same chance for daughters and sons, or a reciprocal cross predicted identically.",
+        "retry_feedback": "Show that a son gets his only X from his mother and a Y from his father, so his one allele always shows; put the reciprocal crosses' squares side by side; quote the textbook's fruit fly eye color passage.",
+        "transfer_variant": "Predict the eye colors of the sons and daughters of a white-eyed female fruit fly crossed with a red-eyed male, then of the reciprocal cross.",
+        "reasoning": "each",
+        "prerequisites": [
+          "many-coat-alleles"
+        ],
+        "randomness": "The settling founder (its sex and genotype) is drawn from offspring with the hex's phenotype and shown on its tag; this is illustrative sampling only. Grading uses the committed square and chances only."
+      },
+      {
+        "id": "missing-offspring",
+        "title": "Region 6a: offspring that are never born",
+        "concept": "recessive-lethal",
+        "task": "In this region's gene, two copies of the lethal allele kill the offspring before birth. The student fills the square, marks each box that is not born, and commits the fraction of conceptions that do not survive and the survivors' genotype ratio; the chance that a surviving offspring has the hex's phenotype is read from that ratio (each surviving genotype has one phenotype) and is graded with it.",
+        "answer": {
+          "adapter": "recessive_lethal",
+          "asks": [
+            "lethal_fraction",
+            "genotype_ratio"
+          ],
+          "examples": [
+            {
+              "gene": "drosophila_curly_wings",
+              "parent1": "Cy/+",
+              "parent2": "Cy/+"
+            },
+            {
+              "gene": "drosophila_curly_wings",
+              "parent1": "Cy/+",
+              "parent2": "+/+"
+            }
+          ]
+        },
+        "mastery_evidence": "Three consecutive correct commits on fresh crosses, at least one carrier by carrier and one carrier by non-carrier. Valid: carrier by carrier: lethal fraction 1/4, survivors 2:1 heterozygous to homozygous normal, so a hex needing the carrier phenotype has chance 2/3. Invalid: survivors 1:2:1 (counting the lethal box), chance 1/2, or deaths predicted for a carrier by non-carrier cross.",
+        "retry_feedback": "Gray out the lethal box and recount the remaining boxes; quote the textbook's passage on recessive lethal alleles and the 2:1 ratio among survivors.",
+        "transfer_variant": "Predict the fraction of conceptions that do not survive and the surviving offspring's ratio when two curly-winged fruit flies (heterozygous for the lethal allele) are crossed.",
+        "reasoning": "each",
+        "prerequisites": [
+          "sons-and-daughters"
+        ],
+        "randomness": "When a hex is settled, a litter is drawn from all conceptions and the lethal ones are shown as missing, illustrating why survivors come in a 2:1 ratio; the founder is drawn from survivors with the hex's phenotype. Grading uses the committed square, lethal fraction and survivor ratio only."
+      },
+      {
+        "id": "late-acting-allele",
+        "title": "Region 6b: a late-acting allele",
+        "concept": "dominant-lethal",
+        "task": "This region's gene has a dominant lethal allele that acts only after reproductive age, so carriers can still breed and pass it on. Hexes in the old grove need animals that stay healthy for many seasons (the unaffected phenotype); some hexes ask instead for the chance that an offspring will eventually be affected. The student fills the square and sets the chance that an offspring has the phenotype the hex asks about.",
+        "answer": {
+          "adapter": "dominant_lethal",
+          "asks": [
+            "phenotype_probability"
+          ],
+          "examples": [
+            {
+              "gene": "huntington_disease",
+              "parent1": "H/h",
+              "parent2": "h/h"
+            },
+            {
+              "gene": "huntington_disease",
+              "parent1": "H/h",
+              "parent2": "H/h"
+            }
+          ]
+        },
+        "mastery_evidence": "Three consecutive correct commits on fresh crosses, asking about the unaffected phenotype at least once and the eventually-affected phenotype at least once. Valid: carrier by unaffected parent: chance of unaffected 1/2. Invalid: 3/4 (treating the allele as recessive), or 1 because both parents were healthy when bred.",
+        "retry_feedback": "Show that one copy is enough, so every box with the allele is eventually affected, and explain from the textbook why the allele persists only because it acts after reproduction (the Huntington disease passage).",
+        "transfer_variant": "Predict the chance that a child of a parent heterozygous for the Huntington disease allele and an unaffected parent will develop the disease.",
+        "reasoning": "each",
+        "prerequisites": [
+          "missing-offspring"
+        ],
+        "randomness": "The settling founder is drawn from offspring with the hex's phenotype; an offspring that inherits the allele is shown with an 'affected later' tag. Grading uses the committed square and chance only."
+      }
+    ],
+    "bypass_audit": [
+      {
+        "shortcut": "Luck: a sampled offspring or litter can look like the prediction even when the prediction was wrong, or the reverse.",
+        "repair": "The square and the chance are graded against the calculator's exact result before any offspring is drawn. Settling with a correct chance above zero always succeeds (the founder is drawn only from offspring with the hex's phenotype), so no favourable draw is ever needed, and a draw never unlocks or blocks a region."
+      },
+      {
+        "shortcut": "Repeated guessing among a few familiar chances (0, 1/4, 1/3, 1/2, 2/3, 3/4, 1).",
+        "repair": "A prediction counts only when the student's own Punnett square also matches the calculator's box by box (as a set of boxes, whatever the edge order), the chance is entered on numerator and denominator steppers rather than picked from a short menu, and a wrong commit resets the streak. A region needs three consecutive correct commits (two in the first region) on parent pairs that differ from each other. Guessing a chance alone from about seven common values would pass three in a row well under 1% of the time, and guessing a square as well is far rarer; this is an estimate, not a guarantee, and the acceptable shortcut rate for playtests is set at under 5% of unlocks."
+      },
+      {
+        "shortcut": "Copying the preview: a filled square, a calculator result, or the rival's explanation of the same parent pair shown before committing.",
+        "repair": "Before commit the square shows only the parents' genotypes and empty edges and boxes; the calculator's square appears after commit. Each region's first cross is a labeled worked example that never counts as evidence, and a commit on a parent pair whose answer was already shown (worked example, rival explanation, or the student's own earlier cross in the streak) does not count toward the streak."
+      },
+      {
+        "shortcut": "Memorized layouts: one chance per pattern (for example 'incomplete dominance is always 1/2', or 'X-linked is always 1/4').",
+        "repair": "Fresh crosses vary the parent genotypes (heterozygote by heterozygote, heterozygote by homozygote, homozygote by homozygote, reciprocal crosses in the X-linked region) and the hex's required phenotype, so the same pattern gives different chances; the streak must include at least one cross whose chance is strictly between 0 and 1."
+      },
+      {
+        "shortcut": "Another winning strategy: pass every turn, or only breed easy true-breeding pairs, and let settled hexes collect points.",
+        "repair": "Points and region wins are the game outcome only; they never open a region, which takes the prediction streak alone. Passing earns nothing and the rival keeps settling, and easy pairs (chance 0 or 1) cannot complete a streak on their own."
+      },
+      {
+        "shortcut": "Test-cross farming: test-crossing every '?' colony until the tag shows, without reasoning about the partner or the outcomes.",
+        "repair": "Each test cross costs 1 point and the turn. The student must pick the partner from three testers and state both predicted outcomes before the litter is drawn; the test-cross level counts only test crosses whose partner choice, both predicted outcomes and litter reading are all right."
+      },
+      {
+        "shortcut": "Dexterity or speed against the rival.",
+        "repair": "Turns are untimed and every action is a click on a hex, an animal, a gamete, a box or a stepper, with keyboard equivalents; the rival moves only after the student commits."
+      }
+    ],
+    "limits": "One gene at a time in every cross; nothing from other sections. Each region's glimmerback trait is a display label mapped one-to-one onto the phenotypes of the calculator's textbook example gene for that pattern (pea, snapdragon, chicken or MN, rabbit coat, fruit fly eyes and wings, Huntington disease), and every answer is that calculator's result; the explanation names and cites the textbook example. Chances are expected values; litters and founders are illustrative samples and never graded. The test cross is offered only in the dominant-and-recessive region; in later regions genotype tags come from the island's records. The section's facts-only topics (family-tree analysis, ZW sex determination, haploid inheritance) and the textbook's facts and definitions beyond the worked crosses are not levels here; trading and a resource economy are left out at the instructor's request. The rival is scripted (it never mispredicts, settles one hex a round and explains with the calculator result and a cited passage); an AI rival for generated engines is deferred. The dominant lethal allele's late onset is shown as a tag, not simulated over rounds. Minutes are design estimates, not measured times, and nothing here has been playtested.",
+    "screen": {
+      "layout": "The HUD runs across the top with both island scores, the region and the round, and the coach line sits under it. The hex-island board fills the left two thirds; a right side panel holds the current cross (parents, the cross's square grid, the chance steppers and the Breed and settle button), and the region's legend sits below the board.",
+      "board": "A hex-grid island split into regions, one per inheritance pattern, with locked regions dimmed behind a padlock label. Settled hexes show their owner's animal; open hexes show a small badge naming the one phenotype the habitat accepts, and open hexes next to a selected parent colony are outlined as reachable.",
+      "pieces": "Each colony is a drawn creature of the game's fictional species on its hex, its coat drawn in its phenotype, with a genotype tag below (or '?' when hidden) and a female or male symbol in the sex-linked region. Selected parents get a thick ring, an 'affected later' animal a clock badge; a tester pen of three animals appears in the panel only for a test cross.",
+      "interaction": "The student clicks two of their own colonies to pick the parents, then a reachable open hex. In the panel they click an allele token to place each gamete on the square's edges, click each box to cycle its offspring genotype (and a not-born toggle in the lethal region), and set the chance with numerator and denominator steppers. Breed and settle, Test cross, Pass and Check are buttons.",
+      "focus": "Only one cross is open at a time: the panel shows the two parents' genotypes, empty edges and empty boxes until the student commits. The calculator's square, the drawn litter or founder, and the rival's explanation with its quoted passage appear only after commit; the tester pen and the two predicted-outcome fields appear only after Test cross is chosen.",
+      "encoding": "One kit color per player marks hex borders and scores, labeled with the player's name in the legend; one category color per phenotype of the region's gene marks coats and habitat badges, each with its phenotype label. Right shows a check mark in the right color; wrong shows a cross mark in the wrong color with the first differing box outlined. Not-born boxes are gray with a dash."
+    }
+  },
+  "how_to_play": [
+    {
+      "title": "Your goal",
+      "body": "Settle more of the island than the rival in {rounds} rounds by predicting the offspring of your colonies."
+    },
+    {
+      "title": "Breed and settle",
+      "body": "Click two of your colonies, then a dashed open hex. Fill in the Punnett square and the chance, then click Breed and settle."
+    },
+    {
+      "title": "Other moves",
+      "body": "Click a '?' colony to run a Test cross on it, or click Pass this round to skip your turn."
+    }
+  ],
+  "tips": {
+    "breed": "Breed and settle: a right square and chance settle the hex for +{settle_points}; a wrong one gives the rival +{wrong_points}.",
+    "test_cross": "Test cross costs {test_cost} point: predict both possible litters, then the colony's hidden genotype is shown.",
+    "pass": "Pass this round skips your turn; the rival still takes its turn.",
+    "start": "Each region opens only after a streak of right answers on new crosses in the region before it.",
+    "rival": "The rival takes a hex you missed, or else settles one every {rival_pace} rounds: +{hex_points} for each hex it settles.",
+    "wrong": "Not quite: compare your square with the calculator's. Your streak starts again; try a new pair next turn.",
+    "end": "Game over: the player with more points wins."
+  },
+  "move_names": {
+    "breed": "Breed and settle",
+    "test_cross": "Test cross",
+    "pass": "Pass this round"
+  },
+  "gameplay_loop": "Each round you breed two of your colonies for an open hex next to them (place the gametes, fill in the Punnett square, give the chance an offspring fits the hex), test-cross a hidden colony for {test_cost} point, or pass. A right square and chance settle the hex for +{settle_points}; a wrong one gives the rival +{wrong_points} and the rival takes that hex, otherwise it settles one every {rival_pace} rounds for +{hex_points} each, but never the last hexes you can reach. Each hex scores once, when it is settled, and a streak of right answers on new crosses opens the next level's region.",
+  "win_condition": "After {rounds} rounds the player with more points wins; equal scores tie.",
+  "content": {
+    "fact_kinds": [],
+    "min_facts": 0,
+    "calculators": [
+      "codominance",
+      "dominant_lethal",
+      "incomplete_dominance",
+      "monohybrid_cross",
+      "multiple_alleles",
+      "recessive_lethal",
+      "test_cross",
+      "x_linked"
+    ]
+  }
+}
