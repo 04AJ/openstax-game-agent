@@ -21,13 +21,13 @@ An engine is one folder. Copy a reference engine and change it:
 
 | File | What it holds |
 |---|---|
-| `manifest.json` | `engine_id`, `name`, `description`, `genre`, `content` (what packs are made of; see below), `builtin: false`, `entry: "engine.py"`, `pack_schema`, `example_pack`, `score_field` (the rival's move-score field), `ui: "ui"`, and the instructions: `how_to_play` (3 to 6 `{title, body}` steps for students), `move_names` (each student move type -> its button's name), `gameplay_loop` (two or three sentences for instructors: what the student does each round, what the rival does, how points are scored), and `win_condition` (one sentence: how the game ends and who wins, including any early end). |
+| `manifest.json` | `engine_id`, `name`, `description`, `genre`, `content` (what packs are made of; see below), `builtin: false`, `entry: "engine.py"`, `pack_schema`, `example_pack`, `score_field` (the rival's move-score field), `ui: "ui"`, and the instructions: `how_to_play` (2 or 3 short `{title, body}` steps: the goal, then the controls), `tips` (one per student move type, plus optional `start`, `rival`, `wrong`, `end`), `move_names` (each student move type -> its button's name), `gameplay_loop` (two or three sentences for instructors: what the student does each round, what the rival does, how points are scored), and `win_condition` (one sentence: how the game ends and who wins, including any early end). |
 | `engine.py` | `class Game(BaseGame)` and `validate_pack(pack)`. Only the standard library and `core.*` may be imported. |
 | `pack.schema.json` | The JSON Schema for your part of a pack (for Cycle Sprint, `track`). The common envelope is checked separately. |
 | `example-pack.json` | A complete pack for one section. The gates play it. |
 | `ui/Game.tsx` | The screen: a React component. |
 
-**Instructions are required.** Write `how_to_play` the way the reference manifests do: the goal, what the student does on a turn (every move, by its button's name, which `move_names` records), how points are scored, what the rival does, and how the game ends. Numbers that are rules are placeholders, such as `{rounds}` or `+{correct_points}`, so a settings preset that changes them changes the text. Describe the rules, never the content: no textbook answer, quote, or stage order. Don't write a claim-evidence-reasoning step; the play page adds one when the settings ask for it. Write `gameplay_loop` and `win_condition` under the same rules; instructors read them on the run page. The gates check all of this, and an engine without instructions can't be approved.
+**Instructions are required, and short.** Write them the way the reference manifests do. `how_to_play` is the startup tutorial: 2 or 3 steps (titles up to 40 characters, bodies up to 140), the goal in one sentence and then the basic controls. `tips` explain the rest while the student plays, each up to 140 characters and shown once: one per move type, naming its button (which `move_names` records), and optionally `start`, `rival`, `wrong` (log graded student actions with `correct` in the event data), and `end`. Numbers that are rules are placeholders, such as `{rounds}` or `+{correct_points}`, so a settings preset that changes them changes the text. Describe the rules, never the content: no textbook answer, quote, or stage order. Don't write a claim-evidence-reasoning step; the play page adds one when the settings ask for it. Write `gameplay_loop` and `win_condition` under the same rules; instructors read them on the run page. The gates check all of this, and an engine without instructions can't be approved.
 
 `content` in the manifest tells ranking what a pack needs, for example `{"fact_kinds": ["ordering", "definition"], "min_facts": 6, "calculators": []}`. The fact kinds and their fields are listed in `core/facts.py` (`KINDS`): definition, sequence, ordering, classification, property, function, location, cause and effect, comparison, quantity, and example.
 
@@ -93,7 +93,7 @@ return fact_request(self.pack, card["id"], [card["fact"]], kind="answer", lead=l
 - `passage(id)` fetches a textbook passage.
 - `busy` and `error` report the last action.
 
-The play page around it shows the round, the score, **Home** and **New game**, and the rival's explanations with clickable citations, so your screen doesn't need them. The screen runs in a sandboxed iframe and can't make network requests. Import only React, `./bridge` (types), and `./kit`, the **screen kit** (`web/engine-host/kit.tsx`): Founders' look as pieces to build with, with its colors in light and dark mode (`kit.css`, which every screen gets). It has the layout (`Screen`, `Panel`, `Hud`, `Coach`, `GameOver`), the board (`Board`, `Target`, `Piece`, `Tag`, `TextLines`, `CreatureShape`, and `useBoardSpace` with `fitGrid` or `boardWidth`, which size the board for the room it has, so it fills the screen at any width), and the controls (`Choices`, `Card`, `AnswerGrid`, `Legend`). Use its colors (`C.student`, `topicColor(view, concept)` for the section's topics, `category(i)` for other kinds of content), never hex values. Every view has `topics`, a dictionary from each concept to its own color of the kit's twelve (`core/topic_colors.py`), so a topic looks the same in every game. If `view.cer.mode` isn't `"off"`, add `<Reasoning>` and send the action with `withReasoning`. Both reference engines' `Game.tsx` are reference screens: Cycle Sprint's race along a path with four kinds of question, and Punnett Duel's card table with a Punnett square. Without a built screen, the play page lists the legal moves as buttons, so the game still plays.
+The play page around it shows the round, the score, **Home** and **New game**, and the rival's explanations with clickable citations, so your screen doesn't need them. The screen runs in a sandboxed iframe and can't make network requests. Import only React, `./bridge` (types), and `./kit`, the **screen kit** (`web/engine-host/kit.tsx`): Founders' look as pieces to build with, with its colors in light and dark mode (`kit.css`, which every screen gets). It has the layout (`Screen`, `Panel`, `Hud`, `Coach`, `GameOver`), the board (`Board`, `Target`, `Piece`, `Tag`, `TextLines`, `CreatureShape`, and `useBoardSpace` with `fitGrid` or `boardWidth`, which size the board for the room it has, so it fills the screen at any width), and the controls (`Choices`, `Card`, `AnswerGrid`, `Legend`). Use its colors (`C.student`, `topicColor(view, concept)` for the section's topics, `category(i)` for other kinds of content), never hex values. Every view has `topics`, a dictionary from each concept to its own color of the kit's twelve (`core/topic_colors.py`), so a topic looks the same in every game. If `view.cer.mode` isn't `"off"`, add `<Reasoning>` and send the action with `withReasoning`. Both reference engines' `Game.tsx` are reference screens for how to use the kit, not for what to draw: Cycle Sprint's race along a path with four kinds of question, and Punnett Duel's card table with a Punnett square. Draw your section's own things (structures, stages, cards, tokens), and use `CreatureShape` only when the game's pieces are organisms whose traits the student reasons about. A brief's `screen` design (researched, or from the screen builder: layout, board, pieces, clicks, focus, colors and symbols) says what the generator should build. Without a built screen, the play page lists the legal moves as buttons, so the game still plays.
 
 ## Checking and adding it
 
@@ -116,7 +116,8 @@ report = run_gates(ENGINE, PACK, CONCEPTS, EXTRACT)
 print("gates:", report.issues or "passed", report.games)
 print("ui:", build_ui(ENGINE) or "built")             # needs Node.js; skip it to use the fallback screen
 
-library = open_library("data/library", "data/founders.sqlite")
+from core import config
+library = open_library(config.library_root(config.db_path()), config.db_path())
 manifest = json.loads((ENGINE / "manifest.json").read_text(encoding="utf-8"))
 files = {p.relative_to(ENGINE).as_posix(): p.read_bytes() for p in ENGINE.rglob("*")
          if p.is_file() and p.name != "manifest.json" and "__pycache__" not in p.parts}
@@ -132,7 +133,7 @@ The gates are the same checks generated engines pass:
 1. **Conformance:** `engine.py` loads in the sandbox, `Game` is a `BaseGame` with its hooks and `RULES`, and `validate_pack` exists.
 2. **Example pack:** it passes the common checks and your `validate_pack`.
 3. **Simulated games:** 4 seeded games, a student picking random moves from `student_moves()` against the scripted rival. Each must end within 200 actions with no crash, hang, or refused legal move, unknown action types must be refused, and every explanation must pass the grounding check.
-4. **Instructions:** every move the games offered is described in `how_to_play` by its `move_names` name, rule numbers are placeholders (in the steps, `gameplay_loop`, and `win_condition`), and no instruction text gives away a textbook answer.
+4. **Instructions:** every move the games offered has a tip that names it by its `move_names` name, rule numbers are placeholders (in the steps, the tips, `gameplay_loop`, and `win_condition`), and no instruction text gives away a textbook answer.
 
 Fix whatever the report lists and run it again. Saving refuses a pack that fails its checks, and each save creates a new version, so running the script twice is safe.
 
@@ -149,6 +150,6 @@ Add a test like `tests/sandbox/test_fact_engine.py`: run the gates on your examp
 - Illegal actions raise `ValueError` before changing anything.
 - Each answered turn returns a `fact_request` (or a calculator `ExplanationRequest`).
 - `view_state()` hides what the student hasn't earned.
-- `how_to_play` teaches the game in 3 to 6 steps, with every move named as on the screen and rule numbers as placeholders.
+- `how_to_play` is 2 or 3 short steps (the goal, the controls), and `tips` has one per move, named as on the screen, with rule numbers as placeholders.
 - `gameplay_loop` and `win_condition` describe a round and the end of the game for instructors, with the same placeholders.
 - The gates pass, the screen builds, and a playthrough in the preview (with **❓ How to play**) feels right.

@@ -23,25 +23,23 @@
   "how_to_play": [
     {
       "title": "Your goal",
-      "body": "Race the rival along the path from Start to Finish. The first token to reach Finish wins."
+      "body": "Race the rival along the path and reach Finish first. You have {rounds} rounds."
     },
     {
-      "title": "Your turn",
-      "body": "Answer the question on the space ahead of your token: Answer a question, Fill in a blank, Check matches between terms and meanings, or Check order for stages."
-    },
-    {
-      "title": "Moving",
-      "body": "A right answer moves your token onto that space. A wrong answer leaves it where it is and gives the rival {wrong_steps} extra step. Not sure? Click Pass this round."
-    },
-    {
-      "title": "The rival",
-      "body": "The rival's token moves one space every {rival_pace} rounds, plus any extra steps you give it. After your turn it explains the answer and quotes the textbook passage it comes from."
-    },
-    {
-      "title": "Winning",
-      "body": "Whoever reaches Finish first wins. If the {rounds} rounds run out first, whoever is further along wins."
+      "title": "Controls",
+      "body": "Answer the question on the space ahead of your token with its button. Not sure? Click Pass this round."
     }
   ],
+  "tips": {
+    "choose": "Answer checks your choice: right moves your token one space, wrong gives the rival {wrong_steps} extra step.",
+    "fill": "Fill in checks the word in the blank: right moves your token one space.",
+    "match": "Check matches checks every term against its meaning: all right moves your token one space.",
+    "order": "Check order checks the order of the stages: right moves your token one space.",
+    "pass": "Pass this round skips your turn. Your token stays where it is.",
+    "rival": "The rival moves one space every {rival_pace} rounds, then explains your answer by quoting the textbook.",
+    "wrong": "Not quite: the rival gets {wrong_steps} extra step. Its explanation quotes the passage with the answer.",
+    "end": "Game over: the first to Finish wins; if time ran out, whoever is further along wins."
+  },
   "move_names": {
     "choose": "Answer",
     "fill": "Fill in",

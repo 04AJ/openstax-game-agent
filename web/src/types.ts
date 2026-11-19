@@ -99,6 +99,8 @@ export interface SquareCell {
 
 export interface GameView {
   id: string;
+  /** Founders' action tips from its manifest (games/builtins.py), rules filled in. */
+  tips?: Record<string, string>;
   round: number;
   rounds: number;
   over: boolean;
@@ -158,12 +160,14 @@ export interface EngineGameView {
   events: GameEvent[];
   game_data: { id: string; version: number; title: string; status: LibraryStatus };
   engine_info: EngineInfo;
-  /** The engine's instructions with this game's rules filled in, plus a reasoning step when the settings ask for one. */
+  /** The engine's startup steps with this game's rules filled in, plus a reasoning step when the settings ask for one. */
   how_to_play: HowToPlayStep[];
   /** The pack's levels, when it has a `levels` list (the instructor preview's level jump offers them). */
   pack_levels?: { id: string; title: string }[];
   /** The level an instructor's preview started this game at, or null. */
   start_level?: string | null;
+  /** Action tips (one per move type, and moments: start, rival, wrong, end), rules filled in. */
+  tips?: Record<string, string>;
 }
 
 /** One library version with its content (GET /api/library/{kind}/{id}/v/{n}). */
@@ -350,9 +354,28 @@ export interface EngineBrief {
   answers: string;
   objectives: string[];
   ui: string;
+  /** The researched screen design; engine generation builds the screen to it. Older briefs have none. */
+  screen?: ScreenDesign;
   why: string;
   inspirations: string[];
   sources: { title: string; url: string }[];
+}
+
+/** GET /api/library/engine-rules: one engine's rule names and default values. */
+export interface EngineRules {
+  id: string;
+  version: number;
+  name: string;
+  rules: Record<string, unknown>;
+}
+
+export interface ScreenDesign {
+  layout: string;
+  board: string;
+  pieces: string;
+  interaction: string;
+  focus: string;
+  encoding: string;
 }
 
 export interface GameProposal extends EngineBrief {
@@ -435,6 +458,8 @@ export interface EngineOverview {
   gameplay_loop: string | null;
   win_condition: string | null;
   how_to_play: { title: string; body: string }[];
+  /** Action tips, rules filled in (core/instructions.py). */
+  tips: Record<string, string>;
   content: { fact_kinds: string[]; calculators: string[] } | null;
   origin: GeneratedOrigin | WrittenOrigin;
 }

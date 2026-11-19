@@ -90,7 +90,7 @@ export default function RunPage() {
   const gamePart = parts.find((p) => p.kind === "games")?.entry;
   const opens = (kind: LibraryKind) => kind === "engines" || kind === "packs";
   const adapters = run.report.stages.some((s) => s.name === "adapters") || run.stage === "adapters" ? ["adapters"] : [];
-  const planned = request ? ["extract", "concepts", ...adapters, ...("new" in request.engine ? ["design", "engine"] : []), "pack", "save"] : [];
+  const planned = request ? ["extract", "concepts", ...adapters, ...("new" in request.engine ? ["design", ...(request.engine.new.brief?.screen ? [] : ["screen-design"]), "engine"] : []), "pack", "save"] : [];
 
   function approveAll() {
     runApprove(async () => {

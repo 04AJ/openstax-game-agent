@@ -1,7 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
-import type { EngineSuggestions, GameProposal, GameResearch as Research } from "../types";
+import type { EngineSuggestions, GameProposal, GameResearch as Research, ScreenDesign } from "../types";
 import { type Problem, estimatedCost, finishJob, kindLabel, useAction } from "./common";
+
+/** A researched screen design's parts, in the order the cards show them. */
+const SCREEN_PARTS: [keyof ScreenDesign, string][] = [
+  ["layout", "Layout"],
+  ["board", "Board"],
+  ["pieces", "Pieces"],
+  ["interaction", "Clicks"],
+  ["focus", "Focus"],
+  ["encoding", "Colors and symbols"],
+];
 
 type Section = EngineSuggestions["scope"]["sections"][number];
 
@@ -139,7 +149,22 @@ function Proposal({
           </ul>
         </dd>
         <dt>Screen</dt>
-        <dd>{proposal.ui}</dd>
+        <dd>
+          {proposal.ui}
+          {proposal.screen && (
+            <details className="small-text">
+              <summary>Screen design</summary>
+              <dl className="screen-design">
+                {SCREEN_PARTS.map(([key, label]) => (
+                  <div key={key}>
+                    <dt>{label}</dt>
+                    <dd>{proposal.screen![key]}</dd>
+                  </div>
+                ))}
+              </dl>
+            </details>
+          )}
+        </dd>
       </dl>
       {proposal.inspirations.length > 0 && <p className="small-text muted">Inspired by {proposal.inspirations.join(", ")}</p>}
       <details className="small-text">

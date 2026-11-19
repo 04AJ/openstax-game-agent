@@ -17,6 +17,7 @@ from core.schema import load_schema
 from core.validation import errors, validate_file
 from core.validation.design import validate_design
 from games.builtins import open_library
+from conftest import SCREEN_DESIGN  # tests/ is on sys.path (its conftest.py)
 
 ROOT = Path(__file__).resolve().parents[2]
 CONCEPTS_12_2 = json.loads((ROOT / "packs/concepts/bio2e-12-2.concepts.json").read_text(encoding="utf-8"))
@@ -235,6 +236,9 @@ def test_the_scout_is_the_fallback_and_the_mapper_chooses_again(job, design_doc)
     doc = design_doc("12.2")
     doc["design"]["mechanic"]["card"] = "dice-breeder"
     answer(folder, "design-scouted", doc)
+    report, err = rehearse(runner, tmp_path)
+    assert isinstance(err, AwaitingDocument) and err.task == "screen-design"  # the instructor described the game: no researched screen
+    answer(folder, "screen-design", SCREEN_DESIGN)
     report, err = rehearse(runner, tmp_path)
     assert isinstance(err, AwaitingDocument) and err.task == "engine"
     design = next(s for s in report["stages"] if s["name"] == "design")

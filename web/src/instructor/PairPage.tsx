@@ -9,7 +9,7 @@ export default function PairPage() {
   const [engines, setEngines] = useState<LibraryEntry[]>([]);
   const [packs, setPacks] = useState<LibraryEntry[]>([]);
   const [presets, setPresets] = useState<LibraryEntry[]>([]);
-  const [engineId, setEngineId] = useState("founders");
+  const [engineId, setEngineId] = useState(""); // no engine is the default: the instructor picks one
   const [packId, setPackId] = useState("");
   const [settingsId, setSettingsId] = useState("default");
   const [title, setTitle] = useState("");
@@ -66,6 +66,9 @@ export default function PairPage() {
         <label className="field">
           <span>Engine</span>
           <select value={engineId} onChange={(e) => setEngineId(e.target.value)}>
+            <option value="" disabled>
+              Choose an engine
+            </option>
             {engines.map((e) => (
               <option key={e.id} value={e.id}>
                 {e.name} (v{e.version}, {e.status})

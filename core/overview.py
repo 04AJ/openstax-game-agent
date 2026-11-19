@@ -24,7 +24,7 @@ import importlib
 from pathlib import Path
 from typing import Any, Callable
 
-from core.instructions import fill, fill_text
+from core.instructions import fill, fill_text, fill_tips
 
 ENVELOPE = {"schema_version", "game", "pack_id", "title", "section", "concepts", "source", "license"}
 
@@ -107,6 +107,7 @@ def engine_overview(manifest: dict[str, Any], rules: dict[str, Any], origin: dic
         "gameplay_loop": put("gameplay_loop"),
         "win_condition": put("win_condition"),
         "how_to_play": fill(manifest.get("how_to_play"), rules, cer),
+        "tips": fill_tips(manifest.get("tips"), rules),
         "content": manifest.get("content"),
         "origin": origin,
     }

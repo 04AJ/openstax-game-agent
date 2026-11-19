@@ -6,7 +6,7 @@ Usage:
     run-pipeline new --section 10.2 --research JOB --proposal 1 --title ...   (a brief from `research`)
     run-pipeline edit JOB --concepts interphase,mitosis-phases                (change the request)
     run-pipeline step JOB          the next document to write, or READY
-    run-pipeline step JOB --stop-after concepts   stop once a stage passes (extract, concepts, adapters, design, engine, pack)
+    run-pipeline step JOB --stop-after concepts   stop once a stage passes (extract, concepts, adapters, design, screen-design, engine, pack)
     run-pipeline concepts JOB      the job's concept map: concepts, facts, calculators
     run-pipeline adapters JOB      the job's generated adapters, and whether a person approved them
     run-pipeline design JOB        the job's game design: mechanic, scores, levels
@@ -30,8 +30,8 @@ A person may edit any response after it passed: `step` checks it again and keeps
 the task as edited so no agent rewrites it. An edit that fails its checks prints EDITED with the
 problems, for the person who made it, and exits 4.
 
-Jobs live in data/skill-jobs/<job>/. The library and runs are the server's (FOUNDERS_DB, default
-data/founders.sqlite; FOUNDERS_LIBRARY, default beside it), so a saved run shows on the
+Jobs live in data/skill-jobs/<job>/. The library and runs are the server's (GAME_AGENT_DB, default
+data/game-agent.sqlite; GAME_AGENT_LIBRARY, default beside it; see core/config.py), so a saved run shows on the
 instructor pages at once. skills/game-pipeline and skills/game-research drive these commands.
 """
 
@@ -39,7 +39,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import re
 import shutil
 import sys
@@ -47,6 +46,9 @@ from pathlib import Path
 from typing import Any
 
 from jsonschema import Draft202012Validator
+
+from core import config
+from games.registry import BUILTIN_ENGINES
 
 from core.calculators.generated import GENERATED, adapters_dir
 from core.instructions import shape_problems
@@ -57,6 +59,7 @@ from core.pipeline.concept_map import adapter_concepts, teachable_concepts
 from core.pipeline.engine_fit import PATTERN_LABELS, ScopeError, claude_ranking, rank_engines, resolve_scope
 from core.pipeline.engine_gen import slugify
 from core.pipeline.game_research import research_new_game
+from core.pipeline.screen_builder import needs_screen
 from core.pipeline.handoff import AwaitingDocument, DocumentRejected, EditRejected, HandoffLLM
 from core.pipeline.instructions_gen import write_instructions
 from core.runs import RunStore
@@ -70,7 +73,7 @@ SERVER = "http://127.0.0.1:8000"
 DONE, REJECTED, WAITING, FAILED, EDITED = 0, 1, 2, 3, 4
 ROUND_TRIPS = 2  # times a task may be sent back to its agent (reset) before a person must decide
 REVISIONS = 3  # times a reviewer may send a passed task back with changes (revise) before a person must decide
-TASKS = ("concepts", "adapters", "design", "engine", "pack")  # a run's documents, in the order its stages ask for them
+TASKS = ("concepts", "adapters", "design", "screen-design", "engine", "pack")  # a run's documents, in the order its stages ask for them
 TASK_FILES = {  # task file names, when a stage writes other than one <stage>.task.md
     "adapters": ["adapter-*"],  # one per adapter: adapter-<name>.task.md
     "design": ["design", "scout", "design-scouted"],  # the mapper, its scout fallback, the mapper again
@@ -81,15 +84,15 @@ TASK_FILES = {  # task file names, when a stage writes other than one <stage>.ta
 
 
 def db_path() -> Path:
-    return Path(os.environ.get("FOUNDERS_DB", ROOT / "data/founders.sqlite"))
+    return config.db_path()
 
 
 def library_root() -> Path:
-    return Path(os.environ.get("FOUNDERS_LIBRARY") or db_path().parent / "library")
+    return config.library_root(db_path())
 
 
 def jobs_root() -> Path:
-    return Path(os.environ.get("FOUNDERS_JOBS") or db_path().parent / "skill-jobs")
+    return config.jobs_root(db_path())
 
 
 def open_server_library() -> Library:
@@ -111,7 +114,7 @@ def load_request(job: str) -> dict[str, Any]:
 
 def rehearsal_runner(library: Library, job: str) -> Runner:
     """A runner whose documents come from the job folder, with no run record of its own."""
-    return Runner(library, HandoffLLM(job_folder(job)), job_folder(job) / "rehearsal", runs=RunStore(":memory:"))
+    return Runner(library, HandoffLLM(job_folder(job)), job_folder(job) / "rehearsal", runs=RunStore(":memory:"), reserved_engine_ids=BUILTIN_ENGINES)
 
 
 # --------------------------------------------------------------------------- output
@@ -447,7 +450,10 @@ def cmd_revise(args: argparse.Namespace) -> int:
 def cmd_save(args: argparse.Namespace) -> int:
     request = load_request(args.job)
     llm = HandoffLLM(job_folder(args.job))
-    needed = ["concepts", "design", "engine"] if "new" in request["engine"] else ["concepts", "pack"]
+    if "new" in request["engine"]:
+        needed = ["concepts", "design", *(["screen-design"] if needs_screen(request["engine"]["new"].get("brief")) else []), "engine"]
+    else:
+        needed = ["concepts", "pack"]
     missing = [t for t in needed if not llm.path(t, "response.json").is_file()]
     if missing:
         print(f"not ready: no {', '.join(missing)} response yet. Run `run-pipeline step {args.job}` until it says READY.")
@@ -455,7 +461,7 @@ def cmd_save(args: argparse.Namespace) -> int:
     db = db_path()
     library = open_server_library()
     runs = RunStore(db)
-    runner = Runner(library, llm, db.parent / "runs", db, runs=runs)
+    runner = Runner(library, llm, db.parent / "runs", db, runs=runs, reserved_engine_ids=BUILTIN_ENGINES)
     run = runner.submit(request)
     print(f"run {run['id']}: {run['status']}")
     show_stages(run["report"])
@@ -613,7 +619,7 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("job")
         p.set_defaults(run=run)
         if name == "step":
-            p.add_argument("--stop-after", choices=("extract", "concepts", "adapters", "design", "engine", "pack"), help="stop once this stage passes")
+            p.add_argument("--stop-after", choices=("extract", "concepts", "adapters", "design", "screen-design", "engine", "pack"), help="stop once this stage passes")
 
     reset = sub.add_parser("reset", help="start a task over (and every task after it)")
     reset.add_argument("job")

@@ -28,14 +28,18 @@ FOUNDERS_ENGINE = {
     "content": {"fact_kinds": [], "min_facts": 0, "calculators": sorted(ADAPTERS)},  # every habitat is a computed cross
     "builtin": True,
     "module": "games.founders",
-    # Founders shows its own illustrated walkthrough (web/src/components/HowToPlay.tsx); these steps say the same for the library.
+    # Founders shows its own illustrated walkthrough and tips (web/src/components/HowToPlay.tsx); these say the same for the library.
     "how_to_play": [
-        {"title": "Settle the island", "body": "You and an AI rival each start with a few colonies. Each habitat only accepts animals with one look, and a settled colony that fits its habitat produces supplies every round."},
-        {"title": "Pick two parents", "body": "To expand, breed two of your colonies with the same trait. First guess each parent's genotype: animals that look alike can carry different alleles. A Test cross can reveal hidden alleles."},
-        {"title": "Predict with a Punnett square", "body": "Fill in every box of the Punnett square with the look that offspring would have. The game counts your boxes into a predicted ratio. Then click Breed and settle."},
-        {"title": "Learn from the rival", "body": "A right prediction earns +{prediction_bonus} supplies; a wrong one pays your rival and lets it contest the settlement. Either way, the rival explains the real cross and cites the textbook."},
-        {"title": "Winning", "body": "Highest score after {rounds} rounds wins."},
+        {"title": "Your goal", "body": "Settle the island with colonies that fit their habitats, and outscore your rival in {rounds} rounds."},
+        {"title": "Controls", "body": "Pick two of your colonies with the same trait, fill in the Punnett square, then click Breed and settle."},
     ],
+    "tips": {
+        "breed": "Breed and settle: a right prediction earns +{prediction_bonus} supplies and a new colony; a wrong one pays your rival.",
+        "test_cross": "Test cross breeds with a recessive animal to show hidden alleles. It costs {test_cross_cost} supply.",
+        "rival": "The rival breeds and settles too, and explains every cross with the textbook passage.",
+        "wrong": "Not quite: your rival can now contest that habitat. Its explanation shows the real cross.",
+        "end": "Game over: the higher score wins.",
+    },
     "move_names": {"breed": "Breed and settle", "test_cross": "Test cross"},
     "gameplay_loop": "Each round you breed two of your colonies, predicting the offspring with a Punnett square first, or run a test cross to reveal hidden alleles. A right prediction earns +{prediction_bonus} supplies and settles a new colony; a wrong one pays the rival, which can contest the habitat. The rival breeds and settles too, offers trades, and explains every cross, citing the textbook; colonies whose animals fit their habitat produce supplies each round.",
     "win_condition": "After {rounds} rounds, the higher score wins; equal scores are a tie.",
@@ -45,7 +49,7 @@ DEFAULT_SETTINGS = {
     "schema_version": "0.1",
     "settings_id": "default",
     "name": "Default",
-    "description": "Founders' standard rules. Claim, evidence, reasoning is optional and earns a bonus.",
+    "description": "Each engine's own rules, unchanged. Claim, evidence, reasoning is optional and earns a bonus.",
 }
 DEFAULT_GAME_ID = "founders-bio2e-12-2"
 
