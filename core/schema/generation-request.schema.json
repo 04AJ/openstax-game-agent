@@ -90,6 +90,19 @@
         "answers": { "type": "string", "description": "How the engine derives each answer from the content." },
         "objectives": { "type": "array", "items": { "type": "string" }, "description": "Learning objectives the game teaches, in the book's words." },
         "ui": { "type": "string", "description": "What the screen shows and what the student clicks." },
+        "screen": {
+          "description": "The researched screen design. Engine generation builds the screen to it; anything left out is the generator's choice.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "layout": { "type": "string" },
+            "board": { "type": "string" },
+            "pieces": { "type": "string" },
+            "interaction": { "type": "string" },
+            "focus": { "type": "string" },
+            "encoding": { "type": "string" }
+          }
+        },
         "why": { "type": "string" },
         "inspirations": { "type": "array", "items": { "type": "string" } },
         "sources": {

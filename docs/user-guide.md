@@ -33,7 +33,7 @@ Your game is saved in the browser: if you close the tab and come back to the sam
 
 ### Playing Founders
 
-Founders works the same way in every game built on it: breed colonies, predict the offspring with a Punnett square, and settle habitats. A short **❓ How to play** walkthrough opens the first time (reopen it from the top bar), and the [README](../README.md#how-to-play) explains every move. What changes from game to game is the content (the species, its traits, and the habitats) and the settings your instructor chose:
+Founders works the same way in every game built on it: breed colonies, predict the offspring with a Punnett square, and settle habitats. A three-card **❓ How to play** walkthrough (the goal and the controls) opens the first time (reopen it from the top bar), tips explain each move the first time you make it, and the [README](../README.md#how-to-play) explains every move. What changes from game to game is the content (the species, its traits, and the habitats) and the settings your instructor chose:
 
 - **Game length and starting supplies** can differ. The top bar shows the current round out of the total.
 - **Explaining your thinking** (claim, evidence, reasoning) can be:
@@ -48,7 +48,7 @@ The rival explains every cross and cites the textbook. Click a citation to read 
 
 Your instructor can also create new kinds of games, each with its own rules and screen. They work the same way: the game's screen is in the middle, the top shows the round and the score, and the rival's explanations appear beside the screen with textbook citations you can click. If a game shows a list of moves instead of a screen, click a move to play it.
 
-Every game explains itself: the first time you play a kind of game, its **❓ How to play** steps open by themselves (the goal, your turn, scoring, the rival, and how to win, with this game's own numbers). Reopen them any time with **❓ How to play** at the top.
+Every game explains itself in short pop-ups. The first time you play a kind of game, two or three **❓ How to play** cards open: the goal, then the controls (click **Skip** to start straight away; reopen them any time with **❓ How to play** at the top). Then, while you play, a 💡 tip in the corner explains each move the first time you make it, what the rival just did, and your first wrong answer, with this game's own numbers. Each tip shows once; click **Got it** to close one, or **Turn off tips** to stop them.
 
 ## For instructors
 
@@ -91,7 +91,7 @@ The **Library** tab has four lists: **Game data**, **Packs**, **Settings**, and 
 
 A game can only be approved after its engine, pack, and settings versions are approved; if one isn't, the error names it.
 
-An engine can only be approved if it has instructions on how to play. Engines made before instructions were required show a red **no instructions** tag and an **Add instructions** button instead of **Approve**: Claude reads the engine's code and screen and writes the steps (a few cents, a few seconds), the same checks run, and the result is the engine's next draft version. Preview a game on it to read them, then approve the new version. This needs Claude credentials and a pack for the engine.
+An engine can only be approved if it has instructions on how to play. Engines made before instructions were required show a red **no instructions** tag and an **Add instructions** button instead of **Approve**. Engines whose instructions are the older, longer kind show an orange **long instructions** tag and a **Shorten instructions** button; students can still play them. Either way, Claude reads the engine's code and screen and writes the short tutorial and tips (a few cents, a few seconds), the same checks run, and the result is the engine's next draft version. Preview a game on it to read them, then approve the new version. This needs Claude credentials and a pack for the engine.
 
 ### Generating a game from a textbook section
 
@@ -196,7 +196,7 @@ Before approving, open the **Engine** and **Pack** rows to see what you're appro
     - your own gameplay text and notes, word for word;
     - or, for a researched design, its genre, what inspired it, why it fits, what it's made of, and its sources (if you edited the design before starting the run, both texts are shown);
     - or "Written by hand" / "Built in";
-  - the **How to play** steps students see.
+  - the **How to play** cards students see first, and the **tips** they see while playing (each move's, and the moments: first turn, the rival's first turn, the first wrong answer, game over).
 
   Numbers come from the game's settings, so a short preset shows its own round count. An engine made before these fields existed says "Not written yet"; use **Add instructions** in the Library.
 - **The pack panel** is the pack as a tree you can edit (the **pack editor**):
@@ -227,13 +227,13 @@ Instead of building another Founders island, a run can ask Claude to write a new
 
 **Suggest again** searches again (and costs again). Changing the section clears the designs. You can leave the page while Claude searches; click **Suggest a game** again later for the same section to pick up the search still running, without paying twice.
 
-The run gets two extra stages before the pack. First Claude **designs** the game with the concept-game-mapper: it picks one learning objective, chooses a mechanic from a pool of well-reviewed simple games whose recurring decision needs the concept (searching the web for more when none fits), scores the fit, lists the shortcuts a student could use to win without the concept and how the rules close them, and plans a few short levels, each unlocked only by showing mastery on a fresh case. Every level's answers come from the section's facts or a calculator. If no mechanic fits, the run stops and says what is missing. Then Claude writes the game's rules to that design, its screen, and a pack for the section. Before anything is saved, the new engine must pass automatic checks:
+The run gets two extra stages before the pack. First Claude **designs** the game with the concept-game-mapper: it picks one learning objective, chooses a mechanic from a pool of well-reviewed simple games whose recurring decision needs the concept (searching the web for more when none fits), scores the fit, lists the shortcuts a student could use to win without the concept and how the rules close them, and plans a few short levels, each unlocked only by showing mastery on a fresh case. Every level's answers come from the section's facts or a calculator. If no mechanic fits, the run stops and says what is missing. If you described the game yourself (rather than starting from a researched design, which already has one), Claude then **designs the screen**: what the board shows, what the pieces are, what the student clicks, and what colors and symbols mean, drawing creatures only when the game is about organisms. The run page shows it in the screen-design step. Then Claude writes the game's rules to that design, its screen, and a pack for the section. Before anything is saved, the new engine must pass automatic checks:
 
 - **It runs:** the code loads and follows the framework's game interface.
 - **Its pack is sound:** every citation is a real textbook passage, it uses only the concepts you selected, and it avoids the section's off-limits topics.
 - **It plays:** four simulated games, with a student picking random legal moves, all reach the end without crashing or getting stuck. Unknown moves are refused, and every explanation the rival gives passes the textbook check.
 - **Its screen builds**, if the server has Node.js.
-- **It explains itself:** 3 to 6 **How to play** steps for students (the goal, a turn, scoring, the rival, how the game ends). Every move the game offers is described by its button's name, numbers from the rules follow the game's settings, and no step gives away a textbook answer. Students see them on the play page; check them in the preview before you approve.
+- **It explains itself:** 2 or 3 short **How to play** cards for students (the goal, then the controls), and a tip for each move, shown the first time a student makes it. Every move's tip names its button, numbers from the rules follow the game's settings, and no step gives away a textbook answer. Students see them on the play page; check them in the preview before you approve.
 
 If a check fails, the problems go back to Claude for another try (up to two). The run page shows each attempt's problems, and the simulated games once they pass.
 
@@ -256,7 +256,7 @@ A kept adapter is saved in `packs/adapters/bio2e/` in the repository, **unapprov
 The **Settings** tab lists the presets on the left. Click **New preset** to make one, or click a preset's name to make a new version of it (the id stays the same).
 
 - **Name and id:** the id fills itself in from the name for a new preset. A **Description** is optional.
-- **Rules:** override any of the engine's numbers. Type a rule name (the box suggests Founders' rules) and a value; leave a value empty to keep the engine's default. **Add a rule** adds a row, and ✕ removes one. Founders' rules are `rounds` (default 16), `starting_supplies` (4), `recruit_cost` (2), `test_cross_cost` (1), `test_cross_offspring` (4), `trade_price` (2), `trade_every` (3), `prediction_bonus` (2), `contest_rounds` (2), `contest_reward` (2), `settlement_points` (2), and `opponent_min_chance` ("1/4", how likely a cross must be before the scripted rival tries it). A generated engine has its own rules, checked when the preset is paired with it.
+- **Rules:** override any of the engine's numbers. Type a rule name (the box suggests the rules of the engines in the library, with each engine's default) and a value; leave a value empty to keep the engine's default. **Add a rule** adds a row, and ✕ removes one. Founders' rules are `rounds` (default 16), `starting_supplies` (4), `recruit_cost` (2), `test_cross_cost` (1), `test_cross_offspring` (4), `trade_price` (2), `trade_every` (3), `prediction_bonus` (2), `contest_rounds` (2), `contest_reward` (2), `settlement_points` (2), and `opponent_min_chance` ("1/4", how likely a cross must be before the scripted rival tries it). A generated engine has its own rules, checked when the preset is paired with it.
 - **Claim, evidence, reasoning:** the **Mode** is **Off** (not asked), **Optional** (earns a bonus; the default), or **Mandatory** (required to predict). **Minimum characters per part** (default 15) and **Bonus** (default 1) set the check. It is a length check only; it does not grade what students write.
 - **Concept focus** (optional): concept ids, separated by commas (for example `genotype-phenotype`). The rival's trades then test only those concepts. The ids are in the concept map and in the concept preview; they are checked when the preset is paired into a game. Presets made earlier may carry a misconception focus, which is now ignored.
 
@@ -341,9 +341,9 @@ curl -X POST http://127.0.0.1:8000/api/instructor/runs -H "Content-Type: applica
 
 | What you see | What to do |
 |---|---|
-| The AI rival toggle is greyed out | The server has no Anthropic credentials, or `FOUNDERS_LLM=0` is set. Hover over the toggle for the reason. |
+| The AI rival toggle is greyed out | The server has no Anthropic credentials, or `GAME_AGENT_RIVAL=0` is set. Hover over the toggle for the reason. |
 | A preview says it was forgotten when the server restarted | The server restarted while Claude was mapping the section. Click **Preview concepts** again. |
-| The Generate page says it can't call Claude | The server has no Anthropic credentials, or `FOUNDERS_PIPELINE=0` is set. The banner gives the reason. Restart the server with credentials to generate; runs, the library, pairing, and settings still work. |
+| The Generate page says it can't call Claude | The server has no Anthropic credentials, or `GAME_AGENT_PIPELINE=0` is set. The banner gives the reason. Restart the server with credentials to generate; runs, the library, pairing, and settings still work. |
 | A game isn't on the start page | It, or one of its parts, is still a draft. Click its name in the Library to open its run, then **Approve all**. |
 | "approve these before game ..." | Approve the listed engine, pack, or settings version first. |
 | A run shows "the process running it stopped before it finished" | The server (or script) running it was stopped. Click **Duplicate and edit** and start it again. |

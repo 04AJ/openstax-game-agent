@@ -311,6 +311,16 @@ def searching(document, urls=FOUND, stop="end_turn", searches=2):
 OBJECTIVE = "Explain sex linkage"  # TINY's 2.1 objective
 
 
+SCREEN = {
+    "layout": "The table fills the left; a side panel on the right holds the chosen card and its choices.",
+    "board": "A card table with the student's hand, the market row, and both decks.",
+    "pieces": "Cards with the term on top; a card still to be answered is faded, a bought one is crossed.",
+    "interaction": "Click a card in the hand to choose it; the answer choices and Pass are buttons.",
+    "focus": "Only the chosen card and its choices show in the side panel.",
+    "encoding": "One color per concept, each with its label in the legend; right is green, wrong is red.",
+}
+
+
 def design(genre="deck-building card game", calculators=("codominance",), sources=(FOUND[0],), kinds=("definition",), objectives=(OBJECTIVE,), **extra):
     return {
         "genre": genre,
@@ -322,6 +332,7 @@ def design(genre="deck-building card game", calculators=("codominance",), source
         "answers": "Each card names a fact; the answer is the fact's meaning field and the wrong choices are other facts' meanings.",
         "objectives": list(objectives),
         "ui": "A hand of three cards, the four answer choices of the chosen card, and both scores.",
+        "screen": dict(SCREEN),
         "why": "Deck-building rewards repeated retrieval, which practices the vocabulary.",
         "inspirations": ["Dominion"],
         "sources": [{"title": "Study", "url": u} for u in sources],
@@ -475,3 +486,18 @@ def test_ranking_and_research_read_a_previewed_section_s_concept_map(tmp_path):
     job = research_job(client, "10.2")
     assert job["research"]["scope"]["sections"][0]["source"] == "concept map"
     assert "exact (concept map)" in json.dumps(fake.requests[-1]["messages"])
+
+
+def test_a_researched_design_must_decide_its_screen():
+    from jsonschema import Draft202012Validator
+
+    from core.pipeline.game_research import SCHEMA, SCREEN_FIELDS
+
+    assert list(Draft202012Validator(SCHEMA).iter_errors({"proposals": [design()]})) == []
+    missing = design()
+    del missing["screen"]
+    assert any("screen" in e.message for e in Draft202012Validator(SCHEMA).iter_errors({"proposals": [missing]}))
+    thin = design(screen={**SCREEN, "pieces": "Cards."})
+    assert list(Draft202012Validator(SCHEMA).iter_errors({"proposals": [thin]}))
+    assert set(SCREEN) == set(SCREEN_FIELDS)
+

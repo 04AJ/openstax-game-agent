@@ -39,6 +39,8 @@ WEB_SEARCH = {"type": "web_search_20260209", "name": "web_search", "max_uses": M
 
 # The researcher's instructions are skills/game-researcher/prompt.md ({kinds} and {calculators} are filled in per call).
 
+SCREEN_FIELDS = ("layout", "board", "pieces", "interaction", "focus", "encoding")  # the screen decisions research makes
+
 SCHEMA: dict[str, Any] = {
     "type": "object",
     "additionalProperties": False,
@@ -51,7 +53,7 @@ SCHEMA: dict[str, Any] = {
             "items": {
                 "type": "object",
                 "additionalProperties": False,
-                "required": ["genre", "name", "description", "content", "answers", "objectives", "ui", "why", "sources"],
+                "required": ["genre", "name", "description", "content", "answers", "objectives", "ui", "screen", "why", "sources"],
                 "properties": {
                     "genre": {"type": "string", "minLength": 3},
                     "name": {"type": "string", "minLength": 2},
@@ -68,6 +70,12 @@ SCHEMA: dict[str, Any] = {
                     "answers": {"type": "string", "minLength": 40, "maxLength": 600},
                     "objectives": {"type": "array", "minItems": 1, "items": {"type": "string"}},
                     "ui": {"type": "string", "minLength": 40, "maxLength": 600},
+                    "screen": {
+                        "type": "object",
+                        "additionalProperties": False,
+                        "required": list(SCREEN_FIELDS),
+                        "properties": {field: {"type": "string", "minLength": 20, "maxLength": 400} for field in SCREEN_FIELDS},
+                    },
                     "why": {"type": "string", "minLength": 20},
                     "inspirations": {"type": "array", "items": {"type": "string"}},
                     "sources": {

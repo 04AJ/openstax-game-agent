@@ -1177,6 +1177,12 @@ h3.sub {
   border-color: transparent;
 }
 
+.tag.warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+  border-color: transparent;
+}
+
 .test-btn {
   align-self: center;
 }
@@ -3850,4 +3856,41 @@ button.pe-fact:hover:not(:disabled) {
 }
 .pe-panel-head {
   align-items: center;
+}
+
+/* Action tips (components/Tips.tsx): one short pop-up at a time, beside the game. */
+.tip-popup {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 40;
+  width: min(340px, calc(100vw - 32px));
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 10px;
+  align-items: start;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: 14px;
+  box-shadow: var(--shadow-lg);
+  padding: 12px 14px;
+  animation: modal-in 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+.tip-popup p {
+  margin: 0;
+  line-height: 1.4;
+}
+
+.tip-icon {
+  font-size: 1.2rem;
+  line-height: 1.2;
+}
+
+.tip-actions {
+  grid-column: 2;
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
 }

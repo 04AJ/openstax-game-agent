@@ -36,6 +36,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from core import calculators
+from core.instructions import MAX_STEPS, MIN_STEPS, MOMENTS
 from core.sandbox.gates import GateReport, run_gates
 
 from .builders.base import pack_envelope, selection_problems, used_facts
@@ -55,7 +56,7 @@ SCREEN_REFERENCES = ("cycle-sprint", "punnett-duel")  # reference screens: a rac
 
 DOCUMENT_SCHEMA = {
     "type": "object",
-    "required": ["score_field", "engine_py", "pack_schema", "example_pack", "ui_game_tsx", "how_to_play", "move_names", "gameplay_loop", "win_condition"],
+    "required": ["score_field", "engine_py", "pack_schema", "example_pack", "ui_game_tsx", "how_to_play", "tips", "move_names", "gameplay_loop", "win_condition"],
     "properties": {
         "score_field": {"type": "string", "description": "The opponent_moves field the scripted rival maximizes."},
         "engine_py": {"type": "string", "minLength": 200, "description": "The complete engine.py source."},
@@ -64,15 +65,20 @@ DOCUMENT_SCHEMA = {
         "ui_game_tsx": {"type": "string", "minLength": 100, "description": "The complete ui/Game.tsx source."},
         "how_to_play": {
             "type": "array",
-            "minItems": 3,
-            "maxItems": 6,
-            "description": "Instructions for students, step by step: the goal, a turn, scoring, the rival, how the game ends.",
+            "minItems": MIN_STEPS,
+            "maxItems": MAX_STEPS,
+            "description": "The startup tutorial: the goal in one sentence, then the basic controls.",
             "items": {
                 "type": "object",
                 "required": ["title", "body"],
                 "properties": {"title": {"type": "string"}, "body": {"type": "string"}},
                 "additionalProperties": False,
             },
+        },
+        "tips": {
+            "type": "object",
+            "description": "One short tip per student move type (keyed by the type), shown the first time the student makes it; optional moments: " + ", ".join(MOMENTS) + ".",
+            "additionalProperties": {"type": "string"},
         },
         "move_names": {
             "type": "object",
@@ -181,7 +187,7 @@ def generate_engine(
 
 def _manifest_part(doc: dict[str, Any]) -> dict[str, Any]:
     """What the document adds to the manifest: the rival's score field and the instructions."""
-    return {k: doc[k] for k in ("score_field", "how_to_play", "move_names", "gameplay_loop", "win_condition")}
+    return {k: doc[k] for k in ("score_field", "how_to_play", "tips", "move_names", "gameplay_loop", "win_condition")}
 
 
 def _doc_problems(doc: dict[str, Any]) -> list[str]:
@@ -286,7 +292,7 @@ def _prompt(request: dict[str, Any], concepts: dict[str, Any], extract: dict[str
         "",
         f"The example pack's envelope is filled in for you; copy it as given:\n{json.dumps(envelope, indent=1)}",
         "",
-        "Reply with one JSON object with the keys score_field, engine_py, pack_schema, example_pack, ui_game_tsx, how_to_play, move_names, gameplay_loop, win_condition.",
+        "Reply with one JSON object with the keys score_field, engine_py, pack_schema, example_pack, ui_game_tsx, how_to_play, tips, move_names, gameplay_loop, win_condition.",
         "",
         "<concept_map>\n" + json.dumps(concepts, indent=1) + "\n</concept_map>",
         "",
@@ -311,6 +317,8 @@ def brief_lines(brief: dict[str, Any]) -> list[str]:
         lines.append("- Learning objectives it teaches: " + "; ".join(brief["objectives"]))
     if brief.get("ui"):
         lines.append(f"- The screen: {brief['ui']}")
+    for field, text in (brief.get("screen") or {}).items():
+        lines.append(f"- Screen {field}: {text}")
     if brief.get("why"):
         lines.append(f"- Why it fits: {brief['why']}")
     if brief.get("inspirations"):

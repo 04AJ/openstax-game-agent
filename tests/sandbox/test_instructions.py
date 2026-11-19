@@ -9,7 +9,7 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from core.instructions import fill, instruction_problems, shape_problems
+from core.instructions import fill, fill_tips, instruction_problems, outdated, shape_problems
 from core.library import LibraryError
 from core.pipeline import StructuredLLM
 from core.pipeline.instructions_gen import INSTRUCTION_KEYS
@@ -42,8 +42,13 @@ def test_the_reference_instructions_pass():
 
 def test_missing_or_misshapen_instructions():
     assert "no how_to_play" in shape_problems({"engine_id": "x"})[0]
-    assert any("2 steps" in p for p in shape_problems(manifest(how_to_play=MANIFEST["how_to_play"][:2])))
+    assert any("4 steps; write 2 or 3" in p for p in shape_problems(manifest(how_to_play=MANIFEST["how_to_play"] * 2)))
     assert any("title" in p for p in shape_problems(manifest(how_to_play=[{"title": "", "body": "b"}] * 3)))
+    assert any("body must be 1 to 140" in p for p in shape_problems(manifest(how_to_play=steps("x" * 141, "Click Predict."))))
+    assert any("needs tips" in p for p in shape_problems(manifest(tips=None)))
+    assert any("no tip for the move 'pass'" in p for p in shape_problems(manifest(tips={"predict": "Predict scores."})))
+    assert any("'trade', which is neither" in p for p in shape_problems(manifest(tips={**MANIFEST["tips"], "trade": "Trade."})))
+    assert any("tips['end'] must be 1 to 140" in p for p in shape_problems(manifest(tips={**MANIFEST["tips"], "end": "x" * 141})))
     assert any("move_names" in p for p in shape_problems(manifest(move_names={})))
     assert any("needs gameplay_loop" in p for p in shape_problems(manifest(gameplay_loop=None)))
     assert any("needs win_condition" in p for p in shape_problems(manifest(win_condition=" ")))
@@ -74,7 +79,22 @@ def test_every_move_must_be_described_by_its_name():
     problems = instruction_problems(manifest(), RULES, MOVES | {"trade"})
     assert problems == ["move_names has no name for the student move 'trade'"]
     unnamed = manifest(move_names={**MANIFEST["move_names"], "predict": "Guess"})
-    assert instruction_problems(unnamed, RULES, MOVES) == ["no how_to_play step describes the move 'predict' by its name 'Guess'"]
+    assert instruction_problems(unnamed, RULES, MOVES) == ["the tip for the move 'predict' doesn't name it by its button, 'Guess'"]
+
+
+def test_tips_follow_the_same_rules():
+    tips = {**MANIFEST["tips"], "predict": "Predict scores 2 points.", "rival": "The rival gains +{gold}."}
+    problems = instruction_problems(manifest(tips=tips), RULES, MOVES)
+    assert "tips['predict'] says 2, which is RULES['correct_points']: write {correct_points} so a settings preset can change it" in problems
+    assert any(p.startswith("tips['rival']: {gold} is not a RULES key") for p in problems)
+    fact = next(f for f in CONCEPTS["facts"] if len(f["quote"].split()) > 8)
+    told = manifest(tips={**MANIFEST["tips"], "wrong": " ".join(fact["quote"].split()[:8])})
+    assert any("repeat the textbook's words" in p for p in instruction_problems(told, RULES, MOVES, CONCEPTS))
+
+
+def test_older_long_instructions_are_outdated_not_missing():
+    long = manifest(how_to_play=steps("a", "b", "c", "d"), tips=None)
+    assert outdated(long) and not outdated(MANIFEST) and not outdated({"engine_id": "x"})
 
 
 def test_instructions_may_not_give_away_textbook_answers():
@@ -96,10 +116,12 @@ def test_fill_uses_the_games_rules_and_adds_the_reasoning_step():
     filled = fill(MANIFEST["how_to_play"], {**RULES, "rounds": 4}, {"mode": "off"})
     assert "4 rounds" in filled[0]["body"] and len(filled) == len(MANIFEST["how_to_play"])
     optional = fill(MANIFEST["how_to_play"], RULES, {"mode": "optional", "min_chars": 20, "bonus": 1})
-    assert optional[-1]["title"] == "Explain your thinking" and "20 characters" in optional[-1]["body"] and "+1" in optional[-1]["body"]
+    assert optional[-1]["title"] == "Explain your thinking" and "20+ characters" in optional[-1]["body"] and "+1" in optional[-1]["body"]
     mandatory = fill(MANIFEST["how_to_play"], RULES, {"mode": "mandatory", "min_chars": 15, "bonus": 1})
-    assert "can't be sent" in mandatory[-1]["body"]
+    assert mandatory[-1]["body"].startswith("Each answer needs") and all(len(s["body"]) <= 140 for s in [*optional, *mandatory])
     assert fill(None, RULES, {"mode": "optional"}) == []
+    tips = fill_tips(MANIFEST["tips"], {**RULES, "correct_points": 5})
+    assert "+5" in tips["predict"] and set(tips) == set(MANIFEST["tips"]) and fill_tips(None, RULES) == {}
 
 
 # --------------------------------------------------------------------------- the gate and generation
@@ -173,3 +195,16 @@ def test_add_instructions_makes_the_next_version_which_can_be_approved(old_engin
     assert again.status_code == 400 and "already has" in again.json()["detail"]["message"]
     assert client.post("/api/instructor/engines/founders/v/1/instructions").status_code == 400
     assert client.get("/api/instructor/instructions/nope").status_code == 404
+
+
+def test_the_library_flags_older_long_instructions(old_engine):
+    tmp_path, library = old_engine
+    long = {**{k: v for k, v in MANIFEST.items() if k != "tips"}, "how_to_play": steps("a", "b", "c", "d"), "engine_id": "long-duel"}
+    files = {p.relative_to(EXAMPLE).as_posix(): p.read_bytes() for p in EXAMPLE.rglob("*") if p.is_file() and p.name != "manifest.json" and "__pycache__" not in p.parts}
+    library.put_engine(long, "draft", files=files)
+    client = TestClient(create_app(db_path=tmp_path / "db.sqlite", llm_opponent=None, web_dist=tmp_path / "x", pipeline_llm=None))
+    listed = {e["id"]: e["summary"] for e in client.get("/api/library/engines").json()}
+    assert listed["long-duel"]["outdated_instructions"] and not listed["long-duel"]["instructions"]
+    assert not listed["punnett-duel"]["outdated_instructions"]  # none at all is "no instructions", not outdated
+    assert not listed["founders"]["outdated_instructions"] and listed["founders"]["instructions"]
+

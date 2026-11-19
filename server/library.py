@@ -28,7 +28,7 @@ from typing import Any, Callable, Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from core.instructions import shape_problems
+from core.instructions import outdated, shape_problems
 from core.library import KINDS, Entry, Library, LibraryError
 from core.overview import engine_origin, engine_overview, engine_rules, pack_overview
 from core.runs import RunStore
@@ -89,6 +89,7 @@ def library_router(library: Library, runs: RunStore, built_in: Callable[[Entry],
                 "builtin": builtin,
                 "description": content.get("description", ""),
                 "instructions": builtin or not shape_problems(content),  # approval needs them (core.instructions)
+                "outdated_instructions": not builtin and outdated(content),  # the older long format: Add instructions rewrites it
                 "how_to_play": content.get("how_to_play") or [],
             }
         if found.kind == "packs":
@@ -96,6 +97,15 @@ def library_router(library: Library, runs: RunStore, built_in: Callable[[Entry],
         if found.kind == "settings":
             return {"description": content.get("description", ""), "rules": content.get("rules", {}), "cer": content.get("cer", {}), "concept_focus": content.get("concept_focus", [])}
         return {k: content[k] for k in ("engine", "pack", "settings")}
+
+    @router.get("/engine-rules")
+    def all_engine_rules() -> list[dict[str, Any]]:
+        """Each engine's rule names and default values (its latest version), for the Settings page."""
+        out = []
+        for found in library.list("engines"):
+            manifest = library.read(found)
+            out.append({"id": found.id, "version": found.version, "name": found.name, "rules": engine_rules(manifest, found.path)})
+        return out
 
     @router.get("/{kind}")
     def list_entries(kind: Kind, status: Status | None = None) -> list[dict[str, Any]]:

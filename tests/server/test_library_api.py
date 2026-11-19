@@ -94,7 +94,7 @@ def test_approval_order_is_enforced(client):
 
 
 def test_default_game_reports_its_game_data(client):
-    game = client.post("/api/games", json={"seed": 1}).json()
+    game = client.post("/api/games", json={"game_data_id": DEFAULT_GAME_ID, "seed": 1}).json()
     assert game["game_data"] == {"id": DEFAULT_GAME_ID, "version": 1, "title": "Founders: Characteristics and Traits", "status": "approved"}
     logged = next(e for e in game["events"] if e["kind"] == "game_data")["data"]
     assert logged["settings"] == {"id": "default", "version": 1} and logged["pack"] == {"id": DEFAULT_PACK_ID, "version": 1}
@@ -134,7 +134,7 @@ def test_pairing_refuses_a_pack_for_another_engine(tmp_path):
 
 
 def test_passages_come_from_the_games_pack(client):
-    game = client.post("/api/games", json={"seed": 1}).json()
+    game = client.post("/api/games", json={"game_data_id": DEFAULT_GAME_ID, "seed": 1}).json()
     passage = client.get(f"/api/games/{game['id']}/passages/fs-id1871522").json()
     assert "snapdragon" in passage["text"] and passage["section"]["number"] == "12.2"
     assert client.get(f"/api/games/{game['id']}/passages/fs-id0000000").status_code == 404
@@ -162,3 +162,10 @@ def test_spa_fallback_serves_index_for_client_routes(tmp_path):
     assert web.get("/../secret.txt").text != "no"
     assert web.get("/api/nope").status_code == 404
     assert web.get("/api/library/settings").status_code == 200
+
+
+def test_engine_rules_come_from_every_engine(client):
+    rules = {e["id"]: e for e in client.get("/api/library/engine-rules").json()}
+    assert rules["founders"]["rules"]["rounds"] > 0 and rules["founders"]["name"] == "Founders"
+    assert client.get("/api/library/engines").status_code == 200  # the kind routes still match
+

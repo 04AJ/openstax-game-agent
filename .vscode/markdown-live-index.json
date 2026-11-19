@@ -1,0 +1,172 @@
+{
+  "version": 5,
+  "links": [
+    {
+      "source": "docs/user-guide.md",
+      "target": "docs",
+      "originalText": "docs.md"
+    },
+    {
+      "source": "docs/user-guide.md",
+      "target": "add-an-engine",
+      "originalText": "add-an-engine.md"
+    },
+    {
+      "source": "docs/user-guide.md",
+      "target": "readme",
+      "originalText": "README"
+    },
+    {
+      "source": "docs/user-guide.md",
+      "target": "readme",
+      "originalText": "README"
+    },
+    {
+      "source": "docs/user-guide.md",
+      "target": "readme",
+      "originalText": "README"
+    },
+    {
+      "source": "docs/user-guide.md",
+      "target": "agents",
+      "originalText": "Agents and data flow"
+    },
+    {
+      "source": "docs/user-guide.md",
+      "target": "add-an-engine",
+      "originalText": "add-an-engine.md"
+    },
+    {
+      "source": "docs/user-guide.md",
+      "target": "docs",
+      "originalText": "docs.md"
+    },
+    {
+      "source": "docs/agents.md",
+      "target": "docs",
+      "originalText": "docs.md"
+    },
+    {
+      "source": "docs/agents.md",
+      "target": "user-guide",
+      "originalText": "user guide"
+    },
+    {
+      "source": "docs/agents.md",
+      "target": "docs",
+      "originalText": "docs.md"
+    },
+    {
+      "source": "docs/add-an-engine.md",
+      "target": "docs",
+      "originalText": "docs.md"
+    },
+    {
+      "source": "docs/add-an-engine.md",
+      "target": "user-guide",
+      "originalText": "user guide"
+    },
+    {
+      "source": "docs/docs.md",
+      "target": "user-guide",
+      "originalText": "user-guide.md"
+    },
+    {
+      "source": "docs/docs.md",
+      "target": "add-an-engine",
+      "originalText": "add-an-engine.md"
+    },
+    {
+      "source": "docs/docs.md",
+      "target": "readme",
+      "originalText": "README"
+    },
+    {
+      "source": "docs/docs.md",
+      "target": "agents",
+      "originalText": "Agents and data flow"
+    },
+    {
+      "source": "docs/docs.md",
+      "target": "add-an-engine",
+      "originalText": "add-an-engine.md"
+    },
+    {
+      "source": "docs/docs.md",
+      "target": "agents",
+      "originalText": "agents.md"
+    }
+  ],
+  "fileMap": [
+    [
+      "user-guide",
+      "docs/user-guide.md"
+    ],
+    [
+      "docs",
+      "docs/docs.md"
+    ],
+    [
+      "agents",
+      "docs/agents.md"
+    ],
+    [
+      "add-an-engine",
+      "docs/add-an-engine.md"
+    ]
+  ],
+  "fileDisplayMap": [
+    [
+      "docs/user-guide.md",
+      "User guide"
+    ],
+    [
+      "docs/docs.md",
+      "Developer documentation"
+    ],
+    [
+      "docs/agents.md",
+      "Agents and data flow"
+    ],
+    [
+      "docs/add-an-engine.md",
+      "Adding an engine"
+    ]
+  ],
+  "fileMetadataMap": [
+    [
+      "docs/user-guide.md",
+      {
+        "path": "/d:/claude-projects/openstax-game-agent/docs",
+        "tags": [],
+        "preview": "This guide is for the people who use the games: students, who play them, and instructors, who build ..."
+      }
+    ],
+    [
+      "docs/agents.md",
+      {
+        "path": "/d:/claude-projects/openstax-game-agent/docs",
+        "tags": [],
+        "preview": "Claude is called from twelve places. This page lists them together and shows how a textbook section ..."
+      }
+    ],
+    [
+      "docs/add-an-engine.md",
+      {
+        "path": "/d:/claude-projects/openstax-game-agent/docs",
+        "tags": [],
+        "preview": "An engine is a kind of game: its rules, its screen, and the shape of its content packs. This guide i..."
+      }
+    ],
+    [
+      "docs/docs.md",
+      {
+        "path": "/d:/claude-projects/openstax-game-agent/docs",
+        "tags": [],
+        "preview": "This document describes how the framework is built, for people working on the code. For using the ga..."
+      }
+    ]
+  ],
+  "tagMap": [],
+  "propertyMap": []
+}

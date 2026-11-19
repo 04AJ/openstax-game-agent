@@ -68,3 +68,13 @@ def design_response(section: str) -> dict:
 @pytest.fixture
 def design_doc():
     return design_response
+
+
+SCREEN_DESIGN = {  # the screen builder's answer for a game the instructor described (no researched screen)
+    "layout": "The board fills the left; a side panel on the right shows the current case and its answer controls.",
+    "board": "A row of breeding pens, one per level, with the student's and the rival's tokens beside each.",
+    "pieces": "Drawn creatures for the parents and offspring; one still to be predicted is faded, a scored pen is outlined.",
+    "interaction": "Click a pen to open its case; the answer choices and Pass are buttons in the side panel.",
+    "focus": "Only the open pen's case shows in the side panel; the other pens stay closed until chosen.",
+    "encoding": "One color per player for the tokens, each labeled; right answers are green with a check, wrong ones red with a cross.",
+}

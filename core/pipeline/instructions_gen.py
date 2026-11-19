@@ -1,6 +1,7 @@
-"""Add instructions on how to play to an engine that has none (engines generated before they were required).
-Claude reads the engine (its manifest, engine.py, and ui/Game.tsx) and writes only the
-how_to_play steps, move_names, gameplay_loop, and win_condition, in the style of the reference engines. A copy of the engine
+"""Add instructions on how to play to an engine that has none (engines generated before they were
+required), or rewrite older long ones in the short format (core.instructions: 2 or 3 startup
+steps plus tips). Claude reads the engine (its manifest, engine.py, and ui/Game.tsx) and writes only the
+how_to_play steps, tips, move_names, gameplay_loop, and win_condition, in the style of the reference engines. A copy of the engine
 with those instructions must pass every sandbox gate, including the instructions gate, on a
 pack the engine already has; problems go back to Claude for another try. The result is the
 engine's manifest with the instructions added, saved by the caller as the engine's next draft
@@ -16,14 +17,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from core.instructions import BODY_MAX, MAX_STEPS, MIN_STEPS, TITLE_MAX
+from core.instructions import BODY_MAX, MAX_STEPS, MIN_STEPS, MOMENTS, TIP_MAX, TITLE_MAX
 from core.sandbox.gates import run_gates
 
 from .engine_gen import DOCUMENT_SCHEMA, EXAMPLES
 from .llm import Attempt, StructuredLLM
 from .prompts import skill_prompt
 
-INSTRUCTION_KEYS = ("how_to_play", "move_names", "gameplay_loop", "win_condition")
+INSTRUCTION_KEYS = ("how_to_play", "tips", "move_names", "gameplay_loop", "win_condition")
 
 SCHEMA = {
     "type": "object",
@@ -32,7 +33,7 @@ SCHEMA = {
     "additionalProperties": False,
 }
 
-SYSTEM = skill_prompt("instructions-writer", min_steps=MIN_STEPS, max_steps=MAX_STEPS, title_max=TITLE_MAX, body_max=BODY_MAX)  # skills/instructions-writer/prompt.md
+SYSTEM = skill_prompt("instructions-writer", min_steps=MIN_STEPS, max_steps=MAX_STEPS, title_max=TITLE_MAX, body_max=BODY_MAX, tip_max=TIP_MAX, moments=", ".join(MOMENTS))  # skills/instructions-writer/prompt.md
 
 
 @dataclass

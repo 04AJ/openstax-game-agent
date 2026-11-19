@@ -159,7 +159,7 @@ cd ..
 .venv/Scripts/python -m uvicorn server.main:app   # macOS/Linux: .venv/bin/python
 ```
 
-Then open http://127.0.0.1:8000. The server checks the game content before it starts, and it records every move in `data/founders.sqlite`.
+Then open http://127.0.0.1:8000. The server checks the game content before it starts, and it records every move in `data/game-agent.sqlite` (an existing `data/founders.sqlite` keeps being used; settings are in the [developer documentation](docs/docs.md#environment-variables)).
 
 To play against Claude, give the server Anthropic credentials before you start it: set `ANTHROPIC_API_KEY`, or run `ant auth login`. Without credentials, the game still works, but the **✨ AI (Claude)** toggle stays greyed out. Hover over it to see why.
 
@@ -193,7 +193,7 @@ The orchestrator stops at each checkpoint (concepts, adapters, design, engine, s
 
 ### How to play
 
-A four-card **❓ How to play** walkthrough opens the first time; reopen it from the top bar.
+A three-card **❓ How to play** walkthrough (the goal and the controls) opens the first time; reopen it from the top bar. While you play, a 💡 tip explains each move the first time you make it.
 
 1. **Pick two colonies with the same trait** from **Your colonies**. The breeding lab opens. Animals that look the same can have different genotypes.
 2. **Guess each parent's genotype.**

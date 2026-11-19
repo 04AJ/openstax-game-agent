@@ -41,6 +41,7 @@ def document(**changes):
         "example_pack": copy.deepcopy(PACK),
         "ui_game_tsx": UI,
         "how_to_play": copy.deepcopy(MANIFEST["how_to_play"]),
+        "tips": dict(MANIFEST["tips"]),
         "move_names": dict(MANIFEST["move_names"]),
         "gameplay_loop": MANIFEST["gameplay_loop"],
         "win_condition": MANIFEST["win_condition"],

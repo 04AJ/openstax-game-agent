@@ -11,7 +11,7 @@ from core.pipeline import StructuredLLM
 from core.sandbox.ui_build import ui_build_unavailable_reason
 from server.app import create_app
 
-from conftest import design_response  # tests/ is on sys.path (its conftest.py)
+from conftest import SCREEN_DESIGN, design_response  # tests/ is on sys.path (its conftest.py)
 from test_engine_gen import document, fake_client  # tests/sandbox is on sys.path (rootdir-relative)
 from test_sandbox import EXAMPLE, PACK
 
@@ -42,7 +42,7 @@ def wait(client, run_id, timeout=120.0):
 
 @pytest.fixture
 def server(tmp_path):
-    steps = [GOLD_CONCEPTS, design_response("12.2"), document(ui_game_tsx=UI_SOURCE), copy.deepcopy(PACK)]
+    steps = [GOLD_CONCEPTS, design_response("12.2"), SCREEN_DESIGN, document(ui_game_tsx=UI_SOURCE), copy.deepcopy(PACK)]
     fake = fake_client(*steps)
     app = create_app(db_path=tmp_path / "db.sqlite", llm_opponent=None, web_dist=tmp_path / "no-dist", pipeline_llm=StructuredLLM(fake))
     return TestClient(app), fake
@@ -53,7 +53,8 @@ def test_new_engine_from_request_to_play(server):
     run = wait(client, client.post("/api/instructor/runs", json=new_engine_request()).json()["id"])
     assert run["status"] == "succeeded", run["error"]
     stages = {s["name"]: s for s in run["report"]["stages"]}
-    assert list(stages) == ["extract", "concepts", "design", "engine", "pack", "save"]
+    assert list(stages) == ["extract", "concepts", "design", "screen-design", "engine", "pack", "save"]
+    assert stages["screen-design"]["detail"]["screen"] == SCREEN_DESIGN
     assert stages["design"]["detail"]["mechanic"] == "genotype"
     assert run["report"]["outputs"]["engine"] == {"id": "cross-duel", "version": 1}
     assert len(stages["engine"]["detail"]["simulated_games"]) == 4
@@ -69,7 +70,8 @@ def test_new_engine_from_request_to_play(server):
     game = client.post("/api/games", json={"game_data_id": "cross-duel-12-2", "seed": 3}).json()
     assert game["engine_info"]["id"] == "cross-duel" and game["opponent"]["mode"] == "scripted"
     assert game["section"]["number"] == "12.2" and game["student_moves"]
-    assert [s["title"] for s in game["how_to_play"][:6]] == ["Your goal", "Your turn", "Punnett squares", "Scoring", "The rival", "Winning"]
+    assert [s["title"] for s in game["how_to_play"][:2]] == ["Your goal", "Controls"]
+    assert set(game["tips"]) == {"predict", "square", "pass", "rival", "wrong", "end"} and "+2" in game["tips"]["predict"]  # rules filled in
     llm = next(m for m in game["opponent_modes"] if m["mode"] == "llm")
     assert not llm["available"] and "scripted rival" in llm["reason"]
     after = client.post(f"/api/games/{game['id']}/actions", json=game["student_moves"][0]).json()

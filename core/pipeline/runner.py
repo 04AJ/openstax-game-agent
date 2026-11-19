@@ -29,7 +29,7 @@ import shutil
 import threading
 from dataclasses import asdict
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Iterable
 
 from jsonschema import Draft202012Validator
 
@@ -42,11 +42,12 @@ from .adapter_writer import needed_adapters, write_adapters
 from .builders import BuildError, get_builder
 from .design import design_game
 from .engine_gen import generate_engine, slugify
+from .screen_builder import build_screen, needs_screen
 from .concept_map import ConceptMapResult, adapter_concepts, build_concept_map, teachable_concepts
 from .extract import ExtractStageError, extract_section
 from .llm import GenerationError, StructuredLLM
 
-STAGES = ("extract", "concepts", "adapters", "design", "engine", "pack", "save")
+STAGES = ("extract", "concepts", "adapters", "design", "screen-design", "engine", "pack", "save")
 LOW_COVERAGE = 2  # fewer concepts with facts or a calculator than this gets a warning in the report
 
 class RequestError(ValueError):
@@ -67,10 +68,12 @@ class Runner:
         extract: Callable[..., dict[str, Any]] = extract_section,
         ui_builder: Callable[[Path], list[str]] | None | str = "auto",
         runs: RunStore | None = None,
+        reserved_engine_ids: Iterable[str] = (),
     ):
         """`ui_builder` builds generated engines' UIs: "auto" (core.sandbox.ui_build when Node.js
         is available), None (no UI build), or a function engine_dir -> problems. `runs` is the run
-        store to use (the server shares one with the library pages); by default one on `db_path`."""
+        store to use (the server shares one with the library pages); by default one on `db_path`.
+        `reserved_engine_ids` are ids a new engine may never take (the server passes its built-in engines')."""
         self.library = library
         self.llm = llm
         self.runs_root = Path(runs_root)
@@ -81,6 +84,7 @@ class Runner:
             ui_builder = None if ui_build_unavailable_reason() else build_ui
         self.ui_builder = ui_builder
         self.runs = runs or RunStore(db_path)
+        self.reserved_engine_ids = frozenset(reserved_engine_ids)
         self._map_lock = threading.Lock()  # one concept map generation at a time, so a section is mapped once
         self._concept_cache: dict[tuple[str, str | None], ConceptMapResult] = {}
         self.runs.fail_interrupted(_alive)
@@ -262,6 +266,15 @@ class Runner:
                 },
             )
 
+            brief = request["engine"]["new"]["brief"]
+            if needs_screen(brief):  # the instructor described the game themself: no researched screen design
+                stage = "screen-design"
+                start(stage)
+                built = build_screen(self.llm, request, concepts, brief)
+                _write(folder / "screen.json", built.screen)
+                request = {**request, "engine": {"new": {**request["engine"]["new"], "brief": {**brief, "screen": built.screen}}}}
+                record(stage, "ok", attempts=built.attempts, usage=built.usage, detail={"screen": built.screen})
+
             stage = "engine"
             start(stage)
             engine_id = self._free_engine_id(engine["new"]["name"])
@@ -309,7 +322,7 @@ class Runner:
     def _free_engine_id(self, name: str) -> str:
         base = slugify(name)
         engine_id, n = base, 2
-        while self.library.exists("engines", engine_id) or engine_id in ("founders",):
+        while self.library.exists("engines", engine_id) or engine_id in self.reserved_engine_ids:
             engine_id, n = f"{base}-{n}", n + 1
         return engine_id
 
@@ -336,7 +349,7 @@ STAGE_ERRORS = (ExtractStageError, BuildError, LibraryError, GenerationError)  #
 
 
 def with_design(researched: dict[str, Any] | None, designed: dict[str, Any]) -> dict[str, Any]:
-    """The engine brief: the design's, keeping a researched brief's name, inspirations and sources."""
+    """The engine brief: the design's, keeping a researched brief's name, screen design, inspirations and sources."""
     if not researched:
         return designed
     merged = {**designed}
@@ -345,6 +358,8 @@ def with_design(researched: dict[str, Any] | None, designed: dict[str, Any]) -> 
         merged[key] = [x for i, x in enumerate(items) if x not in items[:i]]
     if researched.get("design"):
         merged["design"] = researched["design"]
+    if researched.get("screen"):
+        merged["screen"] = researched["screen"]  # research's screen design; without one, the screen stage makes it
     return merged
 
 

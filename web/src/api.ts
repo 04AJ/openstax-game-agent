@@ -5,6 +5,7 @@ import type {
   InstructionsJob,
   GenerationRequest,
   EngineOverview,
+  EngineRules,
   LibraryEntry,
   PackEditResult,
   PackEditorData,
@@ -68,6 +69,8 @@ export const api = {
   library: {
     list: (kind: LibraryKind, status?: "draft" | "approved") =>
       request<LibraryEntry[]>(`/api/library/${kind}${status ? `?status=${status}` : ""}`),
+    /** Each engine's rule names and defaults (latest versions), for the Settings page. */
+    engineRules: () => request<EngineRules[]>("/api/library/engine-rules"),
     versions: (kind: LibraryKind, id: string) => request<LibraryVersions>(`/api/library/${kind}/${encodeURIComponent(id)}`),
     version: (kind: LibraryKind, id: string, version: number) =>
       request<LibraryVersion>(`/api/library/${kind}/${encodeURIComponent(id)}/v/${version}`),

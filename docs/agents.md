@@ -1,6 +1,6 @@
 # Agents and data flow
 
-Claude is called from eleven places. This page lists them together and shows how a textbook section becomes a game a student plays. It also shows where Claude's output is checked before anything is saved or shown.
+Claude is called from twelve places. This page lists them together and shows how a textbook section becomes a game a student plays. It also shows where Claude's output is checked before anything is saved or shown.
 
 The rule behind every row: **the textbook is the ground truth.** Claude writes structure, wording, and design. Every answer a student is marked on is either a textbook fact, stored with a word-for-word quote, or the result of a deterministic calculator. Every Claude output passes a deterministic check (no LLM) before it is saved or shown.
 
@@ -18,11 +18,12 @@ For how each module works inside, see [docs.md](docs.md). For the instructor's s
 | Game researcher | `core/pipeline/game_research.py` | No engine fits, or the instructor clicks **Suggest a game** or **Research a new kind of game**. |
 | Game designer | `core/pipeline/design.py` | A run asks for a new kind of game: before the engine generator. |
 | Game idea scout | `core/pipeline/design.py` | The game designer finds no fit in its pool of games and hands off. |
+| Screen builder | `core/pipeline/screen_builder.py` | A run asks for a new kind of game the instructor described themself (its brief has no researched screen design): after the game designer, before the engine generator. |
 | Engine generator | `core/pipeline/engine_gen.py` | A run asks for a new kind of game. |
-| Instructions writer | `core/pipeline/instructions_gen.py` | The instructor clicks **Add instructions** on an engine that has none. |
+| Instructions writer | `core/pipeline/instructions_gen.py` | The instructor clicks **Add instructions** on an engine that has none, or **Shorten instructions** on one with the older long kind. |
 | Founders AI rival | `games/founders/llm_opponent.py` | Each round of a Founders game played against the AI rival. |
 
-All eleven use `claude-opus-5-5`. The pipeline agents go through `core/pipeline/llm.py` (`StructuredLLM`): one JSON document per call, with high effort and streaming. The caller checks the document, and any problems go back to Claude as the next turn, up to the retry limit. The rival uses tool use at low effort, to keep rounds quick.
+All twelve use `claude-opus-5-5`. The pipeline agents go through `core/pipeline/llm.py` (`StructuredLLM`): one JSON document per call, with high effort and streaming. The caller checks the document, and any problems go back to Claude as the next turn, up to the retry limit. The rival uses tool use at low effort, to keep rounds quick.
 
 Costs below are from the live runs (2026-10-26 to 2026-10-28), priced the way the run page estimates them. They vary with the section and the number of attempts.
 
@@ -111,7 +112,7 @@ Costs below are from the live runs (2026-10-26 to 2026-10-28), priced the way th
 ### Game researcher
 
 - **Reads:** the scope's sections and the ranking, with why nothing fit.
-- **Writes:** two or three engine briefs, best first, each from a different genre: gameplay, content (fact kinds and calculators), how answers are derived, the learning objectives in the book's words, the screen, why it fits, inspirations, and sources.
+- **Writes:** two or three engine briefs, best first, each from a different genre: gameplay, content (fact kinds and calculators), how answers are derived, the learning objectives in the book's words, the screen in short and its design (layout, board, pieces, clicks, focus, colors and symbols), why it fits, inspirations, and sources.
 - **Tools:** server-side web search (`web_search_20260209`, at most 8 searches per attempt).
 - **Checked by:**
   - the brief schema;
@@ -157,10 +158,23 @@ The **game-idea-scout** skill, sent unchanged (`skills/game-idea-scout/SKILL.md`
 - **Without Claude, or if it fails:** the run fails at the design stage; `no_match` stops it.
 - **Cost:** not yet measured live; each search adds $0.01.
 
+### Screen builder
+
+Game research decides a design's screen (its `screen`: layout, board, pieces, clicks, focus, colors and symbols). When the instructor writes their own game idea instead, the screen builder decides it, so the engine generator doesn't have to guess.
+
+- **Reads:** the instructor's gameplay and notes, the engine brief made from the game design, and the selected concepts' names with the kinds of facts and the calculators they offer (never the facts themselves).
+- **Writes:** `layout`, `board`, `pieces`, `interaction`, `focus`, and `encoding`, 20 to 400 characters each.
+- **Tools:** none.
+- **Checked by:** `screen_problems`: the schema; no textbook quote or answer (the instructions writer's answer check); no out-of-scope term; no hex color or image file (the screen kit draws everything).
+- **Retries:** 2.
+- **Never decides:** an answer, or what the screen shows during play: it describes the look, and the engine's screen shows only what the game's state holds.
+- **Without Claude, or if it fails:** the run fails at the screen-design stage. A researched brief that already has a screen design skips the stage.
+- **Cost:** not yet measured live (a short document).
+
 ### Engine generator
 
 - **Reads:**
-  - the instructor's description and notes, and the brief made from the game design (with any researched brief it was made within): the levels, each with its mastery evidence, the transfer task, and the shortcuts to close;
+  - the instructor's description and notes, and the brief made from the game design (with any researched brief it was made within): the levels, each with its mastery evidence, the transfer task, and the shortcuts to close, and the screen design (researched, or from the screen builder);
   - the concept map;
   - two complete reference engines with their screens (Cycle Sprint for facts, a race along a path; Punnett Duel for a calculator, a card table);
   - the screen kit (`web/engine-host/kit.tsx`), which every screen is built with;
@@ -170,7 +184,7 @@ The **game-idea-scout** skill, sent unchanged (`skills/game-idea-scout/SKILL.md`
   - the pack schema;
   - an example pack;
   - `ui/Game.tsx`;
-  - the instructions (`how_to_play`, `move_names`, `gameplay_loop`, `win_condition`).
+  - the instructions (`how_to_play`, `tips`, `move_names`, `gameplay_loop`, `win_condition`).
 - **Tools:** none.
 - **Checked by:**
   - static checks: answers come from `pack.facts` or a calculator, no network or subprocess imports;
@@ -189,7 +203,7 @@ The **game-idea-scout** skill, sent unchanged (`skills/game-idea-scout/SKILL.md`
 ### Instructions writer
 
 - **Reads:** the engine's manifest, `engine.py`, `ui/Game.tsx`, and the reference engines' instructions.
-- **Writes:** `how_to_play`, `move_names`, `gameplay_loop`, and `win_condition`, saved as the engine's next draft version.
+- **Writes:** `how_to_play` (2 or 3 short startup steps), `tips`, `move_names`, `gameplay_loop`, and `win_condition`, saved as the engine's next draft version.
 - **Tools:** none.
 - **Checked by:** every sandbox gate (2 seeds) on a pack the engine already has, including the instructions gate (`core/instructions.py`):
   - rule numbers are placeholders;
@@ -281,7 +295,12 @@ flowchart TB
     CONCEPTMAP --> DESIGNER --> VDESIGN
     VDESIGN -- "problems, up to 2 retries" --> DESIGNER
     DESIGNER -. "no pool card fits" .-> SCOUTER -. "source-backed cards" .-> DESIGNER
+    SCREENB["Screen builder"]
+    VSCREEN{{"screen_problems<br/>no answers, scope,<br/>no colors or files"}}
     VDESIGN -- "passes: the design becomes the engine brief" --> ENGINEGEN
+    VDESIGN -. "the instructor's own idea: no screen design yet" .-> SCREENB --> VSCREEN
+    VSCREEN -- "problems, up to 2 retries" --> SCREENB
+    VSCREEN -- "passes: the brief's screen design" --> ENGINEGEN
     CONCEPTMAP --> ENGINEGEN --> GATES
     GATES -- "problems, up to 2 retries" --> ENGINEGEN
     GATES -- "passes" --> PACKBUILDER
@@ -334,8 +353,8 @@ flowchart TB
   classDef check fill:#dcf3e5,stroke:#2f8a57,color:#123d25
   classDef truth fill:#fff3cc,stroke:#c08a00,color:#4a3600
   classDef store fill:#eef1f5,stroke:#5c6b7a,color:#1f2a35
-  class MAPPER,ADAPTERWRITER,DESIGNER,SCOUTER,PACKBUILDER,ENGINEGEN,FIT,RESEARCH,INSTRUCTIONS,RIVAL agent
-  class VCONCEPTS,VGATE,VDESIGN,GATES,VPACK,PRESCORE,ANSWERS,GROUNDING check
+  class MAPPER,ADAPTERWRITER,DESIGNER,SCOUTER,SCREENB,PACKBUILDER,ENGINEGEN,FIT,RESEARCH,INSTRUCTIONS,RIVAL agent
+  class VCONCEPTS,VGATE,VDESIGN,VSCREEN,GATES,VPACK,PRESCORE,ANSWERS,GROUNDING check
   class CNXML,EXTRACT,CONCEPTMAP,TEMPLATE truth
   class DRAFTS,RUNREC,APPROVED,FILES,SQLITE,BOOKINDEX,ADAPTERS store
   classDef plain fill:#ffffff,stroke:#8c8c8c,color:#1f1f1f
@@ -389,6 +408,11 @@ sequenceDiagram
     end
     opt no pool card fits
       Runner->>Claude: game idea scout with web search, then the game designer again with its cards
+    end
+    opt the brief has no researched screen design
+      Runner->>Claude: screen builder with the gameplay, the brief, and the selected concepts
+      Claude-->>Runner: layout, board, pieces, clicks, focus, colors and symbols
+      Runner->>Checks: screen_problems
     end
     loop until it passes, at most 3 attempts
       Runner->>Claude: engine generator with the design's brief and the references
@@ -458,12 +482,13 @@ Every pipeline agent is also a Claude Code skill, and **the skill holds the agen
 | Game idea scout | `game-idea-scout` (unchanged) | `skills/game-idea-scout/SKILL.md` and `references/` |
 | Founders pack builder | `pack-builder` | `skills/pack-builder/founders.md` |
 | Generated pack builder | `pack-builder` | `skills/pack-builder/generated.md` |
+| Screen builder | `screen-builder` | `skills/screen-builder/prompt.md` |
 | Engine generator | `engine-generator` | `skills/engine-generator/prompt.md` |
 | Instructions writer | `instructions-writer` | `skills/instructions-writer/prompt.md` |
 | Engine fit judge | `engine-fit-judge` | `skills/engine-fit-judge/prompt.md` |
 | Game researcher | `game-researcher` | `skills/game-researcher/prompt.md` |
 
-Without an API key, two orchestrator skills run them: **game-pipeline** (a run: concept mapper, adapter writer, then for a new kind of game the game designer, its scout and the engine generator, or else the pack builder) and **game-research** (fit judge, researcher). Neither writes documents itself. `run-pipeline step` (the runner, rehearsing without saving) finds the next task; `core/pipeline/handoff.py` writes its prompt to a task file in `data/skill-jobs/<job>/`; the orchestrator hands it to that agent's skill in a fresh subagent, which writes the JSON document and reruns the check until its stage passes, with the problems coming back as a feedback file and the same attempt limits. The orchestrator stops for the user after the concept map, after the adapters (a person approves each one in `packs/adapters/bio2e/registry.json`), after the design, and after a new engine, and then for the **screen review**: `run-pipeline screen` plays an example game in the sandbox and serves a page that shows the screen at every move (light and dark, 1100, 900 and 640 px wide, with every action it sends checked against the legal moves). The user approves it or asks for changes, which `run-pipeline revise` sends back to the engine generator in `engine.revision.md` (at most three rounds); the revised engine is checked again like any attempt. The two design skills don't know about job folders, so the orchestrator's prompt to their subagents says where the request is and where the answer goes. `run-pipeline step --stop-after <stage>` stops once a stage passes, and the next `step` resumes after checking every earlier document again. A response a person edits after it passed is checked and kept, never handed back to its agent; if the edit fails its checks, the problems go to the person (`EDITED`, exit 4). A task goes back to its agent at most twice before the user must decide. When every document passes, `run-pipeline save` runs the normal runner, so the run, its drafts and its checks are recorded exactly as on the API, at no API cost.
+Without an API key, two orchestrator skills run them: **game-pipeline** (a run: concept mapper, adapter writer, then for a new kind of game the game designer, its scout, the screen builder (when the instructor described the game) and the engine generator, or else the pack builder) and **game-research** (fit judge, researcher). Neither writes documents itself. `run-pipeline step` (the runner, rehearsing without saving) finds the next task; `core/pipeline/handoff.py` writes its prompt to a task file in `data/skill-jobs/<job>/`; the orchestrator hands it to that agent's skill in a fresh subagent, which writes the JSON document and reruns the check until its stage passes, with the problems coming back as a feedback file and the same attempt limits. The orchestrator stops for the user after the concept map, after the adapters (a person approves each one in `packs/adapters/bio2e/registry.json`), after the design, and after a new engine, and then for the **screen review**: `run-pipeline screen` plays an example game in the sandbox and serves a page that shows the screen at every move (light and dark, 1100, 900 and 640 px wide, with every action it sends checked against the legal moves). The user approves it or asks for changes, which `run-pipeline revise` sends back to the engine generator in `engine.revision.md` (at most three rounds); the revised engine is checked again like any attempt. The two design skills don't know about job folders, so the orchestrator's prompt to their subagents says where the request is and where the answer goes. `run-pipeline step --stop-after <stage>` stops once a stage passes, and the next `step` resumes after checking every earlier document again. A response a person edits after it passed is checked and kept, never handed back to its agent; if the edit fails its checks, the problems go to the person (`EDITED`, exit 4). A task goes back to its agent at most twice before the user must decide. When every document passes, `run-pipeline save` runs the normal runner, so the run, its drafts and its checks are recorded exactly as on the API, at no API cost.
 
 Two differences:
 

@@ -23,7 +23,7 @@ export default function GeneratePage() {
   const [preview, setPreview] = useState<ConceptPreview | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [engineChoice, setEngineChoice] = useState<EngineChoice>("existing");
-  const [engineId, setEngineId] = useState("founders");
+  const [engineId, setEngineId] = useState(""); // no engine is the default: the instructor picks one
   const [newName, setNewName] = useState("");
   const [newDescription, setNewDescription] = useState("");
   // A researched design's brief, kept with a new engine's request so generation builds to it (and checks its fact kinds).
@@ -315,6 +315,9 @@ export default function GeneratePage() {
           <label className="field">
             <span>Engine</span>
             <select value={engineId} onChange={(e) => setEngineId(e.target.value)}>
+              <option value="" disabled>
+                Choose an engine
+              </option>
               {engines.map((e) => (
                 <option key={e.id} value={e.id}>
                   {e.name} ({e.id}, v{e.version}, {e.status})
