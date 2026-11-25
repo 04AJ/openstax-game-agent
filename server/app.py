@@ -120,6 +120,7 @@ def create_app(
     pipeline), or a core.pipeline.StructuredLLM (tests pass one with a fake client)."""
     from core.pipeline import Runner, create_pipeline_llm, pipeline_unavailable_reason
 
+    from .dashboard import dashboard_router
     from .db import EventLog
     from .instructor import instructor_router
     from .library import library_router
@@ -156,6 +157,7 @@ def create_app(
     locks: defaultdict[str, threading.Lock] = defaultdict(threading.Lock)  # per game: LLM turns take seconds
     load_lock = threading.Lock()
     app = FastAPI(title="OpenStax game agent", description="OpenStax Biology 2e sections as games against a rival.")
+    app.state.games = games  # the live games, for the demo class seeder (server/demo_class.py), which plays through this API
 
     def load_game_data(game_id: str, version: int | None = None) -> GameData:
         try:
@@ -356,6 +358,7 @@ def create_app(
         return log.grounding(game_id)
 
     app.include_router(library_router(library, runs, is_built_in))
+    app.include_router(dashboard_router(log, library))
     app.include_router(instructor_router(runner, runs, library, pipeline_reason, getattr(pipeline_llm, "model", None)))
 
     @app.get("/engines/{engine_id}/v/{version}/{path:path}", include_in_schema=False)

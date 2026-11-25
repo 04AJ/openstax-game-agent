@@ -52,7 +52,7 @@ Every game explains itself in short pop-ups. The first time you play a kind of g
 
 ## For instructors
 
-Open http://127.0.0.1:8000/instructor, or click **Instructor** on the start page. For a picture of what happens behind these pages, and of where Claude is used and how its work is checked against the textbook, see [Agents and data flow](agents.md). The tabs across the top are the five instructor pages:
+Open http://127.0.0.1:8000/instructor, or click **Instructor** on the start page. For a picture of what happens behind these pages, and of where Claude is used and how its work is checked against the textbook, see [Agents and data flow](agents.md). The tabs across the top are the six instructor pages:
 
 | Tab | What you do there |
 |---|---|
@@ -61,6 +61,7 @@ Open http://127.0.0.1:8000/instructor, or click **Instructor** on the start page
 | **Runs** | Every run: how each library version was made, its results, a preview, and approval. |
 | **Settings** | Create settings presets (game length, supplies, the claim-evidence-reasoning check, concept focus). |
 | **Pair** | Combine an engine, a pack, and a settings preset into a game, without Claude. |
+| **Dashboard** | See how the class does per chapter: the most-missed topics, what to reteach, and whether play is helping. |
 
 **Student view** at the top right goes back to the start page.
 
@@ -273,6 +274,42 @@ The **Pair** tab makes a game from parts already in the library, with no Claude 
 
 The game is refused if the settings focus on concepts the pack doesn't have, or if a rule isn't valid for the engine; the page lists each problem.
 
+### The class dashboard
+
+The **Dashboard** tab shows how students do in the games, one chapter at a time. Results are anonymous and for the whole class; the games don't record who played.
+
+- **Chapter:** pick one of the chapters students have answered questions in.
+- **Include instructor previews:** your own previews (draft games, or games started at a chosen level) are left out unless you tick this.
+- **Live:** the page refreshes every few seconds while it's open, so a game played in another tab shows up without reloading.
+
+The page has four parts:
+
+1. **The tiles:** games played, answers graded, the share answered right, the share the dashboard could tie to a topic, and the share that came with written claim, evidence, and reasoning.
+2. **Topics to focus on:** the most-missed topics first.
+   - Each row shows the share of answers missed and how many answers that is.
+   - Topics with fewer than 5 answers are marked **Low data** and listed last.
+   - **Practice isn't fixing it** marks a topic students still get wrong most of the time from their third answer on.
+   - **What to reteach** opens the topic's learning objectives and the textbook passage it comes from.
+3. **Is play improving learning?:**
+   - accuracy on the 1st, 2nd, 3rd… answer on the same topic in a game;
+   - each game's first half against its second half;
+   - first answers on each topic, week by week.
+
+   Hover over a chart for its numbers, or open **Show the numbers** for a table. These are patterns in play data, not a controlled study.
+4. **Sections:** each section of the chapter, the games played on it, and how students did.
+
+**Showing it before students have played.** Fill a separate database with a simulated class, then start the demo server, which plays from your library but logs to that database:
+
+```powershell
+.venv/Scripts/demo-class --reset
+```
+
+```powershell
+.venv/Scripts/python -m server.demo
+```
+
+Open http://127.0.0.1:8001/instructor/dashboard. To show it updating live, open http://127.0.0.1:8001 in a second tab and play an approved game there. Games that ask students to type their answers (where the simulated class can't find a right answer to choose) are skipped, and the seeder says which.
+
 ## Appendix: the API
 
 Everything the instructor pages do goes through the server's API, which is useful for scripting. The server has a built-in page for trying it: open http://127.0.0.1:8000/docs, expand an endpoint, click **Try it out**, and **Execute**. When a request is refused, the response explains why, with one line per problem under `issues`. [docs.md](docs.md) describes every endpoint.
@@ -287,6 +324,7 @@ Everything the instructor pages do goes through the server's API, which is usefu
 | Preview a section's concepts | `POST /api/instructor/preview-concepts` `{"section": "12.2"}` starts a preview job; poll `GET /api/instructor/preview-concepts/{id}` until its `status` is `done` (the concepts are in `preview`) or `failed` |
 | Start, list, and follow runs | `POST /api/instructor/runs`, `GET /api/instructor/runs`, `GET /api/instructor/runs/{id}` |
 | Copy a run's request to edit | `POST /api/instructor/runs/{id}/duplicate` |
+| The class dashboard | `GET /api/instructor/dashboard/chapters`, `GET /api/instructor/dashboard?chapter=12` (add `include_previews=true` to count previews) |
 | Rank engines for part of the book | `POST /api/instructor/suggest-engines` `{"query": "chapter 10"}` (add `"claude": false` for the free score alone) |
 | Research designs for a new kind of game | `POST /api/instructor/research-game` `{"query": "chapter 10"}` starts a research job; poll `GET /api/instructor/research-game/{id}` until its `status` is `done` (the designs are in `research`) or `failed` |
 

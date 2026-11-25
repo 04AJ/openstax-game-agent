@@ -41,13 +41,14 @@ Two rules hold everywhere:
 | `core/engine_base.py`, `core/engine_pack.py` | `BaseGame` and `EnginePack`: the shared half of every generated engine. |
 | `core/grounding.py` | The grounding check every explanation passes, and `fact_request` for fact-based turns. |
 | `core/sandbox/` | Runs generated engines in their own process, checks them (gates), and builds their UIs. |
+| `core/analytics/` | The instructor dashboard: graded answers from the event log, tied to their section, chapter, and topic, and summarized per chapter. |
 | `games/founders/` | The Founders engine, its scripted and LLM opponents, explanations, and the grounding check. |
 | `games/registry.py` | Engines the server can play. |
 | `games/scripted.py` | A generic scripted opponent that can play any engine. |
 | `games/builtins.py` | Seeds the built-in library entries from the repository. |
 | `games/examples/cycle_sprint/` | A complete fact-based engine (§10.2) written the way generated engines are: answers from textbook facts. A generator reference. |
 | `games/examples/punnett_duel/` | A complete calculator-based engine (§12.2): answers from the genetics calculator. A generator reference. |
-| `server/` | The FastAPI server: games, the library API, and the instructor API. |
+| `server/` | The FastAPI server: games, the library API, the instructor API, and the dashboard API. `demo_class.py` (`demo-class`) seeds a simulated class for showing the dashboard, and `demo.py` runs the server on that database. |
 | `web/` | The React client: game picker, Founders game, generated engines' play page, instructor pages. `web/engine-host/` hosts generated engines' UIs. |
 | `skills/openstax-section-extractor/` | The CNXML extractor (command line and importable). |
 | `content/extracted/` | Extracts committed to the repository (§12.2, §10.2 and §12.3), so tests and those sections need no network. |
@@ -360,6 +361,63 @@ The client uses `react-router-dom` 6.26.2. Routes are declared in `web/src/main.
 - **Approve all** approves the drafts among the engine, pack, settings, and game in that order, since a game can't be approved before its parts.
 - **Settings:** the rule-name box suggests Founders' `RULES` keys. Whole numbers are sent as numbers, anything else (such as `1/4`) as a string. The library checks rules against the engine when the preset is paired, not when it is saved.
 
+## Instructor dashboard
+
+`/instructor/dashboard` shows how the class does, chapter by chapter: the most-missed topics with what to reteach, and whether play is improving accuracy. It is anonymous and class-level, since no game records who played. Everything comes from the event log (`server/db.py`); nothing new is stored.
+
+### Answers and topics (`core/analytics/attempts.py`)
+
+`load(conn, pack_info)` reads every game and its events.
+
+- **Game data:** a game's `system/game_data` event names its game data, engine, and pack version.
+- **Previews:** a game is a *preview* when that game data was not approved, or when it started at a chosen level (`start_level`).
+- **Unlinked games:** games without a `game_data` event (older ones), or whose pack is gone from the library, are counted as unlinked and left out.
+- **Graded answers:** a student event with a boolean `correct`, or Founders' `evaluation.correct`. Each becomes an `Attempt`: its section, its topic, right or not, whether all three CER parts were written, which answer on that topic it was within the game (`n_in_game`), and its position in the game.
+- **Chapters:** the section comes from the pack's `section`, and its chapter and title from `content/bio2e-index.json`.
+
+Events don't name their topic, so `TopicIndex` finds it in the pack the game played. It assumes no engine's field names. The first rule that matches wins:
+
+1. The event's own `concept`.
+2. A value that is the `id` of a pack object carrying a `concept`, or a `fact`/`facts` (the concept map gives each fact's concept). Examples are habitats, questions, track spaces, and challenges.
+3. An integer `level`, read as `levels[level - 1]`.
+4. A value inside an object that a topic-bearing object refers to, such as a hex in a region that a level names. When several topics refer to it, the level the game is on decides.
+5. The topic of the level the game is on. That level comes from `start_level`, the last `level_up` (`next`, or Heart Courier's `level`), or the last event that named a `level`.
+
+The dashboard reports how many answers it could tie to a topic. New engines can log `concept` with each answer to be exact.
+
+### The summary (`core/analytics/dashboard.py`, `server/dashboard.py`)
+
+| Endpoint | Returns |
+|---|---|
+| `GET /api/instructor/dashboard/chapters?include_previews=` | Chapters with graded answers: games, answers, accuracy, sections. |
+| `GET /api/instructor/dashboard?chapter=12&include_previews=` | One chapter: `overview`, `topics`, `improvement`, `sections`. |
+
+Both leave previews out unless `include_previews` is true, and report how many they hid (`previews_hidden`). Each response carries `latest` (the newest event's rowid), so the page, which polls every 5 seconds while **Live** is on and the tab is visible, re-renders only when something new was logged. The router reads through its own read-only connection.
+
+- **Topics** are grouped by (section, concept). They're ranked by the 95% Wilson lower bound of the miss rate, so a topic missed in one of two answers doesn't top the list. Topics with fewer than 5 answers are marked `low_data` and listed last.
+  - Each topic carries its name, its topic color (`core/topic_colors.py`), its learning objectives, and its primary passage from the pack's extract.
+  - `stuck` marks a topic still under 60% right from the third answer on, given at least 5 such answers.
+- **Improvement** has three measures:
+  - `curve`: accuracy on the 1st, 2nd, 3rd, 4th, and 5th-or-later answer on a topic within a game;
+  - `halves`: games with at least 4 answers, first half against second half;
+  - `weekly`: accuracy of each game's first answer on each topic, by the week it was played.
+
+  These are correlations in play data, not a controlled study, and the page says so.
+
+### The demo class (`server/demo_class.py`, `server/demo.py`)
+
+`demo-class [--plays 60] [--weeks 4] [--seed 1] [--games id,...] [--reset]` plays simulated games into `data/demo.sqlite`. It refuses the real database.
+
+- **What it plays:** every approved game data by default (the latest approved version), for real, through the server's API (`TestClient`), so they are logged as a student's games are.
+- **Telling right from wrong:** before each move the simulated student tries the legal moves on a copy of the game.
+  - Generated engines: `SandboxGame.try_action`, the worker's `try_action`, which deep-copies the game in the engine's process.
+  - Founders: a deep copy, with moves from `games/founders/simulate.py`.
+- **How often it's right:** with probability `sigmoid(ability + topic ease + practice + 0.2 x week)`. Practice grows toward 1.8 over a game's answers on that topic.
+- **Afterwards:** the game's times are moved back to its simulated day.
+- **Skipped games:** a game whose move list never includes a right answer (students type those answers, and the list only offers examples) is skipped and its games are removed, because the class could only be wrong at it.
+
+`python -m server.demo [--port 8001]` runs the server on `data/demo.sqlite` with the real library (the `server-demo` launch config). For a live demo, play an approved game in one tab and keep the dashboard open in another.
+
 ## Engines
 
 `core/game_interface.py` defines the contract:
@@ -568,7 +626,7 @@ Two complete engines are written the same way. They are the references Claude re
 
 ### The sandbox (`core/sandbox`)
 
-Each generated engine runs in its own Python process (`worker.py`, started with `-I -B`), with a minimal environment (no Anthropic credentials), a temporary working directory, and a time limit on every call (10 s by default; a call that runs too long stops the process). The worker speaks JSON lines: `probe`, `check_settings`, `validate_pack`, `new_game`, and `call` (a game method). A `ValueError` from the engine comes back as "illegal" (the server answers 400); anything else is a crash, reported with its traceback. `print()` in engine code goes to stderr, never into the protocol.
+Each generated engine runs in its own Python process (`worker.py`, started with `-I -B`), with a minimal environment (no Anthropic credentials), a temporary working directory, and a time limit on every call (10 s by default; a call that runs too long stops the process). The worker speaks JSON lines: `probe`, `check_settings`, `validate_pack`, `new_game`, `call` (a game method), and `try_action` (an action played on a deep copy of the game, returning the events it would add; the demo class seeder uses it). A `ValueError` from the engine comes back as "illegal" (the server answers 400); anything else is a crash, reported with its traceback. `print()` in engine code goes to stderr, never into the protocol.
 
 `SandboxGame` (`process.py`) implements `GameProtocol` over that protocol and keeps the server's copy of the event log, so the server treats a generated engine's game like a Founders game. Generated engines play the generic scripted rival, which runs inside the worker; the AI rival is not offered for them. Engine processes are stopped when the server exits.
 

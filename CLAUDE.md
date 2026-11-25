@@ -70,6 +70,7 @@ openstax-game-agent/
 │   ├── grounding.py                                # the explanation check
 │   ├── game_interface.py, engine_base.py, engine_pack.py   # the engine contract
 │   ├── library/                                    # versioned engines, packs, settings, game data
+│   ├── analytics/                                  # the instructor dashboard: answers per topic and chapter
 │   ├── pipeline/                                   # extract, concept map, ranking, research, engine generation, builders, runner
 │   └── sandbox/                                    # subprocess runner, gates, UI builds for generated engines
 ├── games/
@@ -142,6 +143,7 @@ Everything below is on branch `adharsh`. `docs/docs.md` describes the code, `doc
 - **Agents as skills** (branch `skills-pipeline-iteration-1`): every pipeline agent is a skill in `skills/` (registered in `.claude/skills/`): `concept-mapper`, `pack-builder`, `engine-generator`, `instructions-writer`, `engine-fit-judge`, `game-researcher`. **Each skill folder holds its agent's instructions** (`prompt.md`, or `founders.md`/`generated.md`), which the API path loads as the system prompt (`core/pipeline/prompts.py`); edit an agent's rules there, never as a string in code. Without an API key, the orchestrator skills `game-pipeline` and `game-research` run the agents in subagents: `core/pipeline/handoff.py` hands each prompt over as a file and runs the agent's own check on the answer, and `run-pipeline` (`server/pipeline_cli.py`) steps through a run and saves it to the server's library and runs. Choices are made in Claude Code; queueing them from the Generate page is iteration 2.
 - **Screen kit and screen review** (branch `skills-pipeline-iteration-3`): generated screens are built with the screen kit (`web/engine-host/kit.tsx` and `kit.css`, Founders' look), and Punnett Duel's screen is the reference the engine generator follows. Before saving, the `game-pipeline` skill reviews the screen with the user (`run-pipeline screen`, which shows it at every move of an example game) and sends their changes back to the engine generator (`run-pipeline revise`).
 - **Pack editor** (branch `feature-pack-visualizer`): the run page's Pack panel draws a pack as a collapsible node-link tree (pack → levels → questions, colored by concept), built from the pack's JSON and its engine's pack schema, so it works for any engine. Selecting a node opens its fields beside the tree; instructors pick facts (never type answers), the engine's pack checks run as they type, and Save makes a new draft pack version (and re-pins the run's game to it) as an `edit` run.
+- **Instructor dashboard** (branch `feature-student-dashboard`): `/instructor/dashboard` reports each chapter's play from the event log (`core/analytics`): the most-missed topics with their objectives and passage, learning curves, and sections. It is anonymous and class-level and leaves previews out; it refreshes live. `demo-class` seeds a simulated class into `data/demo.sqlite`, and `python -m server.demo` serves it.
 - **Deferred:** a CER rubric (CER is a length check today), the AI rival for generated engines.
 
 ## Running it

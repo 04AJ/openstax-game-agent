@@ -6,6 +6,7 @@ const NAV = [
   { to: "/instructor/runs", label: "Runs" },
   { to: "/instructor/settings", label: "Settings" },
   { to: "/instructor/pair", label: "Pair" },
+  { to: "/instructor/dashboard", label: "Dashboard" },
 ];
 
 /** Layout for /instructor/*: navigation plus the current instructor page. */
@@ -15,7 +16,7 @@ export default function InstructorShell() {
       <header className="page-head">
         <div>
           <h1>Instructor</h1>
-          <p className="muted">Build games from textbook sections and manage the library.</p>
+          <p className="muted">Build games from textbook sections, manage the library, and see how the class is doing.</p>
         </div>
         <Link className="page-head-link" to="/">
           Student view

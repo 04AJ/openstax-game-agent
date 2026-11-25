@@ -527,3 +527,68 @@ export interface PackEditResult {
   game: LibraryEntry | null;
   warnings: string[];
 }
+
+// ------------------------------------------------------------------ instructor dashboard
+
+export interface DashboardChapter {
+  number: number;
+  title: string | null;
+  games: number;
+  answers: number;
+  accuracy: number | null;
+  sections: string[];
+}
+
+export interface DashboardChapters {
+  chapters: DashboardChapter[];
+  previews_hidden: number;
+  unlinked: number;
+  latest: number;
+}
+
+export interface CurvePoint {
+  attempt: string;
+  answers: number;
+  accuracy: number | null;
+}
+
+export interface DashboardTopic {
+  section: string;
+  concept: string;
+  name: string;
+  summary: string | null;
+  color: string | null;
+  objectives: string[];
+  passage: { id: string; text: string; heading_path: string[] } | null;
+  answers: number;
+  misses: number;
+  miss_rate: number;
+  rank_score: number;
+  low_data: boolean;
+  stuck: boolean;
+  late_accuracy: number | null;
+  curve: CurvePoint[];
+}
+
+export interface DashboardSummary {
+  chapter: { number: number; title: string | null };
+  overview: {
+    games: number;
+    answers: number;
+    accuracy: number | null;
+    sections: number;
+    game_titles: string[];
+    mapped: number | null;
+    reasoning: number | null;
+  };
+  topics: DashboardTopic[];
+  improvement: {
+    curve: CurvePoint[];
+    halves: { games: number; first_half: number | null; second_half: number | null; improved: number | null; worse: number | null; min_answers: number };
+    weekly: { week: string; answers: number; accuracy: number | null }[];
+  };
+  sections: { section: string; title: string | null; games: string[]; plays: number; answers: number; accuracy: number | null }[];
+  previews_hidden: number;
+  unlinked: number;
+  latest: number;
+}

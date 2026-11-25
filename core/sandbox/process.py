@@ -194,6 +194,12 @@ class SandboxGame:
     def act(self, action: dict[str, Any]) -> None:
         self._call("act", action)
 
+    def try_action(self, action: dict[str, Any]) -> list[dict[str, Any]]:
+        """The events `action` would add, played on a copy in the engine's process; this game is unchanged.
+        Raises ValueError if the game would refuse the action."""
+        result, _ = self.process.call("try_action", action=action)
+        return result
+
     def view(self) -> dict[str, Any]:
         return self._call("view")
 
