@@ -284,8 +284,14 @@ The **Dashboard** tab shows how students do in the games, one chapter at a time.
 
 The page has four parts:
 
-1. **The tiles:** games played, answers graded, the share answered right, the share the dashboard could tie to a topic, and the share that came with written claim, evidence, and reasoning.
-2. **Topics to focus on:** the most-missed topics first.
+1. **The tiles:** for the whole class, over all play so far.
+   - **Practice sessions:** every time a student started a game in the chapter, replays included. It is not the number of games assigned.
+   - **Questions answered:** every graded answer.
+   - **Accuracy:** the share of answers that were correct.
+   - **Reasoning written:** the share of answers that came with a written claim, evidence, and reasoning.
+
+   Hover over (or tab to) a tile's title for its definition. A note under the tiles says how many answers could be matched to a topic.
+2. **Class's most-missed topics:** the whole class's answers on each topic, pooled, most-missed first.
    - Each row shows the share of answers missed and how many answers that is.
    - Topics with fewer than 5 answers are marked **Low data** and listed last.
    - **Practice isn't fixing it** marks a topic students still get wrong most of the time from their third answer on.

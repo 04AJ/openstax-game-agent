@@ -4201,3 +4201,59 @@ button.pe-fact:hover:not(:disabled) {
   color: var(--muted);
   margin-top: 6px;
 }
+
+/* A dashboard title with its definition on hover or focus (DashboardPage's Defined). */
+.dash-def {
+  position: relative;
+  cursor: help;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.dash-def::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  z-index: 5;
+  width: max-content;
+  max-width: min(240px, 70vw);
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 400;
+  line-height: 1.35;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: normal;
+  pointer-events: none;
+  display: none; /* hidden tips would still widen the page */
+}
+
+.dash-def.end::after {
+  left: auto;
+  right: 0;
+}
+
+.dash-def:hover::after,
+.dash-def:focus-visible::after {
+  display: block;
+}
+
+.dash-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.dash-tile {
+  overflow: visible;
+}

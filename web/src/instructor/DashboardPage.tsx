@@ -117,14 +117,19 @@ function ChapterView({ summary }: { summary: DashboardSummary }) {
         </p>
       )}
       <div className="dash-tiles">
-        <Tile label="Games played" value={String(overview.games)} note={overview.game_titles.join(", ")} />
-        <Tile label="Answers graded" value={String(overview.answers)} note={`${overview.sections} section${overview.sections === 1 ? "" : "s"}`} />
-        <Tile label="Answered right" value={percent(overview.accuracy)} />
-        <Tile label="Tied to a topic" value={percent(overview.mapped)} note="answers the dashboard could place" />
-        <Tile label="With reasoning" value={percent(overview.reasoning)} note="claim, evidence, and reasoning written" />
+        <Tile label="Practice sessions" definition={DEFINITIONS.sessions} value={String(overview.games)} note={overview.game_titles.join(", ")} />
+        <Tile
+          label="Questions answered"
+          definition={DEFINITIONS.questions}
+          value={String(overview.answers)}
+          note={`${overview.sections} section${overview.sections === 1 ? "" : "s"}`}
+        />
+        <Tile label="Accuracy" definition={DEFINITIONS.accuracy} value={percent(overview.accuracy)} />
+        <Tile label="Reasoning written" definition={DEFINITIONS.reasoning} value={percent(overview.reasoning)} end />
       </div>
+      <p className="muted small-text">{percent(overview.mapped)} of answers could be matched to a topic.</p>
 
-      <h3 className="dash-h">Topics to focus on</h3>
+      <h3 className="dash-h">Class's most-missed topics</h3>
       <p className="muted small-text">
         Most-missed first. Topics with fewer than 5 answers are listed last, marked “low data”.
       </p>
@@ -199,10 +204,18 @@ function ChapterView({ summary }: { summary: DashboardSummary }) {
           <thead>
             <tr>
               <th>Section</th>
-              <th>Games</th>
-              <th>Plays</th>
-              <th>Answers</th>
-              <th>Right</th>
+              <th>
+                <Defined label="Games used" definition={DEFINITIONS.games} />
+              </th>
+              <th>
+                <Defined label="Sessions" definition={DEFINITIONS.sectionSessions} />
+              </th>
+              <th>
+                <Defined label="Questions answered" definition={DEFINITIONS.sectionQuestions} end />
+              </th>
+              <th>
+                <Defined label="Accuracy" definition={DEFINITIONS.accuracy} end />
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -224,10 +237,33 @@ function ChapterView({ summary }: { summary: DashboardSummary }) {
   );
 }
 
-function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
+/** What each number means, shown when the instructor hovers over (or tabs to) its title. */
+const DEFINITIONS = {
+  sessions: "Times students started a game in this chapter, replays included. All students combined, all play so far.",
+  questions: "Every graded answer, across all practice sessions.",
+  accuracy: "The share of graded answers that were correct.",
+  reasoning: "The share of answers that came with a written claim, evidence, and reasoning.",
+  games: "The games students played for this section.",
+  sectionSessions: "Times students started a game for this section, replays included.",
+  sectionQuestions: "Every graded answer for this section.",
+};
+
+/** A title whose definition appears on hover or keyboard focus. */
+function Defined({ label, definition, end }: { label: string; definition: string; end?: boolean }) {
+  return (
+    <span className={`dash-def${end ? " end" : ""}`} tabIndex={0} data-tip={definition}>
+      {label}
+      <span className="dash-sr">: {definition}</span>
+    </span>
+  );
+}
+
+function Tile({ label, definition, value, note, end }: { label: string; definition: string; value: string; note?: string; end?: boolean }) {
   return (
     <div className="dash-tile">
-      <span className="dash-tile-label">{label}</span>
+      <span className="dash-tile-label">
+        <Defined label={label} definition={definition} end={end} />
+      </span>
       <span className="dash-big">{value}</span>
       {note && <span className="muted small-text">{note}</span>}
     </div>
