@@ -363,16 +363,16 @@ The client uses `react-router-dom` 6.26.2. Routes are declared in `web/src/main.
 
 ## Instructor dashboard
 
-`/instructor/dashboard` shows how the class does, chapter by chapter: the most-missed topics with what to reteach, and whether play is improving accuracy. It is anonymous and class-level, since no game records who played. Everything comes from the event log (`server/db.py`); nothing new is stored.
+`/instructor/dashboard` shows how the class does, chapter by chapter: which topics to reteach, what students get wrong on them, and whether practice is helping. It is anonymous and class-level, since no game records who played. Everything comes from the event log (`server/db.py`); nothing new is stored.
 
 ### Answers and topics (`core/analytics/attempts.py`)
 
-`load(conn, pack_info)` reads every game and its events.
+`load(conn, pack_info)` reads every game and its events, and attaches each `system/asked` event to the answer it names.
 
 - **Game data:** a game's `system/game_data` event names its game data, engine, and pack version.
 - **Previews:** a game is a *preview* when that game data was not approved, or when it started at a chosen level (`start_level`).
 - **Unlinked games:** games without a `game_data` event (older ones), or whose pack is gone from the library, are counted as unlinked and left out.
-- **Graded answers:** a student event with a boolean `correct`, or Founders' `evaluation.correct`. Each becomes an `Attempt`: its section, its topic, right or not, whether all three CER parts were written, which answer on that topic it was within the game (`n_in_game`), and its position in the game.
+- **Graded answers:** a student event with a boolean `correct`, or Founders' `evaluation.correct`. Each becomes an `Attempt`: its section, its topic, right or not, whether all three CER parts were written, which answer on that topic it was within the game (`n_in_game`), its position in the game, the pack id it was about (`item`), and the answer given (`answer`).
 - **Chapters:** the section comes from the pack's `section`, and its chapter and title from `content/bio2e-index.json`.
 
 Events don't name their topic, so `TopicIndex` finds it in the pack the game played. It assumes no engine's field names. The first rule that matches wins:
@@ -390,19 +390,31 @@ The dashboard reports how many answers it could tie to a topic. New engines can 
 | Endpoint | Returns |
 |---|---|
 | `GET /api/instructor/dashboard/chapters?include_previews=` | Chapters with graded answers: games, answers, accuracy, sections. |
-| `GET /api/instructor/dashboard?chapter=12&include_previews=` | One chapter: `overview`, `topics`, `improvement`, `sections`. |
+| `GET /api/instructor/dashboard?chapter=12&include_previews=` | One chapter: `overview`, `topics`, `sections`, `mastery_rule`. |
 
-Both leave previews out unless `include_previews` is true, and report how many they hid (`previews_hidden`). Each response carries `latest` (the newest event's rowid), so the page, which polls every 5 seconds while **Live** is on and the tab is visible, re-renders only when something new was logged. The router reads through its own read-only connection.
+Both leave previews out unless `include_previews` is true, and report how many they hid (`previews_hidden`). Each response carries `latest` (the newest event's rowid), so the page, which polls every 5 seconds while the tab is visible, re-renders only when something new was logged. The router reads through its own read-only connection.
 
-- **Topics** are grouped by (section, concept). They're ranked by the 95% Wilson lower bound of the miss rate, so a topic missed in one of two answers doesn't top the list. Topics with fewer than 5 answers are marked `low_data` and listed last.
-  - Each topic carries its name, its topic color (`core/topic_colors.py`), its learning objectives, and its primary passage from the pack's extract.
-  - `stuck` marks a topic still under 60% right from the third answer on, given at least 5 such answers.
-- **Improvement** has three measures:
-  - `curve`: accuracy on the 1st, 2nd, 3rd, 4th, and 5th-or-later answer on a topic within a game;
-  - `halves`: games with at least 4 answers, first half against second half;
-  - `weekly`: accuracy of each game's first answer on each topic, by the week it was played.
+A *session* is one game a student started; with no student identity, it stands in for a student.
 
-  These are correlations in play data, not a controlled study, and the page says so.
+- **Overview:** sessions, accuracy, answers, and the share of answers tied to a topic.
+- **Topics** are grouped by (section, concept). Each carries three measures chosen from the learning analytics literature:
+  - **Mastery:** the share of sessions whose last answers on the topic (the last `MASTERY_LAST` = 3, or all of them if it answered fewer) were all right, the "success on the last N attempts" rule mastery-learning systems use. The games keep asking after a topic is learned, so a session's latest answers say where it ended up.
+  - **Most common wrong answers:** the top 3 (question, answer) pairs among the wrong answers, each with the right answer when known (`expected`). `given_answer` reads the answer from the first of `ANSWER_KEYS` the event has (`choice`, `answer`, `guess`, ...) or Founders' `evaluation.predicted`, flattened to short text. The question is the prompt the student saw (see below). Answers logged before prompts were recorded name what their question tests instead (`"asked": false`): the pack item, labelled by its `name` or `title`, its fact's statement, or the id itself.
+  - **Learning curve:** the share right on the 1st, 2nd, 3rd, 4th, and 5th-or-later answer on the topic within a session. DataShop plots the error rate, which falls as students learn; the dashboard shows the same curve as accuracy, so rising means learning and it matches the Accuracy number.
+- **Status:** from mastery: `reteach` (under 40%), `developing` (under 70%), `mastered`, or `not_enough` (fewer than 3 sessions answered it). These thresholds are the dashboard's own choices, not values from the literature; `mastery_rule` reports them so the page can explain them.
+- **Order:** topics are sorted by status (reteach first), then by mastery, then by accuracy. Each also carries its name, topic color (`core/topic_colors.py`), learning objectives, and primary passage from the pack's extract.
+- **Sections:** each section's number and title, for grouping the topics when a chapter has several.
+
+### What was asked (`core/analytics/asked.py`)
+
+The wrong-answer list needs the question the student saw and the right answer. An engine logs both in its answer event, as `prompt` and `expected`: Founders, Cycle Sprint and Punnett Duel do, and the engine generator's instructions (`skills/engine-generator/prompt.md`) ask every new engine to. Engines already in the library don't, and their versions never change, so the server records them (`POST /api/games/{id}/actions`) for any engine that lists `student_moves`:
+
+1. Before the action, `before_answer` plays it on a copy (`try_move`: `SandboxGame.try_action` in the engine's process, or a deep copy) to see whether it is a graded answer.
+2. The prompt comes from the view the student was looking at: the `prompt` of the object whose `id` the answer names, or for a fill-in-the-blank its sentence with the blank (`before` ___ `after`). When no object is named, the view's prompt is used only if it has exactly one, so a prompt is never guessed.
+3. For a wrong answer, it plays up to 12 other legal moves of the same type (about the same question) on copies and takes the answer of the first one the game marks right. The game decides, as it does for the student; no LLM is involved.
+4. After the action, the server logs `system/asked` `{answer: <seq>, prompt, expected}`, and `load` attaches it to that answer.
+
+This costs one extra copy of the game per action, plus a few more after a wrong answer. Typed answers (no list of choices to try) get a prompt but no right answer.
 
 ### The demo class (`server/demo_class.py`, `server/demo.py`)
 

@@ -30,7 +30,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cache
 from pathlib import Path
 from typing import Any, Callable, Iterable
@@ -52,6 +52,11 @@ class Attempt:
     reasoning: bool  # all three claim-evidence-reasoning parts written
     n_in_game: int  # 1 for the game's first answer on this topic, 2 for its second, ...
     position: int  # 0 for the game's first graded answer, 1 for its second, ...
+    item: str | None = None  # the pack id the answer was about (a question, habitat, level...), when known
+    answer: str | None = None  # what the student answered, as short text, when the event says
+    seq: int = 0  # the answer event's seq within its game
+    prompt: str | None = None  # the question as the student saw it (the event's, or the server's system/asked)
+    expected: str | None = None  # the right answer, as short text, when known
 
 
 @dataclass
@@ -107,6 +112,8 @@ class TopicIndex:
         levels = pack.get("levels")
         self.levels: list[dict[str, Any]] = [lv for lv in levels if isinstance(lv, dict)] if isinstance(levels, list) else []
         self.level_concept = {lv["id"]: self.topic_of(lv) for lv in self.levels if isinstance(lv.get("id"), str)}
+        self.fact_statement = {f["id"]: f.get("statement") for f in concepts.get("facts", []) if isinstance(f, dict) and "id" in f}
+        self.labels: dict[str, str] = {}  # id -> what to call it on the dashboard
 
         objects: dict[str, Any] = {}
         inside: dict[str, set[str]] = defaultdict(set)  # id -> ids of objects nested in it
@@ -116,6 +123,7 @@ class TopicIndex:
                 own = node.get("id") if isinstance(node.get("id"), str) else None
                 if own:
                     objects.setdefault(own, node)
+                    self.labels.setdefault(own, self._label(node))
                     for a in ancestors:
                         inside[a].add(own)
                     topic = self.topic_of(node)
@@ -152,6 +160,30 @@ class TopicIndex:
                     return topic
         return None
 
+    def _label(self, node: dict[str, Any]) -> str:
+        for key in ("name", "title"):
+            if isinstance(node.get(key), str) and node[key].strip():
+                return node[key].strip()
+        statement = self.fact_statement.get(node.get("fact")) if isinstance(node.get("fact"), str) else None
+        if isinstance(statement, str) and statement.strip():
+            return _clip(statement.strip())
+        return _readable(node["id"])
+
+    def label(self, item_id: str) -> str:
+        return self.labels.get(item_id) or _readable(item_id)
+
+    def item_of(self, data: dict[str, Any], level: str | None = None) -> str | None:
+        """The pack id an answer was about: a value of the event that names a pack object, else its level."""
+        for key, value in data.items():
+            if key in ("reasoning", "concept") or not isinstance(value, str):
+                continue
+            if value in self.direct or value in self.referred:
+                return value
+        for key in ("question", "space", "challenge", "puzzle", "item"):
+            if isinstance(data.get(key), str):
+                return data[key]
+        return self.level_at(data.get("level")) or level
+
     def level_at(self, level: Any) -> str | None:
         """The level id for a `level` value: an id, or a number counted from 1."""
         if isinstance(level, str) and level in self.level_concept:
@@ -186,11 +218,12 @@ def load(conn: sqlite3.Connection, pack_info: Callable[[str, int], PackInfo | No
     log.latest = conn.execute("SELECT COALESCE(MAX(rowid), 0) FROM events").fetchone()[0]
     created = dict(conn.execute("SELECT id, created FROM games").fetchall())
     rows = conn.execute(
-        "SELECT rowid, game_id, actor, kind, data, created FROM events WHERE actor IN ('student', 'system') ORDER BY game_id, seq"
+        "SELECT rowid, game_id, seq, actor, kind, data, created FROM events WHERE actor IN ('student', 'system') ORDER BY game_id, seq"
     )
     games: dict[str, GamePlay | None] = {}
     state: dict[str, dict[str, Any]] = {}
-    for rowid, game_id, actor, kind, raw, when in rows:
+    by_seq: dict[tuple[str, int], int] = {}  # (game, answer seq) -> index in log.attempts, for system/asked
+    for rowid, game_id, seq, actor, kind, raw, when in rows:
         data = _json(raw)
         if game_id not in games:
             games[game_id] = None
@@ -205,6 +238,15 @@ def load(conn: sqlite3.Connection, pack_info: Callable[[str, int], PackInfo | No
             elif kind == "start_level" and games[game_id] is not None:
                 games[game_id].preview = True
                 st["level"] = data.get("level") or st["level"]
+            elif kind == "asked":
+                found = by_seq.get((game_id, data.get("answer")))
+                if found is not None:
+                    a = log.attempts[found]
+                    log.attempts[found] = replace(
+                        a,
+                        prompt=a.prompt or _text(data.get("prompt")),
+                        expected=a.expected or (_clip(_as_text(data["expected"])) if data.get("expected") else None),
+                    )
             elif kind == "level_up":
                 nxt = data.get("next", data.get("level"))
                 st["level"] = nxt if isinstance(nxt, str) else st["level"]
@@ -233,8 +275,14 @@ def load(conn: sqlite3.Connection, pack_info: Callable[[str, int], PackInfo | No
                 reasoning=_reasoned(data.get("reasoning")),
                 n_in_game=st["seen"][concept],
                 position=st["position"],
+                item=info.index.item_of(data, st["level"]),
+                answer=given_answer(data),
+                seq=seq,
+                prompt=_text(data.get("prompt")),
+                expected=_clip(_as_text(data["expected"])) if data.get("expected") not in (None, "", [], {}) else None,
             )
         )
+        by_seq[(game_id, seq)] = len(log.attempts) - 1
         st["position"] += 1
         play.answers += 1
     log.games = [g for g in games.values() if g is not None]
@@ -307,6 +355,45 @@ def _game(game_id: str, created: str, data: dict[str, Any], pack_info: Callable[
         section=log.packs[key].section,
         preview=data.get("status") != "approved",
     )
+
+
+# Where engines put the student's answer, most specific first. Founders keeps its prediction in evaluation.
+ANSWER_KEYS = ("choice", "answer", "guess", "word", "chance", "predict", "prediction", "items", "meanings", "matches", "boxes", "reading")
+
+
+def given_answer(data: dict[str, Any]) -> str | None:
+    """What the student answered, as short text, or None when the event doesn't say."""
+    for key in ANSWER_KEYS:
+        if key in data and data[key] not in (None, "", [], {}):
+            return _clip(_as_text(data[key]))
+    evaluation = data.get("evaluation")
+    if isinstance(evaluation, dict) and evaluation.get("predicted"):
+        return _clip(_as_text(evaluation["predicted"]))
+    return None
+
+
+def _as_text(value: Any) -> str:
+    """A value as text: lists joined, nested objects flattened to "key value" pairs (single wrapper keys dropped)."""
+    if isinstance(value, dict):
+        if len(value) == 1 and isinstance(next(iter(value.values())), dict):
+            return _as_text(next(iter(value.values())))
+        return ", ".join(f"{k}: {_as_text(v)}" if isinstance(v, (dict, list)) else f"{k} {v}" for k, v in value.items())
+    if isinstance(value, list):
+        return ", ".join(_as_text(v) for v in value)
+    return str(value)
+
+
+def _text(value: Any) -> str | None:
+    return _clip(value.strip(), 160) if isinstance(value, str) and value.strip() else None
+
+
+def _clip(text: str, limit: int = 90) -> str:
+    return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
+
+
+def _readable(item_id: str) -> str:
+    text = item_id.replace("-", " ").replace("_", " ").strip()
+    return text[:1].upper() + text[1:]
 
 
 def graded_correct(data: dict[str, Any]) -> bool | None:

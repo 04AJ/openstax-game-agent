@@ -276,33 +276,27 @@ The game is refused if the settings focus on concepts the pack doesn't have, or 
 
 ### The class dashboard
 
-The **Dashboard** tab shows how students do in the games, one chapter at a time. Results are anonymous and for the whole class; the games don't record who played.
+The **Dashboard** tab shows how students do in the games, one chapter at a time. Results are anonymous and for the whole class; the games don't record who played, so a *practice session* (one game a student started) stands in for a student. The page refreshes every few seconds while it's open, so a game played in another tab shows up without reloading.
 
 - **Chapter:** pick one of the chapters students have answered questions in.
-- **Include instructor previews:** your own previews (draft games, or games started at a chosen level) are left out unless you tick this.
-- **Live:** the page refreshes every few seconds while it's open, so a game played in another tab shows up without reloading.
+- **Options → Include instructor previews:** your own previews (draft games, or games started at a chosen level) are left out unless you tick this.
 
-The page has four parts:
+From top to bottom:
 
-1. **The tiles:** for the whole class, over all play so far.
-   - **Practice sessions:** every time a student started a game in the chapter, replays included. It is not the number of games assigned.
-   - **Questions answered:** every graded answer.
-   - **Accuracy:** the share of answers that were correct.
-   - **Reasoning written:** the share of answers that came with a written claim, evidence, and reasoning.
+1. **What to reteach:** one line naming the topics that need reteaching first.
+2. **Two numbers:** **Practice sessions** (every time a student started a game in the chapter, replays included; it is not the number of games assigned) and **Accuracy** (the share of answers that were correct). Hover over (or tab to) a title for its definition.
+3. **Topics,** most in need first, grouped by section when the chapter has several. Each shows a status, its **mastery** (the share of sessions that ended the topic with their last 3 answers right), and how many sessions and answers it rests on.
+   - **Needs reteaching:** under 40% of sessions mastered it.
+   - **Developing:** 40% to 70%.
+   - **Mastered:** 70% or more.
+   - **Not enough data yet:** fewer than 3 sessions answered it.
 
-   Hover over (or tab to) a tile's title for its definition. A note under the tiles says how many answers could be matched to a topic.
-2. **Class's most-missed topics:** the whole class's answers on each topic, pooled, most-missed first.
-   - Each row shows the share of answers missed and how many answers that is.
-   - Topics with fewer than 5 answers are marked **Low data** and listed last.
-   - **Practice isn't fixing it** marks a topic students still get wrong most of the time from their third answer on.
-   - **What to reteach** opens the topic's learning objectives and the textbook passage it comes from.
-3. **Is play improving learning?:**
-   - accuracy on the 1st, 2nd, 3rd… answer on the same topic in a game;
-   - each game's first half against its second half;
-   - first answers on each topic, week by week.
+   **Details** opens:
+   - the **most common wrong answers**: the question students saw ("Q:"), what they answered and how often, and the right answer. Answers from before questions were recorded show what the question tests ("Tests:") instead;
+   - the **learning curve**, the share right on the 1st, 2nd, 3rd… answer on the topic in a session (rising means practice is helping; flat and low means reteach rather than assign more practice);
+   - the topic's **learning objectives**, and **The textbook says**, which opens the textbook passage the topic comes from.
 
-   Hover over a chart for its numbers, or open **Show the numbers** for a table. These are patterns in play data, not a controlled study.
-4. **Sections:** each section of the chapter, the games played on it, and how students did.
+A note at the bottom says how many answers could be matched to a topic, and how many preview games are hidden.
 
 **Showing it before students have played.** Fill a separate database with a simulated class, then start the demo server, which plays from your library but logs to that database:
 

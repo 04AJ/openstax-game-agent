@@ -5,10 +5,11 @@ import sqlite3
 import pytest
 from fastapi.testclient import TestClient
 
+from core.analytics.asked import try_move
 from core.analytics.attempts import graded_correct
 from games.builtins import DEFAULT_GAME_ID, open_library
 from server.app import create_app
-from server.demo_class import REAL_DBS, _moves, _try, seed_class
+from server.demo_class import REAL_DBS, _moves, seed_class
 
 
 @pytest.fixture
@@ -20,7 +21,7 @@ def breed(app, game_id, right):
     """A breed whose prediction is right (or wrong), found by trying the moves on a copy."""
     game = app.state.games[game_id]
     for move in _moves(game):
-        events = _try(game, move) or []
+        events = try_move(game, move) or []
         if any(e["actor"] == "student" and graded_correct(e["data"]) is right for e in events):
             return move
     raise AssertionError(f"no {'right' if right else 'wrong'} breed to make")
@@ -39,6 +40,8 @@ def test_a_played_game_shows_up_per_chapter_and_topic(app):
     assert s["overview"]["answers"] == 2 and s["overview"]["accuracy"] == 0.5 and s["overview"]["mapped"] == 1.0
     assert sum(t["answers"] for t in s["topics"]) == 2
     assert all(t["passage"] and t["passage"]["text"] for t in s["topics"])
+    [wrong] = [w for t in s["topics"] for w in t["wrong_answers"]]  # Founders logs what it asked and the right answer
+    assert wrong["asked"] and "predict the offspring" in wrong["question"] and wrong["expected"]
     assert s["latest"] == listed["latest"] > 0
 
 

@@ -7,8 +7,8 @@ import sqlite3
 
 import pytest
 
-from core.analytics.attempts import PackInfo, TopicIndex, chapter_of, load
-from core.analytics.dashboard import _wilson_low, chapters, summary
+from core.analytics.attempts import PackInfo, TopicIndex, chapter_of, given_answer, load
+from core.analytics.dashboard import chapters, summary
 from server.db import SCHEMA
 
 CONCEPTS = {
@@ -22,7 +22,7 @@ CONCEPTS = {
 }
 PACK = {
     "section": "12.2",
-    "habitats": [{"id": "h1", "concept": "a"}],  # a topic on the object (Founders' habitats, Punnett Duel's challenges)
+    "habitats": [{"id": "h1", "name": "Tall Grass", "concept": "a"}],  # a topic on the object (Founders' habitats, Punnett Duel's challenges)
     "track": [{"id": "s1", "fact": "f1"}],  # a fact, whose topic the concept map gives (Cycle Sprint's spaces)
     "levels": [
         {"id": "L1", "concept": "a", "region": "r1"},
@@ -126,6 +126,25 @@ def test_founders_breeds_are_graded_by_their_evaluation():
     assert (attempt.concept, attempt.correct) == ("a", False)
 
 
+# --------------------------------------------------------------------------- answers
+
+
+def test_the_answer_given_as_short_text():
+    assert given_answer({"choice": "right ventricle", "correct": False}) == "right ventricle"
+    assert given_answer({"predict": {"phenotype": {"long legs": 3, "short legs": 1}}}) == "long legs 3, short legs 1"
+    assert given_answer({"evaluation": {"predicted": {"all": {"long tail": "1/2", "short tail": "1/2"}}}}) == "long tail 1/2, short tail 1/2"
+    assert given_answer({"answer": ["G1", "S", "G2"]}) == "G1, S, G2"
+    assert given_answer({"correct": True}) is None
+
+
+def test_each_answer_keeps_its_question_and_what_was_answered():
+    conn = db(("g1", [started(), answer(False, habitat="h1", choice="1:1"), answer(False, space="s1", choice="x")]))
+    first, second = load(conn, packs).attempts
+    assert (first.item, first.answer, second.item) == ("h1", "1:1", "s1")
+    index = TopicIndex(PACK, CONCEPTS)
+    assert index.label("h1") == "Tall Grass" and index.label("no-such-id") == "No such id"
+
+
 # --------------------------------------------------------------------------- the summary
 
 
@@ -133,68 +152,77 @@ def week(n, minute=0):
     return f"2026-11-{2 + 7 * n:02d}T10:{minute:02d}:00+00:00"
 
 
+def session(game_id, answers, status="approved"):
+    """A game whose answers are (topic item, right?, given answer)."""
+    return (game_id, [started(status, week(0)), *(answer(r, week(0, i + 1), **{key: item}, choice=given) for i, (key, item, r, given) in enumerate(answers))])
+
+
+def h1(right, given="1:1"):
+    return ("habitat", "h1", right, given)
+
+
+def s1(right, given="x"):
+    return ("space", "s1", right, given)
+
+
 def test_chapter_summary():
-    games = []
-    # Three games in week 0 and one in week 1. Topic A is missed early and learned; B is missed throughout.
-    for g in range(3):
-        games.append(
-            (
-                f"w0-{g}",
-                [
-                    started(when=week(0)),
-                    answer(False, week(0, 1), habitat="h1"),
-                    answer(False, week(0, 2), space="s1"),
-                    answer(True, week(0, 3), habitat="h1"),
-                    answer(False, week(0, 4), space="s1"),
-                    answer(True, week(0, 5), habitat="h1"),
-                    answer(True, week(0, 6), habitat="h1"),
-                ],
-            )
-        )
-    games.append(("w1", [started(when=week(1)), answer(True, week(1, 1), habitat="h1"), answer(False, week(1, 2), space="s1")]))
-    games.append(("preview", [started("draft", week(1)), answer(True, week(1, 1), habitat="h1")]))
+    games = [
+        # Topic A is learned: every session ends with three right. Topic B ends wrong in every session.
+        *(session(f"g{g}", [h1(False), s1(False), h1(True), s1(True), h1(True), s1(False), h1(True)]) for g in range(3)),
+        session("short", [h1(True), s1(False, "y")]),
+        session("preview", [h1(True)], status="draft"),
+    ]
     conn = db(*games)
 
     listed = chapters(conn, packs)
-    assert [(c["number"], c["games"], c["answers"]) for c in listed["chapters"]] == [(12, 4, 20)]
+    assert [(c["number"], c["games"], c["answers"]) for c in listed["chapters"]] == [(12, 4, 23)]
     assert listed["previews_hidden"] == 1
 
     s = summary(conn, packs, 12)
     assert s["chapter"] == {"number": 12, "title": chapter_of("12.2")["title"]}
-    assert s["overview"]["games"] == 4 and s["overview"]["answers"] == 20 and s["overview"]["mapped"] == 1.0
-    assert s["previews_hidden"] == 1
-    [b, a] = s["topics"]  # B (7 of 7 missed) ranks above A (3 of 13)
-    assert (b["concept"], b["misses"], b["answers"], b["low_data"]) == ("b", 7, 7, False)
-    assert (a["concept"], a["misses"], a["answers"]) == ("a", 3, 13)
+    assert s["overview"] == {"sessions": 4, "answers": 23, "accuracy": pytest.approx(13 / 23), "mapped": 1.0}
+    assert [x["section"] for x in s["sections"]] == ["12.2"] and s["sections"][0]["title"]
+    [b, a] = s["topics"]  # the topic needing reteaching first
+    assert (b["concept"], b["status"], b["sessions"], b["mastered"], b["mastery"]) == ("b", "reteach", 4, 0, 0.0)
+    assert (a["concept"], a["status"], a["sessions"], a["mastered"], a["mastery"]) == ("a", "mastered", 4, 4, 1.0)
     assert a["objectives"] == ["Explain A"] and a["name"] == "Topic A" and a["color"]
     assert a["curve"][0] == {"attempt": "1", "answers": 4, "accuracy": 0.25}
     assert a["curve"][3] == {"attempt": "4", "answers": 3, "accuracy": 1.0}
-    assert not a["stuck"]
-
-    curve = s["improvement"]["curve"]
-    assert curve[0] == {"attempt": "1", "answers": 8, "accuracy": 0.125}
-    halves = s["improvement"]["halves"]
-    assert halves["games"] == 3 and halves["first_half"] == pytest.approx(1 / 3) and halves["second_half"] == pytest.approx(2 / 3)
-    assert halves["improved"] == 1.0
-    assert [(w["week"], w["answers"]) for w in s["improvement"]["weekly"]] == [("2026-11-02", 6), ("2026-11-09", 2)]
-    assert s["sections"][0]["section"] == "12.2" and s["sections"][0]["plays"] == 4
+    # No question was logged with these answers: each names what its question tests instead.
+    assert b["wrong_answers"][0] == {"question": "S1", "asked": False, "answer": "x", "expected": None, "count": 6, "share": pytest.approx(6 / 7)}
+    assert b["wrong_answers"][1]["answer"] == "y"
+    assert a["wrong_answers"] == [{"question": "Tall Grass", "asked": False, "answer": "1:1", "expected": None, "count": 3, "share": 1.0}]
+    assert s["mastery_rule"]["last"] == 3
 
     with_previews = summary(conn, packs, 12, include_previews=True)
-    assert with_previews["overview"]["games"] == 5 and with_previews["previews_hidden"] == 0
+    assert with_previews["overview"]["sessions"] == 5 and with_previews["previews_hidden"] == 0
 
 
-def test_a_topic_still_missed_after_practice_is_flagged():
-    answers = [answer(i == 0, week(0, i), space="s1") for i in range(8)]  # right once, then wrong 7 times
-    s = summary(db(("g", [started(), *answers])), packs, 12)
-    assert s["topics"][0]["stuck"] and s["topics"][0]["late_accuracy"] == 0.0
+def test_a_topic_needs_a_few_sessions_before_it_gets_a_status():
+    s = summary(db(session("g1", [h1(True), h1(True), h1(True)]), session("g2", [h1(False)])), packs, 12)
+    [a] = s["topics"]
+    assert (a["status"], a["sessions"], a["mastery"]) == ("not_enough", 2, 0.5)
+
+
+def test_a_session_with_few_answers_is_judged_on_all_of_them():
+    s = summary(db(*(session(f"g{g}", [h1(True)]) for g in range(2)), session("g2", [h1(False), h1(True)])), packs, 12)
+    [a] = s["topics"]
+    # g2 ended right, but its last answers (both of them) weren't all right: 2 of 3 sessions, under the 70% for mastered
+    assert (a["status"], a["mastered"], a["mastery"]) == ("developing", 2, pytest.approx(2 / 3))
 
 
 def test_an_empty_chapter():
     s = summary(db(), packs, 12)
-    assert s["overview"]["answers"] == 0 and s["topics"] == [] and s["improvement"]["halves"]["games"] == 0
+    assert s["overview"]["answers"] == 0 and s["topics"] == []
 
 
-def test_wilson_lower_bound_trusts_more_answers():
-    assert _wilson_low(0, 10) == 0
-    assert 0 < _wilson_low(1, 1) < _wilson_low(10, 10) < 1
-    assert _wilson_low(3, 4) < _wilson_low(30, 40)
+def test_wrong_answers_show_the_question_asked_and_the_right_answer():
+    """From the answer event itself (as new engines log it), or from the server's system/asked event."""
+    own = ("student", "answer", {"correct": False, "habitat": "h1", "choice": "1:1", "prompt": "Cross A x a?", "expected": "3:1"}, week(0, 1))
+    later = [
+        ("student", "answer", {"correct": False, "habitat": "h1", "choice": "1:1"}, week(0, 2)),
+        ("system", "asked", {"answer": 2, "prompt": "Cross A x a?", "expected": "3:1"}, week(0, 2)),
+    ]
+    s = summary(db(("g1", [started(), own, *later])), packs, 12)
+    [a] = s["topics"]
+    assert a["wrong_answers"] == [{"question": "Cross A x a?", "asked": True, "answer": "1:1", "expected": "3:1", "count": 2, "share": 1.0}]

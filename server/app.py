@@ -36,6 +36,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from core import config
+from core.analytics.asked import asked_event, before_answer
 
 from core.calculators import allow_unapproved
 from core.game_interface import EngineSpec, GameProtocol, PackProtocol
@@ -325,10 +326,15 @@ def create_app(
     def act(game_id: str, action: dict[str, Any]) -> dict[str, Any]:
         game = find(game_id)
         with locks[game_id]:
+            asked = before_answer(game, game.view(), action)  # the question and right answer, for the dashboard
+            start = len(game.events)
             try:
                 game.act(action)
             except ValueError as e:  # engines raise ValueError (Founders: ActionError) for illegal actions
                 raise HTTPException(400, str(e)) from None
+            note = asked_event(game.events[start:], asked)
+            if note:
+                game.log_event("system", "asked", note)
             flush(game)
             return respond(game)
 

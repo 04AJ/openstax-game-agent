@@ -1,40 +1,46 @@
-"""The instructor dashboard: a chapter's play, its most-missed topics, and whether play improves accuracy.
+"""The instructor dashboard: one chapter's topics, which ones to reteach, and what students get wrong.
 
-Everything is class-level and anonymous (no game records who played). `chapters()` lists the
-chapters that have graded answers; `summary()` reports one chapter:
+Everything is class-level and anonymous (no game records who played), so a *session* (one game a
+student started) stands in for a student. `chapters()` lists the chapters that have graded answers;
+`summary()` reports one chapter:
 
-- overview: games, graded answers, accuracy, sections and games played, how many answers were tied
-  to a topic, and how many came with complete claim-evidence-reasoning;
-- topics: each topic's answers and misses, ranked by how sure we are that students miss it (the
-  Wilson lower bound of its miss rate, so a topic missed once in two answers does not top the
-  list), with its learning objectives and textbook passage (what to reteach), and a flag when
-  practice is not fixing it (still under 60% from the third answer on);
-- improvement: accuracy by the nth answer on the same topic within a game (the learning curve), each
-  game's first half against its second half, and first-answer accuracy week by week. All three are
-  correlations in play data, not a controlled study, and the page says so;
-- sections: each section's games, plays, and accuracy.
+- overview: practice sessions and accuracy (plus how many answers could be tied to a topic);
+- topics, each with three measures from the learning analytics literature:
+  - mastery: the share of sessions whose most recent answers on the topic (the last MASTERY_LAST,
+    or all of them if it answered fewer) were all right: the "success on the last N attempts" rule
+    mastery-learning systems use. The games keep asking after a student gets a topic right, so a
+    session's latest answers, not its best streak, say where it ended up;
+  - the most common wrong answers, each with the question students saw and the right answer
+    (core/analytics/asked.py records them when the engine doesn't);
+  - a learning curve: the share right on the 1st, 2nd, 3rd... answer on the topic within a session
+    (rising means students learn with practice; flat and low means practice isn't helping). The
+    literature plots the error rate, which falls; this is the same curve upside down, to match Accuracy;
+  and a status from mastery: needs reteaching, developing, mastered, or not enough data yet
+  (fewer than MIN_SESSIONS sessions answered it). The thresholds are this dashboard's
+  choices, not values from the literature. Topics are listed most in need first, each with its
+  learning objectives and textbook passage (what to reteach);
+- sections: each section's title, for grouping the topics.
 
 Instructor previews (draft game data, or games started at a chosen level) are left out unless asked for.
 """
 
 from __future__ import annotations
 
-import math
 import sqlite3
-from collections import defaultdict
-from datetime import date, datetime, timedelta
+from collections import Counter, defaultdict
 from typing import Any, Callable, Iterable
 
 from core.topic_colors import topic_colors
 
 from .attempts import Attempt, GamePlay, Log, PackInfo, chapter_of, load, section_entry
 
-LOW_DATA = 5  # a topic with fewer answers is flagged as too little to go on
-STUCK_FROM = 3  # "practice isn't fixing it" looks at answers from the third on a topic in a game
-STUCK_BELOW = 0.6
-STUCK_MIN = 5
+MASTERY_LAST = 3  # a session has mastered a topic when its last answers on it (up to this many) were all right
+MIN_SESSIONS = 3  # sessions that answered a topic before it gets a status
+MASTERED_AT = 0.7  # share of those sessions that mastered the topic
+DEVELOPING_AT = 0.4
 CURVE = ("1", "2", "3", "4", "5+")
-HALVES_MIN = 4  # games with fewer answers can't be split into halves
+WRONG_SHOWN = 3
+STATUSES = ("reteach", "developing", "mastered", "not_enough")
 
 
 def chapters(conn: sqlite3.Connection, pack_info: Callable[[str, int], PackInfo | None], include_previews: bool = False) -> dict[str, Any]:
@@ -79,12 +85,8 @@ def summary(
         "chapter": {"number": chapter, "title": title},
         "overview": _overview(games, attempts),
         "topics": _topics(log, attempts),
-        "improvement": {
-            "curve": _curve(attempts),
-            "halves": _halves(attempts),
-            "weekly": _weekly(attempts),
-        },
-        "sections": _sections(games, attempts),
+        "sections": _sections(games),
+        "mastery_rule": {"last": MASTERY_LAST, "min_sessions": MIN_SESSIONS, "mastered_at": MASTERED_AT, "developing_at": DEVELOPING_AT},
         "previews_hidden": _previews_hidden(log, include_previews, chapter),
         "unlinked": log.unlinked,
         "latest": log.latest,
@@ -97,13 +99,10 @@ def summary(
 def _overview(games: list[GamePlay], attempts: list[Attempt]) -> dict[str, Any]:
     n = len(attempts)
     return {
-        "games": len(games),
+        "sessions": len(games),
         "answers": n,
         "accuracy": _rate(sum(a.correct for a in attempts), n),
-        "sections": len({g.section for g in games}),
-        "game_titles": sorted({g.title for g in games}),
         "mapped": _rate(sum(a.concept is not None for a in attempts), n),
-        "reasoning": _rate(sum(a.reasoning for a in attempts), n),
     }
 
 
@@ -115,26 +114,66 @@ def _topics(log: Log, attempts: list[Attempt]) -> list[dict[str, Any]]:
     rows = []
     for (section, concept), group in groups.items():
         info = log.packs[group[0].pack]
-        n, misses = len(group), sum(not a.correct for a in group)
-        late = [a for a in group if a.n_in_game >= STUCK_FROM]
-        late_rate = _rate(sum(a.correct for a in late), len(late))
+        mastery = _mastery(group)
         rows.append(
             {
                 "section": section,
                 "concept": concept,
                 **_describe(info, concept),
-                "answers": n,
-                "misses": misses,
-                "miss_rate": misses / n,
-                "rank_score": _wilson_low(misses, n),
-                "low_data": n < LOW_DATA,
-                "stuck": len(late) >= STUCK_MIN and late_rate is not None and late_rate < STUCK_BELOW,
-                "late_accuracy": late_rate,
+                "answers": len(group),
+                "accuracy": _rate(sum(a.correct for a in group), len(group)),
+                **mastery,
+                "status": _status(mastery),
                 "curve": _curve(group),
+                "wrong_answers": _wrong_answers(log, group),
             }
         )
-    rows.sort(key=lambda r: (r["low_data"], -r["rank_score"], -r["misses"], r["name"]))
+    rows.sort(key=lambda r: (STATUSES.index(r["status"]), r["mastery"] if r["mastery"] is not None else 2, r["accuracy"] or 0, r["name"]))
     return rows
+
+
+def _mastery(group: list[Attempt]) -> dict[str, Any]:
+    """Sessions that answered the topic, and the share whose last answers on it (up to MASTERY_LAST) were all right."""
+    by_game: dict[str, list[Attempt]] = defaultdict(list)
+    for a in group:
+        by_game[a.game].append(a)
+    mastered = sum(all(a.correct for a in sorted(answers, key=lambda a: a.position)[-MASTERY_LAST:]) for answers in by_game.values())
+    return {"sessions": len(by_game), "mastered": mastered, "mastery": _rate(mastered, len(by_game))}
+
+
+def _status(mastery: dict[str, Any]) -> str:
+    if mastery["sessions"] < MIN_SESSIONS or mastery["mastery"] is None:
+        return "not_enough"
+    if mastery["mastery"] >= MASTERED_AT:
+        return "mastered"
+    return "developing" if mastery["mastery"] >= DEVELOPING_AT else "reteach"
+
+
+def _wrong_answers(log: Log, group: list[Attempt]) -> list[dict[str, Any]]:
+    """The most common wrong answers on a topic, each with the question students saw and the right answer.
+
+    Answers logged before questions were recorded have no prompt: they are labelled with what the
+    question tests (the pack item: a fact's statement, a habitat, a level), marked `"asked": False`."""
+    wrong = [a for a in group if not a.correct and a.answer]
+    index = log.packs[group[0].pack].index
+    counts: Counter[tuple[str | None, bool, str]] = Counter()
+    expected: dict[tuple[str | None, bool, str], Counter[str]] = defaultdict(Counter)
+    for a in wrong:
+        key = (a.prompt, True, a.answer) if a.prompt else ((index.label(a.item) if a.item else None), False, a.answer)
+        counts[key] += 1
+        if a.expected:
+            expected[key][a.expected] += 1
+    return [
+        {
+            "question": question,
+            "asked": asked,
+            "answer": answer,
+            "expected": expected[(question, asked, answer)].most_common(1)[0][0] if expected[(question, asked, answer)] else None,
+            "count": n,
+            "share": n / len(wrong),
+        }
+        for (question, asked, answer), n in counts.most_common(WRONG_SHOWN)
+    ]
 
 
 def _describe(info: PackInfo, concept_id: str) -> dict[str, Any]:
@@ -152,7 +191,6 @@ def _describe(info: PackInfo, concept_id: str) -> dict[str, Any]:
     color = topic_colors(concepts).get(concept_id, {}).get("color")
     return {
         "name": str(concept.get("name") or concept_id),
-        "summary": concept.get("summary"),
         "color": color,
         "objectives": texts,
         "passage": {"id": passage_id, "text": passage.get("text"), "heading_path": passage.get("heading_path", [])} if passage else None,
@@ -160,61 +198,16 @@ def _describe(info: PackInfo, concept_id: str) -> dict[str, Any]:
 
 
 def _curve(attempts: Iterable[Attempt]) -> list[dict[str, Any]]:
+    """The share right on the nth answer on a topic within a session (a DataShop learning curve, flipped to accuracy)."""
     buckets: dict[str, list[bool]] = {k: [] for k in CURVE}
     for a in attempts:
         buckets[CURVE[min(a.n_in_game, len(CURVE)) - 1]].append(a.correct)
     return [{"attempt": k, "answers": len(v), "accuracy": _rate(sum(v), len(v))} for k, v in buckets.items()]
 
 
-def _halves(attempts: list[Attempt]) -> dict[str, Any]:
-    by_game: dict[str, list[Attempt]] = defaultdict(list)
-    for a in attempts:
-        by_game[a.game].append(a)
-    firsts, seconds, better, worse = [], [], 0, 0
-    for answers in by_game.values():
-        if len(answers) < HALVES_MIN:
-            continue
-        answers.sort(key=lambda a: a.position)
-        mid = len(answers) // 2
-        first = sum(a.correct for a in answers[:mid]) / mid
-        second = sum(a.correct for a in answers[mid:]) / (len(answers) - mid)
-        firsts.append(first)
-        seconds.append(second)
-        better += second > first
-        worse += second < first
-    n = len(firsts)
-    return {
-        "games": n,
-        "first_half": sum(firsts) / n if n else None,
-        "second_half": sum(seconds) / n if n else None,
-        "improved": _rate(better, n),
-        "worse": _rate(worse, n),
-        "min_answers": HALVES_MIN,
-    }
-
-
-def _weekly(attempts: list[Attempt]) -> list[dict[str, Any]]:
-    weeks: dict[date, list[bool]] = defaultdict(list)
-    for a in attempts:
-        if a.n_in_game == 1:
-            weeks[_week(a.created)].append(a.correct)
-    return [{"week": w.isoformat(), "answers": len(v), "accuracy": _rate(sum(v), len(v))} for w, v in sorted(weeks.items())]
-
-
-def _sections(games: list[GamePlay], attempts: list[Attempt]) -> list[dict[str, Any]]:
-    rows: dict[str, dict[str, Any]] = {}
-    for g in games:
-        entry = section_entry(g.section) or {}
-        row = rows.setdefault(g.section, {"section": g.section, "title": entry.get("title"), "games": set(), "plays": 0, "answers": 0, "right": 0})
-        row["games"].add(g.title)
-        row["plays"] += 1
-    for a in attempts:
-        rows[a.section]["answers"] += 1
-        rows[a.section]["right"] += a.correct
-    return [
-        {**{k: v for k, v in r.items() if k not in ("games", "right")}, "games": sorted(r["games"]), "accuracy": _rate(r["right"], r["answers"])}
-        for r in sorted(rows.values(), key=lambda r: _section_key(r["section"]))
-    ]
+def _sections(games: list[GamePlay]) -> list[dict[str, Any]]:
+    sections = sorted({g.section for g in games}, key=_section_key)
+    return [{"section": s, "title": (section_entry(s) or {}).get("title")} for s in sections]
 
 
 # --------------------------------------------------------------------------- helpers
@@ -234,24 +227,6 @@ def _previews_hidden(log: Log, include_previews: bool, chapter: int | None = Non
 
 def _rate(part: float, whole: int) -> float | None:
     return part / whole if whole else None
-
-
-def _wilson_low(k: int, n: int, z: float = 1.96) -> float:
-    """The lower end of the 95% Wilson interval of k/n: a miss rate we are fairly sure of."""
-    if n == 0:
-        return 0.0
-    p = k / n
-    centre = p + z * z / (2 * n)
-    spread = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))
-    return max(0.0, (centre - spread) / (1 + z * z / n))
-
-
-def _week(created: str) -> date:
-    try:
-        day = datetime.fromisoformat(created).date()
-    except ValueError:
-        day = date.today()
-    return day - timedelta(days=day.weekday())
 
 
 def _section_key(section: str) -> tuple[int, ...]:

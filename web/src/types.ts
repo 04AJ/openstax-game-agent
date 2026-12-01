@@ -546,48 +546,34 @@ export interface DashboardChapters {
   latest: number;
 }
 
-export interface CurvePoint {
-  attempt: string;
-  answers: number;
-  accuracy: number | null;
-}
+export type TopicStatus = "reteach" | "developing" | "mastered" | "not_enough";
 
 export interface DashboardTopic {
   section: string;
   concept: string;
   name: string;
-  summary: string | null;
   color: string | null;
   objectives: string[];
   passage: { id: string; text: string; heading_path: string[] } | null;
   answers: number;
-  misses: number;
-  miss_rate: number;
-  rank_score: number;
-  low_data: boolean;
-  stuck: boolean;
-  late_accuracy: number | null;
-  curve: CurvePoint[];
+  accuracy: number | null;
+  /** Sessions that answered the topic, those that mastered it, and the share that did. */
+  sessions: number;
+  mastered: number;
+  mastery: number | null;
+  status: TopicStatus;
+  /** The share right on the 1st, 2nd, 3rd... answer on the topic within a session. */
+  curve: { attempt: string; answers: number; accuracy: number | null }[];
+  /** `asked`: `question` is the prompt students saw; otherwise it names what the question tests (older logs). */
+  wrong_answers: { question: string | null; asked: boolean; answer: string; expected: string | null; count: number; share: number }[];
 }
 
 export interface DashboardSummary {
   chapter: { number: number; title: string | null };
-  overview: {
-    games: number;
-    answers: number;
-    accuracy: number | null;
-    sections: number;
-    game_titles: string[];
-    mapped: number | null;
-    reasoning: number | null;
-  };
+  overview: { sessions: number; answers: number; accuracy: number | null; mapped: number | null };
   topics: DashboardTopic[];
-  improvement: {
-    curve: CurvePoint[];
-    halves: { games: number; first_half: number | null; second_half: number | null; improved: number | null; worse: number | null; min_answers: number };
-    weekly: { week: string; answers: number; accuracy: number | null }[];
-  };
-  sections: { section: string; title: string | null; games: string[]; plays: number; answers: number; accuracy: number | null }[];
+  sections: { section: string; title: string | null }[];
+  mastery_rule: { last: number; min_sessions: number; mastered_at: number; developing_at: number };
   previews_hidden: number;
   unlinked: number;
   latest: number;

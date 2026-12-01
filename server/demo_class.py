@@ -27,7 +27,6 @@ at it. The report says which.
 from __future__ import annotations
 
 import argparse
-import copy
 import math
 import random
 import sqlite3
@@ -38,9 +37,9 @@ from pathlib import Path
 from typing import Any
 
 from core import config
+from core.analytics.asked import try_move
 from core.analytics.attempts import PackInfo, graded_correct, pack_from_dir
 from core.library import Library
-from core.sandbox.process import SandboxGame
 
 ROOT = Path(__file__).resolve().parents[1]
 REAL_DBS = (ROOT / "data" / config.DB_FILE, ROOT / "data" / config.OLD_DB_FILE)
@@ -192,7 +191,7 @@ class _Student:
         self.rng.shuffle(moves)
         tried: list[tuple[dict[str, Any], dict[str, Any] | None]] = []
         for move in moves[:MAX_TRIES]:
-            events = _try(game, move)
+            events = try_move(game, move)
             if events is None:
                 continue
             graded = next((e for e in events if e.get("actor") == "student" and graded_correct(e.get("data") or {}) is not None), None)
@@ -230,20 +229,6 @@ def _moves(game: Any) -> list[dict[str, Any]]:
     from games.founders.simulate import student_candidates  # Founders takes a free-form prediction
 
     return student_candidates(game)
-
-
-def _try(game: Any, move: dict[str, Any]) -> list[dict[str, Any]] | None:
-    """The events `move` would add, or None if the game refuses it. The game itself is unchanged."""
-    try:
-        if isinstance(game, SandboxGame):
-            return game.try_action(move)
-        memo = {id(game.pack): game.pack} if hasattr(game, "pack") else {}  # packs never change: share, don't copy
-        trial = copy.deepcopy(game, memo)
-        before = len(trial.events)
-        trial.act(move)
-        return trial.events[before:]
-    except ValueError:
-        return None
 
 
 def _backdate(db: Path, game_id: str, when: datetime) -> tuple[int, int]:

@@ -7,8 +7,8 @@ export interface SharePoint {
   n: number;
 }
 
-const H = 210;
-const PAD = { top: 14, right: 14, bottom: 40, left: 40 };
+const H = 232;
+const PAD = { top: 14, right: 14, bottom: 58, left: 58 }; // room for the tick labels and the axis titles
 const PLOT_H = H - PAD.top - PAD.bottom;
 const TICKS = [0, 0.25, 0.5, 0.75, 1];
 
@@ -30,9 +30,16 @@ export const percent = (v: number | null | undefined) => (v === null || v === un
 
 const y = (v: number) => PAD.top + PLOT_H * (1 - v);
 
-function Axes({ points, x, W }: { points: SharePoint[]; x: (i: number) => number; W: number }) {
+function Axes({ points, x, W, xTitle, yTitle }: { points: SharePoint[]; x: (i: number) => number; W: number; xTitle: string; yTitle: string }) {
+  const middleY = PAD.top + PLOT_H / 2;
   return (
     <g className="chart-axes">
+      <text className="chart-axis-title" x={14} y={middleY} textAnchor="middle" transform={`rotate(-90 14 ${middleY})`}>
+        {yTitle}
+      </text>
+      <text className="chart-axis-title" x={PAD.left + (W - PAD.left - PAD.right) / 2} y={H - 6} textAnchor="middle">
+        {xTitle}
+      </text>
       {TICKS.map((t) => (
         <g key={t}>
           <line x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} className={t === 0 ? "chart-baseline" : "chart-grid"} />
@@ -55,11 +62,11 @@ function Axes({ points, x, W }: { points: SharePoint[]; x: (i: number) => number
   );
 }
 
-function Tooltip({ point, left, top, unit }: { point: SharePoint; left: number; top: number; unit: string }) {
+function Tooltip({ point, left, top, unit, valueWord }: { point: SharePoint; left: number; top: number; unit: string; valueWord: string }) {
   return (
     <div className="chart-tip" style={{ left, top }} role="status">
       <div>
-        <strong>{percent(point.value)}</strong> right
+        <strong>{percent(point.value)}</strong> {valueWord}
       </div>
       <span>
         {unit} {point.label} · {point.n} answer{point.n === 1 ? "" : "s"}
@@ -68,7 +75,7 @@ function Tooltip({ point, left, top, unit }: { point: SharePoint; left: number; 
   );
 }
 
-function NumbersTable({ points, labelHead }: { points: SharePoint[]; labelHead: string }) {
+function NumbersTable({ points, labelHead, valueWord }: { points: SharePoint[]; labelHead: string; valueWord: string }) {
   return (
     <details className="chart-table">
       <summary>Show the numbers</summary>
@@ -76,7 +83,7 @@ function NumbersTable({ points, labelHead }: { points: SharePoint[]; labelHead: 
         <thead>
           <tr>
             <th>{labelHead}</th>
-            <th>Right</th>
+            <th>{valueWord.slice(0, 1).toUpperCase() + valueWord.slice(1)}</th>
             <th>Answers</th>
           </tr>
         </thead>
@@ -94,8 +101,26 @@ function NumbersTable({ points, labelHead }: { points: SharePoint[]; labelHead: 
   );
 }
 
-/** A single-series line of shares (0–100%), with a hover crosshair and tooltip. Points with no answers break the line. */
-export function ShareLine({ points, label, unit, labelHead }: { points: SharePoint[]; label: string; unit: string; labelHead: string }) {
+/** A single-series line of shares (0–100%), with a hover crosshair and tooltip. Points with no answers break the line.
+ * `valueWord` says what the share counts ("right", "wrong"). */
+export function ShareLine({
+  points,
+  label,
+  unit,
+  labelHead,
+  xTitle,
+  yTitle,
+  valueWord = "right",
+}: {
+  points: SharePoint[];
+  label: string;
+  unit: string;
+  labelHead: string;
+  /** The axis titles, drawn under the x axis and up the y axis. */
+  xTitle: string;
+  yTitle: string;
+  valueWord?: string;
+}) {
   const [hover, setHover] = useState<number | null>(null);
   const [frame, W] = useWidth();
   const PLOT_W = W - PAD.left - PAD.right;
@@ -117,7 +142,7 @@ export function ShareLine({ points, label, unit, labelHead }: { points: SharePoi
     <figure className="chart">
       <div className="chart-frame" ref={frame}>
         <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${label}: ${points.map((p) => `${unit} ${p.label} ${percent(p.value)}`).join(", ")}`}>
-          <Axes points={points} x={x} W={W} />
+          <Axes points={points} x={x} W={W} xTitle={xTitle} yTitle={yTitle} />
           {hover !== null && shown?.value !== null && <line className="chart-cross" x1={x(hover)} x2={x(hover)} y1={PAD.top} y2={H - PAD.bottom} />}
           {segments.map((d) => (
             <path key={d} d={d} className="chart-line" />
@@ -138,53 +163,9 @@ export function ShareLine({ points, label, unit, labelHead }: { points: SharePoi
             />
           ))}
         </svg>
-        {shown && shown.value !== null && hover !== null && <Tooltip point={shown} left={x(hover)} top={y(shown.value)} unit={unit} />}
+        {shown && shown.value !== null && hover !== null && <Tooltip point={shown} left={x(hover)} top={y(shown.value)} unit={unit} valueWord={valueWord} />}
       </div>
-      <NumbersTable points={points} labelHead={labelHead} />
-    </figure>
-  );
-}
-
-/** Single-series columns of shares (0–100%), with a hover tooltip per column. */
-export function ShareColumns({ points, label, unit, labelHead }: { points: SharePoint[]; label: string; unit: string; labelHead: string }) {
-  const [hover, setHover] = useState<number | null>(null);
-  const [frame, W] = useWidth();
-  const PLOT_W = W - PAD.left - PAD.right;
-  const band = PLOT_W / Math.max(points.length, 1);
-  const width = Math.min(56, band * 0.6);
-  const x = (i: number) => PAD.left + band * (i + 0.5);
-  const shown = hover !== null ? points[hover] : null;
-  return (
-    <figure className="chart">
-      <div className="chart-frame" ref={frame}>
-        <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${label}: ${points.map((p) => `${unit} ${p.label} ${percent(p.value)}`).join(", ")}`}>
-          <Axes points={points} x={x} W={W} />
-          {points.map((p, i) => {
-            if (p.value === null || p.value <= 0) return null;
-            const top = y(p.value);
-            const h = y(0) - top;
-            const r = Math.min(4, h);
-            const left = x(i) - width / 2;
-            // Rounded at the data end (the top), square on the baseline.
-            const d = `M${left},${y(0)}V${top + r}Q${left},${top} ${left + r},${top}H${left + width - r}Q${left + width},${top} ${left + width},${top + r}V${y(0)}Z`;
-            return <path key={p.label} d={d} className={`chart-col${hover === i ? " on" : ""}`} />;
-          })}
-          {points.map((p, i) => (
-            <rect
-              key={p.label}
-              x={x(i) - band / 2}
-              y={PAD.top}
-              width={band}
-              height={PLOT_H}
-              className="chart-hit"
-              onMouseEnter={() => setHover(i)}
-              onMouseLeave={() => setHover(null)}
-            />
-          ))}
-        </svg>
-        {shown && hover !== null && <Tooltip point={shown} left={x(hover)} top={y(shown.value ?? 0)} unit={unit} />}
-      </div>
-      <NumbersTable points={points} labelHead={labelHead} />
+      <NumbersTable points={points} labelHead={labelHead} valueWord={valueWord} />
     </figure>
   );
 }

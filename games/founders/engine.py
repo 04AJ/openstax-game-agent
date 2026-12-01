@@ -263,6 +263,8 @@ class Game:
             )
 
         parents = tuple({"phenotype": self.visible_phenotype(c), "genotype": c.genotype} for c in (a, b))
+        # What the student was asked, for the instructor dashboard (what it shows beside a wrong answer).
+        prompt = f"{habitat.name}: predict the offspring of a {parents[0]['phenotype']} × {parents[1]['phenotype']} cross ({gene.name})."
         child = self._breed("student", a, b, hex_id, result)
         a.revealed = b.revealed = child.revealed = True  # the explanation names all three
 
@@ -290,6 +292,8 @@ class Game:
                 "settled": child.hex is not None,
                 "offspring": offspring,
                 "evaluation": _jsonable(evaluation),
+                "prompt": prompt,
+                "expected": _jsonable(evaluation["actual"]),
                 "reasoning": {k: str(reasoning.get(k, "")) for k in ("claim", "evidence", "reasoning")},
                 "bonus": bonus,
                 "contested": not evaluation["correct"],
