@@ -326,7 +326,10 @@ def create_app(
     def act(game_id: str, action: dict[str, Any]) -> dict[str, Any]:
         game = find(game_id)
         with locks[game_id]:
-            asked = before_answer(game, game.view(), action)  # the question and right answer, for the dashboard
+            try:
+                asked = before_answer(game, game.view(), action)  # the question and right answer, for the dashboard
+            except Exception:  # noqa: BLE001 - the dashboard's record must never stop a student's move
+                asked = None
             start = len(game.events)
             try:
                 game.act(action)

@@ -9,7 +9,7 @@ from server.app import create_app
 
 @pytest.fixture
 def client(tmp_path):
-    return TestClient(create_app(db_path=tmp_path / "founders.sqlite", llm_opponent=None, web_dist=tmp_path / "no-dist"))
+    return TestClient(create_app(db_path=tmp_path / "game-agent.sqlite", llm_opponent=None, web_dist=tmp_path / "no-dist"))
 
 
 def settings(settings_id="short", **fields):

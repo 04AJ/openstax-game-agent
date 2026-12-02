@@ -21,7 +21,7 @@ To use Claude, give the server Anthropic credentials before starting it: set `AN
 - the **AI rival** in games (without credentials, students play the scripted rival);
 - the **pipeline** that builds new games from a textbook section (without credentials, instructors can still manage the library, open and approve runs, edit settings, pair games, and rank engines by score, but can't generate games).
 
-Everything the server stores is in the `data/` folder: the event log, the library of games, and pipeline runs.
+Everything the server stores is in the `data/` folder: the event log (`data/game-agent.sqlite`), the library of games, and pipeline runs. The instructor dashboard reads the event log.
 
 ## For students
 
@@ -33,7 +33,7 @@ Your game is saved in the browser: if you close the tab and come back to the sam
 
 ### Playing Founders
 
-Founders works the same way in every game built on it: breed colonies, predict the offspring with a Punnett square, and settle habitats. A three-card **❓ How to play** walkthrough (the goal and the controls) opens the first time (reopen it from the top bar), tips explain each move the first time you make it, and the [README](../README.md#how-to-play) explains every move. What changes from game to game is the content (the species, its traits, and the habitats) and the settings your instructor chose:
+Founders works the same way in every game built on it: breed colonies, predict the offspring with a Punnett square, and settle habitats. A three-card **❓ How to play** walkthrough (the goal and the controls) opens the first time (reopen it from the top bar), tips explain each move the first time you make it, and [each turn](#each-turn-in-founders) below explains every move. What changes from game to game is the content (the species, its traits, and the habitats) and the settings your instructor chose:
 
 - **Game length and starting supplies** can differ. The top bar shows the current round out of the total.
 - **Explaining your thinking** (claim, evidence, reasoning) can be:
@@ -43,6 +43,22 @@ Founders works the same way in every game built on it: breed colonies, predict t
 - **The rival's trade offers** may focus on particular concepts your instructor chose.
 
 The rival explains every cross and cites the textbook. Click a citation to read the passage word for word. The header shows the section the game covers.
+
+#### Each turn in Founders
+
+You and an AI opponent settle an island hex by hex. To settle a new hex, you breed two of your colonies, and you have to predict the offspring first. You can play against Claude (the AI rival) or a scripted rival, and switch with the **Rival** toggle in the top bar; if Claude is unavailable or its explanation fails the textbook check, the scripted rival steps in automatically.
+
+1. **Pick two colonies with the same trait** from **Your colonies**. The breeding lab opens. Animals that look the same can have different genotypes.
+2. **Guess each parent's genotype.**
+3. **Fill in the Punnett square:** tap each box and choose what that offspring looks like. The game counts your boxes into your predicted ratio; adjust it with − / + if you think differently. For eye color, which is X-linked, you predict daughters and sons separately.
+4. **Choose where to settle:** click a glowing hex on the map, or pick one in the list. Each habitat accepts only one look.
+5. **Optionally explain your thinking** as a claim, evidence and reasoning, for a bonus.
+6. **Press 🧬 Breed and settle.** If the offspring has the look the habitat needs, it settles the hex and starts producing supplies. If not, it joins your harbor as a new breeding colony.
+7. **Read the opponent's explanation.** Click a passage ID to read the textbook text it cites. A badge shows who wrote it: **✨ Claude · textbook-checked**, **📜 Scripted**, or **↩ Template** (Claude's version failed the check, so the template is shown instead).
+
+Habitats come in three tiers. Settling more hexes unlocks the next tier's habitats and recruits; the top bar shows how many more you need.
+
+Your other actions are a **test cross**, which reveals a hidden genotype; **recruiting** a certified breeder with a known genotype; and **passing**. Every few rounds the opponent offers a trade. Be careful, because the animals it offers may hide recessive alleles. The game lasts 16 rounds. Your score is your supplies plus 2 points for each colony that is producing.
 
 ### Other kinds of games
 
@@ -61,7 +77,7 @@ Open http://127.0.0.1:8000/instructor, or click **Instructor** on the start page
 | **Runs** | Every run: how each library version was made, its results, a preview, and approval. |
 | **Settings** | Create settings presets (game length, supplies, the claim-evidence-reasoning check, concept focus). |
 | **Pair** | Combine an engine, a pack, and a settings preset into a game, without Claude. |
-| **Dashboard** | See how the class does per chapter: the most-missed topics, what to reteach, and whether play is helping. |
+| **Dashboard** | See how the class does per chapter: which topics to reteach, what students get wrong, and whether practice is helping. |
 
 **Student view** at the top right goes back to the start page.
 

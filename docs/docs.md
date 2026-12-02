@@ -1,6 +1,6 @@
 # Developer documentation
 
-This document describes how the framework is built, for people working on the code. For using the game and the instructor tools, see [user-guide.md](user-guide.md); for writing a new kind of game, see [add-an-engine.md](add-an-engine.md). For the project's goals and how to play Founders, see the [README](../README.md).
+This document describes how the framework is built, for people working on the code. For using the game and the instructor tools, see [user-guide.md](user-guide.md); for writing a new kind of game, see [add-an-engine.md](add-an-engine.md). For running the project, see the [README](../README.md); for its goals and learning design, [learning-design.md](learning-design.md); for how it will be evaluated, [evaluation.md](evaluation.md).
 
 The whole path has been run against the live API: on 2026-10-28, chapter 10 went through ranking, research, a fresh §10.2 concept map, and a generated engine, for about $2.22.
 
@@ -344,6 +344,7 @@ The client uses `react-router-dom` 6.26.2. Routes are declared in `web/src/main.
 | `/instructor/runs/:runId` | `instructor/RunPage.tsx` | One run: stages, attempts, issues, warnings, token usage and an estimated cost, the drafts it saved (Engine and Pack rows open `instructor/DraftPanels.tsx`; the Pack panel is the pack editor, `instructor/PackEditor.tsx`), Preview, and Approve all. |
 | `/instructor/settings` | `instructor/SettingsPage.tsx` | Settings presets: a form that saves a new version (rule overrides, CER mode, concept focus), and approval. |
 | `/instructor/pair` | `instructor/PairPage.tsx` | Engine → its packs (filtered by the pack summary's `game`) → settings → title → game data, then preview and approve. |
+| `/instructor/dashboard` | `instructor/DashboardPage.tsx` | The class dashboard (see Instructor dashboard): a chapter's topics with their status, wrong answers or tries, and learning curve (`components/charts/Charts.tsx`), refreshed every 5 seconds while the tab is visible. |
 | anything else | `pages/NotFound.tsx` | |
 
 **The play-page layout:** every page where a game is played shows `components/HomeButton.tsx`: in the Founders top bar (`Hud.tsx`), in the generated-engine page's header beside **New game** (outside the engine's iframe, so generated UIs never need their own), and in the loading and error states of `FoundersGame`, `EngineGame`, and `PlayPage`. On `/play/...` it links to `/`. On `/instructor/preview/...` it reads **Back to instructor** and links to the router state's `from` (the Library, Pair, and run pages pass their own path as `state={{ from }}` on their Preview links), or `/instructor` without one. Leaving never ends a game: the game id stays in localStorage per game data entry, so coming back resumes it.
@@ -724,6 +725,7 @@ Some embedded browsers refuse sandboxed iframes; regular browsers (Chrome, Edge,
 | `tests/pipeline/test_extractor.py` | Markup found across the whole book (empty labels, untitled sections, cross-module and broken links, subscripts in glossary terms). |
 | `tests/founders/` | Game rules, settings and CER modes, the AI rival and grounding, the game API. |
 | `tests/library/` | Versions, validation on write, pairing, approval, seeding. |
+| `tests/analytics/` | The instructor dashboard: tying answers to topics for any engine, reading the log and previews, mastery, status, tries, wrong answers with their questions (`test_dashboard.py`), and recording what was asked (`test_asked.py`). `tests/server/test_dashboard_api.py` covers the API and the demo class seeder. |
 | `tests/server/` | Games from game data, the library API, the web client fallback, runs for every library version (`test_runs.py`), the run page's engine and pack panels (`test_overview.py`), the pack editor's endpoints (`test_pack_editor.py`), and the preview's level jump (`test_start_level.py`). |
 | `tests/test_config.py` | `core/config.py`: new names win, old `FOUNDERS_` names still work with one warning each, the database file (and keeping an existing `founders.sqlite`), and no module reading a `FOUNDERS_` variable directly. |
 | `tests/test_container.py` | The Docker files: exact base image versions, `.dockerignore` covering everything `.gitignore` does plus `.git` and `.env`, copied paths that exist, and a non-root server on `0.0.0.0` with its data in `/app/data`. |
