@@ -180,12 +180,17 @@ class Library:
 
     # ----------------------------------------------------------------------- writing
 
-    def put_engine(self, manifest: dict[str, Any], status: str = "draft", files: dict[str, bytes] | None = None) -> Entry:
-        """A new engine version: its manifest plus any code or asset files (paths relative to the version dir)."""
+    def put_engine(
+        self, manifest: dict[str, Any], status: str = "draft", files: dict[str, bytes] | None = None, check_instructions: bool = True
+    ) -> Entry:
+        """A new engine version: its manifest plus any code or asset files (paths relative to the version dir).
+
+        `check_instructions=False` only for a copy of a version a person already approved, whose instructions
+        may predate today's limits (games/builtins.py seed_shipped); students can still play such engines."""
         problems = [f"manifest needs {k!r}" for k in ("engine_id", "name") if not manifest.get(k)]
         if problems:
             raise LibraryError("invalid engine manifest", problems)
-        if status == "approved":
+        if status == "approved" and check_instructions:
             _check_instructions(manifest)
         contents: dict[str, Any] = {"manifest.json": manifest}
         for rel, data in (files or {}).items():

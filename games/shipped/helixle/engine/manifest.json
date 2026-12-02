@@ -1,0 +1,295 @@
+{
+  "engine_id": "helixle",
+  "name": "Helixle",
+  "description": "Each round, you and the rival each try to crack a hidden DNA strand, written 5′→3′, in at most 6 guesses. You type a guess of the same length. The feedback isn't shown on your guess: it is shown on the complementary strand, written 3′→5′ underneath it. Green means that base is right in that position, yellow means the base is in the strand but somewhere else, gray means it isn't in the strand. To use the feedback you have to translate it back through base pairing and strand direction yourself. Cracking your strand scores more points the fewer guesses you used. The rival cracks its own hidden strand at the same time, and whoever used fewer guesses wins the round's bonus. Strands start at 8 bases and get longer in later rounds. Some rounds are replication rounds instead: DNA grown in heavy nitrogen moves to light nitrogen, and you predict what fraction of the DNA is hybrid after a given number of rounds of replication; a right answer scores points. The player with more points after the last round wins.",
+  "builtin": false,
+  "entry": "engine.py",
+  "pack_schema": "pack.schema.json",
+  "example_pack": "example-pack.json",
+  "score_field": "score",
+  "ui": "ui",
+  "genre": "hidden-rule inference",
+  "brief": {
+    "genre": "hidden-rule inference",
+    "design": {
+      "name": "Helixle",
+      "description": "Each strand round, the student and the rival each crack their own hidden DNA strand (8 bases at first, then 10 and 12) in at most 6 guesses. A guess is typed 5′→3′; before any feedback appears, the student builds the complementary strand of the guess underneath it, base by base, and (from level 2) sets its 5′ and 3′ end labels; the game checks that row against the complementary_strand calculator. The feedback colors are then shown on the complementary row only: green where the guess's complement matches the hidden strand's complement (both from the calculator) at that position, yellow where that complement base occurs elsewhere in the hidden strand's complement (counted, so a base marked yellow or green no more times than it occurs there), gray otherwise. From level 3 the typed guess row folds away after feedback, so the board keeps only labelled complementary rows and a base tracker in complement bases; planning the next guess means translating them back through base pairing and strand direction. Points: more for cracking in fewer guesses, a round bonus for beating the rival's guess count. Replication rounds are interleaved: a tube of DNA grown in 15N is moved to 14N for n rounds of replication under a named model, the student first sorts the strands into daughter double helices (an ungraded scaffold), then commits the hybrid fraction or places the bands and their percents on the tube; the replication_bands calculator's tube is shown after the commit. Teacher navigation can open any level and is labelled separately from learner mastery."
+    },
+    "content": {
+      "fact_kinds": [],
+      "calculators": [
+        "complementary_strand",
+        "replication_bands"
+      ]
+    },
+    "answers": "Pair the bases: the complementary_strand calculator (complementary_sequence); Label the ends: the complementary_strand calculator (strand_direction, written_complement); Read it back: the complementary_strand calculator (complementary_sequence); Heavy to light: the replication_bands calculator (hybrid_fraction); Which model fits the tube?: the replication_bands calculator (band_count, band_percent)",
+    "objectives": [
+      "Explain how the structure of DNA reveals the replication process",
+      "Describe the Meselson and Stahl experiments"
+    ],
+    "ui": "One interaction across every level: Each strand round, the student and the rival each crack their own hidden DNA strand (8 bases at first, then 10 and 12) in at most 6 guesses. A guess is typed 5′→3′; before any feedback appears, the student builds the complementary strand of the guess underneath it, base by base, and (from level 2) sets its 5′ and 3′ end labels; the game checks that row against the complementary_strand calculator. The feedback colors are then shown on the complementary row only: green where the guess's complement matches the hidden strand's complement (both from the calculator) at that position, yellow where that complement base occurs elsewhere in the hidden strand's complement (counted, so a base marked yellow or green no more times than it occurs there), gray otherwise. From level 3 the typed guess row folds away after feedback, so the board keeps only labelled complementary rows and a base tracker in complement bases; planning the next guess means translating them back through base pairing and strand direction. Points: more for cracking in fewer guesses, a round bonus for beating the rival's guess count. Replication rounds are interleaved: a tube of DNA grown in 15N is moved to 14N for n rounds of replication under a named model, the student first sorts the strands into daughter double helices (an ungraded scaffold), then commits the hybrid fraction or places the bands and their percents on the tube; the replication_bands calculator's tube is shown after the commit. Teacher navigation can open any level and is labelled separately from learner mastery. The screen shows the current level's task and, after each answer, feedback tied to the model.",
+    "why": "Concept to object: a DNA strand is a row of base tiles with labelled 5′ and 3′ ends; its complement is the row underneath, written 3′→5′. Relationship to rule: specific base pairing (from the complementary_strand calculator) turns each base into its pair and reverses the direction, and every observation of the hidden strand reaches the student only through that complement, so the hidden strand must be predicted from its complement, which is what the section states. Reasoning to decision: every guess requires constructing its complement (labels included) before feedback, and from level 3 every next guess must be planned from complement-only rows, so a green A under position 3 means the hidden strand has T at position 3. Evidence to progression: levels unlock on first-entry correct complement rows on fresh strands and on later guesses that respect every translated green and gray, never on cracking speed or points; replication levels unlock on committed predictions on fresh round counts and models, graded against the replication_bands calculator. The pool card is Understand's hidden-rule inference with deterministic feedback from a probe; Peptide's template-construction step is borrowed for building each complement row. Counterexample that rejects a superficial match: the instructor's layout as written (complement printed by the game, aligned under the guess) is plain Wordle with recoloured letters, because base pairing is one-to-one, so the color under position i says exactly what a color on guess base i would say; a student can read each color straight up onto the guess and never pair a base. That version scores reasoning necessity 1 and fails selection; it is repaired by having the student build each complement row and by folding the guess rows away from level 3.",
+    "inspirations": [
+      "Understand"
+    ],
+    "sources": [
+      {
+        "title": "Understand",
+        "url": "https://store.steampowered.com/app/1299400/Understand/?l=english"
+      }
+    ],
+    "objective": "Given a DNA strand written with its 5′ and 3′ ends labelled, the student writes its complementary strand base for base with the opposite ends labelled, recovers a strand from its complement, and uses the same rule (each parental strand is a template for a new complementary strand) to predict, before seeing the gradient, the density-gradient bands and the hybrid fraction of DNA grown in 15N and moved to 14N after a given number of rounds of replication.",
+    "transfer_task": "On an unfamiliar strand (for example 3′-GGATCA-5′, written in the other direction from the game's), the student writes the complementary strand with both ends labelled and, given only a complementary strand, writes the strand it pairs with. For DNA grown in 15N and moved to 14N, the student states the bands and the percent of DNA in each after a number of rounds the game did not show, for semi-conservative replication and for the conservative model, and says which model the textbook's two-generation result rules out.",
+    "levels": [
+      {
+        "id": "pair-the-bases",
+        "title": "Pair the bases",
+        "concept": "complementary-strands",
+        "task": "Strand rounds, 8 bases. The student types a guess 5′→3′, then builds its complementary strand underneath, base for base; the end labels 3′ and 5′ are shown as a scaffold. Colors appear on the complementary row once it is correct. The rival cracks its own strand at the same time.",
+        "answer": {
+          "adapter": "complementary_strand",
+          "asks": [
+            "complementary_sequence"
+          ],
+          "examples": [
+            {
+              "sequence": "AATGCTAC",
+              "direction": "5′-3′"
+            }
+          ]
+        },
+        "mastery_evidence": "Across two fresh hidden strands, the student's last four complement rows are each correct on first entry, and at least one of them contains all four bases. Valid: guess 5′-AATGCTAC-3′ with row TTACGATG (the calculator's 3′-TTACGATG-5′). Invalid: CATCGTAA (complement read backwards) or AATGCTAC (the guess copied).",
+        "retry_feedback": "Highlight the first mispaired position and state the pairing rule for that base from the calculator; show the textbook passage that with specific base pairs one strand's sequence can be predicted from its complement. The student fixes the row and plays on; the streak restarts.",
+        "transfer_variant": "Off the board: write the complementary strand of 5′-GCATTAGC-3′, base for base.",
+        "prerequisites": [],
+        "randomness": "Hidden strands and the rival's guesses are drawn by a seeded generator (game chance); complements and colors are computed from them, and mastery never depends on the draw."
+      },
+      {
+        "id": "label-the-ends",
+        "title": "Label the ends",
+        "concept": "complementary-strands",
+        "task": "Strand rounds, 8 to 10 bases. The end labels of the complementary row are now blank: the student sets each end (5′ or 3′) and builds the bases. In a seeded half of the rounds the hidden strand and the guess are written 3′→5′, so the complement row is written 5′→3′.",
+        "answer": {
+          "adapter": "complementary_strand",
+          "asks": [
+            "strand_direction",
+            "written_complement"
+          ],
+          "examples": [
+            {
+              "sequence": "AATGCTAC",
+              "direction": "5′-3′"
+            },
+            {
+              "sequence": "TGCATGCA",
+              "direction": "3′-5′"
+            }
+          ]
+        },
+        "mastery_evidence": "Across two fresh rounds, one written in each direction, every complement row is right on first entry, bases and both end labels. Valid: guess 3′-TGCATGCA-5′ with row 5′-ACGTACGT-3′. Invalid: 3′-ACGTACGT-5′ (same direction as the guess) or 5′-TGCATGCA-3′ (the guess relabelled).",
+        "retry_feedback": "Show the calculator's written complement under the guess with its ends, and point out that the two strands run in opposite directions, so the end under the guess's 5′ end is a 3′ end; show the end-of-section question passage with its labelled strands. The student plays on; the streak restarts.",
+        "transfer_variant": "Off the board: the strand 3′-GGATCA-5′; write its complement with both ends labelled.",
+        "prerequisites": [
+          "pair-the-bases"
+        ],
+        "randomness": "Hidden strands, which rounds are written 3′→5′, and the rival's guesses are drawn by a seeded generator (game chance)."
+      },
+      {
+        "id": "read-it-back",
+        "title": "Read it back",
+        "concept": "complementary-strands",
+        "task": "Strand rounds, 10 then 12 bases, written 5′→3′. After each guess's complement row is built and colored, the guess row folds away: the board keeps only labelled complementary rows (3′→5′) and a tracker of complement bases. The student plans each next guess by translating that feedback back to the hidden strand.",
+        "answer": {
+          "adapter": "complementary_strand",
+          "asks": [
+            "complementary_sequence"
+          ],
+          "examples": [
+            {
+              "sequence": "TTACGATGCA",
+              "direction": "3′-5′"
+            }
+          ]
+        },
+        "mastery_evidence": "Across two fresh rounds, every guess after the first respects all earlier feedback once translated through pairing: at each position with a green complement base it has that base's pair, and it uses no base beyond the count the gray marks allow (the engine checks this with the calculator and the color rule). Valid: a green A at position 3 of a complementary row, then a guess with T at position 3. Invalid: a guess with A at position 3 (the complement base copied), or one using G after every C in the complementary rows was gray.",
+        "retry_feedback": "Unfold the earlier row that the guess ignores, draw the pair line from the colored complement base to the base the hidden strand must have, and show the passage on predicting one strand from its complement. The guess still counts toward cracking; the streak restarts.",
+        "transfer_variant": "Off the board: given only the complementary strand 3′-TTACGATG-5′, write the strand it pairs with, 5′→3′.",
+        "prerequisites": [
+          "label-the-ends"
+        ],
+        "randomness": "Hidden strands and the rival's guesses are drawn by a seeded generator (game chance)."
+      },
+      {
+        "id": "hybrid-after-n",
+        "title": "Heavy to light",
+        "concept": "meselson-stahl",
+        "task": "Replication round. DNA grown in 15N (heavy) moves to 14N for a stated number of rounds of semi-conservative replication. The student may sort the heavy and light strands into daughter double helices for each round (an ungraded scaffold), then commits what fraction of the DNA is hybrid (bands at the intermediate position). The rival commits too; the calculator's tube with its bands is shown after both commit.",
+        "answer": {
+          "adapter": "replication_bands",
+          "asks": [
+            "hybrid_fraction"
+          ],
+          "examples": [
+            {
+              "model": "semi-conservative",
+              "grown_in": "15N",
+              "moved_to": "14N",
+              "rounds": 1
+            },
+            {
+              "model": "semi-conservative",
+              "grown_in": "15N",
+              "moved_to": "14N",
+              "rounds": 2
+            },
+            {
+              "model": "semi-conservative",
+              "grown_in": "15N",
+              "moved_to": "14N",
+              "rounds": 3
+            },
+            {
+              "model": "semi-conservative",
+              "grown_in": "15N",
+              "moved_to": "14N",
+              "rounds": 4
+            }
+          ]
+        },
+        "mastery_evidence": "Two consecutive correct committed fractions for different numbers of rounds, one of them 3 or more. Valid: 1 round gives 1 (all hybrid); 2 rounds give 1/2; 3 rounds give 1/4. Invalid: 1/2 after 1 round (mixing up 'the DNA contains fifty percent 14N' with half the DNA being hybrid), or 1/4 after 2 rounds.",
+        "retry_feedback": "Show the calculator's tube beside the student's sorted helices: each old heavy strand pairs with one new light strand, so the two original heavy strands are always in exactly two hybrid molecules while the total doubles each round; show the passage and figure on the bands after one and two generations. A new round count is drawn.",
+        "transfer_variant": "Off the board: after 5 rounds in 14N, what fraction of the DNA is hybrid, and what fraction contains 14N only?",
+        "prerequisites": [
+          "pair-the-bases"
+        ],
+        "randomness": "The number of rounds for each replication round is drawn by a seeded generator from 1 to 4, never repeating the previous one (game chance); the fraction is exact and never sampled."
+      },
+      {
+        "id": "rule-out-models",
+        "title": "Which model fits the tube?",
+        "concept": "meselson-stahl",
+        "task": "Replication round with a named model (semi-conservative or conservative, and dispersive for one round only) and 1 or 2 rounds in 14N. The student places bands on the tube (15N, intermediate, 14N positions) and sets the percent of DNA in each, then compares the calculator's tube with the result the textbook reports for that number of generations.",
+        "answer": {
+          "adapter": "replication_bands",
+          "asks": [
+            "band_count",
+            "band_percent"
+          ],
+          "examples": [
+            {
+              "model": "conservative",
+              "grown_in": "15N",
+              "moved_to": "14N",
+              "rounds": 1
+            },
+            {
+              "model": "conservative",
+              "grown_in": "15N",
+              "moved_to": "14N",
+              "rounds": 2
+            },
+            {
+              "model": "semi-conservative",
+              "grown_in": "15N",
+              "moved_to": "14N",
+              "rounds": 2
+            },
+            {
+              "model": "dispersive",
+              "grown_in": "15N",
+              "moved_to": "14N",
+              "rounds": 1
+            }
+          ]
+        },
+        "mastery_evidence": "Two consecutive correct tubes (band count and percent in each band) on fresh model and round pairs, one of them the conservative model after 2 rounds. Valid: conservative, 2 rounds: two bands, 25% at the 15N position and 75% at the 14N position. Invalid: 50% intermediate and 50% 14N for the conservative model (that is the semi-conservative tube), or one intermediate band for the conservative model after 1 round.",
+        "retry_feedback": "Put the student's tube, the calculator's tube for the named model and the textbook's reported bands side by side, and show the model definitions passage (what stays together in each model) and the passage on the two-generation result. A fresh model and round pair is drawn.",
+        "transfer_variant": "Off the board: if the experiment had supported conservative replication, what percent of the DNA would band at each position after two rounds, and which observation in the textbook rules that model out?",
+        "prerequisites": [
+          "hybrid-after-n"
+        ],
+        "randomness": "The model and number of rounds of each replication round are drawn by a seeded generator from the level's list (game chance); band percents are exact."
+      }
+    ],
+    "bypass_audit": [
+      {
+        "shortcut": "Reading colors straight up: because pairing is one-to-one, colors on the complementary row equal Wordle colors on the guess position by position, so with the guess row visible a student can apply each color to the base above it without pairing anything.",
+        "repair": "The game never prints the complement of a guess: the student builds it, and colors appear only after that row matches the complementary_strand calculator. From level 3 the guess row folds away after feedback and the base tracker lists complement bases, so later guesses must be translated back from complement-only rows; the mastery predicate checks that translation (paired base at every green position, no gray-excluded base beyond its count)."
+      },
+      {
+        "shortcut": "Cycling bases in a wrong complement row until the check passes (each position has only four choices).",
+        "repair": "Only the first entry of each row counts as evidence; a corrected row lets play continue but resets the level's streak. The first mispaired base is highlighted with the pairing rule, not with the right base."
+      },
+      {
+        "shortcut": "Memorized layout: with every hidden strand written 5′→3′, the complement's end labels are always 3′ on the left and 5′ on the right, so labelling becomes rote after one row.",
+        "repair": "In level 2, a seeded half of the rounds write the hidden strand (and so the guess) 3′→5′, so the complement row is 5′→3′ and its labels must be worked out; this departs from the instructor's always-5′→3′ layout and is limited to level 2 and the review rounds."
+      },
+      {
+        "shortcut": "Guessing or luck cracks a strand in few guesses, and the rival's speed decides the round bonus.",
+        "repair": "Cracking speed, points and the round bonus are the game outcome only and never unlock a level; mastery uses complement rows and translated constraints, which do not depend on how lucky a guess was."
+      },
+      {
+        "shortcut": "Copying the preview: an auto-filled complement or a tracker that shows the hidden strand's own bases would hand the student the translation.",
+        "repair": "Before commit the complement row is empty with blank end labels (labels pre-set only in level 1); the tracker is kept in complement bases only. The calculator's row is shown after the student's row is committed."
+      },
+      {
+        "shortcut": "Guessing among a few replication fractions (1, 1/2, 1/4, 0), or reusing one fraction for every question.",
+        "repair": "The fraction is entered freely as numerator and denominator; mastery needs two consecutive correct commits on fresh round counts (including one beyond the two generations the book reports), and a wrong commit resets the streak. Level 5 changes the model, so a memorized semi-conservative pattern fails on the conservative model."
+      },
+      {
+        "shortcut": "Another winning strategy: win on replication-round points alone, or crack strands by Wordle strategy while ignoring the complement.",
+        "repair": "Points never unlock a level, and every strand guess needs its own complement row before feedback; the season summary reports complement accuracy, translation accuracy and replication predictions separately from points."
+      }
+    ],
+    "limits": "The game covers section 14.3 only: specific base pairing (A with T, G with C, as the complementary_strand calculator applies it), opposite strand directions, and the Meselson and Stahl band results under the three suggested models. It leaves out base percentages (section 14.1), how the cell copies DNA and the proteins involved (section 14.4), and changes to DNA and their correction (section 14.6). The green, yellow and gray colors and their count rule are a game rule computed from calculator strands, not biology. Every complement, color and band comes from the calculators; hidden strands are generated, not real genes. The dispersive model is used only for one round, which the textbook says it shares with semi-conservative replication; its later bands depend on the calculator's half-and-half assumption. Level 2's strands written 3′→5′ depart from the instructor's always-5′→3′ layout to stop the end labels becoming rote. Points, cracking speed and the rival are game outcomes, not evidence. Times are design estimates, not measurements, and correct play shows the student can apply the model on fresh cases, not that their understanding is proven."
+  },
+  "how_to_play": [
+    {
+      "title": "Your goal",
+      "body": "Score more points than the rival. In strand rounds you each crack a hidden DNA strand; in replication rounds you predict a density-gradient tube. Every move takes one round, and the game lasts {rounds} rounds."
+    },
+    {
+      "title": "Crack a strand",
+      "body": "Type a guess in the strand's direction, then build its complementary strand underneath, base by base, and label its 5′ and 3′ ends. Click Check row. Colors appear only on the complementary row: green is the right base there, yellow is in it elsewhere, gray is not in it. You get {max_guesses} guesses."
+    },
+    {
+      "title": "Wrong rows and harder levels",
+      "body": "If your row is wrong, the bad spot is marked: change it and click Fix row, or click Show the row. Later levels fold your guess rows away, so you read the complementary rows back to plan. Levels unlock when your rows and plans are right on new strands, not by points."
+    },
+    {
+      "title": "Replication rounds",
+      "body": "A tube of DNA moves from heavy to light nitrogen for some rounds of copying. Sort the strands into daughter helices if it helps, then type a fraction and click Commit, or place bands with their percents and click Commit tube. A right answer scores +{replication_points}."
+    },
+    {
+      "title": "Points and the rival",
+      "body": "A first-try right row scores +{row_points}. Cracking a strand scores {crack_base} minus the guesses you used, and whoever cracks in fewer guesses gets +{round_bonus}. The rival cracks its own strand at the same time and commits its own tube answers. Pass this round skips your move; Open level jumps to another level for practice."
+    },
+    {
+      "title": "Winning",
+      "body": "After the last round, whoever has more points wins."
+    }
+  ],
+  "move_names": {
+    "guess": "Check row",
+    "fix": "Fix row",
+    "show_row": "Show the row",
+    "commit": "Commit",
+    "tube": "Commit tube",
+    "open_level": "Open level",
+    "pass": "Pass this round"
+  },
+  "gameplay_loop": "Each round the student makes one move: in a strand round they type a guess, build and label its complementary strand, and get green, yellow and gray feedback on that row only (up to {max_guesses} guesses); in a replication round they commit the hybrid fraction or the tube's bands. The rival guesses its own hidden strand or commits its own tube answer each round. A first-try right row scores +{row_points}, cracking scores {crack_base} minus the guesses used, fewer guesses than the rival earns +{round_bonus}, and a right replication answer scores +{replication_points}.",
+  "win_condition": "After {rounds} rounds, the player with more points wins; equal scores are a tie.",
+  "content": {
+    "fact_kinds": [
+      "cause_effect",
+      "definition",
+      "property"
+    ],
+    "min_facts": 5,
+    "calculators": [
+      "complementary_strand",
+      "replication_bands"
+    ]
+  }
+}

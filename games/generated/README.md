@@ -2,7 +2,7 @@
 
 Source copies of engines the pipeline generated, kept under version control. Each folder holds what the library saved as the engine's first version: `engine.py`, `manifest.json`, `pack.schema.json`, `example-pack.json` (the game's pack) and `ui/Game.tsx`.
 
-Nothing loads engines from here. The server plays them from its library (`data/library/engines/<id>/v<n>/`), where `run-pipeline save` puts them as drafts for a person to approve.
+Nothing loads engines from here. The server plays them from its library (`data/library/engines/<id>/v<n>/`), where `run-pipeline save` puts them as drafts for a person to approve. The approved games every clone starts with are in `games/shipped/` (`python -m games.ship`), which the server does seed.
 
 | Folder | Engine | Section | Run |
 |---|---|---|---|

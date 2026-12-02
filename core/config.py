@@ -7,6 +7,7 @@ once per name; the AI rival's were `FOUNDERS_LLM*` and are now `GAME_AGENT_RIVAL
     GAME_AGENT_DB                    the SQLite file (events, library index, runs)
     GAME_AGENT_LIBRARY               library versions (default: library/ beside the database)
     GAME_AGENT_JOBS                  skill jobs (default: skill-jobs/ beside the database)
+    GAME_AGENT_SHIPPED               the shipped games seeded into every library (default: games/shipped/)
     GAME_AGENT_PIPELINE              "0" turns the pipeline off
     GAME_AGENT_PIPELINE_MODEL, _EFFORT
     GAME_AGENT_RIVAL                 "0" turns the AI rival off

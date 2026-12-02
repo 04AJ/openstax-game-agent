@@ -95,7 +95,7 @@ Everything starts as a **draft**. Students see a game only once it and all three
 
 Nothing in the library is ever overwritten. Changing something creates a new version, and a game always plays the exact versions it was created with. So publishing a new settings version never changes a game students are already playing.
 
-The server always has a built-in, approved Founders game for §12.2 (Characteristics and Traits): the `founders` engine, the `founders-bio2e-12-2` pack, the `default` settings, and the `founders-bio2e-12-2` game data.
+The server always has a built-in, approved Founders game for §12.2 (Characteristics and Traits): the `founders` engine, the `founders-bio2e-12-2` pack, the `default` settings, and the `founders-bio2e-12-2` game data. It also starts with the approved generated games kept in the repository (`games/shipped/`): Heart Courier (§40.3), Helixle (§14.3) and Hex Settlers: Island Crosses (§12.2). Your own versions of them are never replaced. To share a game you made and approved with everyone who clones the repository, run `.venv/Scripts/python -m games.ship <game id>` and commit `games/shipped/`.
 
 ### Library
 
@@ -193,7 +193,7 @@ Every library version has a run, so every one has a page. The **Runs** tab lists
 | **Paired** | the Pair page | the engine, pack, and settings it pins, **Preview the game**, and **Approve all** |
 | **Settings** | the Settings page | the preset's rules and reasoning mode, and **Approve it** |
 | **Imported** | anything saved another way (a script, for example), or before runs were kept | what was saved, **Preview the game** for a game, and **Approve all** |
-| **Built in** | the server, from the repository | Founders' engine, pack, settings, and game, already approved |
+| **Built in** | the server, from the repository | Founders' engine, pack, settings, and game, and the shipped games' engines, packs, and games, already approved |
 
 Only generated runs need Claude; the others finish the moment their parts are saved, and every run page opens without credentials. A part that came from another run (for example the default settings in a paired game) says so, with a link to that run.
 
@@ -314,6 +314,12 @@ From top to bottom:
    - the topic's **learning objectives**, and **The textbook says**, which opens the textbook passage the topic comes from.
 
 A note at the bottom says how many answers could be matched to a topic, and how many preview games are hidden.
+
+**Why these views.** Each comes from the learning analytics literature on teacher dashboards:
+
+- **Mastery per topic:** Aleven, Xhakaj, Holstein & McLaren (2016), [Developing a Teacher Dashboard For Use with Intelligent Tutoring Systems](https://ceur-ws.org/Vol-1738/IWTA_2016_paper4.pdf). Their Luna dashboard opens with "How many students have mastered the skills?"
+- **Most common wrong answers:** Gurung, Baral, Vanacore, McReynolds, Kreisberg, Botelho, Shaw & Heffernan (2023), [Identification, Exploration, and Remediation: Can Teachers Predict Common Wrong Answers?](https://par.nsf.gov/servlets/purl/10443561), LAK23, pp. 399–410.
+- **Learning curve per topic:** Martin, Mitrovic, Koedinger & Mathan (2011), [Evaluating and improving adaptive educational systems with learning curves](https://ir.canterbury.ac.nz/server/api/core/bitstreams/e95039d3-ab5f-4ceb-979b-5e3306736f18/content), *User Modeling and User-Adapted Interaction* 21(3), 249–283.
 
 **Showing it before students have played.** Fill a separate database with a simulated class, then start the demo server, which plays from your library but logs to that database:
 
