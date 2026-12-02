@@ -69,6 +69,17 @@ def pack_levels(pack: PackProtocol) -> list[dict[str, str]]:
     return [{"id": lv["id"], "title": str(lv.get("title") or lv["id"])} for lv in levels if isinstance(lv, dict) and isinstance(lv.get("id"), str)]
 
 
+def start_orders(levels: list[Any], k: int) -> list[list[Any]]:
+    """The orders of `levels` to try, in turn, for a game that starts at levels[k] (k > 0): the levels from k on;
+    then all of them from k round to the start; then levels[k] followed by the j earlier levels right before it
+    (j = 1, 2, ..., k), then the rest in order. The last kind keeps a level next to the earlier ones it shares
+    something with (a region of levels that must come one after another), whatever the engine calls it."""
+    orders = [levels[k:], levels[k:] + levels[:k]]
+    for j in range(k - 1, -1, -1):
+        orders.append([levels[k], *levels[j:k], *levels[k + 1 :], *levels[:j]])
+    return orders
+
+
 class SetOpponent(BaseModel):
     mode: Mode
 
@@ -187,8 +198,8 @@ def create_app(
     load_game_data(BUILT_IN_IDS["games"])  # validates the built-in game's pack at startup
 
     def pack_from_level(data: GameData, level_id: str) -> PackProtocol:
-        """The game data's pack, starting at this level: its levels from there on (or, if the engine's checks
-        refuse that, all of them from there round to the start). 400 if the pack has no such level or neither passes."""
+        """The game data's pack, starting at this level: the first order of its levels (`start_orders`) that the
+        engine's checks accept. 400 if the pack has no such level or no order passes."""
         ids = [lv["id"] for lv in pack_levels(data.pack)]
         if level_id not in ids:
             raise HTTPException(400, {"message": f"this game's pack has no level {level_id!r}", "issues": ids})
@@ -205,7 +216,7 @@ def create_app(
             extract = json.loads((source / names["extract"]).read_text(encoding="utf-8"))
             levels = data.pack.data["levels"]
             problems: list[str] = []
-            for order in (levels[k:], levels[k:] + levels[:k]):
+            for order in start_orders(levels, k):
                 candidate = {**data.pack.data, "levels": order}
                 problems = library.check_pack(candidate, concepts, extract)
                 if not problems:
