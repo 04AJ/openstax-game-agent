@@ -37,7 +37,7 @@ def client(tmp_path_factory):
 
 
 def test_a_game_lists_its_packs_levels(client):
-    view = client.post("/api/games", json={"game_data_id": "heart-courier"}).json()
+    view = client.post("/api/games", json={"game_data_id": "heart-courier", "preview": True}).json()
     assert [lv["id"] for lv in view["pack_levels"]] == LEVELS and view["pack_levels"][0]["title"] == PACK["levels"][0]["title"]
     assert view["start_level"] is None
 

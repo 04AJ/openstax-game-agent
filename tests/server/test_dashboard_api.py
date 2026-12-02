@@ -51,7 +51,7 @@ def test_previews_are_hidden_unless_asked_for(tmp_path):
     library.pair("draft-founders", "Draft Founders", *((parts[k].id, parts[k].version) for k in ("engine", "pack", "settings")), "draft")
     app = create_app(db_path=tmp_path / "x.sqlite", library_root=tmp_path / "library", llm_opponent=None, pipeline_llm=None, web_dist=tmp_path / "no-dist")
     client = TestClient(app)
-    game_id = client.post("/api/games", json={"game_data_id": "draft-founders", "seed": 2}).json()["id"]
+    game_id = client.post("/api/games", json={"game_data_id": "draft-founders", "seed": 2, "preview": True}).json()["id"]
     client.post(f"/api/games/{game_id}/actions", json=breed(app, game_id, True))
 
     hidden = client.get("/api/instructor/dashboard/chapters").json()

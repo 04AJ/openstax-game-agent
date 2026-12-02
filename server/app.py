@@ -57,8 +57,9 @@ class NewGame(BaseModel):
     seed: int | None = None
     opponent: Mode = "scripted"
     game_data_id: str  # which game to play; there is no default game
-    game_data_version: int | None = None  # None means the latest version
+    game_data_version: int | None = None  # None: the latest approved version (in a preview, the latest version)
     start_level: str | None = None  # the instructor preview's level jump: start at this level of the pack's `levels`
+    preview: bool = False  # an instructor's preview, which may play a draft; a student's game plays approved versions only
 
 
 def pack_levels(pack: PackProtocol) -> list[dict[str, str]]:
@@ -300,13 +301,32 @@ def create_app(
         return {"ok": True}
 
     @app.get("/api/opponents")
-    def opponents(game_data_id: str, game_data_version: int | None = None) -> list[dict[str, Any]]:
-        """The rivals a game offers (each engine decides whether it has an AI rival)."""
-        return modes(load_game_data(game_data_id, game_data_version))
+    def opponents(game_data_id: str, game_data_version: int | None = None, preview: bool = False) -> list[dict[str, Any]]:
+        """The rivals a game offers (each engine decides whether it has an AI rival), for the version a new game would play."""
+        return modes(load_game_data(game_data_id, playable_version(game_data_id, game_data_version, preview)))
+
+    def playable_version(game_id: str, version: int | None, preview: bool) -> int | None:
+        """The version a new game plays: the one asked for, else the latest (a preview) or the latest approved
+        (a student's game; 404 if there is none). A student's game never plays a draft (403)."""
+        if preview:
+            return version
+        try:
+            versions = library.versions("games", game_id)
+        except LibraryError as err:
+            raise HTTPException(404, str(err)) from None
+        if version is None:
+            approved = [v.version for v in versions if v.status == "approved"]
+            if not approved and versions:
+                raise HTTPException(404, f"game data {game_id!r} has no approved version yet")
+            return approved[-1] if approved else None
+        if any(v.version == version and v.status != "approved" for v in versions):
+            raise HTTPException(403, f"game data {game_id!r} version {version} is a draft: only an instructor's preview can play it")
+        return version
 
     @app.post("/api/games")
     def new_game(body: NewGame) -> dict[str, Any]:
-        data = load_game_data(body.game_data_id, body.game_data_version)
+        preview_game = body.preview or body.start_level is not None  # a level jump is a preview's
+        data = load_game_data(body.game_data_id, playable_version(body.game_data_id, body.game_data_version, preview_game))
         opponent = opponent_for(body.opponent, data)
         pack = pack_from_level(data, body.start_level) if body.start_level else data.pack
         # A draft is an instructor's preview, which may compute with generated adapters no one has

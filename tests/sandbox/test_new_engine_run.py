@@ -67,7 +67,7 @@ def test_new_engine_from_request_to_play(server):
     assert game_data["parts"]["engine"]["id"] == "cross-duel" and game_data["parts"]["pack"]["id"] == "cross-duel-12-2"
 
     # Play it through the server: the game runs in the sandbox.
-    game = client.post("/api/games", json={"game_data_id": "cross-duel-12-2", "seed": 3}).json()
+    game = client.post("/api/games", json={"game_data_id": "cross-duel-12-2", "seed": 3, "preview": True}).json()
     assert game["engine_info"]["id"] == "cross-duel" and game["opponent"]["mode"] == "scripted"
     assert game["section"]["number"] == "12.2" and game["student_moves"]
     assert [s["title"] for s in game["how_to_play"][:2]] == ["Your goal", "Controls"]
@@ -131,7 +131,7 @@ def test_settings_are_checked_by_the_generated_engine(server):
     refused = client.post("/api/library/games", json=body)
     assert refused.status_code == 400 and any("unknown rule 'habitats'" in i for i in refused.json()["detail"]["issues"])
     assert client.post("/api/library/games", json={**body, "game_id": "duel-short", "settings": {"id": "short"}}).status_code == 200
-    game = client.post("/api/games", json={"game_data_id": "duel-short"}).json()
+    game = client.post("/api/games", json={"game_data_id": "duel-short", "preview": True}).json()
     assert game["rounds"] == 2
     # The instructions show this game's own rules, and the reasoning step its settings ask for.
     assert "2 rounds" in game["how_to_play"][0]["body"] and not any("{" in s["body"] for s in game["how_to_play"])

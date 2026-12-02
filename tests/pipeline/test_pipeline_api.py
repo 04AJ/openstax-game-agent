@@ -159,7 +159,7 @@ def test_run_executes_in_the_background_and_saves_drafts(tmp_path):
     assert run["status"] == "succeeded" and run["report"]["outputs"]["game"] == {"id": "demo", "version": 1}
     drafts = client.get("/api/library/games", params={"status": "draft"}).json()
     assert [g["id"] for g in drafts] == ["demo"]
-    game = client.post("/api/games", json={"game_data_id": "demo", "seed": 1}).json()  # the draft is playable as a preview
+    game = client.post("/api/games", json={"game_data_id": "demo", "seed": 1, "preview": True}).json()  # the draft is playable as a preview
     assert game["game_data"]["status"] == "draft" and game["section"]["number"] == "12.2"
     assert [r["id"] for r in client.get("/api/instructor/runs", params={"kind": "generate"}).json()] == [run["id"]]
 
