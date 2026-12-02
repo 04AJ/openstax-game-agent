@@ -1,0 +1,320 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hex Settlers pack",
+  "description": "An island of regions, one gene and one inheritance pattern each, and the levels that open them. The common envelope (schema_version, game, pack_id, title, section, concepts, source, license) is checked separately.",
+  "type": "object",
+  "required": [
+    "species",
+    "genes",
+    "regions",
+    "levels"
+  ],
+  "properties": {
+    "species": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "description"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        }
+      }
+    },
+    "genes": {
+      "description": "Gene id -> gene, in core.genetics format.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "name",
+          "pattern",
+          "alleles",
+          "x_linked",
+          "phenotypes",
+          "lethal"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "pattern": {
+            "type": "string"
+          },
+          "alleles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "x_linked": {
+            "type": "boolean"
+          },
+          "phenotypes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "lethal": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "regions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "gene",
+          "cols",
+          "looks",
+          "cells"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "gene": {
+            "type": "string"
+          },
+          "cols": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 6
+          },
+          "trait_part": {
+            "enum": [
+              "body",
+              "ears",
+              "tail",
+              "legs",
+              "eye"
+            ]
+          },
+          "looks": {
+            "description": "Phenotype -> how a glimmerback with it is drawn.",
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "color": {
+                  "enum": [
+                    "sand",
+                    "brown",
+                    "cream",
+                    "gray",
+                    "black",
+                    "white",
+                    "rust",
+                    "gold"
+                  ]
+                },
+                "marks": {
+                  "enum": [
+                    "sand",
+                    "brown",
+                    "cream",
+                    "gray",
+                    "black",
+                    "white",
+                    "rust",
+                    "gold"
+                  ]
+                },
+                "pattern": {
+                  "enum": [
+                    "plain",
+                    "stripes",
+                    "spots",
+                    "patches"
+                  ]
+                },
+                "body": {
+                  "enum": [
+                    "round",
+                    "long",
+                    "stocky"
+                  ]
+                },
+                "legs": {
+                  "enum": [
+                    "short",
+                    "long"
+                  ]
+                },
+                "tail": {
+                  "enum": [
+                    "none",
+                    "short",
+                    "long",
+                    "curly"
+                  ]
+                },
+                "ears": {
+                  "enum": [
+                    "round",
+                    "pointed",
+                    "floppy",
+                    "none"
+                  ]
+                },
+                "badge": {
+                  "type": "string",
+                  "maxLength": 8,
+                  "description": "A short word shown beside the animal (a trait that doesn't show yet)."
+                }
+              }
+            }
+          },
+          "cells": {
+            "description": "The region's hexes, row by row (cols per row, odd rows shifted right).",
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 24,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "kind"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                },
+                "kind": {
+                  "enum": [
+                    "colony",
+                    "rival",
+                    "hex"
+                  ]
+                },
+                "genotype": {
+                  "type": "string",
+                  "description": "A colony's genotype (colony and rival)."
+                },
+                "hidden": {
+                  "type": "boolean",
+                  "description": "The student doesn't know this colony's genotype until a test cross."
+                },
+                "from_level": {
+                  "type": "string",
+                  "description": "The level at which this colony joins the student."
+                },
+                "phenotype": {
+                  "type": "string",
+                  "description": "The one phenotype an open hex accepts."
+                },
+                "sex": {
+                  "enum": [
+                    "female",
+                    "male"
+                  ],
+                  "description": "An open hex for one sex only (a gene on the X)."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "levels": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "concept",
+          "region",
+          "kind",
+          "streak",
+          "cer",
+          "passages",
+          "task"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "concept": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "breed",
+              "test"
+            ]
+          },
+          "streak": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 6,
+            "description": "Correct commits in a row on fresh crosses that open the next level."
+          },
+          "needs": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "mixed_chance",
+                "het_by_het",
+                "unlike_homozygotes",
+                "four_genotypes",
+                "two_phenotypes",
+                "reciprocal"
+              ]
+            }
+          },
+          "cer": {
+            "enum": [
+              "none",
+              "end",
+              "each"
+            ]
+          },
+          "passages": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "task": {
+            "type": "string",
+            "maxLength": 160
+          }
+        }
+      }
+    }
+  }
+}

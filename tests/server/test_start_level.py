@@ -1,6 +1,8 @@
 """The instructor preview's level jump (server/app.py): POST /api/games with `start_level` plays the
-game data's pack starting at that level, for a pack with `levels` (Heart Courier's §40.3 pack)."""
+game data's pack starting at that level, for a pack with `levels` (Heart Courier's §40.3 pack, and
+Hex Settlers' §12.2 pack, whose levels share regions)."""
 
+import copy
 import json
 from pathlib import Path
 
@@ -8,10 +10,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 from games.builtins import DEFAULT_GAME_ID, open_library
-from server.app import create_app
+from server.app import create_app, start_orders
 
 REPO = Path(__file__).resolve().parents[2]
 ENGINE = REPO / "games/generated/heart_courier"
+HEX = REPO / "games/generated/hex_settlers"
 
 
 def load(path):
@@ -34,7 +37,7 @@ def client(tmp_path_factory):
 
 
 def test_a_game_lists_its_packs_levels(client):
-    view = client.post("/api/games", json={"game_data_id": "heart-courier"}).json()
+    view = client.post("/api/games", json={"game_data_id": "heart-courier", "preview": True}).json()
     assert [lv["id"] for lv in view["pack_levels"]] == LEVELS and view["pack_levels"][0]["title"] == PACK["levels"][0]["title"]
     assert view["start_level"] is None
 
@@ -64,3 +67,37 @@ def test_an_unknown_level_or_a_pack_without_levels_is_refused(client):
     founders = client.post("/api/games", json={"game_data_id": DEFAULT_GAME_ID})
     assert founders.json()["pack_levels"] == []
     assert client.post("/api/games", json={"game_data_id": DEFAULT_GAME_ID, "start_level": "tier-1"}).status_code == 400
+
+
+def test_start_orders_try_the_level_then_the_earlier_ones_it_follows():
+    assert start_orders(list("abcd"), 2) == [list("cd"), list("cdab"), list("cbda"), list("cabd")]
+    assert start_orders(list("ab"), 1) == [list("b"), list("ba"), list("ba")]
+
+
+def install(library, engine_dir, manifest, pack_id, pack, concepts, extract, title):
+    files = {p.relative_to(engine_dir).as_posix(): p.read_bytes() for p in engine_dir.rglob("*") if p.is_file() and p.name != "manifest.json" and "__pycache__" not in p.parts}
+    engine = library.put_engine(manifest, "draft", files=files)
+    entry = library.put_pack(pack_id, pack, concepts, extract)
+    library.pair(pack_id, title, (engine.id, engine.version), (entry.id, entry.version), ("default", None))
+
+
+@pytest.fixture(scope="module")
+def hex_client(tmp_path_factory):
+    """Hex Settlers, with a copy of the codominance level right after it (as the pack editor's Duplicate makes)."""
+    tmp = tmp_path_factory.mktemp("start-level-hex")
+    library = open_library(tmp / "library", tmp / "db.sqlite")
+    pack = load("games/generated/hex_settlers/example-pack.json")
+    i = next(n for n, lv in enumerate(pack["levels"]) if lv["id"] == "both-alleles-show")
+    pack["levels"].insert(i + 1, {**copy.deepcopy(pack["levels"][i]), "id": "both-alleles-show-copy"})
+    concepts = load("packs/concepts/bio2e-12-2-hex-settlers.concepts.json")
+    install(library, HEX, load("games/generated/hex_settlers/manifest.json"), "hex-settlers", pack, concepts, load("content/extracted/bio2e-12-2.json"), "Hex Settlers")
+    return TestClient(create_app(db_path=tmp / "db.sqlite", llm_opponent=None, web_dist=tmp / "x", pipeline_llm=None))
+
+
+@pytest.mark.parametrize(("level", "then"), [("carrier-crosses", "hidden-alleles"), ("both-alleles-show-copy", "both-alleles-show")])
+def test_a_level_that_shares_a_region_with_earlier_ones_can_start(hex_client, level, then):
+    response = hex_client.post("/api/games", json={"game_data_id": "hex-settlers", "start_level": level})
+    assert response.status_code == 200, response.text
+    view = response.json()
+    assert view["start_level"] == level
+    assert [lv["id"] for lv in view["state"]["levels"]][:2] == [level, then]

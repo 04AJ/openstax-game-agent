@@ -19,43 +19,9 @@ Alexander Lyon, Ramadharsh Vanchinathan, Alan Johnson, and Xinghe Chen.
 
 A game is made in one of two ways. Both use the same agents and the same checks, and end the same way: drafts in the library that a person previews and approves on the instructor pages. Each agent's instructions live in its skill folder (`skills/<agent>/prompt.md`), and both ways read them from there.
 
-### On the server, with an API key
-
-An instructor fills in the **Generate** page. The server calls Claude through the API for each document and checks it, sending any problems back for up to two retries.
-
-```mermaid
-flowchart TB
-  I(["Instructor: Generate page"]) --> RANK{{"Rank engines: free pre-score"}}
-  RANK -. "Claude judges the fit" .-> FIT["Engine fit judge"]
-  RANK -. "nothing fits" .-> RES["Game researcher, with web search"] -. "a brief the instructor approves" .-> REQ
-  RANK --> REQ[/"Run request: section, concepts, engine, title"/]
-  REQ --> EX["Extract the section"] --> CM["Concept mapper"] --> V1{{"validate_concepts"}}
-  V1 -- "problems, up to 2 retries" --> CM
-  V1 -. "a calculation no calculator offers" .-> AW["Adapter writer"] --> VA{{"Adapter gate: every textbook check"}}
-  VA -- "problems" --> AW
-  VA -. "passes: unapproved until a person approves it" .-> ADP[("packs/adapters")]
-  V1 -- "a new kind of game" --> GD["Game designer: concept-game-mapper"] --> VD{{"validate_design"}}
-  VD -- "problems" --> GD
-  GD -. "no pool card fits" .-> SC["Game idea scout, with web search"] -. "cards" .-> GD
-  VD -- "the design's levels become the brief" --> EG["Engine generator"] --> V2{{"Sandbox gates and screen build"}}
-  V2 -- "problems" --> EG
-  V1 -- "an existing engine" --> PB["Pack builder"] --> V3{{"validate_pack or the engine's gates"}}
-  V3 -- "problems" --> PB
-  V2 -- "passes" --> SAVE[("Library drafts and a run")]
-  V3 -- "passes" --> SAVE
-  SAVE --> OK(["Instructor: preview, then Approve all"]) --> S(["Students play"])
-
-  classDef agent fill:#ece3ff,stroke:#6b4fbb,color:#24164d
-  classDef check fill:#dcf3e5,stroke:#2f8a57,color:#123d25
-  class FIT,RES,CM,AW,GD,SC,EG,PB agent
-  class RANK,V1,VA,VD,V2,V3 check
-```
-
-Purple boxes are Claude API calls; green hexagons are deterministic checks. [Agents and data flow](docs/agents.md) describes each one.
-
 ### In Claude Code, with skills (no API key)
 
-The same stages run as a flow of skills. `/game-research` drives the choice of a kind of game, and `/game-pipeline` drives the run. Each document is written by its agent skill in a fresh subagent, and `run-pipeline` runs the server's own checks on it, then saves the run where the instructor pages see it.
+The stages run as a flow of skills. `/game-research` drives the choice of a kind of game, and `/game-pipeline` drives the run. Each document is written by its agent skill in a fresh subagent, and `run-pipeline` runs the server's own checks on it, then saves the run where the instructor pages see it.
 
 ```mermaid
 flowchart TB
@@ -85,6 +51,38 @@ flowchart TB
 
 Each purple box is an agent skill, run in its own subagent; the two outlines are the orchestrator skills that drive them. `/game-pipeline` stops for you after the concept map, any adapters, the design, and a new engine's screen. See [Running the agents in Claude Code](docs/agents.md#running-the-agents-in-claude-code).
 
+### On the server, with an API key
+
+The same stages, run by the server. An instructor fills in the **Generate** page, and the server calls Claude through the API for each document and checks it, sending any problems back for up to two retries, then saves the run where the instructor pages see it.
+
+```mermaid
+flowchart TB
+  YOU(["Instructor: Generate page"])
+  subgraph GR["Ranking: which game?"]
+    direction LR
+    FIT["Engine fit judge"] -. "nothing fits" .-> RES["Game researcher"]
+  end
+  subgraph GP["Server run: build it"]
+    CM["Concept mapper"]
+    AW["Adapter writer"]
+    GD["Game designer<br/>+ game idea scout"]
+    EG["Engine generator"]
+    PB["Pack builder"]
+  end
+  YOU --> GR --> CM
+  CM -. "a calculation no calculator offers" .-> AW
+  CM -- "a new kind of game" --> GD --> EG
+  CM -- "an existing engine" --> PB
+  EG --> SAVE[("Library drafts")]
+  PB --> SAVE
+  SAVE --> OK(["Instructor approves"]) --> S(["Students play"])
+
+  classDef agent fill:#ece3ff,stroke:#6b4fbb,color:#24164d
+  class FIT,RES,CM,AW,GD,EG,PB agent
+```
+
+Each purple box is a Claude API call, and each document passes the same deterministic checks as in Claude Code (for example `validate_concepts`, the adapter gate, the sandbox gates, and `validate_pack`) before the next step. [Agents and data flow](docs/agents.md) describes each one.
+
 ## Running the game
 
 ### Requirements
@@ -112,6 +110,8 @@ cd ..
 ```
 
 Then open http://127.0.0.1:8000 to play, or http://127.0.0.1:8000/instructor for the instructor pages. Every move is recorded in `data/game-agent.sqlite`.
+
+A fresh clone starts with four approved games: Founders (§12.2), and the generated games shipped in `games/shipped/`: Heart Courier (§40.3), Helixle (§14.3) and Hex Settlers: Island Crosses (§12.2). To ship a game you approved, run `.venv/Scripts/python -m games.ship <game id>` and commit `games/shipped/`.
 
 To enable Claude (the AI rival and generating games on the server), set `ANTHROPIC_API_KEY` or run `ant auth login` before starting the server. Without it, everything else works with the scripted rival.
 

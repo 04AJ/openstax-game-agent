@@ -1,0 +1,234 @@
+{
+  "schema_version": "0.1",
+  "game": "helixle",
+  "pack_id": "helixle/helixle",
+  "title": "Helixle",
+  "section": "14.3",
+  "concepts": "concepts.json",
+  "source": {
+    "extract": "extract.json",
+    "commit": "5ae2f953cfe924469a6618578a00b3160439fc43"
+  },
+  "license": {
+    "name": "CC BY-NC-SA 4.0",
+    "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "attribution": "Derived from Biology 2e by Mary Ann Clark, Matthew Douglas, and Jung Choi, OpenStax. Access for free at https://openstax.org/books/biology-2e. Licensed under CC BY-NC-SA 4.0; this pack is non-commercial and shared under the same license."
+  },
+  "alphabet": [
+    "A",
+    "T",
+    "G",
+    "C"
+  ],
+  "isotopes": {
+    "grown_in": "15N",
+    "moved_to": "14N"
+  },
+  "levels": [
+    {
+      "id": "pair-the-bases",
+      "name": "Pair the bases",
+      "kind": "strand",
+      "concept": "complementary-strands",
+      "goal": "Type a guess, then build its complementary strand underneath, base for base. The colors appear on that row once it is right.",
+      "passages": [
+        "fs-id2265995"
+      ],
+      "facts": [
+        "predict-from-complement"
+      ],
+      "lengths": [
+        8
+      ],
+      "directions": [
+        "5'-3'"
+      ],
+      "ends": "given",
+      "retry": "fix",
+      "fold": false,
+      "mastery": {
+        "type": "rows",
+        "rows": 4,
+        "strands": 2,
+        "all_bases": true
+      }
+    },
+    {
+      "id": "label-the-ends",
+      "name": "Label the ends",
+      "kind": "strand",
+      "concept": "complementary-strands",
+      "goal": "Build the row and set its 5′ and 3′ end labels yourself. Strands now alternate between being written 5′→3′ and 3′→5′.",
+      "passages": [
+        "fs-id2265995",
+        "fs-id2300016"
+      ],
+      "facts": [
+        "predict-from-complement"
+      ],
+      "lengths": [
+        8,
+        10
+      ],
+      "directions": [
+        "5'-3'",
+        "3'-5'"
+      ],
+      "ends": "blank",
+      "retry": "show",
+      "fold": false,
+      "mastery": {
+        "type": "directions",
+        "strands": 2
+      }
+    },
+    {
+      "id": "read-it-back",
+      "name": "Read it back",
+      "kind": "strand",
+      "concept": "complementary-strands",
+      "goal": "Guess rows fold away after feedback. Plan each guess from the labelled complementary rows alone, translating them back to the hidden strand.",
+      "passages": [
+        "fs-id2265995",
+        "fs-id2854117"
+      ],
+      "facts": [
+        "predict-from-complement"
+      ],
+      "lengths": [
+        10,
+        12
+      ],
+      "directions": [
+        "5'-3'"
+      ],
+      "ends": "blank",
+      "retry": "fix",
+      "fold": true,
+      "mastery": {
+        "type": "translation",
+        "strands": 2
+      }
+    },
+    {
+      "id": "hybrid-after-n",
+      "name": "Heavy to light",
+      "kind": "replication",
+      "concept": "meselson-stahl",
+      "goal": "DNA grown in 15N moves to 14N. Sort the strands into daughter helices if it helps, then commit the fraction of the DNA that is hybrid.",
+      "passages": [
+        "fs-id2589720",
+        "fig-ch14_03_02"
+      ],
+      "facts": [
+        "semiconservative-old-new"
+      ],
+      "ask": "hybrid_fraction",
+      "cases": [
+        {
+          "model": "semi-conservative",
+          "rounds": 1,
+          "facts": [
+            "semiconservative-old-new",
+            "one-generation-single-band"
+          ]
+        },
+        {
+          "model": "semi-conservative",
+          "rounds": 2,
+          "facts": [
+            "semiconservative-old-new",
+            "two-generations-band-positions"
+          ]
+        },
+        {
+          "model": "semi-conservative",
+          "rounds": 3,
+          "facts": [
+            "semiconservative-old-new",
+            "later-rounds-light"
+          ]
+        },
+        {
+          "model": "semi-conservative",
+          "rounds": 4,
+          "facts": [
+            "semiconservative-old-new",
+            "later-rounds-light"
+          ]
+        }
+      ],
+      "mastery": {
+        "type": "streak",
+        "count": 2,
+        "min_rounds": 3
+      }
+    },
+    {
+      "id": "rule-out-models",
+      "name": "Which model fits the tube?",
+      "kind": "replication",
+      "concept": "meselson-stahl",
+      "goal": "Place the bands on the tube for the named model and set the percent of the DNA in each, then compare with what the textbook reports.",
+      "passages": [
+        "fs-id2589720",
+        "fig-ch14_03_02"
+      ],
+      "facts": [
+        "two-generations-band-positions"
+      ],
+      "ask": "band_percent",
+      "cases": [
+        {
+          "model": "conservative",
+          "rounds": 1,
+          "facts": [
+            "conservative-definition",
+            "one-generation-single-band"
+          ]
+        },
+        {
+          "model": "conservative",
+          "rounds": 2,
+          "facts": [
+            "conservative-definition",
+            "two-generations-band-positions",
+            "only-semiconservative"
+          ]
+        },
+        {
+          "model": "semi-conservative",
+          "rounds": 1,
+          "facts": [
+            "semiconservative-old-new",
+            "one-generation-two-models"
+          ]
+        },
+        {
+          "model": "semi-conservative",
+          "rounds": 2,
+          "facts": [
+            "semiconservative-old-new",
+            "two-generations-band-positions"
+          ]
+        },
+        {
+          "model": "dispersive",
+          "rounds": 1,
+          "facts": [
+            "dispersive-definition",
+            "one-generation-two-models"
+          ]
+        }
+      ],
+      "mastery": {
+        "type": "streak",
+        "count": 2,
+        "include": {
+          "model": "conservative",
+          "rounds": 2
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,1034 @@
+{
+  "title": "Hex Settlers: Island Crosses",
+  "species": {
+    "name": "glimmerback",
+    "description": "Small fictional island grazers with coat color, pattern and ear traits."
+  },
+  "genes": {
+    "coat-shade": {
+      "name": "coat shade",
+      "pattern": "complete_dominance",
+      "alleles": [
+        "D",
+        "d"
+      ],
+      "x_linked": false,
+      "phenotypes": {
+        "D/D": "dark coat",
+        "D/d": "dark coat",
+        "d/d": "pale coat"
+      },
+      "lethal": []
+    },
+    "coat-blend": {
+      "name": "coat tone",
+      "pattern": "incomplete_dominance",
+      "alleles": [
+        "CR",
+        "CW"
+      ],
+      "x_linked": false,
+      "phenotypes": {
+        "CR/CR": "rust coat",
+        "CR/CW": "gold coat",
+        "CW/CW": "cream coat"
+      },
+      "lethal": []
+    },
+    "coat-speckle": {
+      "name": "coat speckles",
+      "pattern": "codominance",
+      "alleles": [
+        "FB",
+        "FW"
+      ],
+      "x_linked": false,
+      "phenotypes": {
+        "FB/FB": "black coat",
+        "FB/FW": "black-and-white speckled coat",
+        "FW/FW": "white coat"
+      },
+      "lethal": []
+    },
+    "coat-color": {
+      "name": "coat color",
+      "pattern": "multiple_alleles",
+      "alleles": [
+        "C+",
+        "cch",
+        "ch",
+        "c"
+      ],
+      "x_linked": false,
+      "phenotypes": {
+        "C+/C+": "brown coat",
+        "C+/cch": "brown coat",
+        "C+/ch": "brown coat",
+        "C+/c": "brown coat",
+        "cch/cch": "silver coat",
+        "cch/ch": "light silver coat",
+        "cch/c": "light silver coat",
+        "ch/ch": "masked coat",
+        "ch/c": "masked coat",
+        "c/c": "albino coat"
+      },
+      "lethal": []
+    },
+    "back-stripes": {
+      "name": "back stripes",
+      "pattern": "x_linked",
+      "alleles": [
+        "S",
+        "s"
+      ],
+      "x_linked": true,
+      "phenotypes": {
+        "S/S": "striped coat",
+        "S/s": "striped coat",
+        "s/s": "plain coat",
+        "S/Y": "striped coat",
+        "s/Y": "plain coat"
+      },
+      "lethal": []
+    },
+    "tail-curl": {
+      "name": "tail shape",
+      "pattern": "recessive_lethal",
+      "alleles": [
+        "K",
+        "k"
+      ],
+      "x_linked": false,
+      "phenotypes": {
+        "K/K": "never born",
+        "K/k": "curly tail",
+        "k/k": "straight tail"
+      },
+      "lethal": [
+        "K/K"
+      ]
+    },
+    "late-fade": {
+      "name": "late fading",
+      "pattern": "dominant_lethal",
+      "alleles": [
+        "H",
+        "h"
+      ],
+      "x_linked": false,
+      "phenotypes": {
+        "H/H": "affected later in life",
+        "H/h": "affected later in life",
+        "h/h": "healthy for life"
+      },
+      "lethal": []
+    }
+  },
+  "regions": [
+    {
+      "id": "ember-hills",
+      "name": "Ember Hills",
+      "gene": "coat-shade",
+      "cols": 5,
+      "trait_part": "body",
+      "looks": {
+        "dark coat": {
+          "color": "brown"
+        },
+        "pale coat": {
+          "color": "cream"
+        }
+      },
+      "cells": [
+        {
+          "id": "eh-h1",
+          "kind": "hex",
+          "phenotype": "dark coat"
+        },
+        {
+          "id": "eh-c1",
+          "kind": "colony",
+          "genotype": "D/D",
+          "from_level": "hidden-alleles"
+        },
+        {
+          "id": "eh-h2",
+          "kind": "hex",
+          "phenotype": "pale coat"
+        },
+        {
+          "id": "eh-c2",
+          "kind": "colony",
+          "genotype": "d/d",
+          "from_level": "hidden-alleles"
+        },
+        {
+          "id": "eh-h3",
+          "kind": "hex",
+          "phenotype": "dark coat"
+        },
+        {
+          "id": "eh-h4",
+          "kind": "hex",
+          "phenotype": "pale coat"
+        },
+        {
+          "id": "eh-h5",
+          "kind": "hex",
+          "phenotype": "dark coat"
+        },
+        {
+          "id": "eh-r1",
+          "kind": "rival",
+          "genotype": "D/D"
+        },
+        {
+          "id": "eh-h6",
+          "kind": "hex",
+          "phenotype": "pale coat"
+        },
+        {
+          "id": "eh-h7",
+          "kind": "hex",
+          "phenotype": "dark coat"
+        },
+        {
+          "id": "eh-c3",
+          "kind": "colony",
+          "genotype": "D/d",
+          "from_level": "carrier-crosses"
+        },
+        {
+          "id": "eh-h8",
+          "kind": "hex",
+          "phenotype": "pale coat"
+        },
+        {
+          "id": "eh-h9",
+          "kind": "hex",
+          "phenotype": "dark coat"
+        },
+        {
+          "id": "eh-h10",
+          "kind": "hex",
+          "phenotype": "pale coat"
+        },
+        {
+          "id": "eh-c4",
+          "kind": "colony",
+          "genotype": "D/d",
+          "from_level": "carrier-crosses"
+        },
+        {
+          "id": "eh-c5",
+          "kind": "colony",
+          "genotype": "D/D",
+          "hidden": true,
+          "from_level": "test-the-unknown"
+        },
+        {
+          "id": "eh-h11",
+          "kind": "hex",
+          "phenotype": "dark coat"
+        },
+        {
+          "id": "eh-c6",
+          "kind": "colony",
+          "genotype": "D/d",
+          "hidden": true,
+          "from_level": "test-the-unknown"
+        },
+        {
+          "id": "eh-c7",
+          "kind": "colony",
+          "genotype": "D/d",
+          "hidden": true,
+          "from_level": "test-the-unknown"
+        },
+        {
+          "id": "eh-c8",
+          "kind": "colony",
+          "genotype": "D/D",
+          "hidden": true,
+          "from_level": "test-the-unknown"
+        }
+      ]
+    },
+    {
+      "id": "rose-dunes",
+      "name": "Rose Dunes",
+      "gene": "coat-blend",
+      "cols": 5,
+      "trait_part": "body",
+      "looks": {
+        "rust coat": {
+          "color": "rust"
+        },
+        "gold coat": {
+          "color": "gold"
+        },
+        "cream coat": {
+          "color": "cream"
+        }
+      },
+      "cells": [
+        {
+          "id": "rd-h1",
+          "kind": "hex",
+          "phenotype": "rust coat"
+        },
+        {
+          "id": "rd-c1",
+          "kind": "colony",
+          "genotype": "CR/CR"
+        },
+        {
+          "id": "rd-h2",
+          "kind": "hex",
+          "phenotype": "gold coat"
+        },
+        {
+          "id": "rd-c2",
+          "kind": "colony",
+          "genotype": "CW/CW"
+        },
+        {
+          "id": "rd-h3",
+          "kind": "hex",
+          "phenotype": "cream coat"
+        },
+        {
+          "id": "rd-h4",
+          "kind": "hex",
+          "phenotype": "gold coat"
+        },
+        {
+          "id": "rd-h5",
+          "kind": "hex",
+          "phenotype": "cream coat"
+        },
+        {
+          "id": "rd-r1",
+          "kind": "rival",
+          "genotype": "CR/CW"
+        },
+        {
+          "id": "rd-h6",
+          "kind": "hex",
+          "phenotype": "rust coat"
+        },
+        {
+          "id": "rd-h7",
+          "kind": "hex",
+          "phenotype": "gold coat"
+        },
+        {
+          "id": "rd-c3",
+          "kind": "colony",
+          "genotype": "CR/CW"
+        },
+        {
+          "id": "rd-h8",
+          "kind": "hex",
+          "phenotype": "rust coat"
+        },
+        {
+          "id": "rd-h9",
+          "kind": "hex",
+          "phenotype": "gold coat"
+        },
+        {
+          "id": "rd-h10",
+          "kind": "hex",
+          "phenotype": "cream coat"
+        },
+        {
+          "id": "rd-c4",
+          "kind": "colony",
+          "genotype": "CR/CW"
+        }
+      ]
+    },
+    {
+      "id": "speckle-coast",
+      "name": "Speckle Coast",
+      "gene": "coat-speckle",
+      "cols": 5,
+      "trait_part": "body",
+      "looks": {
+        "black coat": {
+          "color": "black"
+        },
+        "black-and-white speckled coat": {
+          "color": "white",
+          "pattern": "spots",
+          "marks": "black"
+        },
+        "white coat": {
+          "color": "white"
+        }
+      },
+      "cells": [
+        {
+          "id": "sc-h1",
+          "kind": "hex",
+          "phenotype": "white coat"
+        },
+        {
+          "id": "sc-c1",
+          "kind": "colony",
+          "genotype": "FB/FB"
+        },
+        {
+          "id": "sc-h2",
+          "kind": "hex",
+          "phenotype": "black-and-white speckled coat"
+        },
+        {
+          "id": "sc-c2",
+          "kind": "colony",
+          "genotype": "FW/FW"
+        },
+        {
+          "id": "sc-h3",
+          "kind": "hex",
+          "phenotype": "black coat"
+        },
+        {
+          "id": "sc-h4",
+          "kind": "hex",
+          "phenotype": "black-and-white speckled coat"
+        },
+        {
+          "id": "sc-h5",
+          "kind": "hex",
+          "phenotype": "black coat"
+        },
+        {
+          "id": "sc-r1",
+          "kind": "rival",
+          "genotype": "FB/FW"
+        },
+        {
+          "id": "sc-h6",
+          "kind": "hex",
+          "phenotype": "white coat"
+        },
+        {
+          "id": "sc-h7",
+          "kind": "hex",
+          "phenotype": "black-and-white speckled coat"
+        },
+        {
+          "id": "sc-c3",
+          "kind": "colony",
+          "genotype": "FB/FW"
+        },
+        {
+          "id": "sc-h8",
+          "kind": "hex",
+          "phenotype": "white coat"
+        },
+        {
+          "id": "sc-h9",
+          "kind": "hex",
+          "phenotype": "black-and-white speckled coat"
+        },
+        {
+          "id": "sc-h10",
+          "kind": "hex",
+          "phenotype": "black coat"
+        },
+        {
+          "id": "sc-c4",
+          "kind": "colony",
+          "genotype": "FB/FW"
+        }
+      ]
+    },
+    {
+      "id": "silver-vale",
+      "name": "Silver Vale",
+      "gene": "coat-color",
+      "cols": 5,
+      "trait_part": "body",
+      "looks": {
+        "brown coat": {
+          "color": "brown"
+        },
+        "silver coat": {
+          "color": "gray"
+        },
+        "light silver coat": {
+          "color": "gray",
+          "pattern": "spots",
+          "marks": "white"
+        },
+        "masked coat": {
+          "color": "cream",
+          "pattern": "patches",
+          "marks": "black"
+        },
+        "albino coat": {
+          "color": "white"
+        }
+      },
+      "cells": [
+        {
+          "id": "sv-h1",
+          "kind": "hex",
+          "phenotype": "brown coat"
+        },
+        {
+          "id": "sv-c1",
+          "kind": "colony",
+          "genotype": "C+/ch"
+        },
+        {
+          "id": "sv-h2",
+          "kind": "hex",
+          "phenotype": "albino coat"
+        },
+        {
+          "id": "sv-c2",
+          "kind": "colony",
+          "genotype": "cch/c"
+        },
+        {
+          "id": "sv-h3",
+          "kind": "hex",
+          "phenotype": "masked coat"
+        },
+        {
+          "id": "sv-h4",
+          "kind": "hex",
+          "phenotype": "light silver coat"
+        },
+        {
+          "id": "sv-h5",
+          "kind": "hex",
+          "phenotype": "silver coat"
+        },
+        {
+          "id": "sv-r1",
+          "kind": "rival",
+          "genotype": "C+/C+"
+        },
+        {
+          "id": "sv-h6",
+          "kind": "hex",
+          "phenotype": "masked coat"
+        },
+        {
+          "id": "sv-h7",
+          "kind": "hex",
+          "phenotype": "albino coat"
+        },
+        {
+          "id": "sv-c3",
+          "kind": "colony",
+          "genotype": "ch/c"
+        },
+        {
+          "id": "sv-h8",
+          "kind": "hex",
+          "phenotype": "light silver coat"
+        },
+        {
+          "id": "sv-c4",
+          "kind": "colony",
+          "genotype": "c/c"
+        },
+        {
+          "id": "sv-h9",
+          "kind": "hex",
+          "phenotype": "brown coat"
+        },
+        {
+          "id": "sv-c5",
+          "kind": "colony",
+          "genotype": "cch/ch"
+        }
+      ]
+    },
+    {
+      "id": "stripe-fen",
+      "name": "Stripe Fen",
+      "gene": "back-stripes",
+      "cols": 5,
+      "trait_part": "body",
+      "looks": {
+        "striped coat": {
+          "color": "sand",
+          "pattern": "stripes"
+        },
+        "plain coat": {
+          "color": "sand"
+        }
+      },
+      "cells": [
+        {
+          "id": "sf-h1",
+          "kind": "hex",
+          "phenotype": "plain coat",
+          "sex": "male"
+        },
+        {
+          "id": "sf-c1",
+          "kind": "colony",
+          "genotype": "S/s"
+        },
+        {
+          "id": "sf-h2",
+          "kind": "hex",
+          "phenotype": "striped coat",
+          "sex": "female"
+        },
+        {
+          "id": "sf-c2",
+          "kind": "colony",
+          "genotype": "S/Y"
+        },
+        {
+          "id": "sf-h3",
+          "kind": "hex",
+          "phenotype": "plain coat"
+        },
+        {
+          "id": "sf-h4",
+          "kind": "hex",
+          "phenotype": "striped coat",
+          "sex": "male"
+        },
+        {
+          "id": "sf-h5",
+          "kind": "hex",
+          "phenotype": "plain coat",
+          "sex": "female"
+        },
+        {
+          "id": "sf-r1",
+          "kind": "rival",
+          "genotype": "S/Y"
+        },
+        {
+          "id": "sf-h6",
+          "kind": "hex",
+          "phenotype": "plain coat",
+          "sex": "male"
+        },
+        {
+          "id": "sf-h7",
+          "kind": "hex",
+          "phenotype": "striped coat"
+        },
+        {
+          "id": "sf-c3",
+          "kind": "colony",
+          "genotype": "s/s"
+        },
+        {
+          "id": "sf-h8",
+          "kind": "hex",
+          "phenotype": "striped coat",
+          "sex": "female"
+        },
+        {
+          "id": "sf-c4",
+          "kind": "colony",
+          "genotype": "s/Y"
+        },
+        {
+          "id": "sf-h9",
+          "kind": "hex",
+          "phenotype": "plain coat",
+          "sex": "male"
+        },
+        {
+          "id": "sf-c5",
+          "kind": "colony",
+          "genotype": "S/S"
+        }
+      ]
+    },
+    {
+      "id": "curl-marsh",
+      "name": "Curl Marsh",
+      "gene": "tail-curl",
+      "cols": 5,
+      "trait_part": "tail",
+      "looks": {
+        "curly tail": {
+          "color": "sand",
+          "tail": "curly"
+        },
+        "straight tail": {
+          "color": "sand",
+          "tail": "long"
+        }
+      },
+      "cells": [
+        {
+          "id": "cm-h1",
+          "kind": "hex",
+          "phenotype": "curly tail"
+        },
+        {
+          "id": "cm-c1",
+          "kind": "colony",
+          "genotype": "K/k"
+        },
+        {
+          "id": "cm-h2",
+          "kind": "hex",
+          "phenotype": "straight tail"
+        },
+        {
+          "id": "cm-c2",
+          "kind": "colony",
+          "genotype": "K/k"
+        },
+        {
+          "id": "cm-h3",
+          "kind": "hex",
+          "phenotype": "curly tail"
+        },
+        {
+          "id": "cm-h4",
+          "kind": "hex",
+          "phenotype": "straight tail"
+        },
+        {
+          "id": "cm-h5",
+          "kind": "hex",
+          "phenotype": "curly tail"
+        },
+        {
+          "id": "cm-r1",
+          "kind": "rival",
+          "genotype": "k/k"
+        },
+        {
+          "id": "cm-h6",
+          "kind": "hex",
+          "phenotype": "straight tail"
+        },
+        {
+          "id": "cm-h7",
+          "kind": "hex",
+          "phenotype": "curly tail"
+        },
+        {
+          "id": "cm-c3",
+          "kind": "colony",
+          "genotype": "k/k"
+        },
+        {
+          "id": "cm-h8",
+          "kind": "hex",
+          "phenotype": "straight tail"
+        },
+        {
+          "id": "cm-h9",
+          "kind": "hex",
+          "phenotype": "curly tail"
+        },
+        {
+          "id": "cm-h10",
+          "kind": "hex",
+          "phenotype": "straight tail"
+        },
+        {
+          "id": "cm-c4",
+          "kind": "colony",
+          "genotype": "K/k"
+        }
+      ]
+    },
+    {
+      "id": "old-grove",
+      "name": "Old Grove",
+      "gene": "late-fade",
+      "cols": 5,
+      "trait_part": "body",
+      "looks": {
+        "affected later in life": {
+          "color": "brown",
+          "badge": "later"
+        },
+        "healthy for life": {
+          "color": "brown"
+        }
+      },
+      "cells": [
+        {
+          "id": "og-h1",
+          "kind": "hex",
+          "phenotype": "healthy for life"
+        },
+        {
+          "id": "og-c1",
+          "kind": "colony",
+          "genotype": "H/h"
+        },
+        {
+          "id": "og-h2",
+          "kind": "hex",
+          "phenotype": "affected later in life"
+        },
+        {
+          "id": "og-c2",
+          "kind": "colony",
+          "genotype": "h/h"
+        },
+        {
+          "id": "og-h3",
+          "kind": "hex",
+          "phenotype": "healthy for life"
+        },
+        {
+          "id": "og-h4",
+          "kind": "hex",
+          "phenotype": "affected later in life"
+        },
+        {
+          "id": "og-h5",
+          "kind": "hex",
+          "phenotype": "healthy for life"
+        },
+        {
+          "id": "og-r1",
+          "kind": "rival",
+          "genotype": "h/h"
+        },
+        {
+          "id": "og-h6",
+          "kind": "hex",
+          "phenotype": "affected later in life"
+        },
+        {
+          "id": "og-h7",
+          "kind": "hex",
+          "phenotype": "healthy for life"
+        },
+        {
+          "id": "og-c3",
+          "kind": "colony",
+          "genotype": "h/h"
+        },
+        {
+          "id": "og-h8",
+          "kind": "hex",
+          "phenotype": "affected later in life"
+        },
+        {
+          "id": "og-h9",
+          "kind": "hex",
+          "phenotype": "healthy for life"
+        },
+        {
+          "id": "og-h10",
+          "kind": "hex",
+          "phenotype": "affected later in life"
+        },
+        {
+          "id": "og-c4",
+          "kind": "colony",
+          "genotype": "H/h"
+        }
+      ]
+    }
+  ],
+  "levels": [
+    {
+      "id": "hidden-alleles",
+      "name": "What the coat hides",
+      "concept": "genotype-phenotype",
+      "region": "ember-hills",
+      "kind": "breed",
+      "streak": 2,
+      "needs": [
+        "unlike_homozygotes"
+      ],
+      "cer": "none",
+      "passages": [
+        "fs-id1432196",
+        "fs-id2121321"
+      ],
+      "task": "Breed your true-breeding colonies, fill in the square, and give the chance an offspring fits the hex."
+    },
+    {
+      "id": "carrier-crosses",
+      "name": "Crossing carriers",
+      "concept": "monohybrid-cross",
+      "region": "ember-hills",
+      "kind": "breed",
+      "streak": 3,
+      "needs": [
+        "het_by_het",
+        "mixed_chance"
+      ],
+      "cer": "end",
+      "passages": [
+        "fs-id1780695",
+        "fs-id1552731"
+      ],
+      "task": "Pick two of your colonies and an open hex next to one, fill in the square, and give the chance an offspring fits the hex."
+    },
+    {
+      "id": "test-the-unknown",
+      "name": "Test-cross the unknown",
+      "concept": "test-cross",
+      "region": "ember-hills",
+      "kind": "test",
+      "streak": 2,
+      "needs": [],
+      "cer": "end",
+      "passages": [
+        "fs-id1404094",
+        "fs-id1375603"
+      ],
+      "task": "Pick a '?' colony, choose its partner from the pen, and give the chance of each possible litter before it is born."
+    },
+    {
+      "id": "in-between-coats",
+      "name": "In-between coats",
+      "concept": "incomplete-dominance",
+      "region": "rose-dunes",
+      "kind": "breed",
+      "streak": 3,
+      "needs": [
+        "het_by_het",
+        "mixed_chance"
+      ],
+      "cer": "end",
+      "passages": [
+        "fs-id1871522",
+        "fs-id1634454"
+      ],
+      "task": "Pick two of your colonies and an open hex next to one, fill in the square, and give the chance an offspring fits the hex."
+    },
+    {
+      "id": "both-alleles-show",
+      "name": "Both alleles show",
+      "concept": "codominance",
+      "region": "speckle-coast",
+      "kind": "breed",
+      "streak": 3,
+      "needs": [
+        "het_by_het",
+        "mixed_chance"
+      ],
+      "cer": "end",
+      "passages": [
+        "fs-id1684660",
+        "fs-id846953"
+      ],
+      "task": "Pick two of your colonies and an open hex next to one, fill in the square, and give the chance an offspring fits the hex."
+    },
+    {
+      "id": "both-alleles-show-harder",
+      "name": "Both alleles show: harder",
+      "concept": "codominance",
+      "region": "speckle-coast",
+      "kind": "breed",
+      "streak": 5,
+      "needs": [
+        "het_by_het",
+        "mixed_chance"
+      ],
+      "cer": "each",
+      "passages": [
+        "fs-id1684660",
+        "fs-id846953"
+      ],
+      "task": "Pick two of your colonies and an open hex next to one, fill in the square, and give the chance an offspring fits the hex."
+    },
+    {
+      "id": "many-coat-alleles",
+      "name": "More than two alleles",
+      "concept": "multiple-alleles",
+      "region": "silver-vale",
+      "kind": "breed",
+      "streak": 3,
+      "needs": [
+        "four_genotypes",
+        "mixed_chance"
+      ],
+      "cer": "each",
+      "passages": [
+        "fs-id1788534",
+        "fs-id1708092"
+      ],
+      "task": "Breed two colonies, fill in the square using the order of alleles on the legend, and give the chance for the hex."
+    },
+    {
+      "id": "sons-and-daughters",
+      "name": "Sons and daughters differ",
+      "concept": "x-linked",
+      "region": "stripe-fen",
+      "kind": "breed",
+      "streak": 3,
+      "needs": [
+        "reciprocal",
+        "mixed_chance"
+      ],
+      "cer": "each",
+      "passages": [
+        "fs-id2026183",
+        "fs-id1281610"
+      ],
+      "task": "Breed a female with a male, fill in the square, and give the chance for the hex (among sons or daughters when it says so)."
+    },
+    {
+      "id": "missing-offspring",
+      "name": "Offspring never born",
+      "concept": "recessive-lethal",
+      "region": "curl-marsh",
+      "kind": "breed",
+      "streak": 3,
+      "needs": [
+        "het_by_het",
+        "mixed_chance"
+      ],
+      "cer": "each",
+      "passages": [
+        "fs-id1381737",
+        "fs-id1446426"
+      ],
+      "task": "Fill in the square, mark any box that is never born, and give the chance a surviving offspring fits the hex."
+    },
+    {
+      "id": "late-acting-allele",
+      "name": "A late-acting allele",
+      "concept": "dominant-lethal",
+      "region": "old-grove",
+      "kind": "breed",
+      "streak": 3,
+      "needs": [
+        "two_phenotypes",
+        "mixed_chance"
+      ],
+      "cer": "each",
+      "passages": [
+        "fs-id1442169",
+        "fs-id1386248"
+      ],
+      "task": "Pick two of your colonies and an open hex next to one, fill in the square, and give the chance an offspring fits the hex."
+    }
+  ],
+  "schema_version": "0.1",
+  "game": "hex-settlers",
+  "pack_id": "hex-settlers/hex-settlers-island-crosses",
+  "section": "12.2",
+  "concepts": "concepts.json",
+  "source": {
+    "extract": "extract.json",
+    "commit": "89c14e6d065606fdbe1e696ce2e8d9612a080147"
+  },
+  "license": {
+    "name": "CC BY-NC-SA 4.0",
+    "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "attribution": "Derived from Biology 2e by Mary Ann Clark, Matthew Douglas, and Jung Choi, OpenStax. Access for free at https://openstax.org/books/biology-2e. Licensed under CC BY-NC-SA 4.0; this pack is non-commercial and shared under the same license."
+  }
+}

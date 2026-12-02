@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import HomeButton from "../components/HomeButton";
-import { ApiError, api } from "../api";
+import { ApiError, api, type GameRef } from "../api";
 import Citations from "../components/Citations";
 import { Walkthrough } from "../components/HowToPlay";
 import { SourceBadge } from "../components/OpponentFeed";
@@ -37,7 +37,7 @@ function store(key: string, value: string) {
  * Either way, this page shows the rival's explanations with their textbook citations, in a side
  * panel that starts collapsed (so the game fills the page) and counts the new ones on its button.
  */
-export default function EngineGame({ gameDataId, preview = false }: { gameDataId: string; preview?: boolean }) {
+export default function EngineGame({ gameDataId, game, preview = false }: { gameDataId: string; game: GameRef; preview?: boolean }) {
   const [view, setView] = useState<EngineGameView | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -77,9 +77,11 @@ export default function EngineGame({ gameDataId, preview = false }: { gameDataId
   useEffect(() => {
     setView(null);
     const saved = stored(gameKey(gameDataId));
-    const fresh = () => api.newEngineGame(gameDataId);
-    run(() => (saved ? api.getEngineGame(saved).then((g) => (g.game_data?.id === gameDataId ? g : fresh()), fresh) : fresh()));
-  }, [gameDataId, run]);
+    const fresh = () => api.newEngineGame(gameDataId, undefined, undefined, game);
+    // Resume a saved game only if it plays the version this page plays (not an older version, or a draft on a student's page).
+    const same = (g: EngineGameView) => g.game_data?.id === gameDataId && g.game_data?.version === game.version;
+    run(() => (saved ? api.getEngineGame(saved).then((g) => (same(g) ? g : fresh()), fresh) : fresh()));
+  }, [gameDataId, game, run]);
 
   const tips = useTips({ scope: view?.engine_info.id ?? gameDataId, tips: view?.tips, events: view?.events, gameId: view?.id, paused: help, preview });
   const onMove = tips.onMove;
@@ -193,7 +195,7 @@ export default function EngineGame({ gameDataId, preview = false }: { gameDataId
                 <select
                   value={view.start_level ?? view.pack_levels![0].id}
                   disabled={busy}
-                  onChange={(e) => run(() => api.newEngineGame(gameDataId, undefined, e.target.value))}
+                  onChange={(e) => run(() => api.newEngineGame(gameDataId, undefined, e.target.value, game))}
                 >
                   {view.pack_levels!.map((level, i) => (
                     <option key={level.id} value={level.id}>
@@ -209,7 +211,7 @@ export default function EngineGame({ gameDataId, preview = false }: { gameDataId
               </button>
             )}
             <HomeButton />
-            <button className="ghost small" disabled={busy} onClick={() => run(() => api.newEngineGame(gameDataId))}>
+            <button className="ghost small" disabled={busy} onClick={() => run(() => api.newEngineGame(gameDataId, undefined, undefined, game))}>
               ↻ New game
             </button>
           </div>

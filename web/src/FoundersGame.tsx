@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { api } from "./api";
+import { api, type GameRef } from "./api";
 import Actions, { TradeOffer } from "./components/Actions";
 import Board from "./components/Board";
 import BreedLab from "./components/BreedLab";
@@ -24,10 +24,10 @@ function preferredOpponent(): OpponentMode {
 }
 
 /** Start a game against the preferred rival, or the scripted one if the AI rival is unavailable. */
-function startGame(gameDataId: string, mode: OpponentMode): Promise<GameView> {
+function startGame(gameDataId: string, mode: OpponentMode, game: GameRef): Promise<GameView> {
   return api
-    .newGame(gameDataId, mode)
-    .catch((e) => (mode === "scripted" ? Promise.reject(e) : api.newGame(gameDataId, "scripted")));
+    .newGame(gameDataId, mode, undefined, game)
+    .catch((e) => (mode === "scripted" ? Promise.reject(e) : api.newGame(gameDataId, "scripted", undefined, game)));
 }
 
 function stored(key: string): string | null {
@@ -47,7 +47,7 @@ function store(key: string, value: string) {
 }
 
 /** One Founders game, started from a library game data entry. */
-export default function FoundersGame({ gameDataId }: { gameDataId: string }) {
+export default function FoundersGame({ gameDataId, game }: { gameDataId: string; game: GameRef }) {
   const [view, setView] = useState<GameView | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [hex, setHex] = useState<string | null>(null);
@@ -78,13 +78,14 @@ export default function FoundersGame({ gameDataId }: { gameDataId: string }) {
   useEffect(() => {
     setView(null);
     const saved = stored(gameKey(gameDataId));
-    const fresh = () => startGame(gameDataId, preferredOpponent());
+    const fresh = () => startGame(gameDataId, preferredOpponent(), game);
+    // Resume a saved game only if it plays the version this page plays (not an older version, or a draft on a student's page).
     run(() =>
       saved
-        ? api.getGame(saved).then((g) => (g.game_data.id === gameDataId ? g : fresh()), fresh)
+        ? api.getGame(saved).then((g) => (g.game_data.id === gameDataId && g.game_data.version === game.version ? g : fresh()), fresh)
         : fresh(),
     );
-  }, [run, gameDataId]);
+  }, [run, gameDataId, game]);
 
   const parents = useMemo(() => view?.colonies.filter((c) => selected.includes(c.id)) ?? [], [view, selected]);
   const breedable = parents.length === 2 && parents[0].gene === parents[1].gene;
@@ -163,7 +164,7 @@ export default function FoundersGame({ gameDataId }: { gameDataId: string }) {
         view={view}
         busy={busy}
         onHelp={() => setHelp(true)}
-        onNewGame={() => run(() => startGame(gameDataId, view.opponent.mode))}
+        onNewGame={() => run(() => startGame(gameDataId, view.opponent.mode, game))}
         onOpponent={chooseOpponent}
       />
 

@@ -1,0 +1,255 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Helixle pack",
+  "description": "Levels for Helixle. Strand levels name the complementary_strand adapter's concept and how strands are drawn; replication levels list replication_bands inputs (model, rounds). No complement, color, fraction or band is written here: the engine computes every one. The common envelope is checked separately.",
+  "type": "object",
+  "required": [
+    "alphabet",
+    "isotopes",
+    "levels"
+  ],
+  "properties": {
+    "alphabet": {
+      "description": "The bases hidden strands and guesses are drawn from (inputs to the complementary_strand adapter).",
+      "type": "array",
+      "minItems": 2,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z]$"
+      }
+    },
+    "isotopes": {
+      "description": "The replication_bands adapter's grown_in and moved_to inputs.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "grown_in",
+        "moved_to"
+      ],
+      "properties": {
+        "grown_in": {
+          "type": "string",
+          "pattern": "^[0-9]+[A-Z][a-z]?$"
+        },
+        "moved_to": {
+          "type": "string",
+          "pattern": "^[0-9]+[A-Z][a-z]?$"
+        }
+      }
+    },
+    "levels": {
+      "description": "The progression, in order. A level unlocks the next when its mastery evidence is shown on fresh cases.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "concept",
+          "goal",
+          "passages",
+          "mastery"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "strand",
+              "replication"
+            ]
+          },
+          "concept": {
+            "type": "string"
+          },
+          "goal": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The level's task, shown to the student."
+          },
+          "passages": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "facts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Textbook facts the level's explanations quote."
+          },
+          "lengths": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "integer"
+            }
+          },
+          "directions": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "enum": [
+                "5'-3'",
+                "3'-5'"
+              ]
+            }
+          },
+          "ends": {
+            "enum": [
+              "given",
+              "blank"
+            ],
+            "description": "Whether the complementary row's end labels are shown (a scaffold) or set by the student."
+          },
+          "retry": {
+            "enum": [
+              "fix",
+              "show"
+            ],
+            "description": "After a wrong row: the student fixes it, or the calculator's row is shown."
+          },
+          "fold": {
+            "type": "boolean",
+            "description": "Guess rows fold away after feedback, and later guesses are checked against the translated feedback."
+          },
+          "ask": {
+            "enum": [
+              "hybrid_fraction",
+              "band_percent"
+            ]
+          },
+          "cases": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "model",
+                "rounds"
+              ],
+              "properties": {
+                "model": {
+                  "enum": [
+                    "semi-conservative",
+                    "conservative",
+                    "dispersive"
+                  ]
+                },
+                "rounds": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 8
+                },
+                "facts": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "mastery": {
+            "type": "object",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "enum": [
+                  "rows",
+                  "directions",
+                  "translation",
+                  "streak"
+                ]
+              },
+              "rows": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "strands": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "all_bases": {
+                "type": "boolean"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "min_rounds": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "include": {
+                "type": "object",
+                "required": [
+                  "model",
+                  "rounds"
+                ],
+                "properties": {
+                  "model": {
+                    "type": "string"
+                  },
+                  "rounds": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "strand"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "lengths",
+                "directions",
+                "ends",
+                "retry",
+                "fold"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "replication"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "ask",
+                "cases"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  }
+}

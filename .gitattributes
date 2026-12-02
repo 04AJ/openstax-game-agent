@@ -1,0 +1,2 @@
+# Shipped games are compared byte for byte when seeded (games/builtins.py): keep them exactly as written.
+games/shipped/** -text

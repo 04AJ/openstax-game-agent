@@ -103,7 +103,7 @@ def test_default_game_reports_its_game_data(client):
 def test_game_uses_its_game_data_settings(client):
     client.post("/api/library/settings", json=settings(rules={"rounds": 2}, cer={"mode": "mandatory"}))
     pair(client)
-    game = client.post("/api/games", json={"seed": 1, "game_data_id": "short-game"}).json()  # drafts are playable (preview)
+    game = client.post("/api/games", json={"seed": 1, "game_data_id": "short-game", "preview": True}).json()  # drafts are playable in a preview
     assert game["rounds"] == 2 and game["cer"]["mode"] == "mandatory" and game["game_data"]["id"] == "short-game"
     game = client.post(f"/api/games/{game['id']}/actions", json={"type": "pass"}).json()
     game = client.post(f"/api/games/{game['id']}/actions", json={"type": "pass"}).json()
@@ -115,8 +115,27 @@ def test_game_data_version_is_pinned(client):
     pair(client)
     client.post("/api/library/settings", json=settings(rules={"rounds": 9}))
     pair(client)  # version 2 pins settings v2
-    assert client.post("/api/games", json={"game_data_id": "short-game", "game_data_version": 1}).json()["rounds"] == 3
-    assert client.post("/api/games", json={"game_data_id": "short-game"}).json()["rounds"] == 9
+    assert client.post("/api/games", json={"game_data_id": "short-game", "game_data_version": 1, "preview": True}).json()["rounds"] == 3
+    assert client.post("/api/games", json={"game_data_id": "short-game", "preview": True}).json()["rounds"] == 9
+
+
+def test_a_students_game_plays_the_latest_approved_version_and_a_preview_the_latest(client):
+    client.post("/api/library/settings", json=settings(rules={"rounds": 3}))
+    pair(client)
+    new = {"game_data_id": "short-game", "seed": 1}
+    assert client.post("/api/games", json=new).status_code == 404  # only a draft so far: nothing for students
+    client.post("/api/library/settings/short/v/1/approve")
+    client.post("/api/library/games/short-game/v/1/approve")
+    client.post("/api/library/settings", json=settings(rules={"rounds": 9}))
+    pair(client)  # version 2, a draft
+
+    student = client.post("/api/games", json=new).json()
+    assert student["game_data"]["version"] == 1 and student["rounds"] == 3
+    assert client.get("/api/opponents", params={"game_data_id": "short-game"}).status_code == 200
+    preview = client.post("/api/games", json={**new, "preview": True}).json()
+    assert preview["game_data"] == {"id": "short-game", "version": 2, "title": "Short game", "status": "draft"} and preview["rounds"] == 9
+    assert client.post("/api/games", json={**new, "game_data_version": 2}).status_code == 403  # a draft, asked for by number
+    assert client.post("/api/games", json={**new, "game_data_version": 2, "preview": True}).status_code == 200
 
 
 def test_unknown_game_data_is_404(client):

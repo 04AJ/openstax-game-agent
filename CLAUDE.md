@@ -62,7 +62,8 @@ openstax-game-agent/
 ├── games/
 │   ├── founders/                                   # the built-in engine and its rivals
 │   ├── examples/cycle_sprint/, punnett_duel/       # hand-written reference engines
-│   └── registry.py, scripted.py, builtins.py
+│   ├── shipped/<game id>/                          # approved generated games every clone starts with (python -m games.ship)
+│   └── registry.py, scripted.py, builtins.py, ship.py
 ├── server/                                         # FastAPI: games, library, instructor, dashboard APIs
 ├── web/                                            # React client; web/engine-host/ hosts engine screens
 ├── skills/                                         # agent and orchestrator skills, each with its instructions
@@ -106,6 +107,7 @@ How every explanation (scripted, templated, or from the LLM opponent) stays tied
 
 - **Built:**
   - Founders on §12.2, with a scripted rival and the AI rival (both grounded).
+  - Shipped games: the approved generated games in `games/shipped/` (Heart Courier, Helixle, Hex Settlers) are seeded approved into every library, so a fresh clone can play them; `python -m games.ship` refreshes them. Students play only approved versions; drafts play only in the instructor preview.
   - Versioned libraries of engines, packs, settings presets, and game data. Versions never change; students see only approved game data.
   - Settings presets: rule overrides, claim-evidence-reasoning (off, optional, or mandatory; a length check), and concept focus.
   - The pipeline from section to concept map to pack to game data, for any section, on the server (API key) or in Claude Code (`/game-pipeline` and `/game-research` run the agent skills in subagents; `run-pipeline`, in `server/pipeline_cli.py`, runs the checks and saves the run).

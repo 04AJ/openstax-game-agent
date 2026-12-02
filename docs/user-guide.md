@@ -95,7 +95,7 @@ Everything starts as a **draft**. Students see a game only once it and all three
 
 Nothing in the library is ever overwritten. Changing something creates a new version, and a game always plays the exact versions it was created with. So publishing a new settings version never changes a game students are already playing.
 
-The server always has a built-in, approved Founders game for §12.2 (Characteristics and Traits): the `founders` engine, the `founders-bio2e-12-2` pack, the `default` settings, and the `founders-bio2e-12-2` game data.
+The server always has a built-in, approved Founders game for §12.2 (Characteristics and Traits): the `founders` engine, the `founders-bio2e-12-2` pack, the `default` settings, and the `founders-bio2e-12-2` game data. It also starts with the approved generated games kept in the repository (`games/shipped/`): Heart Courier (§40.3), Helixle (§14.3) and Hex Settlers: Island Crosses (§12.2). Your own versions of them are never replaced. To share a game you made and approved with everyone who clones the repository, run `.venv/Scripts/python -m games.ship <game id>` and commit `games/shipped/`.
 
 ### Library
 
@@ -193,7 +193,7 @@ Every library version has a run, so every one has a page. The **Runs** tab lists
 | **Paired** | the Pair page | the engine, pack, and settings it pins, **Preview the game**, and **Approve all** |
 | **Settings** | the Settings page | the preset's rules and reasoning mode, and **Approve it** |
 | **Imported** | anything saved another way (a script, for example), or before runs were kept | what was saved, **Preview the game** for a game, and **Approve all** |
-| **Built in** | the server, from the repository | Founders' engine, pack, settings, and game, already approved |
+| **Built in** | the server, from the repository | Founders' engine, pack, settings, and game, and the shipped games' engines, packs, and games, already approved |
 
 Only generated runs need Claude; the others finish the moment their parts are saved, and every run page opens without credentials. A part that came from another run (for example the default settings in a paired game) says so, with a link to that run.
 
@@ -221,7 +221,7 @@ Before approving, open the **Engine** and **Pack** rows to see what you're appro
   - **Editing:** click a node to open its fields beside the tree: choices for anything with a fixed set of values (how a question asks, a level's concept or route, which field of the fact is the answer), a list of the concept map's facts for a question's fact and its wrong choices, numbers, switches, and text. You never type an answer: answers are facts you pick. For a question, the textbook's words for its fact are shown underneath, with the answer highlighted. **+ field…** adds a field the engine allows that the node doesn't have; **✕** beside a field removes it. At the top, **↑ ↓** reorder the node, **⧉** duplicates it (with a new id), and **✕** deletes it; **+ Add question** (or level, leg, ...) adds a copy of the last one to edit.
   - **The JSON tab** shows the pack's JSON as you edit, and you can edit it there too (the tree follows once it parses).
   - **Checks as you go:** half a second after each edit, the engine's own pack checks run on it. The bar says **✓ Passes the pack checks** or how many problems there are; problems are listed above the tree (**Show** opens the tree to the node and selects it), and a red **!** marks the node and every node above it. **Undo** steps back one edit; **Discard changes** goes back to the saved version.
-  - **Saving:** **Save as v2 (draft)** (the next version number) is enabled once there are changes and no problems. It keeps the version you opened as it was and saves a new draft version of the pack, with the same concept map, extract, section, and license (only the content and title change). If the run page has a game that plays the pack, a new draft version of the game is saved too, playing the edited pack with the same engine and settings. You land on the new **Edited** run, where you can **Preview the game** and **Approve all**.
+  - **Saving:** **Save as v2 (draft)** (the next version number) is enabled once there are changes and no problems. It keeps the version you opened as it was and saves a new draft version of the pack, with the same concept map, extract, section, and license (only the content and title change). If the run page has a game that plays the pack, a new draft version of the game is saved too, playing the edited pack with the same engine and settings. You land on the new **Edited** run, where you can **Preview the game** and **Approve all**. Until you approve it, students keep playing the approved version.
 
 When the run **fails**, the error at the top says what went wrong, and the failed stage lists every problem from Claude's last attempt (earlier attempts are under **Earlier attempts**). Common causes are a section with too few concepts a game can use, or content that kept failing the textbook checks.
 
@@ -314,6 +314,12 @@ From top to bottom:
    - the topic's **learning objectives**, and **The textbook says**, which opens the textbook passage the topic comes from.
 
 A note at the bottom says how many answers could be matched to a topic, and how many preview games are hidden.
+
+**Why these views.** Each comes from the learning analytics literature on teacher dashboards:
+
+- **Mastery per topic:** Aleven, Xhakaj, Holstein & McLaren (2016), [Developing a Teacher Dashboard For Use with Intelligent Tutoring Systems](https://ceur-ws.org/Vol-1738/IWTA_2016_paper4.pdf). Their Luna dashboard opens with "How many students have mastered the skills?"
+- **Most common wrong answers:** Gurung, Baral, Vanacore, McReynolds, Kreisberg, Botelho, Shaw & Heffernan (2023), [Identification, Exploration, and Remediation: Can Teachers Predict Common Wrong Answers?](https://par.nsf.gov/servlets/purl/10443561), LAK23, pp. 399–410.
+- **Learning curve per topic:** Martin, Mitrovic, Koedinger & Mathan (2011), [Evaluating and improving adaptive educational systems with learning curves](https://ir.canterbury.ac.nz/server/api/core/bitstreams/e95039d3-ab5f-4ceb-979b-5e3306736f18/content), *User Modeling and User-Adapted Interaction* 21(3), 249–283.
 
 **Showing it before students have played.** Fill a separate database with a simulated class, then start the demo server, which plays from your library but logs to that database:
 

@@ -16,6 +16,14 @@ EXAMPLE = ROOT / "skills/adapter-writer/examples"
 
 
 @pytest.fixture(autouse=True)
+def _no_shipped_games(tmp_path_factory, monkeypatch):
+    """Libraries in tests start with Founders only: shipped games (games/shipped/) are seeded from an
+    empty folder, so tests stay fast and see only what they put in. tests/library/test_shipped.py
+    seeds the real ones."""
+    monkeypatch.setenv("GAME_AGENT_SHIPPED", str(tmp_path_factory.mktemp("no-shipped-games")))
+
+
+@pytest.fixture(autouse=True)
 def _own_adapters_dir(tmp_path_factory, monkeypatch):
     folder = tmp_path_factory.mktemp("adapters") / "bio2e"
     folder.mkdir()

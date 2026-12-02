@@ -47,19 +47,33 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
+/** Which version of a game data entry a play page plays, and whether it is an instructor's preview (which may play a draft). */
+export interface GameRef {
+  version: number;
+  preview: boolean;
+}
+
+const gameRef = (game?: GameRef) => (game ? { game_data_version: game.version, preview: game.preview } : {});
+
 export const api = {
-  newGame: (gameDataId: string, opponent: OpponentMode, seed?: number) =>
+  newGame: (gameDataId: string, opponent: OpponentMode, seed?: number, game?: GameRef) =>
     request<GameView>("/api/games", {
       method: "POST",
-      body: JSON.stringify({ game_data_id: gameDataId, opponent, ...(seed !== undefined && { seed }) }),
+      body: JSON.stringify({ game_data_id: gameDataId, opponent, ...(seed !== undefined && { seed }), ...gameRef(game) }),
     }),
   getGame: (id: string) => request<GameView>(`/api/games/${id}`),
   act: (id: string, action: Record<string, unknown>) =>
     request<GameView>(`/api/games/${id}/actions`, { method: "POST", body: JSON.stringify(action) }),
-  newEngineGame: (gameDataId: string, seed?: number, startLevel?: string) =>
+  newEngineGame: (gameDataId: string, seed?: number, startLevel?: string, game?: GameRef) =>
     request<EngineGameView>("/api/games", {
       method: "POST",
-      body: JSON.stringify({ game_data_id: gameDataId, opponent: "scripted", ...(seed !== undefined && { seed }), ...(startLevel && { start_level: startLevel }) }),
+      body: JSON.stringify({
+        game_data_id: gameDataId,
+        opponent: "scripted",
+        ...(seed !== undefined && { seed }),
+        ...(startLevel && { start_level: startLevel }),
+        ...gameRef(game),
+      }),
     }),
   getEngineGame: (id: string) => request<EngineGameView>(`/api/games/${id}`),
   actEngine: (id: string, action: Record<string, unknown>) =>
