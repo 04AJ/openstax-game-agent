@@ -15,7 +15,7 @@ CONCEPTS = {
     "learning_objectives": ["Explain A", "Explain B", "Explain C"],
     "concepts": [
         {"id": "a", "name": "Topic A", "objectives": [0], "passages": ["p1"]},
-        {"id": "b", "name": "Topic B", "objectives": [1]},
+        {"id": "b", "name": "Topic B", "objectives": [1], "adapter": "some_calculator"},  # answers computed, not quoted
         {"id": "c", "name": "Topic C", "objectives": [2]},
     ],
     "facts": [{"id": "f1", "concept": "b"}],
@@ -226,3 +226,22 @@ def test_wrong_answers_show_the_question_asked_and_the_right_answer():
     s = summary(db(("g1", [started(), own, *later])), packs, 12)
     [a] = s["topics"]
     assert a["wrong_answers"] == [{"question": "Cross A x a?", "asked": True, "answer": "1:1", "expected": "3:1", "count": 2, "share": 1.0}]
+
+
+def test_a_calculated_topic_reports_tries_to_its_first_right_answer():
+    s = summary(
+        db(
+            session("g1", [s1(False), s1(False), s1(True)]),  # right on the 3rd try
+            session("g2", [s1(True)]),  # right at once
+            session("g3", [s1(False), s1(False)]),  # never right
+        ),
+        packs,
+        12,
+    )
+    [b] = s["topics"]
+    assert b["calculated"] and b["tries"] == {"median": 2.0, "sessions": 2, "never_right": 1}
+
+
+def test_a_fact_topic_is_not_calculated():
+    [a] = summary(db(session("g1", [h1(True)])), packs, 12)["topics"]
+    assert not a["calculated"] and a["tries"] == {"median": 1, "sessions": 1, "never_right": 0}

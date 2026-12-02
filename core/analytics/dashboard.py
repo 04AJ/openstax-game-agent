@@ -11,7 +11,9 @@ student started) stands in for a student. `chapters()` lists the chapters that h
     mastery-learning systems use. The games keep asking after a student gets a topic right, so a
     session's latest answers, not its best streak, say where it ended up;
   - the most common wrong answers, each with the question students saw and the right answer
-    (core/analytics/asked.py records them when the engine doesn't);
+    (core/analytics/asked.py records them when the engine doesn't); for a calculated topic (one a
+    calculator answers), the page shows tries to the first right answer instead: the median number
+    of answers sessions took to get it right once, and how many never did;
   - a learning curve: the share right on the 1st, 2nd, 3rd... answer on the topic within a session
     (rising means students learn with practice; flat and low means practice isn't helping). The
     literature plots the error rate, which falls; this is the same curve upside down, to match Accuracy;
@@ -28,6 +30,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections import Counter, defaultdict
+from statistics import median
 from typing import Any, Callable, Iterable
 
 from core.topic_colors import topic_colors
@@ -125,6 +128,7 @@ def _topics(log: Log, attempts: list[Attempt]) -> list[dict[str, Any]]:
                 **mastery,
                 "status": _status(mastery),
                 "curve": _curve(group),
+                "tries": _tries(group),
                 "wrong_answers": _wrong_answers(log, group),
             }
         )
@@ -139,6 +143,22 @@ def _mastery(group: list[Attempt]) -> dict[str, Any]:
         by_game[a.game].append(a)
     mastered = sum(all(a.correct for a in sorted(answers, key=lambda a: a.position)[-MASTERY_LAST:]) for answers in by_game.values())
     return {"sessions": len(by_game), "mastered": mastered, "mastery": _rate(mastered, len(by_game))}
+
+
+def _tries(group: list[Attempt]) -> dict[str, Any]:
+    """How many answers sessions took to get the topic right the first time: the median over the
+    sessions that did, and how many never did. Shown instead of the wrong answers for calculated
+    topics, whose wrong answers (ratios, chances) differ with every problem and rarely repeat."""
+    by_game: dict[str, list[Attempt]] = defaultdict(list)
+    for a in group:
+        by_game[a.game].append(a)
+    firsts = []
+    for answers in by_game.values():
+        ordered = sorted(answers, key=lambda a: a.position)
+        first = next((i + 1 for i, a in enumerate(ordered) if a.correct), None)
+        if first is not None:
+            firsts.append(first)
+    return {"median": median(firsts) if firsts else None, "sessions": len(firsts), "never_right": len(by_game) - len(firsts)}
 
 
 def _status(mastery: dict[str, Any]) -> str:
@@ -191,6 +211,7 @@ def _describe(info: PackInfo, concept_id: str) -> dict[str, Any]:
     color = topic_colors(concepts).get(concept_id, {}).get("color")
     return {
         "name": str(concept.get("name") or concept_id),
+        "calculated": bool(concept.get("adapter")),  # a calculator computes its answers (else they are textbook facts)
         "color": color,
         "objectives": texts,
         "passage": {"id": passage_id, "text": passage.get("text"), "heading_path": passage.get("heading_path", [])} if passage else None,

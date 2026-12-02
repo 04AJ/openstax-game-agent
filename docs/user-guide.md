@@ -292,7 +292,8 @@ From top to bottom:
    - **Not enough data yet:** fewer than 3 sessions answered it.
 
    **Details** opens:
-   - the **most common wrong answers**: the question students saw ("Q:"), what they answered and how often, and the right answer. Answers from before questions were recorded show what the question tests ("Tests:") instead;
+   - for a topic whose answers are calculated (a Punnett cross, a probability), **tries to first right answer**: how many answers sessions usually took to get it right once, and how many never did. Calculated answers differ with every problem, so a list of wrong answers wouldn't repeat;
+   - for other topics, the **most common wrong answers**: the question students saw ("Q:"), what they answered and how often, and the right answer. Answers from before questions were recorded show what the question tests ("Tests:") instead;
    - the **learning curve**, the share right on the 1st, 2nd, 3rd… answer on the topic in a session (rising means practice is helping; flat and low means reteach rather than assign more practice);
    - the topic's **learning objectives**, and **The textbook says**, which opens the textbook passage the topic comes from.
 

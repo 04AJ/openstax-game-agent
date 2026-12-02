@@ -4319,3 +4319,8 @@ button.pe-fact:hover:not(:disabled) {
   color: var(--good);
   font-weight: 700;
 }
+
+.dash-tries-none {
+  font-weight: 700;
+  color: var(--bad);
+}

@@ -233,35 +233,14 @@ function TopicRow({ topic: t }: { topic: DashboardTopic }) {
       <details className="dash-reteach">
         <summary>Details</summary>
         <div className="dash-detail-grid">
-          <div>
-            <h5>Most common wrong answers</h5>
-            {t.wrong_answers.length === 0 ? (
-              <p className="muted small-text">No wrong answers recorded.</p>
-            ) : (
-              <ol className="dash-wrong">
-                {t.wrong_answers.map((w) => (
-                  <li key={`${w.question}|${w.answer}`}>
-                    {w.question && (
-                      <span className="dash-wrong-q">
-                        {w.asked ? "Q: " : "Tests: "}
-                        {w.question}
-                      </span>
-                    )}
-                    <span>
-                      Students answered <span className="dash-wrong-answer">“{w.answer}”</span>{" "}
-                      <span className="muted small-text">
-                        {w.count}× ({percent(w.share)} of wrong answers)
-                      </span>
-                    </span>
-                    {w.expected && <span className="dash-wrong-right">Right answer: {w.expected}</span>}
-                  </li>
-                ))}
-              </ol>
-            )}
-          </div>
+          {t.calculated ? (
+            <Tries tries={t.tries} />
+          ) : (
+            <WrongAnswers wrong={t.wrong_answers} />
+          )}
           <div>
             <h5>Learning curve</h5>
-            <p className="muted small-text">Share right on the 1st, 2nd, 3rd… answer on this topic in a session. Rising means practice is helping.</p>
+            <p className="muted small-text">How often students got it right on each try. A rising line means practice is helping.</p>
             <ShareLine
               label={`Share right by answer number for ${t.name}`}
               unit="Answer"
@@ -293,5 +272,59 @@ function TopicRow({ topic: t }: { topic: DashboardTopic }) {
         )}
       </details>
     </li>
+  );
+}
+
+/** For a topic answered from textbook facts: its most common wrong answers, with their questions. */
+function WrongAnswers({ wrong }: { wrong: DashboardTopic["wrong_answers"] }) {
+  return (
+    <div>
+      <h5>Most common wrong answers</h5>
+      {wrong.length === 0 ? (
+        <p className="muted small-text">No wrong answers recorded.</p>
+      ) : (
+        <ol className="dash-wrong">
+          {wrong.map((w) => (
+            <li key={`${w.question}|${w.answer}`}>
+              {w.question && (
+                <span className="dash-wrong-q">
+                  {w.asked ? "Q: " : "Tests: "}
+                  {w.question}
+                </span>
+              )}
+              <span>
+                <Defined label="Students answered" definition={`${percent(w.share)} of wrong answers`} />{" "}
+                <span className="dash-wrong-answer">“{w.answer}”</span>
+              </span>
+              {w.expected && <span className="dash-wrong-right">Right answer: {w.expected}</span>}
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
+/** For a calculated topic: how many tries sessions took to get it right the first time. */
+function Tries({ tries }: { tries: DashboardTopic["tries"] }) {
+  const count = (n: number) => `${n} session${n === 1 ? "" : "s"}`;
+  return (
+    <div>
+      <h5>
+        <Defined
+          label="Tries to first right answer"
+          definition="How many answers a session took to get this topic right the first time: the median over the sessions that did."
+        />
+      </h5>
+      {tries.median === null ? (
+        <p className="dash-tries-none">No session has got it right yet.</p>
+      ) : (
+        <p>
+          <span className="dash-big">{Number.isInteger(tries.median) ? tries.median : tries.median.toFixed(1)}</span>{" "}
+          <span className="muted small-text">median, over {count(tries.sessions)}</span>
+        </p>
+      )}
+      {tries.never_right > 0 && <p className="muted small-text">{count(tries.never_right)} never got it right.</p>}
+    </div>
   );
 }
