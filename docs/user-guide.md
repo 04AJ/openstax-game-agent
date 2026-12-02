@@ -21,7 +21,7 @@ To use Claude, give the server Anthropic credentials before starting it: set `AN
 - the **AI rival** in games (without credentials, students play the scripted rival);
 - the **pipeline** that builds new games from a textbook section (without credentials, instructors can still manage the library, open and approve runs, edit settings, pair games, and rank engines by score, but can't generate games).
 
-Everything the server stores is in the `data/` folder: the event log, the library of games, and pipeline runs.
+Everything the server stores is in the `data/` folder: the event log (`data/game-agent.sqlite`), the library of games, and pipeline runs. The instructor dashboard reads the event log.
 
 ## For students
 
@@ -33,7 +33,7 @@ Your game is saved in the browser: if you close the tab and come back to the sam
 
 ### Playing Founders
 
-Founders works the same way in every game built on it: breed colonies, predict the offspring with a Punnett square, and settle habitats. A three-card **❓ How to play** walkthrough (the goal and the controls) opens the first time (reopen it from the top bar), tips explain each move the first time you make it, and the [README](../README.md#how-to-play) explains every move. What changes from game to game is the content (the species, its traits, and the habitats) and the settings your instructor chose:
+Founders works the same way in every game built on it: breed colonies, predict the offspring with a Punnett square, and settle habitats. A three-card **❓ How to play** walkthrough (the goal and the controls) opens the first time (reopen it from the top bar), tips explain each move the first time you make it, and [each turn](#each-turn-in-founders) below explains every move. What changes from game to game is the content (the species, its traits, and the habitats) and the settings your instructor chose:
 
 - **Game length and starting supplies** can differ. The top bar shows the current round out of the total.
 - **Explaining your thinking** (claim, evidence, reasoning) can be:
@@ -44,6 +44,22 @@ Founders works the same way in every game built on it: breed colonies, predict t
 
 The rival explains every cross and cites the textbook. Click a citation to read the passage word for word. The header shows the section the game covers.
 
+#### Each turn in Founders
+
+You and an AI opponent settle an island hex by hex. To settle a new hex, you breed two of your colonies, and you have to predict the offspring first. You can play against Claude (the AI rival) or a scripted rival, and switch with the **Rival** toggle in the top bar; if Claude is unavailable or its explanation fails the textbook check, the scripted rival steps in automatically.
+
+1. **Pick two colonies with the same trait** from **Your colonies**. The breeding lab opens. Animals that look the same can have different genotypes.
+2. **Guess each parent's genotype.**
+3. **Fill in the Punnett square:** tap each box and choose what that offspring looks like. The game counts your boxes into your predicted ratio; adjust it with − / + if you think differently. For eye color, which is X-linked, you predict daughters and sons separately.
+4. **Choose where to settle:** click a glowing hex on the map, or pick one in the list. Each habitat accepts only one look.
+5. **Optionally explain your thinking** as a claim, evidence and reasoning, for a bonus.
+6. **Press 🧬 Breed and settle.** If the offspring has the look the habitat needs, it settles the hex and starts producing supplies. If not, it joins your harbor as a new breeding colony.
+7. **Read the opponent's explanation.** Click a passage ID to read the textbook text it cites. A badge shows who wrote it: **✨ Claude · textbook-checked**, **📜 Scripted**, or **↩ Template** (Claude's version failed the check, so the template is shown instead).
+
+Habitats come in three tiers. Settling more hexes unlocks the next tier's habitats and recruits; the top bar shows how many more you need.
+
+Your other actions are a **test cross**, which reveals a hidden genotype; **recruiting** a certified breeder with a known genotype; and **passing**. Every few rounds the opponent offers a trade. Be careful, because the animals it offers may hide recessive alleles. The game lasts 16 rounds. Your score is your supplies plus 2 points for each colony that is producing.
+
 ### Other kinds of games
 
 Your instructor can also create new kinds of games, each with its own rules and screen. They work the same way: the game's screen is in the middle, the top shows the round and the score, and the rival's explanations appear beside the screen with textbook citations you can click. If a game shows a list of moves instead of a screen, click a move to play it.
@@ -52,7 +68,7 @@ Every game explains itself in short pop-ups. The first time you play a kind of g
 
 ## For instructors
 
-Open http://127.0.0.1:8000/instructor, or click **Instructor** on the start page. For a picture of what happens behind these pages, and of where Claude is used and how its work is checked against the textbook, see [Agents and data flow](agents.md). The tabs across the top are the five instructor pages:
+Open http://127.0.0.1:8000/instructor, or click **Instructor** on the start page. For a picture of what happens behind these pages, and of where Claude is used and how its work is checked against the textbook, see [Agents and data flow](agents.md). The tabs across the top are the six instructor pages:
 
 | Tab | What you do there |
 |---|---|
@@ -61,6 +77,7 @@ Open http://127.0.0.1:8000/instructor, or click **Instructor** on the start page
 | **Runs** | Every run: how each library version was made, its results, a preview, and approval. |
 | **Settings** | Create settings presets (game length, supplies, the claim-evidence-reasoning check, concept focus). |
 | **Pair** | Combine an engine, a pack, and a settings preset into a game, without Claude. |
+| **Dashboard** | See how the class does per chapter: which topics to reteach, what students get wrong, and whether practice is helping. |
 
 **Student view** at the top right goes back to the start page.
 
@@ -273,6 +290,43 @@ The **Pair** tab makes a game from parts already in the library, with no Claude 
 
 The game is refused if the settings focus on concepts the pack doesn't have, or if a rule isn't valid for the engine; the page lists each problem.
 
+### The class dashboard
+
+The **Dashboard** tab shows how students do in the games, one chapter at a time. Results are anonymous and for the whole class; the games don't record who played, so a *practice session* (one game a student started) stands in for a student. The page refreshes every few seconds while it's open, so a game played in another tab shows up without reloading.
+
+- **Chapter:** pick one of the chapters students have answered questions in.
+- **Options → Include instructor previews:** your own previews (draft games, or games started at a chosen level) are left out unless you tick this.
+
+From top to bottom:
+
+1. **What to reteach:** one line naming the topics that need reteaching first.
+2. **Two numbers:** **Practice sessions** (every time a student started a game in the chapter, replays included; it is not the number of games assigned) and **Accuracy** (the share of answers that were correct). Hover over (or tab to) a title for its definition.
+3. **Topics,** most in need first, grouped by section when the chapter has several. Each shows a status, its **mastery** (the share of sessions that ended the topic with their last 3 answers right), and how many sessions and answers it rests on.
+   - **Needs reteaching:** under 40% of sessions mastered it.
+   - **Developing:** 40% to 70%.
+   - **Mastered:** 70% or more.
+   - **Not enough data yet:** fewer than 3 sessions answered it.
+
+   **Details** opens:
+   - for a topic whose answers are calculated (a Punnett cross, a probability), **tries to first right answer**: how many answers sessions usually took to get it right once, and how many never did. Calculated answers differ with every problem, so a list of wrong answers wouldn't repeat;
+   - for other topics, the **most common wrong answers**: the question students saw ("Q:"), what they answered and how often, and the right answer. Answers from before questions were recorded show what the question tests ("Tests:") instead;
+   - the **learning curve**, the share right on the 1st, 2nd, 3rd… answer on the topic in a session (rising means practice is helping; flat and low means reteach rather than assign more practice);
+   - the topic's **learning objectives**, and **The textbook says**, which opens the textbook passage the topic comes from.
+
+A note at the bottom says how many answers could be matched to a topic, and how many preview games are hidden.
+
+**Showing it before students have played.** Fill a separate database with a simulated class, then start the demo server, which plays from your library but logs to that database:
+
+```powershell
+.venv/Scripts/demo-class --reset
+```
+
+```powershell
+.venv/Scripts/python -m server.demo
+```
+
+Open http://127.0.0.1:8001/instructor/dashboard. To show it updating live, open http://127.0.0.1:8001 in a second tab and play an approved game there. Games that ask students to type their answers (where the simulated class can't find a right answer to choose) are skipped, and the seeder says which.
+
 ## Appendix: the API
 
 Everything the instructor pages do goes through the server's API, which is useful for scripting. The server has a built-in page for trying it: open http://127.0.0.1:8000/docs, expand an endpoint, click **Try it out**, and **Execute**. When a request is refused, the response explains why, with one line per problem under `issues`. [docs.md](docs.md) describes every endpoint.
@@ -287,6 +341,7 @@ Everything the instructor pages do goes through the server's API, which is usefu
 | Preview a section's concepts | `POST /api/instructor/preview-concepts` `{"section": "12.2"}` starts a preview job; poll `GET /api/instructor/preview-concepts/{id}` until its `status` is `done` (the concepts are in `preview`) or `failed` |
 | Start, list, and follow runs | `POST /api/instructor/runs`, `GET /api/instructor/runs`, `GET /api/instructor/runs/{id}` |
 | Copy a run's request to edit | `POST /api/instructor/runs/{id}/duplicate` |
+| The class dashboard | `GET /api/instructor/dashboard/chapters`, `GET /api/instructor/dashboard?chapter=12` (add `include_previews=true` to count previews) |
 | Rank engines for part of the book | `POST /api/instructor/suggest-engines` `{"query": "chapter 10"}` (add `"claude": false` for the free score alone) |
 | Research designs for a new kind of game | `POST /api/instructor/research-game` `{"query": "chapter 10"}` starts a research job; poll `GET /api/instructor/research-game/{id}` until its `status` is `done` (the designs are in `research`) or `failed` |
 

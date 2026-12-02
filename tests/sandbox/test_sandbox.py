@@ -307,3 +307,20 @@ def test_every_view_carries_the_sections_topic_colors(pack_dir):
         assert game.view()["topics"] == topic_colors(CONCEPTS["concepts"])
     finally:
         game.close()
+
+
+def test_trying_an_action_leaves_the_game_unchanged(pack_dir):
+    """try_action (the demo class seeder's look-ahead) plays a copy inside the engine's process."""
+    game = SandboxGame(EXAMPLE, pack_dir, seed=1)
+    try:
+        before_events, before_view = list(game.events), game.view()
+        move = before_view["student_moves"][0]
+        added = game.try_action(move)
+        assert added and any(e["actor"] == "student" for e in added)
+        assert game.events == before_events and game.view() == before_view
+        with pytest.raises(ValueError):
+            game.try_action({"type": "__not_an_action__"})
+        game.act(move)  # the real move still plays, and adds the same student event
+        assert [e for e in game.events[len(before_events):] if e["actor"] == "student"][0]["data"] == next(e for e in added if e["actor"] == "student")["data"]
+    finally:
+        game.close()

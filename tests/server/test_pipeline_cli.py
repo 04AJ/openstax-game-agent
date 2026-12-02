@@ -17,7 +17,7 @@ GOLD_PACK = (ROOT / "packs/founders/bio2e-12-2.json").read_text(encoding="utf-8"
 
 @pytest.fixture
 def data(tmp_path, monkeypatch):
-    monkeypatch.setenv("GAME_AGENT_DB", str(tmp_path / "founders.sqlite"))
+    monkeypatch.setenv("GAME_AGENT_DB", str(tmp_path / "game-agent.sqlite"))
     for name in ("GAME_AGENT_LIBRARY", "GAME_AGENT_JOBS", "FOUNDERS_DB", "FOUNDERS_LIBRARY", "FOUNDERS_JOBS"):
         monkeypatch.delenv(name, raising=False)
     return tmp_path
@@ -39,13 +39,13 @@ def test_a_whole_run(data, capsys):
     assert main(["step", "island-genetics"]) == REJECTED and "species" in capsys.readouterr().out
     (job / "pack.response.json").write_text(GOLD_PACK, encoding="utf-8")
     assert main(["step", "island-genetics"]) == DONE and "READY" in capsys.readouterr().out
-    assert RunStore(data / "founders.sqlite").list("generate") == []  # rehearsals record nothing
+    assert RunStore(data / "game-agent.sqlite").list("generate") == []  # rehearsals record nothing
 
     assert main(["save", "island-genetics"]) == DONE
     out = capsys.readouterr().out
-    runs = RunStore(data / "founders.sqlite").list("generate")
+    runs = RunStore(data / "game-agent.sqlite").list("generate")
     assert len(runs) == 1 and runs[0]["status"] == "succeeded" and f"/instructor/runs/{runs[0]['id']}" in out
-    library = open_library(data / "library", data / "founders.sqlite")
+    library = open_library(data / "library", data / "game-agent.sqlite")
     assert library.get("games", "island-genetics").status == "draft"  # the server sees it; approving stays a person's job
 
 

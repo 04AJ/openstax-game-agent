@@ -131,7 +131,13 @@ class Game(BaseGame):
         correct = answer == truth
         self.settle(cid, correct, bonus)
         self.history.append({"challenge": cid, "answer": str(answer), "truth": str(truth), "correct": correct})
-        self.log_event("student", "predict", {"challenge": cid, "answer": str(answer), "correct": correct, "bonus": bonus, "reasoning": self.reasoning_of(action)})
+        prompt = f"{challenge['parent1']} × {challenge['parent2']}: what is the chance an offspring is {challenge['phenotype']}?"
+        self.log_event(
+            "student",
+            "predict",
+            # prompt and expected: what was asked and the right answer, for the instructor dashboard
+            {"challenge": cid, "answer": str(answer), "correct": correct, "prompt": prompt, "expected": str(truth), "bonus": bonus, "reasoning": self.reasoning_of(action)},
+        )
         return self.request("predict", challenge, facts, self.explain(challenge, facts, truth, correct))
 
     def settle(self, cid: str, correct: bool, bonus: int) -> None:
@@ -178,7 +184,16 @@ class Game(BaseGame):
         self.log_event(
             "student",
             "square",
-            {"challenge": cid, "boxes": boxes, "correct": correct, "boxes_right": right, "bonus": bonus, "reasoning": self.reasoning_of(action)},
+            {
+                "challenge": cid,
+                "boxes": boxes,
+                "correct": correct,
+                "boxes_right": right,
+                "prompt": f"Fill in the Punnett square for {challenge['parent1']} × {challenge['parent2']}.",
+                "expected": truth_boxes,
+                "bonus": bonus,
+                "reasoning": self.reasoning_of(action),
+            },
         )
         return self.request("square", challenge, facts, self.explain(challenge, facts, truth, correct, square=True))
 

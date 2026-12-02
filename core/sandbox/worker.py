@@ -19,6 +19,7 @@ Anything the engine prints goes to stderr, never into the protocol.
 
 from __future__ import annotations
 
+import copy
 import importlib.util
 import json
 import sys
@@ -112,7 +113,20 @@ def call(name, args=None):
     return getattr(game, name)(*(args or []))
 
 
-HANDLERS = {"probe": probe, "check_settings": check_settings, "validate_pack": validate_pack, "new_game": new_game, "call": call}
+def try_action(action):
+    """The events a student action would add, played on a copy: the game itself is unchanged.
+    (The demo class seeder uses it to tell right answers from wrong ones before it picks one.)"""
+    if game is None:
+        raise RuntimeError("no game: call new_game first")
+    trial = copy.deepcopy(game)
+    before = len(trial.events)
+    trial.act(action)
+    return trial.events[before:]
+
+
+HANDLERS = {
+    "probe": probe, "check_settings": check_settings, "validate_pack": validate_pack, "new_game": new_game, "call": call, "try_action": try_action,
+}
 
 
 def state():

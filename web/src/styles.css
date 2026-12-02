@@ -3894,3 +3894,433 @@ button.pe-fact:hover:not(:disabled) {
   gap: 8px;
   margin-top: 6px;
 }
+
+/* ------------------------------------------------------------------ instructor dashboard */
+
+.dashboard {
+  --chart-ink: var(--accent);
+}
+
+.dash-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  margin-bottom: 14px;
+}
+
+.dash-controls select {
+  max-width: 100%;
+}
+
+.dash-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+
+
+.dash-empty {
+  padding: 24px 4px;
+}
+
+.dash-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 4px 0 8px;
+}
+
+.dash-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel-2);
+  min-width: 0;
+}
+
+.dash-tile-label {
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.dash-big {
+  font-size: 1.6rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.dash-h {
+  margin: 22px 0 2px;
+}
+
+.dash-topics {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0;
+  display: grid;
+  gap: 10px;
+}
+
+.dash-topic {
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--chip);
+  border-radius: 12px;
+  padding: 10px 14px;
+  display: grid;
+  gap: 6px;
+}
+
+
+.dash-topic-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.dash-chip {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--chip);
+}
+
+
+
+
+
+.dash-reteach summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--accent);
+}
+
+.dash-reteach h5 {
+  margin: 10px 0 4px;
+  font-size: 0.85rem;
+}
+
+.dash-reteach ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.dash-reteach blockquote {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--chip);
+  background: var(--panel-2);
+  border-radius: 0 8px 8px 0;
+}
+
+
+
+
+
+
+
+
+
+/* Charts (web/src/components/charts): one series in the accent color, recessive axes. */
+.chart {
+  margin: 0;
+}
+
+.chart-frame {
+  position: relative;
+}
+
+.chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.chart-axes text {
+  font-size: 11px;
+  fill: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-axes .chart-axis-title {
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--ink);
+}
+
+.chart-axes .chart-n {
+  font-size: 10px;
+}
+
+.chart-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.chart-baseline {
+  stroke: var(--muted);
+  stroke-width: 1;
+}
+
+.chart-line {
+  fill: none;
+  stroke: var(--chart-ink, var(--accent));
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.chart-dot {
+  fill: var(--chart-ink, var(--accent));
+  stroke: var(--panel);
+  stroke-width: 2;
+}
+
+
+
+.chart-cross {
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.chart-hit {
+  fill: transparent;
+  cursor: crosshair;
+}
+
+.chart-tip {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 12px));
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  padding: 6px 10px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.chart-tip span {
+  color: var(--muted);
+}
+
+.chart-table summary {
+  cursor: pointer;
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin-top: 6px;
+}
+
+/* A dashboard title with its definition on hover or focus (DashboardPage's Defined). */
+.dash-def {
+  position: relative;
+  cursor: help;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.dash-def::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  z-index: 5;
+  width: max-content;
+  max-width: min(240px, 70vw);
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 400;
+  line-height: 1.35;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: normal;
+  pointer-events: none;
+  display: none; /* hidden tips would still widen the page */
+}
+
+.dash-def.end::after {
+  left: auto;
+  right: 0;
+}
+
+.dash-def:hover::after,
+.dash-def:focus-visible::after {
+  display: block;
+}
+
+.dash-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.dash-tile {
+  overflow: visible;
+}
+
+/* The simplified dashboard: takeaway, status per topic, details behind an expand. */
+.dash-scope {
+  margin: 0 0 4px;
+}
+
+.dash-takeaway {
+  font-size: 1.15rem;
+  font-weight: 800;
+  margin: 0 0 12px;
+}
+
+.dash-options summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.dash-options[open] summary {
+  margin-bottom: 4px;
+}
+
+.dash-tiles:has(> :nth-child(2):last-child) {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 220px));
+}
+
+.dash-section {
+  margin: 14px 0 0;
+  font-size: 0.95rem;
+}
+
+.dash-status {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink);
+  border: 1px solid transparent;
+}
+
+.dash-status > span:first-child {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  font-size: 0.7rem;
+  color: var(--panel);
+}
+
+.dash-status.reteach {
+  background: var(--bad-soft);
+}
+
+.dash-status.reteach > span:first-child {
+  background: var(--bad);
+}
+
+.dash-status.developing {
+  background: var(--warn-soft);
+}
+
+.dash-status.developing > span:first-child {
+  background: var(--warn);
+}
+
+.dash-status.mastered {
+  background: var(--good-soft);
+}
+
+.dash-status.mastered > span:first-child {
+  background: var(--good);
+}
+
+.dash-status.not_enough {
+  background: var(--panel-2);
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+.dash-status.not_enough > span:first-child {
+  background: var(--muted);
+}
+
+.dash-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 8px 20px;
+}
+
+.dash-wrong {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+}
+
+.dash-wrong-answer {
+  font-weight: 700;
+}
+
+.dash-foot {
+  margin-top: 14px;
+}
+
+/* The textbook passage inside a topic's Details: closed until asked for. */
+.dash-passage {
+  margin-top: 10px;
+}
+
+.dash-passage > summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.dash-passage[open] > summary {
+  margin-bottom: 6px;
+}
+
+.dash-wrong li {
+  display: grid;
+  gap: 2px;
+}
+
+.dash-wrong-q {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.dash-wrong-right {
+  font-size: 0.85rem;
+  color: var(--good);
+  font-weight: 700;
+}
+
+.dash-tries-none {
+  font-weight: 700;
+  color: var(--bad);
+}

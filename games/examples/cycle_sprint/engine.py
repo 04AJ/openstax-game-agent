@@ -172,7 +172,16 @@ class Game(BaseGame):
         self.log_event(
             "student",
             action["type"],
-            {"space": space["id"], "answer": given, "correct": correct, "bonus": bonus, "reasoning": {k: str(reasoning.get(k, "")) for k in ("claim", "evidence", "reasoning")}},
+            {
+                "space": space["id"],
+                "answer": given,
+                "correct": correct,
+                # What was asked and the right answer, for the instructor dashboard's common wrong answers.
+                "prompt": q.get("prompt") or (f"{q['before']}___{q['after']}" if "before" in q else f"{space['ask'].capitalize()}: {space['id']}"),
+                "expected": q["answer"],
+                "bonus": bonus,
+                "reasoning": {k: str(reasoning.get(k, "")) for k in ("claim", "evidence", "reasoning")},
+            },
         )
         return fact_request(self.pack, space["id"], facts_of(space), kind=space["ask"], lead=self.lead(space, q, correct))
 

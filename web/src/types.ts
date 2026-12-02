@@ -527,3 +527,58 @@ export interface PackEditResult {
   game: LibraryEntry | null;
   warnings: string[];
 }
+
+// ------------------------------------------------------------------ instructor dashboard
+
+export interface DashboardChapter {
+  number: number;
+  title: string | null;
+  games: number;
+  answers: number;
+  accuracy: number | null;
+  sections: string[];
+}
+
+export interface DashboardChapters {
+  chapters: DashboardChapter[];
+  previews_hidden: number;
+  unlinked: number;
+  latest: number;
+}
+
+export type TopicStatus = "reteach" | "developing" | "mastered" | "not_enough";
+
+export interface DashboardTopic {
+  section: string;
+  concept: string;
+  name: string;
+  /** A calculator computes this topic's answers: the page shows tries to the first right answer instead of wrong answers. */
+  calculated: boolean;
+  color: string | null;
+  objectives: string[];
+  passage: { id: string; text: string; heading_path: string[] } | null;
+  answers: number;
+  accuracy: number | null;
+  /** Sessions that answered the topic, those that mastered it, and the share that did. */
+  sessions: number;
+  mastered: number;
+  mastery: number | null;
+  status: TopicStatus;
+  /** The share right on the 1st, 2nd, 3rd... answer on the topic within a session. */
+  curve: { attempt: string; answers: number; accuracy: number | null }[];
+  /** Median answers sessions took to get the topic right the first time, over those that did; and how many never did. */
+  tries: { median: number | null; sessions: number; never_right: number };
+  /** `asked`: `question` is the prompt students saw; otherwise it names what the question tests (older logs). */
+  wrong_answers: { question: string | null; asked: boolean; answer: string; expected: string | null; count: number; share: number }[];
+}
+
+export interface DashboardSummary {
+  chapter: { number: number; title: string | null };
+  overview: { sessions: number; answers: number; accuracy: number | null; mapped: number | null };
+  topics: DashboardTopic[];
+  sections: { section: string; title: string | null }[];
+  mastery_rule: { last: number; min_sessions: number; mastered_at: number; developing_at: number };
+  previews_hidden: number;
+  unlinked: number;
+  latest: number;
+}

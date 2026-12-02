@@ -36,6 +36,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from core import config
+from core.analytics.asked import asked_event, before_answer
 
 from core.calculators import allow_unapproved
 from core.game_interface import EngineSpec, GameProtocol, PackProtocol
@@ -120,6 +121,7 @@ def create_app(
     pipeline), or a core.pipeline.StructuredLLM (tests pass one with a fake client)."""
     from core.pipeline import Runner, create_pipeline_llm, pipeline_unavailable_reason
 
+    from .dashboard import dashboard_router
     from .db import EventLog
     from .instructor import instructor_router
     from .library import library_router
@@ -156,6 +158,7 @@ def create_app(
     locks: defaultdict[str, threading.Lock] = defaultdict(threading.Lock)  # per game: LLM turns take seconds
     load_lock = threading.Lock()
     app = FastAPI(title="OpenStax game agent", description="OpenStax Biology 2e sections as games against a rival.")
+    app.state.games = games  # the live games, for the demo class seeder (server/demo_class.py), which plays through this API
 
     def load_game_data(game_id: str, version: int | None = None) -> GameData:
         try:
@@ -324,9 +327,17 @@ def create_app(
         game = find(game_id)
         with locks[game_id]:
             try:
+                asked = before_answer(game, game.view(), action)  # the question and right answer, for the dashboard
+            except Exception:  # noqa: BLE001 - the dashboard's record must never stop a student's move
+                asked = None
+            start = len(game.events)
+            try:
                 game.act(action)
             except ValueError as e:  # engines raise ValueError (Founders: ActionError) for illegal actions
                 raise HTTPException(400, str(e)) from None
+            note = asked_event(game.events[start:], asked)
+            if note:
+                game.log_event("system", "asked", note)
             flush(game)
             return respond(game)
 
@@ -356,6 +367,7 @@ def create_app(
         return log.grounding(game_id)
 
     app.include_router(library_router(library, runs, is_built_in))
+    app.include_router(dashboard_router(log, library))
     app.include_router(instructor_router(runner, runs, library, pipeline_reason, getattr(pipeline_llm, "model", None)))
 
     @app.get("/engines/{engine_id}/v/{version}/{path:path}", include_in_schema=False)

@@ -1,6 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
+import DashboardPage from "./instructor/DashboardPage";
 import GeneratePage from "./instructor/GeneratePage";
 import InstructorShell from "./instructor/InstructorShell";
 import LibraryPage from "./instructor/LibraryPage";
@@ -27,6 +28,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
           <Route path="runs/:runId" element={<RunPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="pair" element={<PairPage />} />
+          <Route path="dashboard" element={<DashboardPage />} />
         </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>

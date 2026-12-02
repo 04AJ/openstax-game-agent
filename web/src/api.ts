@@ -1,4 +1,6 @@
 import type {
+  DashboardChapters,
+  DashboardSummary,
   EngineGameView,
   EngineSuggestions,
   GameView,
@@ -108,6 +110,10 @@ export const api = {
     addInstructions: (engineId: string, version: number) =>
       request<InstructionsJob>(`/api/instructor/engines/${encodeURIComponent(engineId)}/v/${version}/instructions`, { method: "POST" }),
     instructionsJob: (id: string) => request<InstructionsJob>(`/api/instructor/instructions/${encodeURIComponent(id)}`),
+    dashboardChapters: (includePreviews: boolean) =>
+      request<DashboardChapters>(`/api/instructor/dashboard/chapters?include_previews=${includePreviews}`),
+    dashboard: (chapter: number, includePreviews: boolean) =>
+      request<DashboardSummary>(`/api/instructor/dashboard?chapter=${chapter}&include_previews=${includePreviews}`),
     duplicate: (id: string) =>
       request<{ request: GenerationRequest; from_run: string }>(`/api/instructor/runs/${encodeURIComponent(id)}/duplicate`, { method: "POST" }),
   },
