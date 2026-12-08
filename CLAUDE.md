@@ -2,7 +2,7 @@
 
 ELEC 631 (Rice, Fall 2026) team project: a framework that turns any OpenStax Biology 2e section into a playable educational game against a rival. The first topic tested was genetics, **Biology 2e §12.2 (Characteristics and Traits)**, but nothing outside the genetics calculator plugin and the engines built on it may assume it.
 
-For people: `README.md` (overview, setup, running, Docker, how to play), `docs/user-guide.md` (students and instructors), `docs/docs.md` (the code, every endpoint, the tests), `docs/add-an-engine.md`, and `docs/agents.md` (every Claude call, its checks, and the data flow).
+For people: `README.md` (overview, setup, running, Docker, how to play), `docs/user-guide.md` (for teachers, with screenshots), `docs/developer-docs.md` (for developers: setup, the code, every instructor control and endpoint, troubleshooting, the tests), `docs/add-an-engine.md`, and `docs/agents.md` (every Claude call, its checks, and the data flow).
 
 ## Core idea
 
@@ -101,7 +101,7 @@ How every explanation the rival gives stays tied to the textbook (`core/groundin
 
 ## Current status
 
-`docs/docs.md` describes the code in detail.
+`docs/developer-docs.md` describes the code in detail.
 
 - **Built:**
   - Shipped games: the approved generated games in `games/shipped/` (Heart Courier, Helixle, Hex Settlers) are seeded approved into every library, so a fresh clone can play them; `python -m games.ship` refreshes them. Students play only approved versions; drafts play only in the instructor preview.

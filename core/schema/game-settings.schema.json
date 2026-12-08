@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://openstax-game-agent/schema/game-settings.schema.json",
   "title": "Game settings",
-  "description": "A reusable settings preset, independent of any pack: rule overrides, the CER length check, and which concepts the opponent's trades focus on. A game data entry pairs one settings version with an engine and a pack; concept ids are checked against the pack when they are paired.",
+  "description": "A reusable settings preset, independent of any pack: rule overrides, the CER length check, and a concept focus the engine may use. A game data entry pairs one settings version with an engine and a pack; concept ids are checked against the pack when they are paired.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "settings_id", "name"],
@@ -30,14 +30,14 @@
       "properties": {
         "mode": {
           "enum": ["off", "optional", "mandatory"],
-          "description": "off: not asked. optional: a complete CER earns the bonus. mandatory: a breed is refused without a complete CER, and still earns the bonus."
+          "description": "off: not asked. optional: a complete CER earns the bonus. mandatory: an answer is refused without a complete CER, and still earns the bonus."
         },
         "min_chars": { "type": "integer", "minimum": 1 },
         "bonus": { "type": "integer", "minimum": 0 }
       }
     },
     "concept_focus": {
-      "description": "Concept ids the opponent's trade offers should target (checked against the pack's concept map when paired). Empty means all.",
+      "description": "Concept ids the engine may focus on, for example by starting at the first level that teaches one (checked against the pack's concept map when paired). Empty means all.",
       "type": "array",
       "uniqueItems": true,
       "items": { "$ref": "#/$defs/id" }

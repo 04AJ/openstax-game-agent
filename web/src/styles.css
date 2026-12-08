@@ -246,6 +246,11 @@ textarea:focus {
   font-weight: 600;
 }
 
+/* A banner that is one paragraph is running text: as a flex container, its links and code would each become a column. */
+p.banner {
+  display: block;
+}
+
 .panel {
   background: var(--panel);
   border: 1px solid var(--line);

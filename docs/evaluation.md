@@ -4,7 +4,7 @@ How we will judge whether the games help students learn. The learning goals and 
 
 ## What we measure during play
 
-- **Answers by topic:** every answer is logged, with what was asked and, for a wrong answer, the right one. The instructor dashboard reports each topic's mastery, its most common wrong answers (or, for calculated topics, tries to the first right answer), and its learning curve (see the [user guide](user-guide.md#the-class-dashboard)). These are patterns in play data, not a controlled comparison.
+- **Answers by topic:** every answer is logged, with what was asked and, for a wrong answer, the right one. The instructor dashboard reports each topic's mastery, its most common wrong answers (or, for calculated topics, tries to the first right answer), and its learning curve (see the [user guide](developer-docs.md#the-class-dashboard)). These are patterns in play data, not a controlled comparison.
 - **CER explanations:** today checked for length only. Scoring them with the McNeill and Krajcik rubric [1] is future work.
 
 **Biggest uncertainty:** whether play data can reliably tell well-understood concepts from poorly understood ones. LLMs also struggle with counterfactual reasoning without fine-tuning, and diagnosing why a student is wrong often relies on richer signals such as eye tracking [2].
