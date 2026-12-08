@@ -4,8 +4,8 @@
 #   docker compose up --build        # then open http://127.0.0.1:8000
 #
 # Runtime state (the SQLite database, the library, pipeline runs) lives in /app/data, the
-# default data folder (core/config.py); mount a volume there to keep it. A volume from before
-# the GAME_AGENT_ rename keeps its founders.sqlite. Pass ANTHROPIC_API_KEY to enable the AI rival and the pipeline.
+# default data folder (core/config.py); mount a volume there to keep it. Pass ANTHROPIC_API_KEY to
+# enable the pipeline (generating games on the server).
 
 FROM node:22.11.0-bookworm-slim AS web
 WORKDIR /app/web

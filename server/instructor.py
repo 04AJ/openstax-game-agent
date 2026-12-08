@@ -213,8 +213,6 @@ def instructor_router(runner: Runner | None, runs: RunStore, library: Library, u
         except LibraryError as err:
             raise HTTPException(404, {"message": str(err), "issues": []}) from None
         manifest = library.read(engine)
-        if manifest.get("builtin"):
-            raise HTTPException(400, {"message": f"{engine.name} is built in and shows its own walkthrough", "issues": []})
         if not shape_problems(manifest):
             raise HTTPException(400, {"message": f"{engine.name} v{version} already has instructions on how to play", "issues": []})
         packs = [p for p in library.list("packs") if library.read(p).get("game") == engine_id]

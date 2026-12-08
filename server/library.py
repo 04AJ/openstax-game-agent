@@ -32,7 +32,6 @@ from core.instructions import outdated, shape_problems
 from core.library import KINDS, Entry, Library, LibraryError
 from core.overview import engine_origin, engine_overview, engine_rules, pack_overview
 from core.runs import RunStore
-from core.schema import load_schema
 from core.topic_colors import topic_colors
 
 Kind = Literal["engines", "packs", "settings", "games"]
@@ -84,12 +83,10 @@ def library_router(library: Library, runs: RunStore, built_in: Callable[[Entry],
         """What the instructor pages show in lists, without fetching every version's content."""
         content = library.read(found)
         if found.kind == "engines":
-            builtin = bool(content.get("builtin"))
             return {
-                "builtin": builtin,
                 "description": content.get("description", ""),
-                "instructions": builtin or not shape_problems(content),  # approval needs them (core.instructions)
-                "outdated_instructions": not builtin and outdated(content),  # the older long format: Add instructions rewrites it
+                "instructions": not shape_problems(content),  # approval needs them (core.instructions)
+                "outdated_instructions": outdated(content),  # the older long format: Add instructions rewrites it
                 "how_to_play": content.get("how_to_play") or [],
             }
         if found.kind == "packs":
@@ -173,10 +170,7 @@ def library_router(library: Library, runs: RunStore, built_in: Callable[[Entry],
         return {**{k: v for k, v in pack.items() if k not in PACK_ENVELOPE}, **{k: base[k] for k in PACK_ENVELOPE if k in base}}
 
     def pack_schema(game: str | None) -> dict[str, Any] | None:
-        """The JSON Schema of this engine's packs: a generated engine's pack.schema.json (its latest version, which
-        checks the packs), or Founders' own."""
-        if game == "founders":
-            return load_schema("founders-pack")
+        """The JSON Schema of this engine's packs: the engine's pack.schema.json (its latest version, which checks the packs)."""
         try:
             path = library.get("engines", game or "").path / "pack.schema.json"
         except LibraryError:

@@ -3,7 +3,6 @@ import type {
   DashboardSummary,
   EngineGameView,
   EngineSuggestions,
-  GameView,
   InstructionsJob,
   GenerationRequest,
   EngineOverview,
@@ -14,7 +13,6 @@ import type {
   LibraryKind,
   LibraryVersion,
   LibraryVersions,
-  OpponentMode,
   Passage,
   PipelineStatus,
   PreviewJob,
@@ -56,20 +54,11 @@ export interface GameRef {
 const gameRef = (game?: GameRef) => (game ? { game_data_version: game.version, preview: game.preview } : {});
 
 export const api = {
-  newGame: (gameDataId: string, opponent: OpponentMode, seed?: number, game?: GameRef) =>
-    request<GameView>("/api/games", {
-      method: "POST",
-      body: JSON.stringify({ game_data_id: gameDataId, opponent, ...(seed !== undefined && { seed }), ...gameRef(game) }),
-    }),
-  getGame: (id: string) => request<GameView>(`/api/games/${id}`),
-  act: (id: string, action: Record<string, unknown>) =>
-    request<GameView>(`/api/games/${id}/actions`, { method: "POST", body: JSON.stringify(action) }),
   newEngineGame: (gameDataId: string, seed?: number, startLevel?: string, game?: GameRef) =>
     request<EngineGameView>("/api/games", {
       method: "POST",
       body: JSON.stringify({
         game_data_id: gameDataId,
-        opponent: "scripted",
         ...(seed !== undefined && { seed }),
         ...(startLevel && { start_level: startLevel }),
         ...gameRef(game),
@@ -78,8 +67,6 @@ export const api = {
   getEngineGame: (id: string) => request<EngineGameView>(`/api/games/${id}`),
   actEngine: (id: string, action: Record<string, unknown>) =>
     request<EngineGameView>(`/api/games/${id}/actions`, { method: "POST", body: JSON.stringify(action) }),
-  setOpponent: (id: string, mode: OpponentMode) =>
-    request<GameView>(`/api/games/${id}/opponent`, { method: "POST", body: JSON.stringify({ mode }) }),
   passage: (gameId: string, id: string) => request<Passage>(`/api/games/${gameId}/passages/${encodeURIComponent(id)}`),
 
   library: {

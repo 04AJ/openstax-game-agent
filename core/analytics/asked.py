@@ -1,8 +1,8 @@
 """What a student was asked when they answered: the question shown, and for a wrong answer, the right one.
 
 The instructor dashboard shows each common wrong answer beside its question and the right answer.
-An engine can log both itself, as `prompt` and `expected` in its answer event (Founders does, and
-generated engines are asked to). Engines already in the library don't, and their versions never
+An engine can log both itself, as `prompt` and `expected` in its answer event (generated engines
+are asked to). Engines already in the library don't, and their versions never
 change, so the server records them for any engine that lists its legal moves (`student_moves`):
 
 - before the action, it plays it on a copy of the game (`try_move`) to see whether it is a graded
@@ -15,7 +15,7 @@ change, so the server records them for any engine that lists its legal moves (`s
 
 After the action, the server logs a `system/asked` event naming the answer's `seq`, with the
 prompt and the right answer (`expected`), whichever were found. core/analytics/attempts.py ties it
-back to the answer. Nothing is recorded for an engine without `student_moves` (Founders logs its own).
+back to the answer. Nothing is recorded for an engine without `student_moves`.
 """
 
 from __future__ import annotations

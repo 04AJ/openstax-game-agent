@@ -35,15 +35,12 @@ from typing import Any, Callable, Iterable
 from jsonschema import Draft202012Validator
 
 from core.schema import load_schema
-from core.validation import Issue, errors, validate_pack
+from core.validation import Issue
 
 KINDS = ("engines", "packs", "settings", "games")
 MAIN_FILE = {"engines": "manifest.json", "packs": "pack.json", "settings": "settings.json", "games": "game.json"}
 STATUSES = ("draft", "approved")
 ID = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
-
-# How each engine's packs are validated, keyed by the pack's "game" field.
-PACK_VALIDATORS: dict[str, Callable[[dict[str, Any], Path], list[Issue]]] = {"founders": validate_pack}
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS library (
@@ -94,21 +91,18 @@ class Library:
         self,
         root: str | Path,
         db_path: str | Path = ":memory:",
-        settings_checks: dict[str, Callable[[dict[str, Any]], Any]] | None = None,
         pack_checker: Callable[[str], Callable[[dict[str, Any], Path], list[str]] | None] | None = None,
         settings_checker: Callable[[str], Callable[[dict[str, Any]], Any] | None] | None = None,
     ):
-        """`settings_checks` maps an engine id to a function that raises ValueError when
-        that engine cannot use a settings preset (e.g. games.founders.game_rules).
-        For engines not built in (generated engines), `pack_checker(game)` returns a function
-        (pack, pack_dir) -> problems, and `settings_checker(engine_id)` a settings check, or None."""
+        """`pack_checker(game)` returns a function (pack, pack_dir) -> problems for that engine's
+        packs, and `settings_checker(engine_id)` a check that raises ValueError when the engine
+        cannot use a settings preset; either returns None when it has no check for that engine."""
         self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True)
         if str(db_path) != ":memory:":
             Path(db_path).parent.mkdir(parents=True, exist_ok=True)
         self.conn = sqlite3.connect(str(db_path), check_same_thread=False)
         self.conn.executescript(SCHEMA)
-        self.settings_checks = dict(settings_checks or {})
         self.pack_checker = pack_checker
         self.settings_checker = settings_checker
         self._lock = threading.Lock()
@@ -234,16 +228,14 @@ class Library:
             raise LibraryError("invalid pack", ["pack needs a 'source' object"])
         pack["concepts"] = "concepts.json"
         pack["source"]["extract"] = concepts["source"]["extract"] = "extract.json"
-        validator = PACK_VALIDATORS.get(pack.get("game"))
-        checker = None if validator or not self.pack_checker else self.pack_checker(pack.get("game"))
-        if validator is None and checker is None:
+        checker = self.pack_checker(pack.get("game")) if self.pack_checker else None
+        if checker is None:
             raise LibraryError(f"no validator for packs of game {pack.get('game')!r}")
         contents = {"pack.json": pack, "concepts.json": concepts, "extract.json": extract}
-        check = (lambda d: errors(validator(pack, d))) if validator else (lambda d: checker(pack, d))
-        return contents, check
+        return contents, lambda d: checker(pack, d)
 
     def put_pack_files(self, pack_id: str, pack_path: str | Path, root: str | Path, status: str = "draft") -> Entry:
-        """put_pack from files on disk, e.g. the golden pack in the repo (paths in it resolve against `root`)."""
+        """put_pack from files on disk, e.g. a pack in the repo (paths in it resolve against `root`)."""
         root = Path(root)
         pack = _load(Path(pack_path))
         concepts = _load(root / pack["concepts"])
@@ -279,9 +271,7 @@ class Library:
         missing = [c for c in settings_data.get("concept_focus", []) if c not in known]
         if missing:
             problems.append(f"settings {s.id!r} focus on concepts pack {p.id!r} does not have: {missing}")
-        check = self.settings_checks.get(manifest["engine_id"])
-        if check is None and self.settings_checker is not None:
-            check = self.settings_checker(manifest["engine_id"])
+        check = self.settings_checker(manifest["engine_id"]) if self.settings_checker is not None else None
         if check is not None:
             try:
                 check(settings_data)
@@ -411,12 +401,9 @@ def _check_adapters(concepts_path: Path, what: str) -> None:
 
 
 def _check_instructions(manifest: dict[str, Any]) -> None:
-    """Students must be told how to play: an engine without instructions can't be approved
-    (built-in engines show their own walkthrough)."""
+    """Students must be told how to play: an engine without instructions can't be approved."""
     from core.instructions import shape_problems
 
-    if manifest.get("builtin"):
-        return
     problems = shape_problems(manifest)
     if problems:
         raise LibraryError(f"engine {manifest.get('engine_id')!r} has no instructions on how to play; add them before approving it", problems)

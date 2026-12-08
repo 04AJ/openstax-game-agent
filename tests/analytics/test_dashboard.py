@@ -22,7 +22,7 @@ CONCEPTS = {
 }
 PACK = {
     "section": "12.2",
-    "habitats": [{"id": "h1", "name": "Tall Grass", "concept": "a"}],  # a topic on the object (Founders' habitats, Punnett Duel's challenges)
+    "habitats": [{"id": "h1", "name": "Tall Grass", "concept": "a"}],  # a topic on the object (Punnett Duel's challenges)
     "track": [{"id": "s1", "fact": "f1"}],  # a fact, whose topic the concept map gives (Cycle Sprint's spaces)
     "levels": [
         {"id": "L1", "concept": "a", "region": "r1"},
@@ -120,8 +120,9 @@ def test_answers_are_numbered_per_topic_and_previews_marked():
     assert by_game["g6"].answers == 0
 
 
-def test_founders_breeds_are_graded_by_their_evaluation():
-    conn = db(("g1", [started(), ("student", "breed", {"habitat": "h1", "evaluation": {"correct": False}}, "2026-11-02T10:01:00+00:00")]))
+def test_only_a_true_or_false_correct_grades_an_answer():
+    at = "2026-11-02T10:01:00+00:00"
+    conn = db(("g1", [started(), ("student", "breed", {"habitat": "h1", "evaluation": {"correct": False}}, at), ("student", "pick", {"habitat": "h1", "correct": "no"}, at), ("student", "pick", {"habitat": "h1", "correct": False}, at)]))
     [attempt] = load(conn, packs).attempts
     assert (attempt.concept, attempt.correct) == ("a", False)
 
@@ -132,7 +133,8 @@ def test_founders_breeds_are_graded_by_their_evaluation():
 def test_the_answer_given_as_short_text():
     assert given_answer({"choice": "right ventricle", "correct": False}) == "right ventricle"
     assert given_answer({"predict": {"phenotype": {"long legs": 3, "short legs": 1}}}) == "long legs 3, short legs 1"
-    assert given_answer({"evaluation": {"predicted": {"all": {"long tail": "1/2", "short tail": "1/2"}}}}) == "long tail 1/2, short tail 1/2"
+    assert given_answer({"chance": {"long tail": "1/2", "short tail": "1/2"}}) == "long tail 1/2, short tail 1/2"
+    assert given_answer({"evaluation": {"predicted": "3:1"}, "correct": True}) is None  # only the engines' answer keys
     assert given_answer({"answer": ["G1", "S", "G2"]}) == "G1, S, G2"
     assert given_answer({"correct": True}) is None
 

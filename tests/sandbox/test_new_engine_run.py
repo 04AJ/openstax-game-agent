@@ -44,7 +44,7 @@ def wait(client, run_id, timeout=120.0):
 def server(tmp_path):
     steps = [GOLD_CONCEPTS, design_response("12.2"), SCREEN_DESIGN, document(ui_game_tsx=UI_SOURCE), copy.deepcopy(PACK)]
     fake = fake_client(*steps)
-    app = create_app(db_path=tmp_path / "db.sqlite", llm_opponent=None, web_dist=tmp_path / "no-dist", pipeline_llm=StructuredLLM(fake))
+    app = create_app(db_path=tmp_path / "db.sqlite", web_dist=tmp_path / "no-dist", pipeline_llm=StructuredLLM(fake))
     return TestClient(app), fake
 
 
@@ -60,7 +60,7 @@ def test_new_engine_from_request_to_play(server):
     assert len(stages["engine"]["detail"]["simulated_games"]) == 4
 
     engine = client.get("/api/library/engines/cross-duel/v/1").json()
-    assert engine["entry"]["status"] == "draft" and engine["content"]["name"] == "Cross Duel" and engine["content"]["builtin"] is False
+    assert engine["entry"]["status"] == "draft" and engine["content"]["name"] == "Cross Duel" and "builtin" not in engine["content"]
     assert engine["entry"]["run"] == run["id"] and run["kind"] == "generate"  # the Library links the engine to this run
     assert client.get("/api/library/games/cross-duel-12-2/v/1").json()["entry"]["run"] == run["id"]
     game_data = client.get("/api/library/games/cross-duel-12-2/v/1").json()
@@ -72,8 +72,6 @@ def test_new_engine_from_request_to_play(server):
     assert game["section"]["number"] == "12.2" and game["student_moves"]
     assert [s["title"] for s in game["how_to_play"][:2]] == ["Your goal", "Controls"]
     assert set(game["tips"]) == {"predict", "square", "pass", "rival", "wrong", "end"} and "+2" in game["tips"]["predict"]  # rules filled in
-    llm = next(m for m in game["opponent_modes"] if m["mode"] == "llm")
-    assert not llm["available"] and "scripted rival" in llm["reason"]
     after = client.post(f"/api/games/{game['id']}/actions", json=game["student_moves"][0]).json()
     assert after["round"] == 2 and any(e["kind"] == "explanation" for e in after["events"])
     explanation = next(e["data"] for e in after["events"] if e["kind"] == "explanation")
@@ -81,7 +79,8 @@ def test_new_engine_from_request_to_play(server):
     assert passage["section"]["number"] == "12.2" and passage["text"]
     illegal = client.post(f"/api/games/{game['id']}/actions", json={"type": "fly"})
     assert illegal.status_code == 400 and "unknown action type" in illegal.json()["detail"]
-    assert client.post(f"/api/games/{game['id']}/opponent", json={"mode": "llm"}).status_code == 400
+    llm = client.post("/api/games", json={"game_data_id": "cross-duel-12-2", "seed": 3, "preview": True, "opponent": "llm"})
+    assert llm.status_code == 422  # a generated engine plays only its scripted rival
 
     # The engine's UI, if this machine can build one.
     if ui_build_unavailable_reason() is None:

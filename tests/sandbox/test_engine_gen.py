@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from core.pipeline import GenerationError, StructuredLLM
-from core.pipeline.builders import BuildError, get_builder
+from core.pipeline.builders import BuildError, build_generated_pack
 from core.pipeline.engine_gen import generate_engine, slugify
 
 from test_sandbox import CONCEPTS, EXAMPLE, EXTRACT, PACK  # tests/sandbox is on sys.path (rootdir-relative)
@@ -74,7 +74,7 @@ def test_generated_engine_passes_the_gates_and_returns_its_files():
     result, client = generate(document())
     assert result.engine_id == "cross-duel" and result.report.passed and len(result.attempts) == 1
     assert set(result.files) == {"engine.py", "pack.schema.json", "example-pack.json", "ui/Game.tsx"}
-    assert result.manifest["engine_id"] == "cross-duel" and result.manifest["name"] == "Cross Duel" and not result.manifest["builtin"]
+    assert result.manifest["engine_id"] == "cross-duel" and result.manifest["name"] == "Cross Duel" and "builtin" not in result.manifest
     pack = result.pack
     assert pack["game"] == "cross-duel" and pack["pack_id"] == "cross-duel/cross-duel-12-2" and pack["title"] == "Cross Duel"
     assert json.loads(result.files["example-pack.json"])["game"] == "cross-duel"
@@ -136,7 +136,7 @@ def pack_request(**extra):
 
 def test_generated_builder_writes_a_validated_pack_for_the_engine():
     client = fake_client(copy.deepcopy(PACK))
-    built = get_builder("punnett-duel", generated=True)(StructuredLLM(client), CONCEPTS, EXTRACT, pack_request(), engine_dir=EXAMPLE)
+    built = build_generated_pack(StructuredLLM(client), CONCEPTS, EXTRACT, pack_request(), engine_dir=EXAMPLE)
     assert built.pack["pack_id"] == "punnett-duel/duel-two" and built.pack["title"] == "Duel Two"
     assert "def validate_pack" in client.requests[0]["system"][1]["text"]
 
@@ -145,14 +145,13 @@ def test_generated_builder_retries_engine_validation_failures():
     bad = copy.deepcopy(PACK)
     bad["challenges"][0]["gene"] = "nope"
     client = fake_client(bad, copy.deepcopy(PACK))
-    built = get_builder("punnett-duel", generated=True)(StructuredLLM(client), CONCEPTS, EXTRACT, pack_request(), engine_dir=EXAMPLE)
+    built = build_generated_pack(StructuredLLM(client), CONCEPTS, EXTRACT, pack_request(), engine_dir=EXAMPLE)
     assert len(built.attempts) == 2 and any("unknown gene 'nope'" in i for i in built.attempts[0].issues)
 
 
 def test_generated_builder_needs_teachable_concepts_and_an_engine():
-    builder = get_builder("punnett-duel", generated=True)
     bare = {**CONCEPTS, "facts": [f for f in CONCEPTS["facts"] if f["concept"] != "pedigree-analysis"]}  # no facts, no calculator
     with pytest.raises(BuildError, match="none of the selected concepts has textbook facts or a calculator"):
-        builder(StructuredLLM(fake_client()), bare, EXTRACT, pack_request(concepts=["pedigree-analysis"]), engine_dir=EXAMPLE)
+        build_generated_pack(StructuredLLM(fake_client()), bare, EXTRACT, pack_request(concepts=["pedigree-analysis"]), engine_dir=EXAMPLE)
     with pytest.raises(BuildError, match="needs the engine's directory"):
-        builder(StructuredLLM(fake_client()), CONCEPTS, EXTRACT, pack_request())
+        build_generated_pack(StructuredLLM(fake_client()), CONCEPTS, EXTRACT, pack_request())

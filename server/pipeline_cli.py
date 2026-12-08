@@ -48,7 +48,6 @@ from typing import Any
 from jsonschema import Draft202012Validator
 
 from core import config
-from games.registry import BUILTIN_ENGINES
 
 from core.calculators.generated import GENERATED, adapters_dir
 from core.instructions import shape_problems
@@ -114,7 +113,7 @@ def load_request(job: str) -> dict[str, Any]:
 
 def rehearsal_runner(library: Library, job: str) -> Runner:
     """A runner whose documents come from the job folder, with no run record of its own."""
-    return Runner(library, HandoffLLM(job_folder(job)), job_folder(job) / "rehearsal", runs=RunStore(":memory:"), reserved_engine_ids=BUILTIN_ENGINES)
+    return Runner(library, HandoffLLM(job_folder(job)), job_folder(job) / "rehearsal", runs=RunStore(":memory:"))
 
 
 # --------------------------------------------------------------------------- output
@@ -172,7 +171,7 @@ def show_stages(report: dict[str, Any]) -> None:
 def request_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--section", help='a section number such as "10.2"')
     parser.add_argument("--ref", help="commit of the OpenStax bundle (default: the cached extract)")
-    parser.add_argument("--engine", help="an existing engine id, such as founders or cycle-sprint")
+    parser.add_argument("--engine", help="an existing engine id, such as heart-courier")
     parser.add_argument("--new-engine", metavar="NAME", help="write a new kind of game with this name")
     parser.add_argument("--gameplay", help="the new kind of game's gameplay, in plain terms")
     parser.add_argument("--research", metavar="JOB", help="a research job whose proposal to build")
@@ -181,7 +180,7 @@ def request_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--game-id", help="default: the title as lowercase words joined by hyphens")
     parser.add_argument("--concepts", help="comma-separated concept ids (default: every playable concept)")
     parser.add_argument("--settings", help="a settings preset id, optionally id@version (default: default)")
-    parser.add_argument("--species-name", help="Founders and other games with an organism: its fictional name")
+    parser.add_argument("--species-name", help="games with an organism: its fictional name")
     parser.add_argument("--species-description")
     parser.add_argument("--setting", help="where the game takes place")
     parser.add_argument("--notes", help="anything else for the builder")
@@ -461,7 +460,7 @@ def cmd_save(args: argparse.Namespace) -> int:
     db = db_path()
     library = open_server_library()
     runs = RunStore(db)
-    runner = Runner(library, llm, db.parent / "runs", db, runs=runs, reserved_engine_ids=BUILTIN_ENGINES)
+    runner = Runner(library, llm, db.parent / "runs", db, runs=runs)
     run = runner.submit(request)
     print(f"run {run['id']}: {run['status']}")
     show_stages(run["report"])
@@ -568,8 +567,6 @@ def cmd_instructions(args: argparse.Namespace) -> int:
     except LibraryError as err:
         raise SystemExit(str(err)) from None
     manifest = library.read(engine)
-    if manifest.get("builtin"):
-        raise SystemExit(f"{engine.name} is built in and shows its own walkthrough")
     if not shape_problems(manifest):
         raise SystemExit(f"{engine.name} v{engine.version} already has instructions on how to play")
     packs = [p for p in library.list("packs") if library.read(p).get("game") == args.engine_id]

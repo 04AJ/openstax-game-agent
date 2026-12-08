@@ -84,10 +84,10 @@ export function EnginePanel({ entry, settings }: { entry: LibraryEntry; settings
 const TIP_LABELS: Record<string, string> = { start: "First turn", rival: "Rival's first turn", wrong: "First wrong answer", end: "Game over" };
 
 function Origin({ origin: from }: { origin: EngineOverview["origin"] }) {
-  if (from.kind === "built-in" || from.kind === "hand-written") {
+  if (from.kind === "hand-written") {
     return (
       <p>
-        <span className="tag">{from.kind === "built-in" ? "Built in" : "Written by hand"}</span> {"description" in from && from.description}
+        <span className="tag">Written by hand</span> {"description" in from && from.description}
       </p>
     );
   }

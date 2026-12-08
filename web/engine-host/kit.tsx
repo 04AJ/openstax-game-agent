@@ -1,10 +1,11 @@
-// The screen kit: Founders' look, as pieces a generated engine's ui/Game.tsx builds with.
+// The screen kit: the app's look (web/src/styles.css), as pieces a generated engine's
+// ui/Game.tsx builds with.
 //
 //   import { Screen, Hud, Panel, Board, Target, Creature, Choices, Reasoning, ... } from "./kit";
 //
 // Styles are in kit.css (main.tsx imports it for every screen). Colors are CSS variables, so a
 // screen works in light and dark: use C.student, C.opponent, category(i), never a hex color.
-// The board's stage stays light in dark mode (like Founders' island): draw on it with C.tile,
+// The board's stage stays light in dark mode: draw on it with C.tile,
 // C.tileAlt and C.tileLine, and its text stays dark; C.panel and C.line are for HTML panels.
 // Nothing here knows a subject: a screen maps its own state onto these pieces (a phenotype onto
 // a Creature's look, a card onto a Target), and it never works out an answer.

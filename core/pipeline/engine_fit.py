@@ -182,7 +182,6 @@ def engine_profiles(library: Library) -> list[dict[str, Any]]:
                 "version": entry.version,
                 "name": entry.name,
                 "status": entry.status,
-                "builtin": bool(manifest.get("builtin")),
                 "description": manifest.get("description", ""),
                 "genre": manifest.get("genre"),
                 "content": content,
@@ -232,7 +231,7 @@ def rank_engines(scope: Scope, library: Library, extra: dict[str, dict[str, Any]
                 "reason": _reason(scope, e, per_section, built_for),
             }
         )
-    ranked.sort(key=lambda r: (-r["score"], r["status"] != "approved", not r["builtin"], r["name"].lower()))
+    ranked.sort(key=lambda r: (-r["score"], r["status"] != "approved", r["name"].lower()))
     has_content = any(c["kinds"] or c["calculators"] for c in scope.content.values())
     note = None if has_content else "No section here has glossary terms, learning objectives, or a concept map to build a game from."
     return {"scope": scope.to_dict(), "engines": ranked, "note": note, "fits": any(r["fits"] for r in ranked), "fit_score": FIT_SCORE, "claude": None}

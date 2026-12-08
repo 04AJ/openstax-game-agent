@@ -1,4 +1,4 @@
-"""Pipeline stages with a fake Anthropic client: schemas, retries, the concept map, pack builders, and runs."""
+"""Pipeline stages with a fake Anthropic client: schemas, retries, the concept map, the pack builder, and runs."""
 
 import copy
 import json
@@ -7,18 +7,18 @@ from types import SimpleNamespace as NS
 
 import pytest
 
-from core.pipeline import BuildError, GenerationError, RequestError, Runner, StructuredLLM, api_schema, build_concept_map
-from core.pipeline.builders import get_builder
+from core.pipeline import BuildError, GenerationError, RequestError, Runner, StructuredLLM, api_schema, build_concept_map, build_generated_pack
 from core.pipeline.extract import ExtractStageError, extract_section
 from core.schema import load_schema
 from games.builtins import open_library
-from conftest import SCREEN_DESIGN  # tests/ is on sys.path (its conftest.py)
+from conftest import SCREEN_DESIGN, seed_example_game  # tests/ is on sys.path (its conftest.py)
 
 ROOT = Path(__file__).resolve().parents[2]
 GOLD_CONCEPTS = json.loads((ROOT / "packs/concepts/bio2e-12-2.concepts.json").read_text(encoding="utf-8"))
-GOLD_PACK = json.loads((ROOT / "packs/founders/bio2e-12-2.json").read_text(encoding="utf-8"))
 GOLD_CELL_CYCLE = json.loads((ROOT / "packs/concepts/bio2e-10-2.concepts.json").read_text(encoding="utf-8"))
 EXTRACT = extract_section("12.2", fetch=False)
+DUEL = ROOT / "games/examples/punnett_duel"  # a reference engine for §12.2: its answers come from the genetics calculator
+DUEL_PACK = json.loads((DUEL / "example-pack.json").read_text(encoding="utf-8"))
 
 
 class Stream:
@@ -66,7 +66,7 @@ def llm(*steps):
 
 
 def request(**extra):
-    return {"schema_version": "0.1", "section": "12.2", "engine": {"existing": "founders"}, "game_id": "demo", "title": "Demo", **extra}
+    return {"schema_version": "0.1", "section": "12.2", "engine": {"existing": "punnett-duel"}, "game_id": "demo", "title": "Demo", **extra}
 
 
 # --------------------------------------------------------------------------- structured-output schemas
@@ -138,7 +138,8 @@ def test_free_form_values_cannot_be_expressed(free_form):
 
 def test_real_schemas_fall_back_to_json_in_text():
     assert api_schema(load_schema("concepts")) is None  # textbook checks and signatures hold adapter outputs
-    assert api_schema(load_schema("founders-pack")) is None  # genes and phenotypes are maps
+    duel_schema = json.loads((DUEL / "pack.schema.json").read_text(encoding="utf-8"))
+    assert api_schema(duel_schema) is None  # genes and phenotypes are maps
 
 
 def test_api_errors_become_generation_errors():
@@ -288,37 +289,33 @@ def concepts_for_run():
     return data
 
 
-def test_founders_builder_fills_bookkeeping_and_validates():
-    model, _ = llm(GOLD_PACK)
+def test_builder_fills_the_envelope_and_runs_the_engine_s_gates():
+    model, client = llm(copy.deepcopy(DUEL_PACK))
     theme = {"species_name": "reefling", "species_description": "A fictional reef fish."}
-    built = get_builder("founders")(model, concepts_for_run(), EXTRACT, request(theme=theme))
+    built = build_generated_pack(model, concepts_for_run(), EXTRACT, request(theme=theme), engine_dir=DUEL)
     pack = built.pack
-    assert pack["pack_id"] == "founders/demo" and pack["title"] == "Demo" and pack["concepts"] == "concepts.json"
-    assert pack["species"] == {"name": "reefling", "description": "A fictional reef fish."}
-    assert pack["concepts_not_used"] == [] and "this pack" in pack["license"]["attribution"]
+    assert pack["pack_id"] == "punnett-duel/demo" and pack["game"] == "punnett-duel" and pack["title"] == "Demo" and pack["concepts"] == "concepts.json"
+    assert pack["source"]["extract"] == "extract.json" and "this pack" in pack["license"]["attribution"]
+    assert len(built.attempts) == 1 and built.attempts[0].issues == []
+    assert "reefling" in client.requests[0]["messages"][0]["content"]
 
 
-def test_founders_builder_rejects_unselected_habitat_concepts():
-    selected = ["monohybrid-cross", "incomplete-dominance", "codominance"]
-    model, client = llm(GOLD_PACK, GOLD_PACK, GOLD_PACK)
+def test_builder_rejects_unselected_concepts():
+    selected = ["incomplete-dominance", "codominance"]  # the example pack also uses monohybrid-cross
+    model, client = llm(DUEL_PACK, DUEL_PACK, DUEL_PACK)
     with pytest.raises(GenerationError) as err:
-        get_builder("founders")(model, concepts_for_run(), EXTRACT, request(concepts=selected))
-    assert any("was not selected" in i for i in err.value.attempts[0].issues)
+        build_generated_pack(model, concepts_for_run(), EXTRACT, request(concepts=selected), engine_dir=DUEL)
+    assert any("not selected" in i for i in err.value.attempts[0].issues)
     assert str(selected) in client.requests[0]["messages"][0]["content"]
 
 
-def test_founders_builder_needs_computable_concepts():
+def test_builder_needs_teachable_concepts_and_the_engine():
     model, client = llm()
-    with pytest.raises(BuildError, match="at least 2"):
-        get_builder("founders")(model, concepts_for_run(), EXTRACT, request(concepts=["pedigree-analysis", "monohybrid-cross"]))
-    with pytest.raises(BuildError, match="not in the concept map"):
-        get_builder("founders")(model, concepts_for_run(), EXTRACT, request(concepts=["nope"]))
+    with pytest.raises(BuildError, match="none of the selected concepts"):
+        build_generated_pack(model, concepts_for_run(), EXTRACT, request(concepts=["nope"]), engine_dir=DUEL)
+    with pytest.raises(BuildError, match="needs the engine's directory"):
+        build_generated_pack(model, concepts_for_run(), EXTRACT, request())
     assert client.requests == []  # no model call is wasted
-
-
-def test_unknown_engine_has_no_builder():
-    with pytest.raises(BuildError, match="no pack builder"):
-        get_builder("chess")
 
 
 # --------------------------------------------------------------------------- runner
@@ -328,6 +325,7 @@ def test_unknown_engine_has_no_builder():
 def make_runner(tmp_path):
     def make(*steps):
         library = open_library(tmp_path / "library", tmp_path / "db.sqlite")
+        seed_example_game(library)  # Punnett Duel, the engine the requests build for
         model, client = llm(*steps)
         runner = Runner(library, model, tmp_path / "runs", tmp_path / "db.sqlite", extract=lambda s, r=None: extract_section(s, r, fetch=False))
         return runner, library, client
@@ -336,14 +334,14 @@ def make_runner(tmp_path):
 
 
 def test_run_saves_drafts_and_a_report(make_runner, tmp_path):
-    runner, library, _ = make_runner(GOLD_CONCEPTS, GOLD_PACK)
+    runner, library, _ = make_runner(GOLD_CONCEPTS, DUEL_PACK)
     run = runner.submit(request())
     assert run["status"] == "succeeded" and run["error"] is None
     assert [s["name"] for s in run["report"]["stages"]] == ["extract", "concepts", "pack", "save"]
     assert run["report"]["outputs"] == {"pack": {"id": "demo", "version": 1}, "game": {"id": "demo", "version": 1}}
     assert library.get("games", "demo").status == "draft" and library.get("packs", "demo").status == "draft"
     parts = library.resolve_game("demo")
-    assert parts["settings"].id == "default" and parts["engine"].id == "founders"
+    assert parts["settings"].id == "default" and parts["engine"].id == "punnett-duel"
     folder = tmp_path / "runs" / run["id"]
     assert {p.name for p in folder.iterdir()} == {"request.json", "extract.json", "concepts.json", "pack.json", "report.json"}
     assert runner.list()[0]["id"] == run["id"]
@@ -364,7 +362,7 @@ def test_failed_run_reports_the_stage_and_issues(make_runner):
 
 
 def test_concept_map_is_cached_per_section(make_runner):
-    runner, _, client = make_runner(GOLD_CONCEPTS, GOLD_PACK, GOLD_PACK)
+    runner, _, client = make_runner(GOLD_CONCEPTS, DUEL_PACK, DUEL_PACK)
     runner.submit(request())
     second = runner.submit(request(game_id="demo-two"))
     assert second["status"] == "succeeded"
@@ -392,7 +390,14 @@ def test_bad_requests_create_no_run(make_runner):
     assert runner.list() == []
 
 
+def test_a_run_for_an_engine_the_library_lacks_fails(make_runner):
+    runner, library, _ = make_runner(GOLD_CONCEPTS)
+    run = runner.submit(request(engine={"existing": "chess"}))
+    assert run["status"] == "failed" and "chess" in run["error"]
+    assert not library.exists("packs", "demo") and not library.exists("games", "demo")
+
+
 def test_pairing_problems_fail_the_save_stage(make_runner):
-    runner, _, _ = make_runner(GOLD_CONCEPTS, GOLD_PACK)
+    runner, _, _ = make_runner(GOLD_CONCEPTS, DUEL_PACK)
     run = runner.submit(request(settings={"id": "missing"}))
     assert run["status"] == "failed" and run["stage"] == "save"

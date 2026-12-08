@@ -3,7 +3,7 @@ import HomeButton from "../components/HomeButton";
 import { ApiError, api, type GameRef } from "../api";
 import Citations from "../components/Citations";
 import { Walkthrough } from "../components/HowToPlay";
-import { SourceBadge } from "../components/OpponentFeed";
+import { SourceBadge } from "../components/SourceBadge";
 import { TipPopup, useTips } from "../components/Tips";
 import type { EngineGameView, EventSource, Explanation } from "../types";
 
@@ -150,7 +150,7 @@ export default function EngineGame({ gameDataId, game, preview = false }: { game
     .map((e) => ({ seq: e.seq, round: e.round, source: e.source as EventSource | undefined, explanation: e.data as unknown as Explanation }))
     .reverse();
   const unseen = feedOpen ? 0 : explanations.filter((e) => e.seq > seenSeq).length;
-  const over =view.events.find((e) => e.kind === "game_over")?.data as { winner?: string } | undefined;
+  const over = view.events.find((e) => e.kind === "game_over")?.data as { winner?: string } | undefined;
 
   return (
     <main className="page engine-game">

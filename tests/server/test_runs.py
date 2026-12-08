@@ -6,13 +6,21 @@ import sqlite3
 
 from fastapi.testclient import TestClient
 
+from conftest import seed_example_game
 from core.runs import RunStore
 from games.builtins import open_library
 from server.app import create_app
 
 
 def make(tmp_path):
-    return TestClient(create_app(db_path=tmp_path / "db.sqlite", llm_opponent=None, web_dist=tmp_path / "x", pipeline_llm=None))
+    return TestClient(create_app(db_path=tmp_path / "db.sqlite", library_root=tmp_path / "library", web_dist=tmp_path / "x", pipeline_llm=None))
+
+
+def with_example_game(tmp_path):
+    """Punnett Duel's engine, pack, and game data, saved by a script before the server starts. Returns the library."""
+    library = open_library(tmp_path / "library", tmp_path / "db.sqlite")
+    seed_example_game(library, "punnett_duel")
+    return library
 
 
 def runs_listing(client, kind=None):
@@ -23,7 +31,7 @@ def test_the_built_ins_have_one_built_in_run(tmp_path):
     client = make(tmp_path)
     [run] = runs_listing(client)
     assert run["kind"] == "built-in" and run["status"] == "succeeded" and run["request"]["title"]
-    assert set(run["report"]["outputs"]) == {"engine", "pack", "settings", "game"}
+    assert run["report"]["outputs"] == {"settings": {"id": "default", "version": 1}}  # tests ship no games
     for kind in ("engines", "packs", "settings", "games"):
         for entry in client.get(f"/api/library/{kind}").json():
             assert entry["run"] == run["id"], (kind, entry["id"])
@@ -32,13 +40,14 @@ def test_the_built_ins_have_one_built_in_run(tmp_path):
 
 
 def test_saving_settings_and_pairing_record_their_runs(tmp_path):
+    with_example_game(tmp_path)
     client = make(tmp_path)
     saved = client.post("/api/library/settings", json={"schema_version": "0.1", "settings_id": "short", "name": "Short", "rules": {"rounds": 8}}).json()
     [settings_run] = runs_listing(client, "settings")
     assert saved["run"] == settings_run["id"] and settings_run["request"]["title"] == "Short"
     assert settings_run["report"]["outputs"] == {"settings": {"id": "short", "version": 1}}
 
-    body = {"game_id": "short-game", "title": "Short game", "engine": {"id": "founders"}, "pack": {"id": "founders-bio2e-12-2"}, "settings": {"id": "short"}}
+    body = {"game_id": "short-game", "title": "Short game", "engine": {"id": "punnett-duel"}, "pack": {"id": "punnett-duel-bio2e-12-2"}, "settings": {"id": "short"}}
     paired = client.post("/api/library/games", json=body).json()
     [pair_run] = runs_listing(client, "pair")
     assert paired["run"] == pair_run["id"] and pair_run["request"]["title"] == "Short game"
@@ -53,13 +62,16 @@ def test_saving_settings_and_pairing_record_their_runs(tmp_path):
 
 def test_entries_saved_by_a_script_get_one_import_run(tmp_path):
     client = make(tmp_path)
-    library = open_library(tmp_path / "library", tmp_path / "db.sqlite")  # a script using the same library
+    library = with_example_game(tmp_path)  # a script using the same library
+    client.get("/api/library/games")  # listing adopts what it saved
+    [example] = runs_listing(client, "import")  # the game takes the parts it pins that have no run
+    assert example["report"]["outputs"] == {k: {"id": i, "version": 1} for k, i in [("game", "punnett-duel-12-2"), ("engine", "punnett-duel"), ("pack", "punnett-duel-bio2e-12-2")]}
     library.put_settings({"schema_version": "0.1", "settings_id": "quick", "name": "Quick", "rules": {"rounds": 6}})
-    library.pair("quick-game", "Quick game", ("founders", None), ("founders-bio2e-12-2", None), ("quick", None))
+    library.pair("quick-game", "Quick game", ("punnett-duel", None), ("punnett-duel-bio2e-12-2", None), ("quick", None))
     library.put_settings({"schema_version": "0.1", "settings_id": "alone", "name": "Alone", "rules": {"rounds": 4}})
 
     games = {g["id"]: g for g in client.get("/api/library/games").json()}  # listing adopts them
-    imports = runs_listing(client, "import")
+    imports = [r for r in runs_listing(client, "import") if r["id"] != example["id"]]
     assert len(imports) == 2
     together = next(r for r in imports if "game" in r["report"]["outputs"])
     assert together["report"]["outputs"] == {"game": {"id": "quick-game", "version": 1}, "settings": {"id": "quick", "version": 1}}

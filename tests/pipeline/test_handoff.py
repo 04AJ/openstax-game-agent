@@ -11,11 +11,11 @@ from core.pipeline.extract import extract_section
 from core.pipeline.game_research import searched_urls
 from core.pipeline.handoff import AwaitingDocument, DocumentRejected, HandoffLLM
 from games.builtins import open_library
-from conftest import SCREEN_DESIGN  # tests/ is on sys.path (its conftest.py)
+from conftest import SCREEN_DESIGN, seed_example_game  # tests/ is on sys.path (its conftest.py)
 
 ROOT = Path(__file__).resolve().parents[2]
 GOLD_CONCEPTS = json.loads((ROOT / "packs/concepts/bio2e-12-2.concepts.json").read_text(encoding="utf-8"))
-GOLD_PACK = json.loads((ROOT / "packs/founders/bio2e-12-2.json").read_text(encoding="utf-8"))
+DUEL_PACK = json.loads((ROOT / "games/examples/punnett_duel/example-pack.json").read_text(encoding="utf-8"))
 SCHEMA = {"type": "object", "required": ["n"], "properties": {"n": {"type": "integer"}}}
 
 
@@ -127,12 +127,13 @@ def test_a_task_name_is_required(tmp_path):
 
 
 def request(**extra):
-    return {"schema_version": "0.1", "section": "12.2", "engine": {"existing": "founders"}, "game_id": "demo", "title": "Demo", **extra}
+    return {"schema_version": "0.1", "section": "12.2", "engine": {"existing": "punnett-duel"}, "game_id": "demo", "title": "Demo", **extra}
 
 
 @pytest.fixture
 def handoff_runner(tmp_path):
     library = open_library(tmp_path / "library", tmp_path / "db.sqlite")
+    seed_example_game(library)  # Punnett Duel, the engine the requests build for
     job = tmp_path / "job"
     runner = Runner(library, HandoffLLM(job), tmp_path / "runs", tmp_path / "db.sqlite", extract=lambda s, r=None: extract_section(s, r, fetch=False))
     return runner, library, job
@@ -146,7 +147,7 @@ def test_rehearsal_walks_the_stages_one_document_at_a_time(handoff_runner, tmp_p
     answer(job, GOLD_CONCEPTS, "concepts")
     report, err = runner.rehearse(request(), tmp_path / "rehearsal")
     assert isinstance(err, AwaitingDocument) and err.task == "pack"
-    answer(job, GOLD_PACK, "pack")
+    answer(job, DUEL_PACK, "pack")
     report, err = runner.rehearse(request(), tmp_path / "rehearsal")
     assert err is None and [s["name"] for s in report["stages"]] == ["extract", "concepts", "pack"]
     assert not library.exists("packs", "demo") and runner.list() == []  # a rehearsal saves nothing and records no run
@@ -156,12 +157,12 @@ def test_rehearsal_walks_the_stages_one_document_at_a_time(handoff_runner, tmp_p
 def test_a_saved_run_replays_the_documents(handoff_runner, tmp_path):
     runner, library, job = handoff_runner
     answer(job, GOLD_CONCEPTS, "concepts")
-    broken = copy.deepcopy(GOLD_PACK)
-    del broken["species"]
+    broken = copy.deepcopy(DUEL_PACK)
+    broken["challenges"][0]["gene"] = "nope"
     answer(job, broken, "pack")
     _, err = runner.rehearse(request(), tmp_path / "rehearsal")
-    assert isinstance(err, DocumentRejected) and any("species" in i for i in err.attempts[-1].issues)
-    answer(job, GOLD_PACK, "pack")
+    assert isinstance(err, DocumentRejected) and any("unknown gene 'nope'" in i for i in err.attempts[-1].issues)
+    answer(job, DUEL_PACK, "pack")
     run = runner.submit(request())
     assert run["status"] == "succeeded" and run["report"]["outputs"] == {"pack": {"id": "demo", "version": 1}, "game": {"id": "demo", "version": 1}}
     pack_stage = run["report"]["stages"][2]

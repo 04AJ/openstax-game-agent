@@ -19,10 +19,11 @@ from core.facts import KINDS
 from core.pipeline.engine_content import estimate_section, mapped_section, pack_content, playable
 from core.pipeline.engine_fit import FIT_SCORE, PATTERN_LABELS, ScopeError, claude_ranking, rank_engines, resolve_scope
 from core.pipeline.game_research import SCHEMA as BRIEF_SCHEMA, research_new_game, searched_urls
-from games.builtins import seed_builtins
+from games.builtins import open_library, seed_builtins
 from server.app import create_app
 
-from test_pipeline import EXTRACT, GOLD_CONCEPTS, GOLD_PACK, FakeClient, llm  # tests/pipeline is on sys.path
+from conftest import seed_example_game  # tests/ is on sys.path (its conftest.py)
+from test_pipeline import DUEL_PACK, EXTRACT, GOLD_CONCEPTS, FakeClient, llm  # tests/pipeline is on sys.path
 
 INDEX = load_index()
 
@@ -52,17 +53,20 @@ TINY = {
 
 ROOT = Path(__file__).resolve().parents[2]
 SPRINT = json.loads((ROOT / "games/examples/cycle_sprint/manifest.json").read_text(encoding="utf-8"))
+PUNNETT = json.loads((ROOT / "games/examples/punnett_duel/manifest.json").read_text(encoding="utf-8"))
 CONCEPTS_10_2 = json.loads((ROOT / "packs/concepts/bio2e-10-2.concepts.json").read_text(encoding="utf-8"))
 
 
 @pytest.fixture
 def library(tmp_path):
-    """Founders (built in, every §12.2 pattern) plus "duel", whose one pack uses only codominance."""
+    """Punnett Duel (approved, with its §12.2 pack; every §12.2 pattern but the test cross) plus "duel",
+    whose one pack uses only codominance."""
     lib = Library(tmp_path / "library", tmp_path / "db.sqlite")
     seed_builtins(lib)
     lib.pack_checker = lambda game: (lambda pack, pack_dir: [])
+    seed_example_game(lib)
     lib.put_engine({"engine_id": "duel", "name": "Duel", "description": "Claim crosses before the rival does."})
-    pack = {k: copy.deepcopy(v) for k, v in GOLD_PACK.items() if k in ("schema_version", "section", "concepts", "source", "license")}
+    pack = {k: copy.deepcopy(v) for k, v in DUEL_PACK.items() if k in ("schema_version", "section", "concepts", "source", "license")}
     pack.update(game="duel", pack_id="duel/blood", title="Blood", rounds=[{"concept": "codominance"}])
     lib.put_pack("duel-blood", pack, GOLD_CONCEPTS, EXTRACT)
     return lib
@@ -72,7 +76,8 @@ def library(tmp_path):
 
 
 def test_signals_cover_every_adapter_and_ignore_other_words():
-    assert set(calculators.signals()) == set(ADAPTERS) == set(PATTERN_LABELS)
+    assert set(calculators.signals()) == set(ADAPTERS)  # this test's calculators: genetics, no generated adapters
+    assert set(ADAPTERS) <= set(PATTERN_LABELS)  # labelled when engine_fit was imported, with the repo's generated adapters too
     assert signals("A test cross and a testcross; codominance, codominant. Photosynthesis.") == {"test_cross": 2, "codominance": 2}
 
 
@@ -139,9 +144,9 @@ def test_unknown_scopes_are_refused(query):
 
 def test_engines_are_ranked_by_the_content_they_play(library):
     result = rank_engines(resolve_scope("2", TINY), library)
-    founders, duel = result["engines"]
-    assert founders["id"] == "founders" and founders["missing"] == [] and founders["content_fit"] == 1.0
-    assert founders["score"] == 70 and founders["playable_sections"] == ["2.1", "2.2"]  # no topic overlap, no pack here
+    punnett, duel = result["engines"]
+    assert punnett["id"] == "punnett-duel" and punnett["missing"] == [] and punnett["content_fit"] == 1.0
+    assert punnett["score"] == 70 and punnett["playable_sections"] == ["2.1", "2.2"]  # no topic overlap, no pack here
     assert duel["covers"] == ["codominance"] and set(duel["missing"]) == {"x_linked", "multiple_alleles", "monohybrid_cross"}
     assert duel["score"] == 18 and duel["playable_sections"] == ["2.2"] and "1 of the 2 sections" in duel["reason"] and "1 of the 4 patterns" in duel["reason"]
     patterns = result["scope"]["patterns"]
@@ -153,8 +158,9 @@ def test_a_section_with_a_pack_uses_its_concept_map(library):
     result = rank_engines(resolve_scope("12.2", INDEX), library)
     section = result["scope"]["sections"][0]
     assert section["source"] == "concept map" and section["kinds"]["definition"] > 0 and section["facts"] == len(GOLD_CONCEPTS["facts"])
-    founders = result["engines"][0]
-    assert founders["score"] == 100 and founders["built_for"] == ["12.2"] and "already has a pack for §12.2" in founders["reason"]
+    punnett = result["engines"][0]
+    assert punnett["id"] == "punnett-duel" and punnett["missing"] == ["test_cross"] and punnett["content_fit"] == 0.88
+    assert punnett["score"] == 91 and punnett["built_for"] == ["12.2"] and "already has a pack for §12.2" in punnett["reason"]  # 70 x 7/8 + 15 + 15
 
 
 def test_any_chapter_ranks_by_textbook_facts(library):
@@ -163,7 +169,7 @@ def test_any_chapter_ranks_by_textbook_facts(library):
     sprint = result["engines"][0]
     assert sprint["id"] == "cycle-sprint" and sprint["fits"] and result["fits"] and result["note"] is None
     assert sprint["playable_sections"] == ["10.1", "10.2", "10.3", "10.4", "10.5"] and "definition" in sprint["kinds"]
-    assert {e["id"]: e["score"] for e in result["engines"]}["founders"] == 0  # chapter 10 needs no calculator
+    assert {e["id"]: e["score"] for e in result["engines"]}["punnett-duel"] == 0  # chapter 10 needs no calculator
     assert "definition" in {k["kind"] for k in result["scope"]["kinds"]} and not result["scope"]["patterns"]
     assert rank_engines(resolve_scope("1.1", TINY), library)["engines"][0]["id"] == "cycle-sprint"  # one glossary term is still content
 
@@ -176,7 +182,7 @@ def test_a_scope_with_no_content_says_so(library):
 
 def test_whole_units_rank_from_the_real_index(library):
     result = rank_engines(resolve_scope("unit 3", INDEX), library)
-    assert result["scope"]["label"] == "Unit 3: Genetics" and result["engines"][0]["id"] == "founders"
+    assert result["scope"]["label"] == "Unit 3: Genetics" and result["engines"][0]["id"] == "punnett-duel"
     assert {p["adapter"] for p in result["scope"]["patterns"]} == set(ADAPTERS)
 
 
@@ -195,7 +201,9 @@ def test_sections_estimate_their_facts_from_glossary_and_objectives():
 def test_a_pack_shows_what_its_engine_plays():
     pack = json.loads((ROOT / "games/examples/cycle_sprint/example-pack.json").read_text(encoding="utf-8"))
     assert pack_content(pack, CONCEPTS_10_2, uses_calculator=False) == SPRINT["content"]
-    assert pack_content(GOLD_PACK, GOLD_CONCEPTS)["calculators"] == sorted(ADAPTERS)
+    played = pack_content(DUEL_PACK, GOLD_CONCEPTS)
+    assert played == {"fact_kinds": [], "min_facts": 0, "calculators": ["codominance", "incomplete_dominance", "monohybrid_cross"]}
+    assert set(played["calculators"]) <= set(PUNNETT["content"]["calculators"])
 
 
 def test_playable_is_the_share_of_a_pack_a_section_supplies():
@@ -208,10 +216,9 @@ def test_playable_is_the_share_of_a_pack_a_section_supplies():
 
 
 def test_every_engine_manifest_declares_its_content(library):
-    founders = next(e for e in library.list("engines") if e.id == "founders")
-    assert library.read(founders)["content"]["calculators"] == sorted(ADAPTERS)
-    duel = json.loads((ROOT / "games/examples/punnett_duel/manifest.json").read_text(encoding="utf-8"))
-    for manifest in (SPRINT, duel):
+    punnett = next(e for e in library.list("engines") if e.id == "punnett-duel")
+    assert library.read(punnett)["content"] == PUNNETT["content"]
+    for manifest in (SPRINT, PUNNETT):
         assert set(manifest["content"]) == {"fact_kinds", "min_facts", "calculators"} and manifest["genre"]
         assert set(manifest["content"]["fact_kinds"]) <= set(KINDS) and set(manifest["content"]["calculators"]) <= set(ADAPTERS)
 
@@ -225,16 +232,16 @@ IDEA = {"name": "Blood Bank", "description": "Match donors by predicting blood t
 def test_claude_judges_fit_and_explains_but_keeps_the_scores(library):
     scope = resolve_scope("2", TINY)
     result = rank_engines(scope, library)
-    model, client = llm({"ranking": [{"engine_id": "duel", "reason": "Fast.", "fits": True}, {"engine_id": "founders", "reason": "Deep.", "fits": False}], "new_game": IDEA})
+    model, client = llm({"ranking": [{"engine_id": "duel", "reason": "Fast.", "fits": True}, {"engine_id": "punnett-duel", "reason": "Deep.", "fits": False}], "new_game": IDEA})
     ranked = claude_ranking(model, scope, result)
-    assert [e["id"] for e in ranked["engines"]] == ["duel", "founders"] and [e["claude_fits"] for e in ranked["engines"]] == [True, False]
+    assert [e["id"] for e in ranked["engines"]] == ["duel", "punnett-duel"] and [e["claude_fits"] for e in ranked["engines"]] == [True, False]
     assert ranked["engines"][0]["claude_reason"] == "Fast." and ranked["engines"][0]["score"] == result["engines"][1]["score"]
     assert ranked["fits"] and not ranked["engines"][0]["fits"]  # Claude's judgment decides; the pre-score stays
     assert ranked["claude"]["new_game"] == IDEA and ranked["claude"]["usage"]["output_tokens"] == 50
     prompt, system = client.requests[0]["messages"][0]["content"], client.requests[0]["system"]
     assert "Chapter 2: Heredity" in prompt and "Claim crosses before the rival does." in prompt and '"pre_score": 70' in prompt
     assert "textbook" in str(system) and "inheritance" not in str(system)
-    model, _ = llm({"ranking": [{"engine_id": "duel", "reason": "a", "fits": False}, {"engine_id": "founders", "reason": "b", "fits": False}]})
+    model, _ = llm({"ranking": [{"engine_id": "duel", "reason": "a", "fits": False}, {"engine_id": "punnett-duel", "reason": "b", "fits": False}]})
     assert claude_ranking(model, scope, result)["fits"] is False
 
 
@@ -242,11 +249,11 @@ def test_claude_must_rank_every_known_engine_once(library):
     scope = resolve_scope("2", TINY)
     result = rank_engines(scope, library)
     bad = {"ranking": [{"engine_id": "duel", "reason": "x", "fits": True}, {"engine_id": "duel", "reason": "y", "fits": True}, {"engine_id": "ghost", "reason": "z", "fits": True}]}
-    good = {"ranking": [{"engine_id": "founders", "reason": "a", "fits": True}, {"engine_id": "duel", "reason": "b", "fits": False}]}
+    good = {"ranking": [{"engine_id": "punnett-duel", "reason": "a", "fits": True}, {"engine_id": "duel", "reason": "b", "fits": False}]}
     model, client = llm(bad, good)
-    assert [e["id"] for e in claude_ranking(model, scope, result)["engines"]] == ["founders", "duel"]
+    assert [e["id"] for e in claude_ranking(model, scope, result)["engines"]] == ["punnett-duel", "duel"]
     feedback = client.requests[1]["messages"][-1]["content"]
-    assert "ghost" in feedback and "more than once" in feedback and "founders" in feedback
+    assert "ghost" in feedback and "more than once" in feedback and "punnett-duel" in feedback
     model, _ = llm(bad, bad)
     with pytest.raises(GenerationError):
         claude_ranking(model, scope, result)
@@ -256,19 +263,21 @@ def test_claude_cant_fit_an_engine_the_scope_cant_supply(library):
     library.put_engine(SPRINT)
     scope = resolve_scope("10", INDEX)
     result = rank_engines(scope, library)
-    wrong = {"ranking": [{"engine_id": "founders", "reason": "a", "fits": True}, {"engine_id": "duel", "reason": "b", "fits": False}, {"engine_id": "cycle-sprint", "reason": "c", "fits": True}]}
-    right = {"ranking": [{"engine_id": "cycle-sprint", "reason": "c", "fits": True}, {"engine_id": "founders", "reason": "a", "fits": False}, {"engine_id": "duel", "reason": "b", "fits": False}]}
+    wrong = {"ranking": [{"engine_id": "punnett-duel", "reason": "a", "fits": True}, {"engine_id": "duel", "reason": "b", "fits": False}, {"engine_id": "cycle-sprint", "reason": "c", "fits": True}]}
+    right = {"ranking": [{"engine_id": "cycle-sprint", "reason": "c", "fits": True}, {"engine_id": "punnett-duel", "reason": "a", "fits": False}, {"engine_id": "duel", "reason": "b", "fits": False}]}
     model, client = llm(wrong, right)
     assert claude_ranking(model, scope, result)["engines"][0]["id"] == "cycle-sprint"
-    assert "'founders' has a pre-score of 0" in client.requests[1]["messages"][-1]["content"]
+    assert "'punnett-duel' has a pre-score of 0" in client.requests[1]["messages"][-1]["content"]
 
 
 # --------------------------------------------------------------------------- API
 
 
 def make_client(tmp_path, *steps, pipeline=True):
+    """The app with a fake Claude (or none), its library holding Punnett Duel."""
     fake = FakeClient(*steps)
-    app = create_app(db_path=tmp_path / "db.sqlite", llm_opponent=None, web_dist=tmp_path / "x", pipeline_llm=StructuredLLM(fake) if pipeline else None)
+    seed_example_game(open_library(tmp_path / "library", tmp_path / "db.sqlite"))
+    app = create_app(db_path=tmp_path / "db.sqlite", library_root=tmp_path / "library", web_dist=tmp_path / "x", pipeline_llm=StructuredLLM(fake) if pipeline else None)
     return TestClient(app), fake
 
 
@@ -276,13 +285,13 @@ def test_suggest_needs_no_claude(tmp_path):
     client, _ = make_client(tmp_path, pipeline=False)
     body = client.post("/api/instructor/suggest-engines", json={"query": "chapter 12"}).json()
     assert body["scope"]["kind"] == "chapter" and [s["number"] for s in body["scope"]["sections"]] == ["12.1", "12.2", "12.3"]
-    assert body["engines"][0]["id"] == "founders" and body["claude"] is None
+    assert body["engines"][0]["id"] == "punnett-duel" and body["claude"] is None
     refused = client.post("/api/instructor/suggest-engines", json={"query": "12.2", "claude": True})
     assert refused.status_code == 503
 
 
 def test_suggest_asks_claude_by_default_and_refuses_bad_queries(tmp_path):
-    client, fake = make_client(tmp_path, {"ranking": [{"engine_id": "founders", "reason": "Every pattern.", "fits": True}]})
+    client, fake = make_client(tmp_path, {"ranking": [{"engine_id": "punnett-duel", "reason": "Every pattern.", "fits": True}]})
     body = client.post("/api/instructor/suggest-engines", json={"query": "12.2"}).json()
     assert body["engines"][0]["claude_reason"] == "Every pattern." and body["engines"][0]["claude_fits"] and body["claude"]["new_game"] is None
     skipped = client.post("/api/instructor/suggest-engines", json={"query": "12.2", "claude": False}).json()
@@ -462,7 +471,7 @@ def test_research_already_running_for_the_same_sections_is_joined(tmp_path, monk
     monkeypatch.setattr(instructor, "RESEARCH_WAIT", 0.05)
     objective = next(s for s in INDEX["sections"] if s["number"] == "12.3")["learning_objectives"][0]
     fake = SlowClient(searching({"proposals": [design("tile-laying puzzle game", (), objectives=(objective,))]}))
-    client = TestClient(create_app(db_path=tmp_path / "db.sqlite", llm_opponent=None, web_dist=tmp_path / "x", pipeline_llm=StructuredLLM(fake)))
+    client = TestClient(create_app(db_path=tmp_path / "db.sqlite", web_dist=tmp_path / "x", pipeline_llm=StructuredLLM(fake)))
     first = client.post("/api/instructor/research-game", json={"query": "12.3"}).json()
     assert first["status"] == "working" and first["research"] is None
     assert client.post("/api/instructor/research-game", json={"query": "section 12.3"}).json()["id"] == first["id"]
