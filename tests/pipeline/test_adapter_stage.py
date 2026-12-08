@@ -17,6 +17,7 @@ from core.pipeline.extract import extract_section
 from core.pipeline.handoff import AwaitingDocument, DocumentRejected, HandoffLLM
 from core.validation import errors, validate_concepts
 from games.builtins import open_library
+from conftest import seed_example_game  # tests/ is on sys.path (its conftest.py)
 
 ROOT = Path(__file__).resolve().parents[2]
 EXAMPLE = ROOT / "skills/adapter-writer/examples"
@@ -27,7 +28,7 @@ TASK = "adapter-two_gene_cross"
 
 
 def request(**extra):
-    return {"schema_version": "0.1", "section": "12.3", "engine": {"existing": "founders"}, "game_id": "laws", "title": "Laws", **extra}
+    return {"schema_version": "0.1", "section": "12.3", "engine": {"existing": "punnett-duel"}, "game_id": "laws", "title": "Laws", **extra}
 
 
 def answer(folder, document, task):
@@ -54,6 +55,7 @@ def adapter_document(code=CODE, **changes):
 @pytest.fixture
 def job(tmp_path):
     library = open_library(tmp_path / "library", tmp_path / "db.sqlite")
+    seed_example_game(library)  # Punnett Duel, the engine the request builds for
     folder = tmp_path / "job"
     runner = Runner(library, HandoffLLM(folder), tmp_path / "runs", tmp_path / "db.sqlite", extract=lambda s, r=None: extract_section(s, r, fetch=False))
     answer(folder, MAP_12_3, "concepts")
@@ -65,7 +67,7 @@ def rehearse(runner, tmp_path):
 
 
 def moved_on(report):
-    """The adapters stage passed and the run went on to the pack (Founders then refuses §12.3: no genetics concepts)."""
+    """The adapters stage passed and the run went on to the pack (which then waits for its document)."""
     return [(s["name"], s["status"]) for s in report["stages"]][-2:] == [("adapters", "ok"), ("pack", "failed")]
 
 
@@ -107,7 +109,7 @@ def test_the_stage_writes_gates_saves_and_switches(job, _own_adapters_dir):
 
     answer(folder, adapter_document(), TASK)
     report, err = rehearse(runner, tmp_path)
-    assert moved_on(report) and "genetics calculator" in str(err)
+    assert moved_on(report) and isinstance(err, AwaitingDocument) and err.task == "pack"
     stage = next(s for s in report["stages"] if s["name"] == "adapters")
     assert stage["status"] == "ok" and stage["detail"]["switched"] == ["independent-assortment", "epistasis"]
     assert [(o["name"], o["status"], o["approved"]) for o in stage["detail"]["adapters"]] == [("two_gene_cross", "accepted", False)]
@@ -264,8 +266,9 @@ def test_a_concept_without_textbook_checks_is_skipped(job):
 
 
 def test_no_pack_or_game_is_approved_while_its_adapter_is_not(tmp_path, adapters):
-    """A Founders pack whose concept map also has a concept computed by a generated adapter."""
+    """A Punnett Duel pack whose concept map also has a concept computed by a generated adapter."""
     library = open_library(tmp_path / "library", tmp_path / "db.sqlite")
+    seed_example_game(library)
     concepts = json.loads((ROOT / "packs/concepts/bio2e-12-2.concepts.json").read_text(encoding="utf-8"))
     concepts["source"]["extract"] = "extract.json"
     first = concepts["concepts"][0]
@@ -274,7 +277,7 @@ def test_no_pack_or_game_is_approved_while_its_adapter_is_not(tmp_path, adapters
         "passages": [first["primary_passage"]], "primary_passage": first["primary_passage"], "adapter": "two_gene_cross",
         "textbook_checks": [{**MAP_12_3["concepts"][2]["textbook_checks"][1], "passage": first["primary_passage"]}],
     })
-    pack = json.loads((ROOT / "packs/founders/bio2e-12-2.json").read_text(encoding="utf-8"))
+    pack = json.loads((ROOT / "games/examples/punnett_duel/example-pack.json").read_text(encoding="utf-8"))
     extract = json.loads((ROOT / "content/extracted/bio2e-12-2.json").read_text(encoding="utf-8"))
     entry = library.put_pack("two-genes", pack, concepts, extract, "draft")
     with pytest.raises(LibraryError) as refused:

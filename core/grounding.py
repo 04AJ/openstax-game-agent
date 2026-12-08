@@ -1,7 +1,7 @@
 """Grounding post-check for explanations shown to students (see CLAUDE.md, Grounding).
 
-Deterministic, no LLM. Every explanation runs through `check` before the student sees
-it, whether the LLM opponent wrote it or it came from the scripted templates. It confirms:
+Deterministic, no LLM. Every explanation the rival gives runs through `check` before the
+student sees it. It confirms:
 
     schema       the explanation matches core/schema/explanation.schema.json
     citations    every cited id exists in the extract and is one this turn may cite
@@ -12,13 +12,10 @@ it, whether the LLM opponent wrote it or it came from the scripted templates. It
                  result or in a cited passage
     scope        no out-of-section terms (the pack's concept map out_of_scope terms)
 
-The LLM opponent gets one retry; if the second attempt also fails, the game shows the
-request's template instead.
-
 Engine-independent: any engine's pack works if it has `passages`, `misconceptions` (empty for
-v0.3 concept maps), `scope`, `section`, and `facts` (a core.facts.FactBook; Founders packs and generated engines'
-packs both do). An explanation is about one game element, `request.habitat` (anything with an
-`id`); the explanation's "habitat" field must name it. games/founders/grounding.py re-exports this.
+v0.3 concept maps), `scope`, `section`, and `facts` (a core.facts.FactBook; every engine's pack
+does). An explanation is about one game element, `request.habitat` (anything with an `id`); the
+explanation's "habitat" field must name it.
 
 `fact_request` builds the request for a turn whose answer is a textbook fact: its template
 quotes the textbook word for word, so the scripted explanation is grounded by construction.
@@ -55,8 +52,8 @@ class ExplanationRequest:
     habitat: Any  # the game element the explanation is about; must have an `id`
     facts: dict[str, Any]  # calculator output for this turn ({} if none); claim fields are dotted paths into it
     allowed: frozenset[str]  # passage ids this explanation may cite
-    template: dict[str, Any]  # the scripted explanation, shown if the LLM's fails twice
-    brief: dict[str, Any] = field(default_factory=dict)  # what the LLM opponent is told
+    template: dict[str, Any]  # the scripted explanation the rival shows
+    brief: dict[str, Any] = field(default_factory=dict)  # extra context about the turn, for the record
     required_claims: tuple[str, ...] = ()  # calculator claim fields the explanation must include
     textbook_facts: frozenset[str] = frozenset()  # fact ids this explanation may claim
     required_facts: tuple[str, ...] = ()  # fact ids it must claim

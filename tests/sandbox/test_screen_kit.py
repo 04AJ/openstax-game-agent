@@ -1,4 +1,4 @@
-"""The screen kit: Founders' look for generated screens, given to the engine generator with Punnett
+"""The screen kit: the app's look (web/src/styles.css) for generated screens, given to the engine generator with Punnett
 Duel's screen as the reference."""
 
 import re
@@ -12,7 +12,7 @@ from core.sandbox.ui_build import build_ui, ui_build_unavailable_reason
 
 ROOT = Path(__file__).resolve().parents[2]
 KIT_CSS = (ROOT / "web/engine-host/kit.css").read_text(encoding="utf-8")
-FOUNDERS_CSS = (ROOT / "web/src/styles.css").read_text(encoding="utf-8")
+APP_CSS = (ROOT / "web/src/styles.css").read_text(encoding="utf-8")
 REFERENCE_UI = (ROOT / "games/examples/punnett_duel/ui/Game.tsx").read_text(encoding="utf-8")
 HEX = re.compile(r"#[0-9a-fA-F]{3,8}\b")
 
@@ -25,11 +25,11 @@ def tokens(css: str) -> tuple[dict[str, str], dict[str, str]]:
     return pick(light), pick(dark)
 
 
-def test_the_kit_uses_founders_colors_in_light_and_dark():
-    for kit, founders in zip(tokens(KIT_CSS), tokens(FOUNDERS_CSS)):
-        shared = set(kit) & set(founders)
+def test_the_kit_uses_the_apps_colors_in_light_and_dark():
+    for kit, app in zip(tokens(KIT_CSS), tokens(APP_CSS)):
+        shared = set(kit) & set(app)
         assert {"--panel", "--ink", "--line"} <= shared
-        assert {t: kit[t] for t in shared} == {t: founders[t] for t in shared}
+        assert {t: kit[t] for t in shared} == {t: app[t] for t in shared}
     light, _ = tokens(KIT_CSS)
     assert {"--student", "--opponent", "--good", "--bad", "--tile", "--cat-1", "--cat-6"} <= set(light)
 

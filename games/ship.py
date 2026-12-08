@@ -1,7 +1,7 @@
 """Copy approved games from a library into the repo (games/shipped/), so every clone starts with them.
 
     python -m games.ship heart-courier hex-settlers-island-crosses      # from data/library
-    python -m games.ship --all                                          # every approved game but Founders (check what it adds:
+    python -m games.ship --all                                          # every approved game (check what it adds:
                                                                         # Mendel Circuit is left out on purpose)
     python -m games.ship --library path/to/library helixle
 
@@ -14,7 +14,7 @@ versions it pins are written to games/shipped/<game id>/:
     pack/          pack.json, concepts.json, extract.json
 
 games/builtins.py seeds them, approved, into every library at startup (seed_shipped). Drafts never
-ship: a game with no approved version is refused. Founders is built in already and is skipped.
+ship: a game with no approved version is refused.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from pathlib import Path
 
 from core.library import Entry, Library
 
-from .builtins import DEFAULT_GAME_ID, ROOT, SHIPPED_DIR
+from .builtins import ROOT, SHIPPED_DIR
 
 SKIP = {"entry.json"}
 
@@ -41,8 +41,6 @@ def latest_approved(library: Library, game_id: str) -> Entry:
 
 def ship(library: Library, game_id: str, dest: Path) -> Path:
     """Write one game's approved parts to dest/<game id>/ (replacing what was there). Returns that folder."""
-    if game_id == DEFAULT_GAME_ID:
-        raise ValueError(f"{game_id!r} is built in already")
     game = latest_approved(library, game_id)
     parts = library.resolve_game(game_id, game.version)
     drafts = [f"{k} {p.id} v{p.version}" for k, p in parts.items() if p.status != "approved"]
@@ -70,14 +68,14 @@ def ship(library: Library, game_id: str, dest: Path) -> Path:
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("games", nargs="*", help="game data ids")
-    ap.add_argument("--all", action="store_true", help="every game with an approved version, except Founders")
+    ap.add_argument("--all", action="store_true", help="every game with an approved version")
     ap.add_argument("--library", type=Path, default=ROOT / "data" / "library")
     ap.add_argument("--dest", type=Path, default=SHIPPED_DIR)
     args = ap.parse_args(argv)
     library = Library(args.library, ":memory:")
     ids = args.games
     if args.all:
-        ids = [e.id for e in library.list("games", status="approved") if e.id != DEFAULT_GAME_ID]
+        ids = [e.id for e in library.list("games", status="approved")]
     if not ids:
         ap.error("name the games to ship, or pass --all")
     for game_id in ids:

@@ -1,121 +1,53 @@
-"""Built-in library entries: the Founders engine, the golden section 12.2 pack, default settings,
-and the game data that pairs them. Seeded from the repo so the current game is always playable.
-
-Seeding is idempotent: an entry is only written when the repo content differs from its latest
-library version (e.g. after the golden pack is edited), and seeded entries are approved.
+"""Built-in library entries: the default settings preset, and the shipped games.
 
 Shipped games (games/shipped/<game id>/, written by `python -m games.ship`) are approved generated
 games kept in the repo, so every clone starts with them: their engine, pack, and game data are
-seeded approved too (seed_shipped). A shipped part is written only when no version of that entry
-has the same content, so a library that already has it (or newer versions of its own) is left as
-it is. GAME_AGENT_SHIPPED points at another folder (the tests use an empty one).
+seeded approved (seed_shipped), with the default settings preset (seed_builtins). A shipped part is
+written only when no version of that entry has the same content, so a library that already has it
+(or newer versions of its own) is left as it is. GAME_AGENT_SHIPPED points at another folder (the
+tests use an empty one).
 """
 
 from __future__ import annotations
 
-import copy
 import json
 from pathlib import Path
 from typing import Any, Callable
 
 from core import config
-from core.genetics import ADAPTERS
 from core.library import Entry, Library
 
-from .founders import DEFAULT_PACK
-from .registry import library_hooks, settings_checks
+from .registry import library_hooks
 
 ROOT = Path(__file__).resolve().parents[1]
 SHIPPED_DIR = ROOT / "games" / "shipped"
 
-FOUNDERS_ENGINE = {
-    "engine_id": "founders",
-    "name": "Founders",
-    "description": "Settle a hex island by predicting Punnett-square crosses against a rival.",
-    "genre": "hex-map settlement strategy",
-    "content": {"fact_kinds": [], "min_facts": 0, "calculators": sorted(ADAPTERS)},  # every habitat is a computed cross
-    "builtin": True,
-    "module": "games.founders",
-    # Founders shows its own illustrated walkthrough and tips (web/src/components/HowToPlay.tsx); these say the same for the library.
-    "how_to_play": [
-        {"title": "Your goal", "body": "Settle the island with colonies that fit their habitats, and outscore your rival in {rounds} rounds."},
-        {"title": "Controls", "body": "Pick two of your colonies with the same trait, fill in the Punnett square, then click Breed and settle."},
-    ],
-    "tips": {
-        "breed": "Breed and settle: a right prediction earns +{prediction_bonus} supplies and a new colony; a wrong one pays your rival.",
-        "test_cross": "Test cross breeds with a recessive animal to show hidden alleles. It costs {test_cross_cost} supply.",
-        "rival": "The rival breeds and settles too, and explains every cross with the textbook passage.",
-        "wrong": "Not quite: your rival can now contest that habitat. Its explanation shows the real cross.",
-        "end": "Game over: the higher score wins.",
-    },
-    "move_names": {"breed": "Breed and settle", "test_cross": "Test cross"},
-    "gameplay_loop": "Each round you breed two of your colonies, predicting the offspring with a Punnett square first, or run a test cross to reveal hidden alleles. A right prediction earns +{prediction_bonus} supplies and settles a new colony; a wrong one pays the rival, which can contest the habitat. The rival breeds and settles too, offers trades, and explains every cross, citing the textbook; colonies whose animals fit their habitat produce supplies each round.",
-    "win_condition": "After {rounds} rounds, the higher score wins; equal scores are a tie.",
-}
-DEFAULT_PACK_ID = "founders-bio2e-12-2"
 DEFAULT_SETTINGS = {
     "schema_version": "0.1",
     "settings_id": "default",
     "name": "Default",
     "description": "Each engine's own rules, unchanged. Claim, evidence, reasoning is optional and earns a bonus.",
 }
-DEFAULT_GAME_ID = "founders-bio2e-12-2"
 
 
-def open_library(
-    root: str | Path, db_path: str | Path = ":memory:", seed: bool = True, pack_path: str | Path = DEFAULT_PACK
-) -> Library:
-    """A Library that knows how to check every engine's packs and settings (built-in engines
-    directly, generated engines in the sandbox), with the built-ins seeded."""
-    library = Library(root, db_path, settings_checks=settings_checks())
+def open_library(root: str | Path, db_path: str | Path = ":memory:", seed: bool = True) -> Library:
+    """A Library that checks every engine's packs and settings in the sandbox, with the default
+    settings and the shipped games seeded."""
+    library = Library(root, db_path)
     library.pack_checker, library.settings_checker = library_hooks(library)
     if seed:
-        built_in = seed_builtins(library, pack_path=pack_path)
+        built_in = seed_builtins(library)
         seed_shipped(library, built_in["settings"])
     return library
 
 
-def seed_builtins(library: Library, pack_path: str | Path = DEFAULT_PACK, root: str | Path = ROOT) -> dict[str, Entry]:
-    """Make sure the built-in entries exist and match the repo. Returns the entries in use."""
-    root = Path(root)
-    engine = _ensure(library, "engines", "founders", {"manifest.json": FOUNDERS_ENGINE}, lambda: library.put_engine(FOUNDERS_ENGINE, "approved"))
-
-    pack = json.loads(Path(pack_path).read_text(encoding="utf-8"))
-    concepts = json.loads((root / pack["concepts"]).read_text(encoding="utf-8"))
-    extract = json.loads((root / pack["source"]["extract"]).read_text(encoding="utf-8"))
-    stored_pack, stored_concepts = copy.deepcopy(pack), copy.deepcopy(concepts)
-    stored_pack["concepts"] = "concepts.json"
-    stored_pack["source"]["extract"] = stored_concepts["source"]["extract"] = "extract.json"
-    pack_entry = _ensure(
-        library,
-        "packs",
-        DEFAULT_PACK_ID,
-        {"pack.json": stored_pack, "concepts.json": stored_concepts, "extract.json": extract},
-        lambda: library.put_pack(DEFAULT_PACK_ID, pack, concepts, extract, "approved"),
-    )
-
+def seed_builtins(library: Library) -> dict[str, Entry]:
+    """Make sure the default settings preset exists and matches the repo. Returns its entry."""
     settings = _ensure(library, "settings", "default", {"settings.json": DEFAULT_SETTINGS}, lambda: library.put_settings(DEFAULT_SETTINGS, "approved"))
-
-    title = pack["title"]
-    game_data = {
-        "schema_version": "0.1",
-        "game_id": DEFAULT_GAME_ID,
-        "title": title,
-        "engine": engine.ref(),
-        "pack": pack_entry.ref(),
-        "settings": settings.ref(),
-    }
-    game = _ensure(
-        library,
-        "games",
-        DEFAULT_GAME_ID,
-        {"game.json": game_data},
-        lambda: library.pair(DEFAULT_GAME_ID, title, ("founders", engine.version), (DEFAULT_PACK_ID, pack_entry.version), ("default", settings.version), "approved"),
-    )
-    return {"engine": engine, "pack": pack_entry, "settings": settings, "game": game}
+    return {"settings": settings}
 
 
-BUILT_IN_IDS = {"engines": "founders", "packs": DEFAULT_PACK_ID, "settings": "default", "games": DEFAULT_GAME_ID}
+BUILT_IN_IDS = {"settings": "default"}
 _seeded: set[tuple[str, str, int]] = set()  # (kind, id, version) of the shipped parts seed_shipped wrote or found
 
 

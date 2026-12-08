@@ -1,5 +1,5 @@
 # docker compose up --build    then open http://127.0.0.1:8000
-# The AI rival and the pipeline need ANTHROPIC_API_KEY set in your shell (or a .env file here).
+# The pipeline (generating games on the server) needs ANTHROPIC_API_KEY set in your shell (or a .env file here).
 services:
   app:
     build: .
@@ -9,8 +9,8 @@ services:
     environment:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     volumes:
-      - founders-data:/app/data
+      - game-agent-data:/app/data
     restart: unless-stopped
 
 volumes:
-  founders-data:
+  game-agent-data:

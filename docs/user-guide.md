@@ -16,10 +16,7 @@ Open http://127.0.0.1:8000.
 
 With Docker, `docker compose up --build` does the setup and starts the server in one step. In that case everything the server stores is in a Docker volume instead of `data/`; see the [README](../README.md#or-run-it-in-docker).
 
-To use Claude, give the server Anthropic credentials before starting it: set `ANTHROPIC_API_KEY`, or run `ant auth login`. Claude powers two things:
-
-- the **AI rival** in games (without credentials, students play the scripted rival);
-- the **pipeline** that builds new games from a textbook section (without credentials, instructors can still manage the library, open and approve runs, edit settings, pair games, and rank engines by score, but can't generate games).
+To use Claude, give the server Anthropic credentials before starting it: set `ANTHROPIC_API_KEY`, or run `ant auth login`. Claude is used only to make games: the **pipeline** that builds a game from a textbook section, and the Generate page's ranking and research. Without credentials, instructors can still manage the library, open and approve runs, edit settings, pair games, and rank engines by score, but can't generate games. Students play the same way with or without credentials: every game plays a scripted rival, and no game calls Claude.
 
 Everything the server stores is in the `data/` folder: the event log (`data/game-agent.sqlite`), the library of games, and pipeline runs. The instructor dashboard reads the event log.
 
@@ -31,38 +28,26 @@ The start page lists every game your instructor has approved. Each one covers on
 
 Your game is saved in the browser: if you close the tab and come back to the same game, you continue where you left off. Each game is saved separately. To start over, press **New game** in the top bar. **🏠 Home**, at the top of every game (and on its loading screen), takes you back to the list of games; your game stays saved, so you can come back to it.
 
-### Playing Founders
+### Playing a game
 
-Founders works the same way in every game built on it: breed colonies, predict the offspring with a Punnett square, and settle habitats. A three-card **❓ How to play** walkthrough (the goal and the controls) opens the first time (reopen it from the top bar), tips explain each move the first time you make it, and [each turn](#each-turn-in-founders) below explains every move. What changes from game to game is the content (the species, its traits, and the habitats) and the settings your instructor chose:
+Every game is a kind of game (its rules and screen) filled with content from one textbook section, and you play it against a rival. A fresh server has three:
 
-- **Game length and starting supplies** can differ. The top bar shows the current round out of the total.
+- **Heart Courier** (§40.3, the heart and blood vessels): steer a blood cell around the heart, lungs, and body by answering a question about the stop ahead. A right answer moves your cell on; a wrong one moves the rival's.
+- **Helixle** (§14.3, basics of DNA replication): crack a hidden DNA strand in a few guesses, reading the feedback on its complementary strand; in replication rounds, predict what a replication experiment shows.
+- **Hex Settlers: Island Crosses** (§12.2, characteristics and traits): breed two of your colonies to settle a hex. Fill in the cross's Punnett square and predict the chance an offspring has the look the hex needs before any offspring are shown.
+
+Your instructor may add others. They all work the same way: the game's screen is in the middle, and the top shows the round, the score, **🏠 Home**, and **New game**. After each answer, the rival explains the right answer and quotes the textbook. Click **💬 Rival's explanations** at the top to open them beside the screen (a number on the button counts new ones), and click a citation to read the passage word for word. If a game shows a list of moves instead of a screen, click a move to play it.
+
+What can change from game to game is the content and the settings your instructor chose:
+
+- **Game length** and other numbers in the rules, such as points for a right answer. The how-to-play cards and tips always show this game's numbers.
 - **Explaining your thinking** (claim, evidence, reasoning) can be:
   - **optional**: write at least the shown number of characters in each box to earn the bonus;
-  - **required**: the **Breed** button stays disabled until all three boxes are long enough, and you still earn the bonus;
+  - **required**: your answer isn't accepted until all three boxes are long enough, and you still earn the bonus;
   - **off**: the boxes don't appear.
-- **The rival's trade offers** may focus on particular concepts your instructor chose.
 
-The rival explains every cross and cites the textbook. Click a citation to read the passage word for word. The header shows the section the game covers.
-
-#### Each turn in Founders
-
-You and an AI opponent settle an island hex by hex. To settle a new hex, you breed two of your colonies, and you have to predict the offspring first. You can play against Claude (the AI rival) or a scripted rival, and switch with the **Rival** toggle in the top bar; if Claude is unavailable or its explanation fails the textbook check, the scripted rival steps in automatically.
-
-1. **Pick two colonies with the same trait** from **Your colonies**. The breeding lab opens. Animals that look the same can have different genotypes.
-2. **Guess each parent's genotype.**
-3. **Fill in the Punnett square:** tap each box and choose what that offspring looks like. The game counts your boxes into your predicted ratio; adjust it with − / + if you think differently. For eye color, which is X-linked, you predict daughters and sons separately.
-4. **Choose where to settle:** click a glowing hex on the map, or pick one in the list. Each habitat accepts only one look.
-5. **Optionally explain your thinking** as a claim, evidence and reasoning, for a bonus.
-6. **Press 🧬 Breed and settle.** If the offspring has the look the habitat needs, it settles the hex and starts producing supplies. If not, it joins your harbor as a new breeding colony.
-7. **Read the opponent's explanation.** Click a passage ID to read the textbook text it cites. A badge shows who wrote it: **✨ Claude · textbook-checked**, **📜 Scripted**, or **↩ Template** (Claude's version failed the check, so the template is shown instead).
-
-Habitats come in three tiers. Settling more hexes unlocks the next tier's habitats and recruits; the top bar shows how many more you need.
-
-Your other actions are a **test cross**, which reveals a hidden genotype; **recruiting** a certified breeder with a known genotype; and **passing**. Every few rounds the opponent offers a trade. Be careful, because the animals it offers may hide recessive alleles. The game lasts 16 rounds. Your score is your supplies plus 2 points for each colony that is producing.
-
-### Other kinds of games
-
-Your instructor can also create new kinds of games, each with its own rules and screen. They work the same way: the game's screen is in the middle, the top shows the round and the score, and the rival's explanations appear beside the screen with textbook citations you can click. If a game shows a list of moves instead of a screen, click a move to play it.
+  Some games ask for it only on some questions, such as the harder ones.
+- **A concept focus:** some games start at the topic your instructor chose.
 
 Every game explains itself in short pop-ups. The first time you play a kind of game, two or three **❓ How to play** cards open: the goal, then the controls (click **Skip** to start straight away; reopen them any time with **❓ How to play** at the top). Then, while you play, a 💡 tip in the corner explains each move the first time you make it, what the rival just did, and your first wrong answer, with this game's own numbers. Each tip shows once; click **Got it** to close one, or **Turn off tips** to stop them.
 
@@ -75,7 +60,7 @@ Open http://127.0.0.1:8000/instructor, or click **Instructor** on the start page
 | **Library** | See everything the server has, every version of it, and approve drafts. |
 | **Generate** | Build a new game from a textbook section with Claude. |
 | **Runs** | Every run: how each library version was made, its results, a preview, and approval. |
-| **Settings** | Create settings presets (game length, supplies, the claim-evidence-reasoning check, concept focus). |
+| **Settings** | Create settings presets (game length and other rules, the claim-evidence-reasoning check, concept focus). |
 | **Pair** | Combine an engine, a pack, and a settings preset into a game, without Claude. |
 | **Dashboard** | See how the class does per chapter: which topics to reteach, what students get wrong, and whether practice is helping. |
 
@@ -87,15 +72,15 @@ A playable game (**game data**) combines three parts:
 
 | Part | What it is |
 |---|---|
-| **Engine** | A kind of game: its rules and screen. Founders is built in; Claude can write new ones. |
-| **Pack** | Game content built from one textbook section: for Founders, the species, its traits, habitats, map, and trades. |
-| **Settings** | A preset for game length, supplies, the claim-evidence-reasoning check, and concept focus. |
+| **Engine** | A kind of game: its rules and screen. The shipped games bring three; Claude can write new ones, and a teammate can write one by hand. |
+| **Pack** | Game content built from one textbook section: for Heart Courier, its levels of questions (each naming textbook facts) and the route the blood cell travels. |
+| **Settings** | A preset for game length and the engine's other numbers, the claim-evidence-reasoning check, and concept focus. |
 
 Everything starts as a **draft**. Students see a game only once it and all three of its parts are **approved**.
 
 Nothing in the library is ever overwritten. Changing something creates a new version, and a game always plays the exact versions it was created with. So publishing a new settings version never changes a game students are already playing.
 
-The server always has a built-in, approved Founders game for §12.2 (Characteristics and Traits): the `founders` engine, the `founders-bio2e-12-2` pack, the `default` settings, and the `founders-bio2e-12-2` game data. It also starts with the approved generated games kept in the repository (`games/shipped/`): Heart Courier (§40.3), Helixle (§14.3) and Hex Settlers: Island Crosses (§12.2). Your own versions of them are never replaced. To share a game you made and approved with everyone who clones the repository, run `.venv/Scripts/python -m games.ship <game id>` and commit `games/shipped/`.
+A fresh server starts with the `default` settings preset (which changes nothing) and the approved games kept in the repository (`games/shipped/`): Heart Courier (§40.3), Helixle (§14.3) and Hex Settlers: Island Crosses (§12.2), each with its engine, pack, and game data, already approved. Claude generated them and a person approved them. Your own versions of them are never replaced. To share a game you made and approved with everyone who clones the repository, run `.venv/Scripts/python -m games.ship <game id>` and commit `games/shipped/`.
 
 ### Library
 
@@ -124,9 +109,9 @@ The page has three parts:
 - **calculator** (green): the concept's answers can also be computed, for example a Punnett-square cross. Only a few topics have one.
 - **no facts** (grey): nothing a game can ask about. These can't be selected.
 
-Every concept with facts or a calculator can be played, and all of them start selected. The line above the list counts them and the section's facts (for example, 7 of 7 concepts and 82 facts for §10.2; the counts differ a little each time Claude maps a section). Untick the concepts you don't want; **Select all playable** ticks them all again. Founders needs at least two concepts with a calculator. Any warnings from the concept map are listed under the concepts.
+Every concept with facts or a calculator can be played, and all of them start selected. The line above the list counts them and the section's facts (for example, 7 of 7 concepts and 82 facts for §10.2; the counts differ a little each time Claude maps a section). Untick the concepts you don't want; **Select all playable** ticks them all again. Any warnings from the concept map are listed under the concepts.
 
-**2. Kind of game.** Choose **An existing engine** (Founders, or an engine Claude wrote earlier), or **A new kind of game** (see [below](#creating-a-new-kind-of-game)). Not sure which? See [Finding the best kind of game](#finding-the-best-kind-of-game).
+**2. Kind of game.** Choose **An existing engine** (a shipped game's engine, such as Heart Courier or Hex Settlers, or an engine Claude wrote earlier) to build a new pack for it, or **A new kind of game** (see [below](#creating-a-new-kind-of-game)). Not sure which? See [Finding the best kind of game](#finding-the-best-kind-of-game).
 
 **3. Settings and name.**
 
@@ -193,7 +178,7 @@ Every library version has a run, so every one has a page. The **Runs** tab lists
 | **Paired** | the Pair page | the engine, pack, and settings it pins, **Preview the game**, and **Approve all** |
 | **Settings** | the Settings page | the preset's rules and reasoning mode, and **Approve it** |
 | **Imported** | anything saved another way (a script, for example), or before runs were kept | what was saved, **Preview the game** for a game, and **Approve all** |
-| **Built in** | the server, from the repository | Founders' engine, pack, settings, and game, and the shipped games' engines, packs, and games, already approved |
+| **Built in** | the server, from the repository | the `default` settings, and the shipped games' engines, packs, and games, already approved |
 
 Only generated runs need Claude; the others finish the moment their parts are saved, and every run page opens without credentials. A part that came from another run (for example the default settings in a paired game) says so, with a link to that run.
 
@@ -212,7 +197,7 @@ Before approving, open the **Engine** and **Pack** rows to see what you're appro
   - **where it came from:**
     - your own gameplay text and notes, word for word;
     - or, for a researched design, its genre, what inspired it, why it fits, what it's made of, and its sources (if you edited the design before starting the run, both texts are shown);
-    - or "Written by hand" / "Built in";
+    - or "Written by hand" when no run or brief says where it came from;
   - the **How to play** cards students see first, and the **tips** they see while playing (each move's, and the moments: first turn, the rival's first turn, the first wrong answer, game over).
 
   Numbers come from the game's settings, so a short preset shows its own round count. An engine made before these fields existed says "Not written yet"; use **Add instructions** in the Library.
@@ -229,11 +214,11 @@ When the run **fails**, the error at the top says what went wrong, and the faile
 
 The **Runs** tab lists every run with its game, section, engine, status, and start time. Click one to open its page.
 
-Every pack the pipeline builds passes the same checks as the hand-built §12.2 pack: every citation is a real textbook passage, every answer is a textbook fact (or computed, where a calculator applies), the section's off-limits topics never appear, and, for Founders, every habitat can actually be reached in play. Generated games still deserve a playthrough before you approve them.
+Every pack the pipeline builds passes its engine's checks: every citation is a real textbook passage, every answer is a textbook fact (or computed, where a calculator applies), the section's off-limits topics never appear, the engine's own rules for its packs hold, and simulated games on the pack play to the end. Generated games still deserve a playthrough before you approve them.
 
 ### Creating a new kind of game
 
-Instead of building another Founders island, a run can ask Claude to write a new kind of game (a new **engine**) from your description of the gameplay. On the Generate page, choose **A new kind of game**, give it a **Name**, and describe the **Gameplay** in plain terms: what the student does each turn, what the rival does, and how points are scored. For example:
+Instead of building a new pack for an engine you already have, a run can ask Claude to write a new kind of game (a new **engine**) from your description of the gameplay. On the Generate page, choose **A new kind of game**, give it a **Name**, and describe the **Gameplay** in plain terms: what the student does each turn, what the rival does, and how points are scored. For example:
 
 > Each round, three question cards are on the table: a stage's place in mitosis, what a term means, or where a structure is found. The student picks one and answers from the choices; the rival then claims one of the remaining cards.
 
@@ -256,7 +241,7 @@ If a check fails, the problems go back to Claude for another try (up to two). Th
 
 **What you get:** a draft engine, a draft pack, and a draft game. Preview the game from the run page and play it through before clicking **Approve all**. In a preview, **🏠 Back to instructor** at the top returns to the page you opened it from (the run, the Library, or Pair). When the game has levels (Heart Courier, for example), a **Start at** menu beside it starts a new game at any level, so you can show each kind of question without playing through the levels before it. Students never see this menu.
 
-**How it plays:** the engine's own screen appears in the middle of the page, and the rival's explanations, with clickable textbook citations, appear beside it. If the screen couldn't be built, the page lists the legal moves as buttons instead, so the game is still playable. Generated games play the scripted rival; the AI rival is for Founders.
+**How it plays:** the engine's own screen appears in the middle of the page, and **💬 Rival's explanations** opens the rival's explanations, with clickable textbook citations, beside it. If the screen couldn't be built, the page lists the legal moves as buttons instead, so the game is still playable. Like every game, it plays a scripted rival: the engine's rules say what the rival may do, and its explanations quote the textbook.
 
 **Reusing an engine:** once an engine exists, it appears under **An existing engine** on the Generate page. Pick it to build a new pack for it (another section, or another title). The new pack goes through the same checks.
 
@@ -273,9 +258,9 @@ A kept adapter is saved in `packs/adapters/bio2e/` in the repository, **unapprov
 The **Settings** tab lists the presets on the left. Click **New preset** to make one, or click a preset's name to make a new version of it (the id stays the same).
 
 - **Name and id:** the id fills itself in from the name for a new preset. A **Description** is optional.
-- **Rules:** override any of the engine's numbers. Type a rule name (the box suggests the rules of the engines in the library, with each engine's default) and a value; leave a value empty to keep the engine's default. **Add a rule** adds a row, and ✕ removes one. Founders' rules are `rounds` (default 16), `starting_supplies` (4), `recruit_cost` (2), `test_cross_cost` (1), `test_cross_offspring` (4), `trade_price` (2), `trade_every` (3), `prediction_bonus` (2), `contest_rounds` (2), `contest_reward` (2), `settlement_points` (2), and `opponent_min_chance` ("1/4", how likely a cross must be before the scripted rival tries it). A generated engine has its own rules, checked when the preset is paired with it.
-- **Claim, evidence, reasoning:** the **Mode** is **Off** (not asked), **Optional** (earns a bonus; the default), or **Mandatory** (required to predict). **Minimum characters per part** (default 15) and **Bonus** (default 1) set the check. It is a length check only; it does not grade what students write.
-- **Concept focus** (optional): concept ids, separated by commas (for example `genotype-phenotype`). The rival's trades then test only those concepts. The ids are in the concept map and in the concept preview; they are checked when the preset is paired into a game. Presets made earlier may carry a misconception focus, which is now ignored.
+- **Rules:** override any of the engine's numbers. Type a rule name (the box suggests the rules of the engines in the library, with each engine's default) and a value; leave a value empty to keep the engine's default. **Add a rule** adds a row, and ✕ removes one. Each engine has its own rules. Hex Settlers', for example, are `rounds` (default 30), `settle_points` (3, for a right cross), `wrong_points` (1, the rival's for a wrong one), `hex_points` (1, for each hex the rival settles), `test_cost` (1), `rival_pace` (3, rounds between the rival's settlements), and `reserve` (2); Heart Courier's are `rounds` (120) and `wrong_steps` (1, how far the rival's cell moves after a wrong answer). A rule the engine doesn't have is refused when the preset is paired with it, so a preset that changes rules suits one engine; a preset with no rules suits any.
+- **Claim, evidence, reasoning:** the **Mode** is **Off** (not asked), **Optional** (earns a bonus; the default), or **Mandatory** (required to answer). **Minimum characters per part** (default 15) and **Bonus** (default 1) set the check. It is a length check only; it does not grade what students write.
+- **Concept focus** (optional): concept ids, separated by commas (for example `codominance`). An engine may use them: Hex Settlers starts at the first level that teaches one of them; an engine that doesn't use a focus ignores it. The ids are in the concept map and in the concept preview; they are checked when the preset is paired into a game. Presets made earlier may carry a misconception focus, which is now ignored.
 
 **Save preset** (or **Save a new version**) always creates a new draft version and a **Settings** run for it; **Approve it** publishes it. Approve a preset before using it in a game you want to publish.
 
@@ -358,20 +343,20 @@ A settings preset:
   "schema_version": "0.1",
   "settings_id": "short-cer-required",
   "name": "Short game, CER required",
-  "rules": { "rounds": 8, "starting_supplies": 6 },
+  "rules": { "rounds": 16, "settle_points": 4 },
   "cer": { "mode": "mandatory", "min_chars": 20, "bonus": 1 },
-  "concept_focus": ["genotype-phenotype"]
+  "concept_focus": ["codominance"]
 }
 ```
 
-A pairing (leaving out a part's `version` uses the newest):
+A pairing of that preset with the shipped Hex Settlers engine and pack (leaving out a part's `version` uses the newest):
 
 ```json
 {
-  "game_id": "traits-short",
-  "title": "Characteristics and Traits (short)",
-  "engine": { "id": "founders" },
-  "pack": { "id": "founders-bio2e-12-2" },
+  "game_id": "hex-settlers-short",
+  "title": "Hex Settlers (short)",
+  "engine": { "id": "hex-settlers" },
+  "pack": { "id": "hex-settlers-island-crosses" },
   "settings": { "id": "short-cer-required" }
 }
 ```
@@ -383,7 +368,7 @@ A generation run (`engine` can instead be `{"new": {"name": "...", "description"
   "schema_version": "0.1",
   "section": "12.2",
   "concepts": ["monohybrid-cross", "incomplete-dominance", "codominance", "x-linked"],
-  "engine": { "existing": "founders" },
+  "engine": { "existing": "hex-settlers" },
   "settings": { "id": "short-cer-required" },
   "game_id": "snapdragon-island",
   "title": "Snapdragon Island",
@@ -393,7 +378,7 @@ A generation run (`engine` can instead be `{"new": {"name": "...", "description"
 ```
 
 ```bash
-curl -X POST http://127.0.0.1:8000/api/instructor/runs -H "Content-Type: application/json" -d '{"schema_version":"0.1","section":"12.2","engine":{"existing":"founders"},"game_id":"snapdragon-island","title":"Snapdragon Island"}'
+curl -X POST http://127.0.0.1:8000/api/instructor/runs -H "Content-Type: application/json" -d '{"schema_version":"0.1","section":"12.2","engine":{"existing":"hex-settlers"},"game_id":"snapdragon-island","title":"Snapdragon Island"}'
 ```
 
 (On Windows, run `curl` in Git Bash, or adapt the quoting for PowerShell.)
@@ -402,7 +387,6 @@ curl -X POST http://127.0.0.1:8000/api/instructor/runs -H "Content-Type: applica
 
 | What you see | What to do |
 |---|---|
-| The AI rival toggle is greyed out | The server has no Anthropic credentials, or `GAME_AGENT_RIVAL=0` is set. Hover over the toggle for the reason. |
 | A preview says it was forgotten when the server restarted | The server restarted while Claude was mapping the section. Click **Preview concepts** again. |
 | The Generate page says it can't call Claude | The server has no Anthropic credentials, or `GAME_AGENT_PIPELINE=0` is set. The banner gives the reason. Restart the server with credentials to generate; runs, the library, pairing, and settings still work. |
 | A game isn't on the start page | It, or one of its parts, is still a draft. Click its name in the Library to open its run, then **Approve all**. |

@@ -29,10 +29,10 @@ function store(key: string, value: string | null) {
   }
 }
 
-/** A student event that a wrong answer logged: `correct: false`, or Founders' `evaluation.correct: false`. */
+/** A student event that a wrong answer logged (`correct: false`). */
 function isWrong(e: GameEvent): boolean {
-  const data = (e.data ?? {}) as { correct?: unknown; evaluation?: { correct?: unknown } };
-  return e.actor === "student" && (data.correct === false || data.evaluation?.correct === false);
+  const data = (e.data ?? {}) as { correct?: unknown };
+  return e.actor === "student" && data.correct === false;
 }
 
 interface Options {

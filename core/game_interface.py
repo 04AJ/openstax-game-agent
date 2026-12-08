@@ -1,20 +1,19 @@
 """The contract between the server and a game engine.
 
-Founders (games/founders) is the reference implementation; generated engines implement
-the same interface, so the server, opponents, grounding, and event logging stay shared.
+Every engine is generated and implements this interface (through core/engine_base.py, run in
+the sandbox), so the server, opponents, grounding, and event logging stay shared.
 
     GameProtocol      one game in progress
     OpponentProtocol  something that takes the opponent's turn
     PackProtocol      a loaded, validated pack (what passages and the section come from)
     EngineSpec        how the server builds packs, games, and opponents for one engine
 
-Engine-specific opponents (like Founders' scripted and LLM rivals) may use more of their
-own engine's game than this; a generic opponent may only use GameProtocol.
+The rival (games/scripted.py) uses only GameProtocol.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Callable, Protocol, runtime_checkable
 
 
@@ -58,7 +57,7 @@ class GameProtocol(Protocol):
 
 @runtime_checkable
 class OpponentProtocol(Protocol):
-    mode: str  # "scripted", "llm", ...
+    mode: str  # "scripted"
 
     def describe(self) -> dict[str, Any]:
         """What the UI calls this opponent: at least {"mode", "label"}."""
@@ -85,8 +84,6 @@ class EngineSpec:
     create_game: Callable[..., GameProtocol]  # (pack, seed=, opponent=, settings=) -> game
     check_settings: Callable[[dict[str, Any]], Any]  # raises ValueError if the engine cannot use the settings
     scripted_opponent: Callable[[], OpponentProtocol]
-    create_llm_opponent: Callable[[PackProtocol], OpponentProtocol] | None = None
-    llm_unavailable_reason: Callable[[], str | None] = field(default=lambda: "This engine has no AI rival.")
 
 
 def missing_members(obj: Any, protocol: type) -> list[str]:

@@ -1,1 +1,1 @@
-"""Founders game server (FastAPI). Thin: rules live in games/founders, science in core/."""
+"""The game server (FastAPI). Thin: rules live in each engine, science in core/."""

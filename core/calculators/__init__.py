@@ -14,8 +14,8 @@ counts them). Operation names are unique across plugins, so concept maps name th
     run("monohybrid_cross", {...})           -> the plugin's JSON-ready result
     operations(), labels(), signals(), describe()
 
-genetics (core/calculators/genetics.py, wrapping core/genetics) is the first plugin; Founders
-uses it. Nothing outside a plugin and the engines built on it should import its package.
+genetics (core/calculators/genetics.py, wrapping core/genetics) is the first plugin; Punnett Duel
+and the genetics games use it. Nothing outside a plugin and the engines built on it should import its package.
 
 generated (core/calculators/generated.py) holds the adapters Claude wrote for concepts no plugin
 computes (packs/adapters/<book>/), each kept only if it reproduces every textbook check. Running

@@ -8,6 +8,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
+from conftest import seed_example_game
 from core.overview import engine_origin, pack_overview
 from core.runs import RunStore
 from games.builtins import open_library
@@ -38,10 +39,13 @@ BRIEF = {
 }
 
 
-def setup(tmp_path, *, generated=None, pack_concepts=None):
+def setup(tmp_path, *, generated=None, pack_concepts=None, examples=()):
     """A library with Cycle Sprint's engine and §10.2 pack. `generated` records them as made by a
-    generate run with that engine request; otherwise they get an import run (hand-written)."""
+    generate run with that engine request; otherwise they get an import run (hand-written).
+    `examples` names reference games (tests/conftest.py seed_example_game) to add as well."""
     library = open_library(tmp_path / "library", tmp_path / "db.sqlite")
+    for name in examples:
+        seed_example_game(library, name)
     files = {p.relative_to(SPRINT).as_posix(): p.read_bytes() for p in SPRINT.rglob("*") if p.is_file() and p.name != "manifest.json" and "__pycache__" not in p.parts}
     manifest = copy.deepcopy(MANIFEST)
     if generated and generated.get("brief"):
@@ -53,7 +57,7 @@ def setup(tmp_path, *, generated=None, pack_concepts=None):
         if pack_concepts:
             request["concepts"] = pack_concepts
         RunStore(tmp_path / "db.sqlite").record("generate", request, {"engine": engine.ref(), "pack": pack.ref()})
-    client = TestClient(create_app(db_path=tmp_path / "db.sqlite", llm_opponent=None, web_dist=tmp_path / "x", pipeline_llm=None))
+    client = TestClient(create_app(db_path=tmp_path / "db.sqlite", library_root=tmp_path / "library", web_dist=tmp_path / "x", pipeline_llm=None))
     return client, engine, pack
 
 
@@ -94,11 +98,9 @@ def test_an_edited_researched_engine_shows_both_texts(tmp_path):
     assert origin["brief"]["design"]["description"] == BRIEF["design"]["description"]
 
 
-def test_hand_written_and_built_in_engines(tmp_path):
+def test_hand_written_and_unknown_engines(tmp_path):
     client, engine, _ = setup(tmp_path)
     assert engine_panel(client, engine)["origin"] == {"kind": "hand-written", "description": MANIFEST["description"]}
-    founders = client.get("/api/library/engines/founders/v/1/overview").json()
-    assert founders["origin"]["kind"] == "built-in" and "16 rounds" in founders["win_condition"]
     assert client.get("/api/library/engines/nope/v/1/overview").status_code == 404
 
 
@@ -155,17 +157,17 @@ def test_a_selected_concept_no_item_uses_is_flagged(tmp_path):
     assert unused not in [c["id"] for c in o["unselected"]]
 
 
-def test_the_golden_founders_pack(tmp_path):
-    client = TestClient(create_app(db_path=tmp_path / "db.sqlite", llm_opponent=None, web_dist=tmp_path / "x", pipeline_llm=None))
-    o = client.get("/api/library/packs/founders-bio2e-12-2/v/1/overview").json()
+def test_the_punnett_duel_pack_lists_its_calculated_concepts(tmp_path):
+    client, _, _ = setup(tmp_path, examples=("punnett_duel",))
+    o = client.get("/api/library/packs/punnett-duel-bio2e-12-2/v/1/overview").json()
     extract = load("content/extracted/bio2e-12-2.json")
     check_passages(o, extract)
-    pack = load("packs/founders/bio2e-12-2.json")
-    habitat = pack["habitats"][0]
-    for pid in habitat["passages"]:
-        assert habitat["id"] in next(p for p in o["passages"] if p["id"] == pid)["cited_by"]["items"]
+    pack = load("games/examples/punnett_duel/example-pack.json")
+    challenge = pack["challenges"][0]
+    for pid in challenge["passages"]:
+        assert challenge["id"] in next(p for p in o["passages"] if p["id"] == pid)["cited_by"]["items"]
     rows = {c["id"]: c for c in o["concepts"]}
-    assert habitat["id"] in rows[habitat["concept"]]["items"] and rows[habitat["concept"]]["calculator"]
+    assert challenge["id"] in rows[challenge["concept"]]["items"] and rows[challenge["concept"]]["calculator"]
 
 
 def test_references_are_found_by_id_in_any_engines_pack():

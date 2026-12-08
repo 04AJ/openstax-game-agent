@@ -50,7 +50,7 @@ def test_a_new_library_has_every_shipped_game_approved_and_seeding_again_writes_
 
 
 def test_students_can_play_every_shipped_game(tmp_path):
-    client = TestClient(create_app(db_path=tmp_path / "db.sqlite", llm_opponent=None, web_dist=tmp_path / "x", pipeline_llm=None))
+    client = TestClient(create_app(db_path=tmp_path / "db.sqlite", web_dist=tmp_path / "x", pipeline_llm=None))
     listed = {e["id"]: e for e in client.get("/api/library/games", params={"status": "approved"}).json()}
     assert set(SHIPPED) <= set(listed)
     kinds = {client.get(f"/api/instructor/runs/{listed[g]['run']}").json()["kind"] for g in SHIPPED}
@@ -93,5 +93,5 @@ def test_drafts_never_ship(tmp_path):
     library.pair("draft-only", "Draft only", *((parts[k].id, parts[k].version) for k in ("engine", "pack", "settings")))
     with pytest.raises(ValueError, match="no approved version"):
         ship(library, "draft-only", tmp_path / "out")
-    with pytest.raises(ValueError, match="built in"):
-        ship(library, "founders-bio2e-12-2", tmp_path / "out")
+    with pytest.raises(ValueError, match="no approved version"):
+        ship(library, "no-such-game", tmp_path / "out")

@@ -16,7 +16,6 @@
       "x_linked"
     ]
   },
-  "builtin": false,
   "entry": "engine.py",
   "pack_schema": "pack.schema.json",
   "example_pack": "example-pack.json",

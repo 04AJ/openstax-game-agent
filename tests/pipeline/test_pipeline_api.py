@@ -12,7 +12,9 @@ from core.pipeline import Runner, StructuredLLM
 from server import instructor
 from server.app import create_app
 
-from test_pipeline import GOLD_CONCEPTS, GOLD_PACK, FakeClient, request  # tests/pipeline is on sys.path (rootdir-relative)
+from games.builtins import open_library
+from conftest import seed_example_game  # tests/ is on sys.path (its conftest.py)
+from test_pipeline import DUEL_PACK, GOLD_CONCEPTS, FakeClient, request  # tests/pipeline is on sys.path (rootdir-relative)
 
 
 class SlowClient(FakeClient):
@@ -28,8 +30,10 @@ class SlowClient(FakeClient):
 
 
 def make_client(tmp_path, *steps, fake=None):
+    """The app with a fake Claude, its library holding Punnett Duel (the engine `request()` builds for)."""
     fake = fake or FakeClient(*steps)
-    app = create_app(db_path=tmp_path / "db.sqlite", llm_opponent=None, web_dist=tmp_path / "no-dist", pipeline_llm=StructuredLLM(fake))
+    seed_example_game(open_library(tmp_path / "library", tmp_path / "db.sqlite"))
+    app = create_app(db_path=tmp_path / "db.sqlite", library_root=tmp_path / "library", web_dist=tmp_path / "no-dist", pipeline_llm=StructuredLLM(fake))
     return TestClient(app), fake
 
 
@@ -58,7 +62,7 @@ def wait(client, run_id, timeout=20.0):
 
 
 def test_pipeline_unavailable_without_an_llm(tmp_path):
-    client = TestClient(create_app(db_path=tmp_path / "db.sqlite", llm_opponent=None, web_dist=tmp_path / "x", pipeline_llm=None))
+    client = TestClient(create_app(db_path=tmp_path / "db.sqlite", web_dist=tmp_path / "x", pipeline_llm=None))
     status = client.get("/api/instructor/status").json()
     assert status["pipeline"] is False and status["reason"]
     responses = [
@@ -152,7 +156,7 @@ def test_a_preview_of_a_section_that_cannot_be_extracted_fails_the_job(tmp_path,
 
 
 def test_run_executes_in_the_background_and_saves_drafts(tmp_path):
-    client, _ = make_client(tmp_path, GOLD_CONCEPTS, GOLD_PACK)
+    client, _ = make_client(tmp_path, GOLD_CONCEPTS, DUEL_PACK)
     queued = client.post("/api/instructor/runs", json=request()).json()
     assert queued["status"] in ("queued", "running", "succeeded")
     run = wait(client, queued["id"])
@@ -186,12 +190,12 @@ def test_unknown_run_is_404(tmp_path):
 
 
 def test_duplicate_picks_a_free_game_id(tmp_path):
-    client, _ = make_client(tmp_path, GOLD_CONCEPTS, GOLD_PACK, GOLD_PACK)
+    client, _ = make_client(tmp_path, GOLD_CONCEPTS, DUEL_PACK, DUEL_PACK)
     first = wait(client, client.post("/api/instructor/runs", json=request()).json()["id"])
     copy_ = client.post(f"/api/instructor/runs/{first['id']}/duplicate").json()
     assert copy_["from_run"] == first["id"]
     assert copy_["request"]["game_id"] == "demo-2" and copy_["request"]["title"] == "Demo (2)"
-    assert copy_["request"]["section"] == "12.2" and copy_["request"]["engine"] == {"existing": "founders"}
+    assert copy_["request"]["section"] == "12.2" and copy_["request"]["engine"] == {"existing": "punnett-duel"}
     second = wait(client, client.post("/api/instructor/runs", json=copy_["request"]).json()["id"])
     assert second["status"] == "succeeded"
     assert client.post(f"/api/instructor/runs/{first['id']}/duplicate").json()["request"]["game_id"] == "demo-3"
@@ -204,8 +208,6 @@ def test_only_runs_whose_process_stopped_are_marked_failed(tmp_path):
     """A server starting while a script is mid-run must leave that run alone (found by the first live run)."""
     import subprocess
     import sys
-
-    from games.builtins import open_library
 
     library = open_library(tmp_path / "library", tmp_path / "db.sqlite")
     runner = Runner(library, StructuredLLM(FakeClient()), tmp_path / "runs", tmp_path / "db.sqlite")
@@ -230,10 +232,9 @@ def test_only_runs_whose_process_stopped_are_marked_failed(tmp_path):
 
 
 def test_success_clears_an_earlier_error(tmp_path):
-    from games.builtins import open_library
-
     library = open_library(tmp_path / "library", tmp_path / "db.sqlite")
-    runner = Runner(library, StructuredLLM(FakeClient(GOLD_CONCEPTS, GOLD_PACK)), tmp_path / "runs", tmp_path / "db.sqlite")
+    seed_example_game(library)
+    runner = Runner(library, StructuredLLM(FakeClient(GOLD_CONCEPTS, DUEL_PACK)), tmp_path / "runs", tmp_path / "db.sqlite")
     run_id = runner.create(request())
     with runner.runs.conn:
         runner.runs.conn.execute("UPDATE runs SET error = 'stale' WHERE id = ?", (run_id,))

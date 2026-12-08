@@ -31,7 +31,7 @@ import {
 
 // Punnett Duel's screen, built with the screen kit (./kit): the reference for generated screens.
 // The crosses lie on the table (the board); clicking one opens the prediction panel beside it.
-// From round square_from on, that panel is a Punnett square to fill in (like Founders): the engine
+// From round square_from on, that panel is a Punnett square to fill in: the engine
 // gives each parent's gametes, and the student says what each box's offspring looks like.
 // The screen shows only what view.state holds: it never works out a cross or an answer.
 // The play page around it shows the rival's explanations and their textbook citations.

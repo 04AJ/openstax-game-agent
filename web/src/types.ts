@@ -1,131 +1,24 @@
-// Mirrors Game.view() in games/founders/engine.py.
+// The game API's types (server/), and the instructor pages' library, pipeline and dashboard types.
 
 export type Side = "student" | "opponent";
-export type Sex = "female" | "male" | null;
 
-export interface GeneInfo {
-  name: string;
-  pattern: string;
-  alleles: string[];
-  x_linked: boolean;
-  phenotypes: string[];
-  test_crossable: boolean;
-}
-
-export interface HabitatInfo {
-  id: string;
-  name: string;
-  description: string;
-  tier: number;
-  concept: string;
-  concept_name: string;
-  gene: string;
-  required_phenotype: string;
-  resource: string;
-  passages: string[];
-  onset_turns: number | null;
-  unlocked: boolean;
-}
-
-export interface Hex {
-  id: string;
-  q: number;
-  r: number;
-  terrain: string;
-  colony: string | null;
-}
-
-export interface ColonyInfo {
-  id: string;
-  owner: Side;
-  gene: string;
-  phenotype: string;
-  sex: Sex;
-  hex: string | null;
-  origin: string;
-  age: number;
-  onset_turns: number | null;
-  producing: boolean;
-  contested: boolean;
-  genotype: string | null;
-  candidates: string[] | null;
-}
-
-export interface PoolEntry {
-  index: number;
-  gene: string;
-  genotype: string;
-  phenotype: string;
-  tier: number;
-}
-
-/** Who produced an opponent event: the scripted rival, Claude, or the template shown after Claude failed. */
-export type EventSource = "scripted" | "llm" | "fallback";
+/** Who produced an opponent event: the scripted rival (the only rival). */
+export type EventSource = "scripted";
 
 export interface GameEvent {
   seq: number;
   round: number;
   actor: Side | "system";
   kind: string;
-  data: any; // event payloads vary by kind; see engine.py _log calls
+  data: any; // event payloads vary by kind and engine (core/engine_base.py log_event)
   source?: EventSource;
 }
 
-export type OpponentMode = "scripted" | "llm";
-
-export interface OpponentOption {
-  mode: OpponentMode;
-  label: string;
-  available: boolean;
-  reason: string | null;
-  model?: string;
-}
-
+/** A rival's explanation (core/grounding.py): text, the passages it cites, and its claims. */
 export interface Explanation {
-  habitat: string;
   text: string;
   citations: string[];
   claims: { field: string; value: unknown }[];
-  /** Only from engines whose packs come from v0.1/v0.2 concept maps. */
-  misconception?: string;
-}
-
-export interface SquareCell {
-  genotype: string;
-  phenotype: string;
-  sex: Sex;
-  viable: boolean;
-}
-
-export interface GameView {
-  id: string;
-  /** Founders' action tips from its manifest (games/builtins.py), rules filled in. */
-  tips?: Record<string, string>;
-  round: number;
-  rounds: number;
-  over: boolean;
-  rules: Record<string, number | string>;
-  section: { number: string; title: string };
-  cer: { mode: "off" | "optional" | "mandatory"; min_chars: number; bonus: number };
-  unlocked_tier: number;
-  tiers: { tier: number; unlock_after_settlements: number }[];
-  supplies: Record<Side, number>;
-  scores: Record<Side, number>;
-  settlements: Record<Side, number>;
-  produced: Record<Side, Record<string, number>>;
-  species: { name: string; description: string };
-  license: { name: string; url: string; attribution: string };
-  genes: Record<string, GeneInfo>;
-  habitats: HabitatInfo[];
-  map: { radius: number; harbors: Record<Side, string>; hexes: Hex[] };
-  colonies: ColonyInfo[];
-  pool: PoolEntry[];
-  pending_trade: { gene: string; phenotype: string; sex: Sex; price: number } | null;
-  opponent: { mode: OpponentMode; label: string; model?: string };
-  opponent_modes: OpponentOption[];
-  game_data: { id: string; version: number; title: string; status: LibraryStatus };
-  engine_info: EngineInfo;
-  events: GameEvent[];
 }
 
 /** Which engine a game runs on; `ui` is the URL of a generated engine's built UI, if any. */
@@ -136,13 +29,13 @@ export interface EngineInfo {
   ui: string | null;
 }
 
-/** A generated engine's game state for the student (core/engine_base.py BaseGame.view). */
 /** One step of a game's instructions, with the game's own rules filled in (core/instructions.py fill). */
 export interface HowToPlayStep {
   title: string;
   body: string;
 }
 
+/** A game's state for the student (core/engine_base.py BaseGame.view). */
 export interface EngineGameView {
   id: string;
   engine: string;
@@ -156,7 +49,7 @@ export interface EngineGameView {
   scores: { student: number; opponent: number };
   student_moves: Record<string, unknown>[];
   state: unknown;
-  opponent: { mode: OpponentMode; label: string };
+  opponent: { mode: "scripted"; label: string };
   events: GameEvent[];
   game_data: { id: string; version: number; title: string; status: LibraryStatus };
   engine_info: EngineInfo;
@@ -200,7 +93,7 @@ export interface LibraryEntry {
   parent_version: number | null;
   /** The run that made this version: its page is where it is reviewed and approved. */
   run?: string | null;
-  /** Lists only: engines {builtin, description}; packs {game, section, species}; settings {description, rules, cer, concept_focus}; games {engine, pack, settings}. */
+  /** Lists only: engines {description}; packs {game, section, species}; settings {description, rules, cer, concept_focus}; games {engine, pack, settings}. */
   summary?: Record<string, unknown>;
 }
 
@@ -316,7 +209,6 @@ export interface EngineSuggestions {
     version: number;
     name: string;
     status: "draft" | "approved";
-    builtin: boolean;
     description: string;
     genre: string | null;
     /** The engine's content manifest: what its packs are made of. */
@@ -476,7 +368,7 @@ export interface GeneratedOrigin {
 }
 
 export interface WrittenOrigin {
-  kind: "hand-written" | "built-in";
+  kind: "hand-written";
   description: string;
 }
 

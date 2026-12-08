@@ -1,31 +1,49 @@
-"""The game interface: Founders conforms, the registry builds games, and the generic opponent plays any engine."""
+"""The game interface: a generated engine's game conforms, the registry builds specs, and the generic opponent plays any engine."""
+
+import json
+import shutil
+from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
-from core.game_interface import EngineSpec, GameProtocol, OpponentProtocol, PackProtocol, missing_members
-from games.founders import Game, load_pack
-from games.founders.llm_opponent import LLMOpponent
-from games.founders.opponent import ScriptedOpponent
-from games.registry import BUILTIN_ENGINES, FOUNDERS, EngineUnavailable, get_engine, settings_checks
+from core.game_interface import EngineSpec, GameProtocol, OpponentProtocol, missing_members
+from games.registry import EngineUnavailable, engine_for, generated_spec
 from games.scripted import GenericScriptedOpponent
 
-PACK = load_pack()
+ROOT = Path(__file__).resolve().parents[1]
+PUNNETT = ROOT / "games/examples/punnett_duel"
+MANIFEST = json.loads((PUNNETT / "manifest.json").read_text(encoding="utf-8"))
+
+
+def pack_dir(tmp_path: Path) -> Path:
+    """Punnett Duel's example pack as a library pack version: pack.json, concepts.json, extract.json."""
+    folder = tmp_path / "pack"
+    folder.mkdir()
+    shutil.copy(PUNNETT / "example-pack.json", folder / "pack.json")
+    shutil.copy(ROOT / "packs/concepts/bio2e-12-2.concepts.json", folder / "concepts.json")
+    shutil.copy(ROOT / "content/extracted/bio2e-12-2.json", folder / "extract.json")
+    return folder
 
 
 # --------------------------------------------------------------------------- conformance
 
 
-def test_founders_game_conforms():
-    game = Game(PACK, seed=1)
-    assert isinstance(game, GameProtocol)
-    assert missing_members(game, GameProtocol) == []
+def test_a_generated_engines_game_conforms(tmp_path):
+    spec = generated_spec(PUNNETT, MANIFEST)
+    game = spec.create_game(spec.load_pack(pack_dir(tmp_path) / "pack.json"), seed=1)
+    try:
+        assert isinstance(game, GameProtocol)
+        assert missing_members(game, GameProtocol) == []
+        assert game.seed == 1 and game.opponent.mode == "scripted"
+    finally:
+        game.close()
 
 
-def test_founders_pack_and_opponents_conform():
-    assert isinstance(PACK, PackProtocol) and missing_members(PACK, PackProtocol) == []
-    for opponent in (ScriptedOpponent(), LLMOpponent(PACK, client=None), GenericScriptedOpponent()):
-        assert isinstance(opponent, OpponentProtocol), opponent
-        assert missing_members(opponent, OpponentProtocol) == []
+def test_the_generic_opponent_conforms():
+    opponent = GenericScriptedOpponent()
+    assert isinstance(opponent, OpponentProtocol) and missing_members(opponent, OpponentProtocol) == []
+    assert opponent.describe() == {"mode": "scripted", "label": "Scripted rival"}
 
 
 def test_missing_members_names_what_is_absent():
@@ -43,32 +61,23 @@ def test_missing_members_names_what_is_absent():
     assert "view (not callable)" in missing and "opponent_moves" in missing and "events" in missing
 
 
-def test_log_event_is_public_and_sequenced():
-    game = Game(PACK, seed=1)
-    seq = game.log_event("system", "note", {"x": 1})
-    assert game.events[-1] == {"seq": seq, "round": 1, "actor": "system", "kind": "note", "data": {"x": 1}}
-
-
 # --------------------------------------------------------------------------- registry
 
 
-def test_registry_has_founders():
-    assert get_engine("founders") is FOUNDERS and isinstance(FOUNDERS, EngineSpec)
-    assert set(BUILTIN_ENGINES) == {"founders"}
-    assert settings_checks() == {"founders": FOUNDERS.check_settings}
+def test_generated_spec_describes_the_engine():
+    spec = generated_spec(PUNNETT, MANIFEST)
+    assert isinstance(spec, EngineSpec)
+    assert (spec.engine_id, spec.name, spec.pack_schema) == ("punnett-duel", "Punnett Duel", "pack.schema.json")
+    assert spec.scripted_opponent().describe() == {"mode": "scripted", "label": "Scripted rival"}
 
 
-def test_unknown_engine_is_unavailable():
-    with pytest.raises(EngineUnavailable, match="cannot be played"):
-        get_engine("chess")
-
-
-def test_spec_builds_a_game_with_settings():
-    settings = {"schema_version": "0.1", "settings_id": "s", "name": "S", "rules": {"rounds": 4}}
-    game = FOUNDERS.create_game(FOUNDERS.load_pack(), seed=3, opponent=FOUNDERS.scripted_opponent(), settings=settings)
-    assert game.seed == 3 and game.rules["rounds"] == 4 and game.opponent.mode == "scripted"
-    with pytest.raises(ValueError):
-        FOUNDERS.check_settings({**settings, "rules": {"nope": 1}})
+def test_an_engine_version_without_code_is_unavailable(tmp_path):
+    entry = SimpleNamespace(id="chess", version=1, path=tmp_path)
+    library = SimpleNamespace(read=lambda e: {"engine_id": "chess", "name": "Chess"})
+    with pytest.raises(EngineUnavailable, match="has no engine.py"):
+        engine_for(entry, library)
+    (tmp_path / "engine.py").write_text("", encoding="utf-8")
+    assert engine_for(entry, library).engine_id == "chess"
 
 
 # --------------------------------------------------------------------------- generic scripted opponent
@@ -118,10 +127,3 @@ def test_generic_opponent_uses_the_declared_score_field():
 def test_generic_opponent_needs_a_legal_move():
     with pytest.raises(ValueError, match="no legal moves"):
         GenericScriptedOpponent().play(FakeGame([]), None)
-
-
-def test_generic_opponent_plays_a_full_founders_game():
-    game = Game(PACK, seed=2, opponent=GenericScriptedOpponent(score_field="chance"))
-    while not game.over:
-        game.act({"type": "pass"})
-    assert any(e["actor"] == "opponent" and e["kind"] == "breed" for e in game.events)

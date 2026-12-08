@@ -6,7 +6,7 @@ The whole path has been run against the live API: on 2026-10-28, chapter 10 went
 
 ## Overview
 
-The framework turns a section of OpenStax Biology 2e into a turn-based game against an AI rival. [Agents and data flow](agents.md) lists every Claude call (what it reads and writes, what checks it, its fallback and cost) and draws the whole flow from the textbook to a student's screen. Content flows through four layers:
+The framework turns a section of OpenStax Biology 2e into a turn-based game against a scripted rival. [Agents and data flow](agents.md) lists every Claude call (what it reads and writes, what checks it, its fallback and cost) and draws the whole flow from the textbook to a student's screen. Content flows through four layers:
 
 ```
 textbook section ──pipeline──▶ concept map ──builder──▶ pack ─┐
@@ -15,15 +15,15 @@ textbook section ──pipeline──▶ concept map ──builder──▶ pack
                                     settings preset ─────────┘
 ```
 
-- An **engine** is game code: the rules (for example, Founders).
-- A **pack** is game content built from one section: for Founders, the species, genes, habitats, map, and trades; for Cycle Sprint, a track of question spaces that each name textbook facts.
-- A **settings preset** tunes a game: rule numbers, the claim-evidence-reasoning (CER) check, and which concepts the rival's trades test.
+- An **engine** is game code: the rules and the screen (for example, Heart Courier). Every engine is generated (or written the same way by hand), lives in the library, and runs in the sandbox.
+- A **pack** is game content built from one section: for Heart Courier, levels of questions that each name textbook facts, and the route the blood cell travels; for Cycle Sprint, a track of question spaces; for Hex Settlers, a fictional species, its genes, regions of hexes with colonies and habitats, and levels, each teaching one concept whose crosses the genetics calculator works out.
+- A **settings preset** tunes a game: rule numbers, the claim-evidence-reasoning (CER) check, and a concept focus the engine may use.
 - **Game data** pins one version of each of the three. Students play game data.
 
 Two rules hold everywhere:
 
-- **The textbook is the ground truth; the LLM never writes answers.** Every answer is a textbook fact, quoted word for word and checked against its passage (`core/facts.py`), or the result of a calculator that is itself checked against what the textbook states. The genetics adapters in `core/genetics` are the first calculator; Founders and Punnett Duel use them. Nothing else may assume genetics: the pipeline, ranking, research, grounding, validation, and the web work for any section.
-- **Everything cites the textbook.** Concepts, facts, habitats, and explanations cite passage IDs that exist in the section's extract, and validation checks every one.
+- **The textbook is the ground truth; the LLM never writes answers.** Every answer is a textbook fact, quoted word for word and checked against its passage (`core/facts.py`), or the result of a calculator that is itself checked against what the textbook states. The genetics adapters in `core/genetics` are the first calculator; Punnett Duel and Hex Settlers use them. Nothing else may assume genetics: the pipeline, ranking, research, grounding, validation, and the web work for any section.
+- **Everything cites the textbook.** Concepts, facts, pack items, and explanations cite passage IDs that exist in the section's extract, and validation checks every one.
 
 ## Repository layout
 
@@ -32,9 +32,9 @@ Two rules hold everywhere:
 | `core/facts.py` | Textbook facts: the fact kinds, the checks that tie each fact to its passage, and `FactBook` lookups. |
 | `core/calculators/` | The calculator registry: optional plugins that compute answers, each checked against what the textbook states. `genetics.py` is the first plugin; `generated.py` serves the generated adapters. |
 | `core/runtime/`, `core/adapters.py` | Generated adapters: loading `packs/adapters/<book>/registry.json`, the code scan, and running each adapter in its own isolated process. |
-| `core/genetics/` | Genetics adapters (Punnett squares, test crosses, lethal alleles, X-linked traits), wrapped by the genetics calculator. Founders uses them directly. |
-| `core/schema/` | JSON Schemas: concept map, adapter registry, game design, Founders pack, explanation, game settings, game data, generation request. |
-| `core/validation/` | `validate-pack` and the checks behind it: schema, provenance, facts, recomputed answers, objective coverage, solvability, scope, and the generated-adapter gate (`registry.py`). |
+| `core/genetics/` | Genetics adapters (Punnett squares, test crosses, lethal alleles, X-linked traits), wrapped by the genetics calculator. Punnett Duel and Hex Settlers also import them directly. |
+| `core/schema/` | JSON Schemas: concept map, adapter registry, game design, explanation, game settings, game data, generation request. An engine's pack schema is its own `pack.schema.json`. |
+| `core/validation/` | `validate-pack` and the checks behind it, for concept maps, adapter registries, and game designs: schema, provenance, facts, recomputed answers, objective coverage, scope, and the generated-adapter gate (`registry.py`). Packs are checked by their engine's gates in the sandbox. |
 | `core/library/` | The versioned library of engines, packs, settings, and game data. |
 | `core/pipeline/` | The content pipeline: extract, concept map, generated adapters, game design, engine generation, pack builders, and the runner. |
 | `core/game_interface.py` | The contract between the server and any engine. |
@@ -42,19 +42,21 @@ Two rules hold everywhere:
 | `core/grounding.py` | The grounding check every explanation passes, and `fact_request` for fact-based turns. |
 | `core/sandbox/` | Runs generated engines in their own process, checks them (gates), and builds their UIs. |
 | `core/analytics/` | The instructor dashboard: graded answers from the event log, tied to their section, chapter, and topic, and summarized per chapter. |
-| `games/founders/` | The Founders engine, its scripted and LLM opponents, explanations, and the grounding check. |
-| `games/registry.py` | Engines the server can play. |
-| `games/scripted.py` | A generic scripted opponent that can play any engine. |
-| `games/builtins.py` | Seeds the built-in library entries from the repository: Founders, and the shipped games in `games/shipped/`. |
+| `games/registry.py` | The `EngineSpec` for a library engine version (`engine_for`, `generated_spec`), and the library's sandboxed pack and settings checks (`library_hooks`). |
+| `games/scripted.py` | The scripted opponent every game plays: it shows the explanation the student is owed and plays the engine's highest-scoring move. |
+| `games/builtins.py` | Opens the library and seeds it from the repository: the `default` settings preset and the shipped games. |
+| `games/shipped/` | The approved games every clone starts with (Heart Courier, Helixle, Hex Settlers: Island Crosses): each game's engine version, pack, and game data. |
 | `games/ship.py` | `python -m games.ship`: copies approved games from a library into `games/shipped/`. |
+| `games/generated/` | Source copies of engines the pipeline generated (Heart Courier, Hex Settlers), for reading and review. Nothing loads them. |
 | `games/examples/cycle_sprint/` | A complete fact-based engine (§10.2) written the way generated engines are: answers from textbook facts. A generator reference. |
 | `games/examples/punnett_duel/` | A complete calculator-based engine (§12.2): answers from the genetics calculator. A generator reference. |
 | `server/` | The FastAPI server: games, the library API, the instructor API, and the dashboard API. `demo_class.py` (`demo-class`) seeds a simulated class for showing the dashboard, and `demo.py` runs the server on that database. |
-| `web/` | The React client: game picker, Founders game, generated engines' play page, instructor pages. `web/engine-host/` hosts generated engines' UIs. |
+| `web/` | The React client: game picker, the play page (which hosts each engine's screen), instructor pages. `web/engine-host/` hosts the engines' screens. |
 | `skills/openstax-section-extractor/` | The CNXML extractor (command line and importable). |
-| `content/extracted/` | Extracts committed to the repository (§12.2, §10.2 and §12.3), so tests and those sections need no network. |
+| `content/extracted/` | Extracts committed to the repository (§12.2, §10.2, §12.3 and §40.3), so tests and those sections need no network. |
 | `content/bio2e-index.json` | An index of every section in the book, for engine suggestions. |
-| `packs/` | Hand-built golden files: concept maps for §12.2 (facts plus the genetics calculator) and §10.2 (facts only), and the Founders pack for §12.2. `packs/adapters/bio2e/` holds the generated adapters, their registry, and the concept maps whose checks gate them. |
+| `packs/concepts/` | Concept maps: the hand-built golden maps for §12.2 (facts plus the genetics calculator) and §10.2 (facts only), and the maps the Heart Courier (§40.3) and Hex Settlers (§12.2) runs made. |
+| `packs/adapters/bio2e/` | The generated adapters, their registry, and the concept maps whose checks gate them. |
 | `tests/` | pytest suites, one folder per area. |
 | `docs/` | This document, the user guide, and the guide to adding an engine. |
 | `data/` | Runtime state: SQLite, the library, and pipeline runs. Gitignored. |
@@ -86,7 +88,7 @@ cd web && npm install && npm run build && cd ..
 1. **web:** `node:22.11.0-bookworm-slim` runs `npm ci` and `npm run build` in `web/`.
 2. **runtime:** `python:3.11.10-slim-bookworm` installs the package editable with the `server`, `llm`, and `extract` extras (editable, so the code finds `content/`, `packs/`, and `web/` beside it). It also gets the Node.js binary, `web/node_modules`, and `web/dist` from the first stage. Node and `node_modules` are there at run time because engine generation builds each new engine's screen with the client's Vite (`core/sandbox/ui_build.py`).
 
-The server runs as a non-root `app` user on `0.0.0.0:8000`, and `/app/data` is its default data folder (`core/config.py`), so all runtime state is in the `/app/data` volume. A volume made before the `GAME_AGENT_` rename keeps using its `founders.sqlite`. A health check polls `/api/health`. `.dockerignore` keeps `.git`, `.venv`, `.env`, `data/`, build output, and `tests/` out of the image. `docker-compose.yml` publishes port 8000 on 127.0.0.1 only, passes `ANTHROPIC_API_KEY` through from the shell or `.env`, and keeps `/app/data` in the named volume `founders-data`.
+The server runs as a non-root `app` user on `0.0.0.0:8000`, and `/app/data` is its default data folder (`core/config.py`), so all runtime state is in the `/app/data` volume (the database is `/app/data/game-agent.sqlite`). A health check polls `/api/health`. `.dockerignore` keeps `.git`, `.venv`, `.env`, `data/`, build output, and `tests/` out of the image. `docker-compose.yml` publishes port 8000 on 127.0.0.1 only, passes `ANTHROPIC_API_KEY` through from the shell or `.env`, and keeps `/app/data` in the named volume `game-agent-data`.
 
 The container also wraps the engine sandbox. A generated engine already runs in its own process with no Anthropic credentials; inside the container, that process can't reach the host's files either.
 
@@ -103,42 +105,43 @@ The image has no `tests/`; run the tests with the virtual environment.
 
 | Variable | Default | Effect |
 |---|---|---|
-| `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN` | unset | Credentials for Claude. An `ant auth login` profile also works. Without credentials, the AI rival and the pipeline are off. |
-| `GAME_AGENT_DB` | `data/game-agent.sqlite` (or `data/founders.sqlite` when only that one exists) | The SQLite file for events, the library index, and runs. |
+| `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN` | unset | Credentials for Claude. An `ant auth login` profile also works. Without credentials, the pipeline is off; games play the same, since no Claude call happens during play. |
+| `GAME_AGENT_DB` | `data/game-agent.sqlite` | The SQLite file for events, the library index, and runs. |
 | `GAME_AGENT_LIBRARY` | `library/` next to the database | Where library versions are stored. |
 | `GAME_AGENT_JOBS` | `skill-jobs/` next to the database | Where the skills' jobs (`server/pipeline_cli.py`) are kept. |
-| `GAME_AGENT_RIVAL` | `1` | `0` turns the AI rival off. |
-| `GAME_AGENT_RIVAL_MODEL`, `GAME_AGENT_RIVAL_EFFORT` | `claude-opus-5-5`, `low` | The AI rival's model and effort. |
+| `GAME_AGENT_SHIPPED` | `games/shipped/` | The shipped games seeded into every library (the tests point it at an empty folder). |
 | `GAME_AGENT_PIPELINE` | `1` | `0` turns the pipeline off. |
 | `GAME_AGENT_PIPELINE_MODEL`, `GAME_AGENT_PIPELINE_EFFORT` | `claude-opus-5-5`, `high` | The pipeline's model and effort. |
 
-`core/config.py` reads them all. The names from the Founders prototype (`FOUNDERS_DB`, `FOUNDERS_LIBRARY`, `FOUNDERS_JOBS`, `FOUNDERS_PIPELINE*`, and `FOUNDERS_LLM*` for the rival) still work when the new name is unset, with a warning in the server log; new code reads settings only through `config.env(name)` (a test checks no module reads a `FOUNDERS_` variable itself).
+`core/config.py` reads them all; new code reads settings only through `config.env(name)`.
 
 ## Game settings
 
-Every `Game` keeps its own copy of the rules. `Game(pack, seed=..., opponent=..., settings=...)` takes a settings preset (`core/schema/game-settings.schema.json`), and `game_rules(settings)` merges it onto the defaults in `games/founders/engine.py` `RULES`. With no settings, a game uses the defaults. Generated engines get the same treatment through `BaseGame` (`engine_rules`).
+Every game keeps its own copy of the rules. `BaseGame(pack, seed=..., opponent=..., settings=...)` takes a settings preset (`core/schema/game-settings.schema.json`), and `engine_rules(RULES, settings)` (`core/engine_base.py`) merges it onto the engine's own `RULES`. With no settings, a game uses the defaults. The `default` preset, seeded into every library, changes nothing.
 
-A preset looks like this:
+A preset for Hex Settlers looks like this:
 
 ```json
 {
   "schema_version": "0.1",
   "settings_id": "short-mandatory-cer",
   "name": "Short game, CER required",
-  "rules": { "rounds": 8, "starting_supplies": 6, "opponent_min_chance": "1/3" },
+  "rules": { "rounds": 16, "settle_points": 4 },
   "cer": { "mode": "mandatory", "min_chars": 20, "bonus": 1 },
-  "concept_focus": ["genotype-phenotype"]
+  "concept_focus": ["codominance"]
 }
 ```
 
-- **`rules`** overrides any `RULES` key: `rounds`, `starting_supplies`, `recruit_cost`, `test_cross_cost`, `test_cross_offspring`, `trade_price`, `trade_every`, `prediction_bonus`, `contest_rounds`, `contest_reward`, `settlement_points`, `opponent_min_chance` (a fraction string). Unknown keys, and `rounds` or `trade_every` below 1, raise `SettingsError`.
+- **`rules`** overrides any key of the engine's `RULES` (Hex Settlers: `rounds`, `settle_points`, `wrong_points`, `hex_points`, `test_cost`, `rival_pace`, `reserve`; Heart Courier: `rounds`, `wrong_steps`). Values whose default is a fraction are read as fractions. An unknown key, or `rounds` below 1, raises `ValueError`, so the preset can't be paired with that engine. `GET /api/library/engine-rules` lists every engine's rules and defaults for the Settings page.
 - **`cer`** is a length check only: claim, evidence, and reasoning each need at least `min_chars` characters (default 15).
   - `off`: reasoning is ignored and earns nothing.
-  - `optional`: a complete CER earns `bonus` supplies (default 1).
-  - `mandatory`: a breed is refused without a complete CER, and the game state is left unchanged. A complete one still earns the bonus.
-- **`concept_focus`** limits the rival's trade offers to ones that test those concepts. If the pack has no trade offer for them, the focus is ignored. Unknown IDs raise `SettingsError`. Presets saved before v0.3 concept maps may still carry `misconception_focus`; it loads and is ignored.
+  - `optional` (the default): a complete CER earns `bonus` points (default 1).
+  - `mandatory`: an answer is refused without a complete CER, and the game state is left unchanged. A complete one still earns the bonus.
 
-The game's state for the client includes `rules` and `cer: {mode, min_chars, bonus}`. The breeding panel hides the CER boxes when CER is off, and disables **Breed** until they are complete when it is mandatory. The game's first event (`start`) records the rules in force.
+  An engine may ask for CER on only some questions (`reasoning_asked`; see The engine contract).
+- **`concept_focus`** is a list of concept ids the engine may use; `BaseGame` keeps it as `self.focus`. Hex Settlers starts at the first level that teaches one of them. Unknown ids raise `ValueError`, and pairing refuses a preset that focuses on concepts the pack's concept map doesn't define. Presets saved before v0.3 concept maps may still carry `misconception_focus`; it loads and is ignored.
+
+The game's view for the client includes `rules` and `cer: {mode, min_chars, bonus, ask, prompt}`. The screen kit's `<Reasoning>` shows the CER boxes only when the view asks for them. The game's first event (`start`) records the rules in force.
 
 ## Section scope
 
@@ -152,10 +155,10 @@ Each concept map can list what its section does not teach:
 ```
 
 - **`terms`** are matched case-insensitively as whole phrases. A trailing `*` matches any word ending. A term never matches the end of a hyphenated word, so `linked genes` does not match "X-linked genes".
-- **`topics`** are the readable names the rival's prompt tells it to avoid.
+- **`topics`** are the readable names of what the section leaves out. They stay with the concept map, which the agents that write games for the section read, and a loaded pack carries them as `out_of_scope_topics`.
 - Concept maps v0.2 must have the field. There is no fallback list: a v0.1 map without it gets no scope check (`scope_pattern` returns `NO_SCOPE`, which matches nothing), and validation warns.
 
-`scope_pattern(concepts)` and `scope_topics(concepts)` build these. Validation checks concept maps (except the term list itself) and packs against them. A loaded `FoundersPack` carries `section`, `scope`, and `out_of_scope_topics`. The grounding check and the rival's prompt (`rules_prompt(pack)` in `llm_opponent.py`) use them, so nothing says "12.2" unless the pack is §12.2.
+`scope_pattern(concepts)` and `scope_topics(concepts)` build these. Validation checks concept maps (except the term list itself) against them, and every pack gets the same check (`generic_pack_issues`). A loaded `EnginePack` carries `section` and `scope`, which the grounding check uses (the instructions gate builds the same pattern from the concept map), so nothing says "12.2" unless the pack is §12.2.
 
 ## Textbook facts
 
@@ -189,7 +192,7 @@ Concept maps (schema v0.2) hold `facts`: the statements a section teaches, which
 
 ## Grounding
 
-Every explanation a student sees passes `core.grounding.check`, whoever wrote it (the AI rival, the scripted rival, or a template). Its claims are textbook facts or calculator results:
+Every explanation a student sees passes `core.grounding.check` (`BaseGame.log_explanation` runs it). The rival is scripted and shows the turn's template, so no explanation text comes from an LLM. Its claims are textbook facts or calculator results:
 
 - **Fact claims:** `{"fact": id}`, or `{"fact": id, "field": f, "value": v}`. The check confirms:
   - the fact is in the concept map and is one of this turn's facts (`request.textbook_facts`);
@@ -199,10 +202,10 @@ Every explanation a student sees passes `core.grounding.check`, whoever wrote it
   `request.required_facts` must all be claimed.
 - **Calculator claims** (`{"field", "value"}`) must equal `request.facts`, the calculator result (`{}` for a fact-based turn).
 - **Text:** every ratio, fraction, and percentage must be in the calculator result or a cited passage. A fact-based explanation therefore can't state "1/2 of mitosis" unless the textbook does. Citations must be allowed for this turn, and out-of-scope terms are refused.
-- **`fact_request(pack, element, fact_ids, kind=, lead=)`** builds the `ExplanationRequest` for a turn whose answer is textbook facts. Its template opens with the engine's `lead` and then quotes each fact word for word ("The textbook says: …"). It claims each fact and cites each fact's passage, so the template passes the check by construction. The request may cite the facts' concepts' passages, and its `brief` lists the facts for an LLM rival. `element` can be an id string.
-- **Packs** expose `facts` (a `FactBook`): `EnginePack` and `FoundersPack` both load it from their concept map. The generic scripted rival shows each request's template, so a fact-based engine needs nothing else.
+- **`fact_request(pack, element, fact_ids, kind=, lead=)`** builds the `ExplanationRequest` for a turn whose answer is textbook facts. Its template opens with the engine's `lead` and then quotes each fact word for word ("The textbook says: …"). It claims each fact and cites each fact's passage, so the template passes the check by construction. The request may cite the facts' concepts' passages, and its `brief` lists the facts, for the record. `element` can be an id string.
+- **Packs** expose `facts` (a `FactBook`): `EnginePack` loads it from the pack's concept map. The scripted rival (`games/scripted.py`) shows each request's template, so a fact-based engine needs nothing else.
 - The explanation schema (`core/schema/explanation.schema.json`) allows both claim forms.
-- If an AI rival's explanation fails, it gets one retry; then the template is shown. Each result is logged as a `grounding` event, and `GET /api/grounding` reports the first-try failure rate.
+- **Logging:** each explanation is an `explanation` event, followed by a `grounding` event with the check's result (`passed`, `problems`, `source`). The `grounding` SQL view in `server/db.py` reads them. The sandbox gates refuse an engine unless every explanation in its simulated games passes, so a failed check in play points to a case the simulated games missed.
 
 ## Calculators
 
@@ -221,7 +224,7 @@ Some content is better computed than quoted, like every outcome of a Punnett cro
   - research's pattern checks;
   - the concept-mapper and engine-generation prompts (`describe()`).
 
-  Founders and Punnett Duel import `core/genetics` directly, since they are genetics games.
+  Engines take answers from it through `core.calculators.run`; genetics engines (Punnett Duel, Hex Settlers) may import `core/genetics` directly.
 
 ### Generated adapters
 
@@ -232,7 +235,6 @@ A concept whose answers are a calculation no plugin offers is marked `needs_adap
 - **The gate** (`core/validation/registry.py`, `validate-pack packs/adapters/bio2e/registry.json`): every textbook check of every concept an adapter serves is reproduced, run twice with the same result; no stated result appears in the code as a literal (a lookup table); the name isn't a hand-written operation's; and at least one check exists.
 - **The plugin** (`core/calculators/generated.py`) makes every registered adapter an operation (its label is its name in words), so validation, prompts and engines use them like genetics. Results are cached by code and inputs. Running one a person hasn't approved raises `CalculatorError`, except inside `calculators.allow_unapproved()`: validation, the pipeline, the sandbox gates, settings checks while pairing, and the instructor's preview of a draft game. A sandbox worker is started with the adapters folder and whether it may run unapproved ones, so a student's game never does. `OPENSTAX_ADAPTERS_DIR` points it elsewhere (the tests use a temporary folder).
 - **Approval** is a person's: read the code against the cited passages, then set `"approved": true` and `"approved_by"`. `Library.approve` refuses a pack, or a game, whose concept map uses an unapproved generated adapter and names it. When the adapter-writer's code changes, the approval is withdrawn.
-- **Founders** uses only genetics concepts: a habitat or trade offer naming a concept computed by a generated adapter is an error, and its builder counts only genetics concepts.
 
 ## Library
 
@@ -248,14 +250,15 @@ data/library/
 
 - **Versions never change.** Each write creates the next version in a new folder. Only the status changes, from `draft` to `approved`.
 - **Each version has `entry.json`** with its name, status, creation time, and parent version. The files are the source of truth. The `library` table in SQLite is an index rebuilt from them at startup (`Library.reindex`).
-- **Packs are self-contained.** A stored pack points at the concept map and extract beside it, so `load_pack(entry.file, root=entry.path)` validates and loads it.
+- **Packs are self-contained.** A stored pack points at the concept map and extract beside it, so the engine's `load_pack(entry.file, root=entry.path)` loads it as an `EnginePack`.
+- **Checks come from the engines.** The library knows no engine itself: `open_library` gives it `library_hooks` (`games/registry.py`), which check a pack, and a settings preset when it is paired, in the sandbox against the latest version of the engine named by the pack's `game`. A pack for an engine the library doesn't have is refused.
 - **IDs** are lowercase words joined by hyphens.
 
 Main methods:
 
 | Method | What it does |
 |---|---|
-| `put_pack(id, pack, concepts, extract, status)` | Stores a pack. Refused, with nothing left behind, if `validate_pack` finds errors. |
+| `put_pack(id, pack, concepts, extract, status)` | Stores a pack. Refused, with nothing left behind, if its engine's checks find problems (`generic_pack_issues`, then the engine's own `validate_pack`). `check_pack` runs the same checks in a scratch folder and saves nothing. |
 | `put_settings(settings, status)` | Stores a preset after checking its schema. |
 | `put_engine(manifest, status, files)` | Stores an engine manifest and files. Paths that escape the version folder are refused. |
 | `pair(game_id, title, engine, pack, settings, status)` | Creates game data. Each part is `(id, version)`, where a version of `None` means the latest. |
@@ -264,53 +267,44 @@ Main methods:
 
 `pair` refuses game data when the pack is for a different engine, when the settings focus on concepts the pack's concept map doesn't define, or when the engine's settings check rejects the preset.
 
-`games/builtins.py` `open_library()` seeds four approved entries from the repository: the `founders` engine, the `founders-bio2e-12-2` pack, the `default` settings, and the `founders-bio2e-12-2` game data. Seeding writes a new version only when the repository content has changed.
+`games/builtins.py` `open_library()` seeds one approved entry of its own, the `default` settings preset (`seed_builtins`), which changes no rule. Seeding writes a new version only when the repository content has changed. There are no built-in engines: every engine is a library entry run in the sandbox.
 
 **Shipped games.** `open_library()` then seeds the approved generated games kept in `games/shipped/<game id>/` (`seed_shipped`), so every clone and the Docker image start with them: Heart Courier, Helixle and Hex Settlers today (Mendel Circuit is left out on purpose). Each folder holds `game.json` (`{game_id, title, engine, pack, settings}`, ids only; `settings` is `default`, or a preset copied to `settings/settings.json`), `engine/` (the engine version's files: `manifest.json`, `engine.py`, `ui/` with its built `ui/dist`, ...) and `pack/` (`pack.json`, `concepts.json`, `extract.json`). Each part is written only when no version of that entry has the same content (files compared byte for byte, JSON by value; a game matches any version of the `default` preset), and is then approved; otherwise the newest matching version is used. So a library that already has a shipped game, or newer versions of its own, gets nothing new, and changing a shipped game in the repo adds one approved version everywhere. Engines are written approved without the instructions check, since a person approved them where they were shipped from and their instructions may predate today's limits; packs pass `put_pack`'s checks and games are approved like any other. `is_built_in` counts the shipped versions, so their runs are `built-in`. `GAME_AGENT_SHIPPED` points at another folder; the tests use an empty one (`tests/conftest.py`), except `tests/library/test_shipped.py`. `.gitattributes` keeps git from changing line endings under `games/shipped/`.
 
-`python -m games.ship <game id>... [--all] [--library data/library]` (`games/ship.py`) writes a game's latest approved version, and exactly the engine and pack versions it pins, to `games/shipped/<game id>/`, replacing what was there. A game with no approved version, or one pinning a draft, is refused; Founders is built in already.
+`python -m games.ship <game id>... [--all] [--library data/library]` (`games/ship.py`) writes a game's latest approved version, and exactly the engine and pack versions it pins, to `games/shipped/<game id>/`, replacing what was there. A game with no approved version, or one pinning a draft, is refused. `--all` ships every game with an approved version, so check what it adds.
 
 ## Server and API
 
-`server/app.py` `create_app(...)` opens the library, seeds the built-ins, and builds every game from game data. Games live in memory, and every event is also written to SQLite. Loaded game data is cached per (id, version), which is safe because versions never change.
+`server/app.py` `create_app(...)` opens the library, seeds the `default` settings and the shipped games, and builds every game from game data. Every game runs in its engine's sandboxed process and plays the scripted rival. Games live in memory, and every event is also written to SQLite. Loaded game data is cached per (id, version), which is safe because versions never change.
 
 | Parameter | Default | Meaning |
 |---|---|---|
 | `db_path` | `GAME_AGENT_DB` | The SQLite file. The library and runs live next to it unless `library_root` is given. |
 | `library_root` | `GAME_AGENT_LIBRARY` | Where library versions are stored. |
-| `pack_path` | the golden §12.2 pack | The pack seeded as the built-in game data. |
-| `llm_opponent` | `"auto"` | `"auto"` (Claude when credentials exist), `None` (off), or an opponent object (tests). |
-| `pipeline_llm` | `"auto"` | `"auto"`, `None`, or a `StructuredLLM` (tests). |
+| `pipeline_llm` | `"auto"` | `"auto"` (Claude when credentials exist), `None` (no pipeline), or a `StructuredLLM` (tests). |
 | `web_dist` | `web/dist` | The built client. |
 
 ### Game endpoints
 
 | Endpoint | Purpose |
 |---|---|
-| `POST /api/games` `{game_data_id, game_data_version?, seed?, opponent?, start_level?, preview?}` | Start a game of that game data (there is no default game; a request without `game_data_id` is a 422). Which version: `game_data_version`, else the latest approved version (404 if there is none). Drafts are playable only in an instructor's preview (`preview: true`, or any `start_level`): then a missing version means the latest version, draft or not; a student's game that names a draft version is a 403. Every game view carries `how_to_play` and `tips` (rules filled in), `pack_levels` (`[{id, title}]`, the pack's `levels` list when it has one of objects with ids, else `[]`) and `start_level`. With `start_level` (the instructor preview's **Start at** menu), the game plays a copy of the pack whose `levels` start at that level: the first order the engine's pack checks (`Library.check_pack`) accept, of those `start_orders` lists (the levels from it on; all of them from it round to the start; then it, followed by the earlier levels right before it, so a level stays next to earlier ones it shares something with, such as a Hex Settlers region); it is written once to `<library>/.previews/<pack>-v<n>-<level>/` and cached, and the game logs a `start_level` event. 400 for a level the pack doesn't have, or one no order passes. The first level is the pack itself. |
-| `GET /api/games/{id}` | The game's state for the student. Includes `game_data`, `section`, `cer`, and `opponent_modes`. |
+| `POST /api/games` `{game_data_id, game_data_version?, seed?, opponent?, start_level?, preview?}` | Start a game of that game data (there is no default game; a request without `game_data_id` is a 422). `opponent` may only be `"scripted"` (the default); anything else is a 422. Which version: `game_data_version`, else the latest approved version (404 if there is none). Drafts are playable only in an instructor's preview (`preview: true`, or any `start_level`): then a missing version means the latest version, draft or not; a student's game that names a draft version is a 403. Every game view carries `how_to_play` and `tips` (rules filled in), `pack_levels` (`[{id, title}]`, the pack's `levels` list when it has one of objects with ids, else `[]`) and `start_level`. With `start_level` (the instructor preview's **Start at** menu), the game plays a copy of the pack whose `levels` start at that level: the first order the engine's pack checks (`Library.check_pack`) accept, of those `start_orders` lists (the levels from it on; all of them from it round to the start; then it, followed by the earlier levels right before it, so a level stays next to earlier ones it shares something with, such as a Hex Settlers region); it is written once to `<library>/.previews/<pack>-v<n>-<level>/` and cached, and the game logs a `start_level` event. 400 for a level the pack doesn't have, or one no order passes. The first level is the pack itself. |
+| `GET /api/games/{id}` | The game's view for the student (see The engine contract): `id`, `engine`, `round`, `rounds`, `over`, `winner`, `rules`, `cer`, `section`, `topics`, `license`, `scores`, `student_moves`, `state`, `opponent` (always the scripted rival), and `events`, plus `game_data`, `engine_info`, `how_to_play`, `tips`, `pack_levels`, and `start_level`. |
 | `POST /api/games/{id}/actions` | One student action (see below). Illegal actions return 400 and change nothing. |
-| `POST /api/games/{id}/opponent` `{mode}` | Switch between `scripted` and `llm`. |
 | `GET /api/games/{id}/passages/{passage_id}` | A passage from the game's own pack, with attribution. |
-| `GET /api/games/{id}/predictions` | The student's predictions (from the `predictions` SQL view). |
-| `GET /api/opponents?game_data_id=&game_data_version=&preview=` | The rivals that game offers (each engine decides whether it has an AI rival), for the version a new game would play (the same rule as `POST /api/games`). |
-| `GET /api/grounding` | The AI rival's grounding failure rate. |
 | `GET /api/health` | `{"ok": true}`, for Docker's health check. |
 | `GET /api/library/engine-rules` | Each engine's rule names and default values (latest versions), which the Settings page suggests. |
 
-Founders actions:
+Each engine defines its own actions, and its `student_moves()` lists every legal one as a complete action dict, which the view carries as `student_moves`. Cycle Sprint's, for example:
 
 ```json
-{"type": "breed", "parent1": "c1", "parent2": "c2", "hex": "1,0",
- "prediction": {"assumed": ["L/l", "L/l"], "phenotype_ratio": {"long tail": 3, "short tail": 1}},
+{"type": "choose", "space": "prophase-choose", "choice": "prophase"}
+{"type": "order", "space": "mitosis-order", "items": ["prophase", "prometaphase", "metaphase", "anaphase", "telophase"],
  "reasoning": {"claim": "...", "evidence": "...", "reasoning": "..."}}
-{"type": "recruit", "pool_index": 0}
-{"type": "test_cross", "colony": "c3"}
-{"type": "trade", "accept": true}
 {"type": "pass"}
 ```
 
-For X-linked genes, the prediction gives `by_sex: {"female": {...}, "male": {...}}` instead of `phenotype_ratio`.
+An action may carry `reasoning` (claim, evidence, reasoning) when the view's `cer.ask` is true.
 
 ### Library endpoints (`server/library.py`)
 
@@ -322,9 +316,9 @@ For X-linked genes, the prediction gives `by_sex: {"female": {...}, "male": {...
 | `POST /api/library/settings` | A settings preset, saved as a new draft version with a `settings` run. |
 | `POST /api/library/games` `{game_id, title, engine, pack, settings, status?}` | Pair game data. Each part is `{id, version?}`. Records a `pair` run. |
 | `POST /api/library/{kind}/{id}/v/{n}/approve` | Approve a version. |
-| `GET /api/library/engines/{id}/v/{n}/overview` `?settings=&settings_version=` | The run page's engine panel (`core/overview.py`): `{name, description, genre, gameplay_loop, win_condition, how_to_play, content, origin}`, with placeholders filled from the engine's RULES and the settings preset's rules (and its reasoning step), when one is given. `origin.kind` is `described`, `research` (with `brief`, and `edited` when the request's gameplay differs from `brief.design`), `hand-written`, or `built-in`. |
+| `GET /api/library/engines/{id}/v/{n}/overview` `?settings=&settings_version=` | The run page's engine panel (`core/overview.py`): `{name, description, genre, gameplay_loop, win_condition, how_to_play, content, origin}`, with placeholders filled from the engine's RULES and the settings preset's rules (and its reasoning step), when one is given. `origin.kind` is `described`, `research` (with `brief`, and `edited` when the request's gameplay differs from `brief.design`), or `hand-written`. |
 | `GET /api/library/packs/{id}/v/{n}/overview` | A pack's concepts and cited passages: `{section, concepts, unselected, passages, counts, engine_content}`, built from the version's own concept map and extract. The run page no longer shows it (the pack editor replaced that panel). |
-| `GET /api/library/packs/{id}/v/{n}/editor` | The pack editor's data: `{entry, pack, envelope, schema, concepts, facts, passages}`. `schema` is the engine's pack schema (a generated engine's `pack.schema.json` from its latest version, the one that checks its packs; Founders' `founders-pack` schema), `concepts` carry their topic color (`core/topic_colors.py`), and `passages` are those the concept map's facts and concepts cite. |
+| `GET /api/library/packs/{id}/v/{n}/editor` | The pack editor's data: `{entry, pack, envelope, schema, concepts, facts, passages}`. `schema` is the engine's pack schema (its `pack.schema.json` from its latest version, the one that checks its packs), `concepts` carry their topic color (`core/topic_colors.py`), and `passages` are those the concept map's facts and concepts cite. |
 | `POST /api/library/packs/{id}/v/{n}/check` `{pack}` | `{problems}`: what saving this edited pack would be refused for (`Library.check_pack`, the same checks as `put_pack`, run in a scratch folder). Nothing is saved. |
 | `POST /api/library/packs/{id}/v/{n}/edit` `{pack, game?}` | Saves an edited pack as the next draft version (400 if nothing changed or it fails the checks). The envelope (`schema_version`, `game`, `pack_id`, `section`, `concepts`, `source`, `license`) comes from version `n`, as do the concept map and extract; only the content and `title` are the editor's. With `game` (game data playing pack `id`, else 400 before anything is saved), a new draft game version pins the new pack with the same engine and settings versions. Recorded as an `edit` run; returns `{run, pack, game, warnings}`. |
 
@@ -341,8 +335,8 @@ The client uses `react-router-dom` 6.26.2. Routes are declared in `web/src/main.
 | Route | Component | Purpose |
 |---|---|---|
 | `/` | `pages/GamePicker.tsx` | Approved game data, each linking to its game. |
-| `/play/:gameDataId` | `pages/PlayPage.tsx` → `FoundersGame.tsx` or `pages/EngineGame.tsx` | One game, on whichever engine its game data pins: the latest approved version ("This game isn't available yet." if none is). The game in progress is saved in localStorage per game data entry, and resumes only while it plays that version. |
-| `/instructor/preview/:gameDataId` | `pages/PlayPage.tsx` | The same, playing the latest version (draft or not), with a banner for draft games, and, for a generated engine whose pack has levels, a **Start at** menu (`EngineGame.tsx`) that starts a new game at any level (`start_level`). |
+| `/play/:gameDataId` | `pages/PlayPage.tsx` → `pages/EngineGame.tsx` | One game, on whichever engine its game data pins (every engine's screen is hosted the same way): the latest approved version ("This game isn't available yet." if none is). The game in progress is saved in localStorage per game data entry, and resumes only while it plays that version. |
+| `/instructor/preview/:gameDataId` | `pages/PlayPage.tsx` | The same, playing the latest version (draft or not), with a banner for draft games, and, for an engine whose pack has levels, a **Start at** menu (`EngineGame.tsx`) that starts a new game at any level (`start_level`). |
 | `/instructor` | `instructor/InstructorShell.tsx` + `LibraryPage.tsx` | The shell (tabs and an outlet) around the library: the latest version of each entry in four lists, a summary per row, Play or Preview, Approve, and a version history per entry. |
 | `/instructor/generate` | `instructor/GeneratePage.tsx` | Section → concept preview (checkboxes with fact-count and calculator badges; concepts with facts or a calculator can be selected) → existing or new engine → settings, title, game id, theme, notes → start a run. `?from=<run id>` fills the form from `POST /runs/{id}/duplicate`. |
 | `/instructor/runs` | `instructor/RunsPage.tsx` | Every run, newest first, filtered by kind (generated by default; All, Paired, Settings, Imported, Built in), with a Kind column. |
@@ -352,9 +346,9 @@ The client uses `react-router-dom` 6.26.2. Routes are declared in `web/src/main.
 | `/instructor/dashboard` | `instructor/DashboardPage.tsx` | The class dashboard (see Instructor dashboard): a chapter's topics with their status, wrong answers or tries, and learning curve (`components/charts/Charts.tsx`), refreshed every 5 seconds while the tab is visible. |
 | anything else | `pages/NotFound.tsx` | |
 
-**The play-page layout:** every page where a game is played shows `components/HomeButton.tsx`: in the Founders top bar (`Hud.tsx`), in the generated-engine page's header beside **New game** (outside the engine's iframe, so generated UIs never need their own), and in the loading and error states of `FoundersGame`, `EngineGame`, and `PlayPage`. On `/play/...` it links to `/`. On `/instructor/preview/...` it reads **Back to instructor** and links to the router state's `from` (the Library, Pair, and run pages pass their own path as `state={{ from }}` on their Preview links), or `/instructor` without one. Leaving never ends a game: the game id stays in localStorage per game data entry, so coming back resumes it, as long as the page still plays that version (after a new version is approved, or a new draft is saved for a preview, a new game starts).
+**The play-page layout:** every page where a game is played shows `components/HomeButton.tsx`: in `EngineGame`'s header beside **New game** (outside the engine's iframe, so engine screens never need their own), and in the loading and error states of `EngineGame` and `PlayPage`. On `/play/...` it links to `/`. On `/instructor/preview/...` it reads **Back to instructor** and links to the router state's `from` (the Library, Pair, and run pages pass their own path as `state={{ from }}` on their Preview links), or `/instructor` without one. Leaving never ends a game: the game id stays in localStorage per game data entry, so coming back resumes it, as long as the page still plays that version (after a new version is approved, or a new draft is saved for a preview, a new game starts).
 
-**How to play:** `EngineGame` shows **❓ How to play** in its header (beside **Home** and **New game**, outside the iframe) whenever the view has `how_to_play` steps, and opens `components/HowToPlay.tsx`'s generic `Walkthrough` with them. It opens by itself the first time a browser plays an engine (`engine.howto-seen.<engine id>` in localStorage). The `Walkthrough` shows one step at a time with **Skip**, **Back**, and **Next**. Founders' `HowToPlay` is the same `Walkthrough` with its own illustrated goal-and-controls steps (`founders.howto-seen.short`). **Tips:** `components/Tips.tsx` `useTips` shows the view's `tips` one at a time in a `TipPopup` beside the game (bottom right, outside the iframe; it closes after 9 seconds, on **Got it**, or for good on **Turn off tips**, `tips.off`). A move's tip shows when the page sends that action type (`onMove`, for the iframe's `act` messages and Founders' `act`); from new events since the last view, `wrong` shows for a student event with `correct: false` (or Founders' `evaluation.correct: false`), `rival` for any opponent event, and `end` for `game_over`; `start` shows when a game with no student events opens. A resumed game starts from its latest event, so old events don't replay tips. Tips wait while the walkthrough (or Founders' results dialog) is open. Each shows once per engine (`tips.seen.<engine id>`); previews don't remember them, so an instructor sees every tip. The Library's engine rows show a **no instructions** tag and **Add instructions** (which polls the job with `finishJob`) instead of **Approve** when `summary.instructions` is false, or a **long instructions** tag and **Shorten instructions** when `summary.outdated_instructions` is true (the older format); engine summaries also carry `how_to_play`.
+**How to play:** `EngineGame` shows **❓ How to play** in its header (beside **Home** and **New game**, outside the iframe) whenever the view has `how_to_play` steps, and opens `components/HowToPlay.tsx`'s generic `Walkthrough` with them. It opens by itself the first time a browser plays an engine (`engine.howto-seen.<engine id>` in localStorage). The `Walkthrough` shows one step at a time with **Skip**, **Back**, and **Next**. **Tips:** `components/Tips.tsx` `useTips` shows the view's `tips` one at a time in a `TipPopup` beside the game (bottom right, outside the iframe; it closes after 9 seconds, on **Got it**, or for good on **Turn off tips**, `tips.off`). A move's tip shows when the page sends that action type (`onMove`, for the iframe's `act` messages); from new events since the last view, `wrong` shows for a student event with `correct: false`, `rival` for any opponent event, and `end` for `game_over`; `start` shows when a game with no student events opens. A resumed game starts from its latest event, so old events don't replay tips. Tips wait while the walkthrough is open. Each shows once per engine (`tips.seen.<engine id>`); previews don't remember them, so an instructor sees every tip. The Library's engine rows show a **no instructions** tag and **Add instructions** (which polls the job with `finishJob`) instead of **Approve** when `summary.instructions` is false, or a **long instructions** tag and **Shorten instructions** when `summary.outdated_instructions` is true (the older format); engine summaries also carry `how_to_play`.
 
 `web/src/api.ts` wraps every endpoint. `ApiError` carries `issues` from library and instructor errors. Citations fetch passages through the game, so each game shows its own pack's text.
 
@@ -365,7 +359,7 @@ The client uses `react-router-dom` 6.26.2. Routes are declared in `web/src/main.
 - **Generate** reads `GET /api/instructor/status` and disables generation, with the reason, when the pipeline can't call Claude. Concept preview is `POST /api/instructor/preview-concepts`, which returns a preview job; while it's `working`, the page polls `GET /api/instructor/preview-concepts/{id}` every 2 seconds with `finishJob` (`instructor/common.tsx`; a token stops the polling when the section changes, a newer preview starts, or the page closes), and a `failed` job shows its message and issues. Under **A new kind of game**, **💡 Suggest a game** researches the part-1 section with `useResearch` (`GameResearch.tsx`, the same hook as the ranking box) and shows the briefs with `GameResearch` (`editLabel` "Use this design"); the results clear when the section changes. **Use this design** (and **Edit it in the form first** in the ranking box) calls `editDesign`, which fills Name and Gameplay and attaches the brief (`{name, brief, section}`); `submit` sends it as `engine.new.brief`, and the form shows it with **Remove** and a note when it was researched for another section. Duplicating a run restores its brief. Starting a run posts a generation request and navigates to its page. The game id follows the title until the instructor edits it.
 - **Run page polling:** `RunPage` fetches `GET /api/instructor/runs/{id}` every 2 seconds while the run is `queued` or `running`, and stops when it ends or the page unmounts. Planned stages (with `engine` only for `{new: ...}` requests) are shown with the report's stages filled in as they finish. Token usage is summed over every stage, including failed ones. A reused concept map reports `reused: true` with no attempts or usage, so it adds no cost. Once the run succeeds, the page loads the game data version from `report.outputs.game` with its parts.
 - **Approve all** approves the drafts among the engine, pack, settings, and game in that order, since a game can't be approved before its parts.
-- **Settings:** the rule-name box suggests Founders' `RULES` keys. Whole numbers are sent as numbers, anything else (such as `1/4`) as a string. The library checks rules against the engine when the preset is paired, not when it is saved.
+- **Settings:** the rule-name box suggests every engine's `RULES` keys with their defaults (`GET /api/library/engine-rules`). Whole numbers are sent as numbers, anything else (such as `1/4`) as a string. The library checks rules against the engine when the preset is paired, not when it is saved.
 
 ## Instructor dashboard
 
@@ -378,7 +372,7 @@ The client uses `react-router-dom` 6.26.2. Routes are declared in `web/src/main.
 - **Game data:** a game's `system/game_data` event names its game data, engine, and pack version.
 - **Previews:** a game is a *preview* when that game data was not approved, or when it started at a chosen level (`start_level`).
 - **Unlinked games:** games without a `game_data` event (older ones), or whose pack is gone from the library, are counted as unlinked and left out.
-- **Graded answers:** a student event with a boolean `correct`, or Founders' `evaluation.correct`. Each becomes an `Attempt`: its section, its topic, right or not, whether all three CER parts were written, which answer on that topic it was within the game (`n_in_game`), its position in the game, the pack id it was about (`item`), and the answer given (`answer`).
+- **Graded answers:** a student event with a boolean `correct`. Each becomes an `Attempt`: its section, its topic, right or not, whether all three CER parts were written, which answer on that topic it was within the game (`n_in_game`), its position in the game, the pack id it was about (`item`), and the answer given (`answer`).
 - **Chapters:** the section comes from the pack's `section`, and its chapter and title from `content/bio2e-index.json`.
 
 Events don't name their topic, so `TopicIndex` finds it in the pack the game played. It assumes no engine's field names. The first rule that matches wins:
@@ -405,7 +399,7 @@ A *session* is one game a student started; with no student identity, it stands i
 - **Overview:** sessions, accuracy, answers, and the share of answers tied to a topic.
 - **Topics** are grouped by (section, concept). Each carries three measures chosen from the learning analytics literature:
   - **Mastery:** the share of sessions whose last answers on the topic (the last `MASTERY_LAST` = 3, or all of them if it answered fewer) were all right, the "success on the last N attempts" rule mastery-learning systems use. The games keep asking after a topic is learned, so a session's latest answers say where it ended up.
-  - **Most common wrong answers:** the top 3 (question, answer) pairs among the wrong answers, each with the right answer when known (`expected`). `given_answer` reads the answer from the first of `ANSWER_KEYS` the event has (`choice`, `answer`, `guess`, ...) or Founders' `evaluation.predicted`, flattened to short text. The question is the prompt the student saw (see below). Answers logged before prompts were recorded name what their question tests instead (`"asked": false`): the pack item, labelled by its `name` or `title`, its fact's statement, or the id itself.
+  - **Most common wrong answers:** the top 3 (question, answer) pairs among the wrong answers, each with the right answer when known (`expected`). `given_answer` reads the answer from the first of `ANSWER_KEYS` the event has (`choice`, `answer`, `guess`, ...), flattened to short text. The question is the prompt the student saw (see below). Answers logged before prompts were recorded name what their question tests instead (`"asked": false`): the pack item, labelled by its `name` or `title`, its fact's statement, or the id itself.
   - **Tries to first right answer** (`tries`), for calculated topics (concepts with an `adapter`, `"calculated": true`): the median number of answers sessions took to get the topic right the first time, over those that did, and how many never did. The page shows it instead of the wrong answers, because computed answers (ratios, chances) differ with every problem and rarely repeat.
   - **Learning curve:** the share right on the 1st, 2nd, 3rd, 4th, and 5th-or-later answer on the topic within a session. DataShop plots the error rate, which falls as students learn; the dashboard shows the same curve as accuracy, so rising means learning and it matches the Accuracy number.
 - **Status:** from mastery: `reteach` (under 40%), `developing` (under 70%), `mastered`, or `not_enough` (fewer than 3 sessions answered it). These thresholds are the dashboard's own choices, not values from the literature; `mastery_rule` reports them so the page can explain them.
@@ -420,7 +414,7 @@ A *session* is one game a student started; with no student identity, it stands i
 
 ### What was asked (`core/analytics/asked.py`)
 
-The wrong-answer list needs the question the student saw and the right answer. An engine logs both in its answer event, as `prompt` and `expected`: Founders, Cycle Sprint and Punnett Duel do, and the engine generator's instructions (`skills/engine-generator/prompt.md`) ask every new engine to. Engines already in the library don't, and their versions never change, so the server records them (`POST /api/games/{id}/actions`) for any engine that lists `student_moves`:
+The wrong-answer list needs the question the student saw and the right answer. An engine logs both in its answer event, as `prompt` and `expected`: Cycle Sprint and Punnett Duel do, and the engine generator's instructions (`skills/engine-generator/prompt.md`) ask every new engine to. Engines already in the library don't, and their versions never change, so the server records them (`POST /api/games/{id}/actions`) for any engine that lists `student_moves`:
 
 1. Before the action, `before_answer` plays it on a copy (`try_move`: `SandboxGame.try_action` in the engine's process, or a deep copy) to see whether it is a graded answer.
 2. The prompt comes from the view the student was looking at: the `prompt` of the object whose `id` the answer names, or for a fill-in-the-blank its sentence with the blank (`before` ___ `after`). When no object is named, the view's prompt is used only if it has exactly one, so a prompt is never guessed.
@@ -431,12 +425,10 @@ This costs one extra copy of the game per action, plus a few more after a wrong 
 
 ### The demo class (`server/demo_class.py`, `server/demo.py`)
 
-`demo-class [--plays 60] [--weeks 4] [--seed 1] [--games id,...] [--reset]` plays simulated games into `data/demo.sqlite`. It refuses the real database.
+`demo-class [--plays 60] [--weeks 4] [--seed 1] [--games id,...] [--reset]` plays simulated games into `data/demo.sqlite` (for example `--games heart-courier,helixle`). It refuses the real database.
 
 - **What it plays:** every approved game data by default (the latest approved version), for real, through the server's API (`TestClient`), so they are logged as a student's games are.
-- **Telling right from wrong:** before each move the simulated student tries the legal moves on a copy of the game.
-  - Generated engines: `SandboxGame.try_action`, the worker's `try_action`, which deep-copies the game in the engine's process.
-  - Founders: a deep copy, with moves from `games/founders/simulate.py`.
+- **Telling right from wrong:** before each move the simulated student tries the legal moves (`student_moves()`) on a copy of the game, with `SandboxGame.try_action`, the worker's `try_action`, which deep-copies the game in the engine's process. Every engine runs in the sandbox, so this works for any game.
 - **How often it's right:** with probability `sigmoid(ability + topic ease + practice + 0.2 x week)`. Practice grows toward 1.8 over a game's answers on that topic.
 - **Afterwards:** the game's times are moved back to its simulated day.
 - **Skipped games:** a game whose move list never includes a right answer (students type those answers, and the list only offers examples) is skipped and its games are removed, because the class could only be wrong at it.
@@ -453,21 +445,16 @@ This costs one extra copy of the game per action, plus a few more after a wrong 
 - **`EngineSpec`**: how the server loads an engine's packs, creates games, checks settings, and builds opponents.
 - **`missing_members(obj, Protocol)`**: what an object lacks, for conformance checks.
 
-`games/registry.py` registers Founders and builds an `EngineSpec` for generated engines (`engine_for`; see Generated engines). The server builds packs, games, and opponents only through the game data's `EngineSpec`.
+`games/registry.py` builds the `EngineSpec` for any library engine version (`engine_for`, which calls `generated_spec`; see Generated engines). There is no list of built-in engines: an engine version without an `engine.py` can't be played (`EngineUnavailable`, a 400). The server builds packs, games, and opponents only through the game data's `EngineSpec`.
 
-`games/scripted.py` `GenericScriptedOpponent` plays any engine through the interface alone. It shows the explanation template, plays the legal move with the highest score in a declared field, or passes.
+## The rival
 
-## Founders
+Every game plays a scripted rival; there is no AI rival, and no Claude call happens during play.
 
-Founders (`games/founders/`) is the built-in engine, for §12.2. It predates `BaseGame` and implements `GameProtocol` itself.
-
-- **`engine.py`:** the rules, with every number in `RULES`. Each round the student takes one action (breed, recruit, test cross, or pass); answering a trade offer is free. A breed needs a prediction: the genotypes the student assumes for the parents, plus the offspring phenotype ratio (by sex for X-linked genes), and inference and Punnett-square skill are scored separately. Offspring settle a hex only if they show the habitat's required phenotype; otherwise they join the harbor. A correct prediction earns a bonus; a wrong one pays the rival and contests the settlement. Genotypes stay hidden until a phenotype, a test cross, or an explanation reveals them.
-- **`pack.py`:** loads a pack and refuses it if validation fails.
-- **`explain.py`:** templated explanations (following the explanation schema). A wrong prediction records whether the parents' genotypes (`inference_correct`) and the Punnett square (`punnett_correct`) were right, and the learner profile counts `wrong_predictions_by_concept`; nothing diagnoses a misconception.
-- **`opponent.py`:** `ScriptedOpponent`, also the fallback whenever the AI rival can't play.
-- **`llm_opponent.py`:** `LLMOpponent`, the AI rival. Each round is one tool-use conversation (`client.beta.messages.create`, `claude-opus-5-5`, effort `low`, server-side refusal fallbacks) with five tools: `legal_moves`, `simulate_cross` (the genetics calculator), `get_learner_profile`, `apply_move`, and `submit_explanation` (the explanation schema). The system prompt holds the rules and every passage of the pack's section tagged with its ID; it is byte-stable and prompt-cached. `apply_move` refuses an action until the explanation is settled and allows one action per turn. On trade rounds the model picks which of the pack's trade offers to make (`trade:N`); pitches stay templated. An API error, a refusal, a turn with no move, or more than 6 requests hand the turn to `scripted_turn`, logged as `opponent_fallback`.
-- **Opponent interface:** `play(game, owed)` shows the explanation the student is owed (an `ExplanationRequest`) through `game.log_explanation`, then takes one action from `game.opponent_moves()`. Opponent events carry `source` (`scripted`, `llm`, or `fallback`); `grounding` and `llm_turn` system events record check results and token usage. The server can swap the opponent between rounds.
-- **The learner model's start:** a `predictions` SQL view over the event log (`GET /api/games/{id}/predictions`).
+- **Its moves come from the engine.** `opponent_moves()` lists the rival's legal moves, each `{"id": ..., <score_field>: n}` plus `{"id": "pass"}`, and `apply_opponent_move(move_id, source)` plays one. How the rival plays (how fast it races, which hex it takes, when it catches up after a wrong answer) is the engine's own code in `engine.py`.
+- **`games/scripted.py` `GenericScriptedOpponent`** chooses among those moves through the interface alone: it shows the explanation the student is owed (the request's template), then plays the legal move with the highest score in the manifest's `score_field`, or passes when no move scores above 0. It runs inside the engine's sandbox worker (`core/sandbox/worker.py`), and it is what the simulated games in the gates play against.
+- **`POST /api/games`** accepts only `opponent: "scripted"`, and `SandboxGame` refuses any other opponent. The view's `opponent` is `{"mode": "scripted", "label": "Scripted rival"}`.
+- **Events:** the rival's moves and explanations are `opponent` events with `source: "scripted"`; each explanation is followed by a `grounding` system event with the check's result. `learner_profile()` (`BaseGame`) summarizes the student's actions and scores so far.
 
 ## Pipeline
 
@@ -481,7 +468,7 @@ Founders (`games/founders/`) is the built-in engine, for §12.2. It predates `Ba
 | 4. Design (new engines only) | `design.py` | the concept-game-mapper designs the game; see Game designs. The design becomes the engine brief (`with_design` keeps a researched brief's name, `screen` design, inspirations, and sources). |
 | 4a. Screen design (new engines whose brief has no `screen`) | `screen_builder.py` | When the instructor described the game themself, nothing researched its screen, so `build_screen` (task `screen-design`, instructions in `skills/screen-builder/prompt.md`) writes `layout`, `board`, `pieces`, `interaction`, `focus`, and `encoding` (`game_research.SCREEN_FIELDS`) from the gameplay, notes, brief, and the selected concepts' names and fact kinds (never the facts). `screen_problems` sends back a textbook quote or answer (the instructions' answer check), an out-of-scope term, a hex color, or a file name. It is saved as `screen.json` in the run folder, recorded in the stage's `detail.screen`, and added to the brief, which `brief_lines` passes to the engine generator. A researched brief skips the stage. |
 | 5. Engine (new engines only) | `engine_gen.py` | See Generated engines. |
-| 6. Pack | `builders/` | One builder per built-in engine (`get_builder`), and one shared by generated engines (`builders/generated.py`). The Founders builder needs at least 2 selected concepts the genetics calculator computes, and refuses before calling Claude otherwise. Habitats may use only selected concepts. IDs, paths, license, theme, and `concepts_not_used` are filled in by code. `validate_pack`, including solvability, must pass. |
+| 6. Pack | `builders/generated.py` | For a new engine, the engine's validated example pack is the run's pack, and this stage only records that. For an existing engine, the one pack builder (`build_generated_pack`, instructions in `skills/pack-builder/generated.md`) reads the engine's latest library version (manifest, `engine.py`, pack schema, example pack) and writes a pack for the section; the envelope is filled in by code. It must use only the selected concepts' facts and pass the engine's gates on the new pack, with 2 simulated games. |
 | 7. Save | `runner.py` | The pack and its paired game data are saved to the library as drafts. |
 
 ### Claude calls (`llm.py`)
@@ -489,14 +476,14 @@ Founders (`games/founders/`) is the built-in engine, for §12.2. It predates `Ba
 `StructuredLLM.generate(system, prompt, schema, check)` returns one JSON document that passes `check`.
 
 - **Requests:** `claude-opus-5-5` at effort `high`, streamed, with server-side refusal fallbacks. The system prompt is cached, so retries reuse it.
-- **Structured output:** used only when `api_schema(schema)` can express the schema in the subset the API accepts: a `$ref` must stand alone, and free-form values (`{}`), free-form objects, and maps are not allowed. Neither real schema qualifies (concept maps hold free-form adapter outputs in textbook checks and signatures; Founders packs use maps), so both ask Claude for JSON in text. Correctness never depends on this: every document is checked against the full schema and core/validation.
+- **Structured output:** used only when `api_schema(schema)` can express the schema in the subset the API accepts: a `$ref` must stand alone, and free-form values (`{}`), free-form objects, and maps are not allowed. The concept map schema doesn't qualify (it holds free-form adapter outputs in textbook checks and signatures), so the concept mapper asks Claude for JSON in text, as does any call whose schema doesn't qualify. Correctness never depends on this: every document is checked against the full schema and core/validation.
 - **Retries:** every problem from `check` goes back to Claude, up to 2 retries. Output cut off at the token limit is retried. A refusal stops immediately with `GenerationError`.
 - **Server tools:** `generate(..., tools=[...], structured=False, on_response=...)` offers server tools such as web search. A response that stops with `pause_turn` is sent back as is (up to 5 times per attempt) so the server resumes it, and retries keep the whole turn. `structured=False` asks for JSON in the text, since search results come back with citations. `on_response` sees each raw response before `check`. Usage includes `web_search_requests`.
 - **Task names:** every caller passes `task=` (`concepts`, `adapter-<name>`, `design`, `scout`, `design-scouted`, `screen-design`, `pack`, `engine`, `fit`, `research`, `instructions`). The API ignores it; the Claude Code handoff names its files by it.
 
 ### Claude Code instead of the API (`handoff.py`, `server/pipeline_cli.py`)
 
-**Agent instructions live in skills.** Each agent's system prompt is a file in its skill folder (`skills/concept-mapper/prompt.md`, `skills/pack-builder/founders.md`, …), loaded by `core/pipeline/prompts.py` `skill_prompt()`, which fills in `{name}` placeholders (the instructions writer's limits, the researcher's fact kinds and calculators) and leaves other braces alone. Edit an agent's rules there; the API and Claude Code both use them. `tests/pipeline/test_prompts.py` checks that every agent skill links its instructions and that `.claude/skills/` registers every skill.
+**Agent instructions live in skills.** Each agent's system prompt is a file in its skill folder (`skills/concept-mapper/prompt.md`, `skills/pack-builder/generated.md`, …), loaded by `core/pipeline/prompts.py` `skill_prompt()`, which fills in `{name}` placeholders (the instructions writer's limits, the researcher's fact kinds and calculators) and leaves other braces alone. Edit an agent's rules there; the API and Claude Code both use them. `tests/pipeline/test_prompts.py` checks that every agent skill links its instructions and that `.claude/skills/` registers every skill.
 
 Without an API key, the same pipeline runs inside Claude Code: the orchestrator skills `game-pipeline` and `game-research` hand each task to its agent skill in a subagent. `HandoffLLM` has `StructuredLLM.generate`'s signature but works in a job folder, `data/skill-jobs/<job>/`:
 
@@ -518,7 +505,7 @@ A generation request (`core/schema/generation-request.schema.json`):
   "schema_version": "0.1",
   "section": "12.2",
   "concepts": ["monohybrid-cross", "incomplete-dominance", "codominance"],
-  "engine": {"existing": "founders"},
+  "engine": {"existing": "hex-settlers"},
   "settings": {"id": "default"},
   "game_id": "snapdragon-island",
   "title": "Snapdragon Island",
@@ -526,18 +513,18 @@ A generation request (`core/schema/generation-request.schema.json`):
 }
 ```
 
-`engine` can also be `{"new": {"name", "description"}}` to generate a new engine (see Generated engines), or name an existing generated engine.
+`engine.existing` names any engine in the library (here the shipped Hex Settlers; the other shipped engines are `heart-courier` and `helixle`, and a hand-written engine such as `punnett-duel` can be used once it is saved there as in [add-an-engine.md](add-an-engine.md)). `engine` can also be `{"new": {"name", "description"}}` to generate a new engine (see Generated engines).
 
 `Runner` records each run in the `runs` table and a folder `data/runs/<run_id>/` with `request.json`, `extract.json`, `concepts.json`, `pack.json`, and `report.json`. The report lists each stage with its status, issues, warnings, attempts, and token usage, plus the saved outputs. Statuses are `queued`, `running`, `succeeded`, and `failed`. Concept maps are cached per (section, commit) and generated one at a time. Each run records the process executing it (`owner`). When a runner starts, it marks failed only the runs whose owner process is no longer running, so a server and a script can share the database.
 
 ### Runs for every library version (`core/runs.py`)
 
-`RunStore` owns the `runs` table (with a `kind` column, added as `generate` to older databases) and `run_outputs`, which indexes each run's `report.outputs` (`engine`, `pack`, `settings`, `game`) by library kind, id, and version, so `run_for(kind, id, version)` finds the run that made a version (the first one recorded). The kinds: `generate` (the pipeline), `pair` and `settings` (recorded by `POST /api/library/games` and `/settings` as `succeeded` runs with `request` = `{title, game_id, engine, pack, settings}` or `{title, ...preset}`), `edit` (recorded by the pack editor's `POST /api/library/packs/{id}/v/{n}/edit`, `request` = `{title, note, pack, game_id?}` naming the version it was edited from), `import`, and `built-in`. `adopt(library, built_in)` gives every version without a run one: each orphan game version takes its orphan pinned parts in one run, and the rest get a run each; a group that is all built-in (`games.builtins.is_built_in`: the seeded, approved Founders ids, and the versions `seed_shipped` wrote or found for the shipped games) is `built-in`, anything else `import` (`request` = `{title, note}`). The server adopts at startup and whenever the library API lists or reads entries, so versions a script saves get an `import` run without a restart. Every entry the library API returns carries `run`. The server makes one `RunStore` and shares it with the `Runner` (`Runner(..., runs=store)`) and both routers; runs are readable without Claude.
+`RunStore` owns the `runs` table (with a `kind` column, added as `generate` to older databases) and `run_outputs`, which indexes each run's `report.outputs` (`engine`, `pack`, `settings`, `game`) by library kind, id, and version, so `run_for(kind, id, version)` finds the run that made a version (the first one recorded). The kinds: `generate` (the pipeline), `pair` and `settings` (recorded by `POST /api/library/games` and `/settings` as `succeeded` runs with `request` = `{title, game_id, engine, pack, settings}` or `{title, ...preset}`), `edit` (recorded by the pack editor's `POST /api/library/packs/{id}/v/{n}/edit`, `request` = `{title, note, pack, game_id?}` naming the version it was edited from), `import`, and `built-in`. `adopt(library, built_in)` gives every version without a run one: each orphan game version takes its orphan pinned parts in one run, and the rest get a run each; a group that is all built-in (`games.builtins.is_built_in`: the seeded, approved `default` settings, and the versions `seed_shipped` wrote or found for the shipped games) is `built-in`, anything else `import` (`request` = `{title, note}`). The server adopts at startup and whenever the library API lists or reads entries, so versions a script saves get an `import` run without a restart. Every entry the library API returns carries `run`. The server makes one `RunStore` and shares it with the `Runner` (`Runner(..., runs=store)`) and both routers; runs are readable without Claude.
 
 **Engine and pack panels (`core/overview.py`, `instructor/DraftPanels.tsx`).** In the Drafts table, the Engine and Pack names (and an **Open ▸** toggle) open a panel in a full-width row under them, one at a time. Each panel fetches its `/overview` endpoint the first time it opens and keeps the result for the page (versions never change). Neither needs Claude or runs engine code:
 
-- `engine_rules(manifest, dir)`: a built-in engine's module `RULES`, or the `RULES = {...}` literal in `engine.py` read with `ast.literal_eval`. The engine panel passes the game's settings, so its numbers match the preview.
-- `engine_origin(manifest, version, run_of, parent_of)`: the generated run behind the version, or behind the version it was made from (Add instructions saves a next version), gives the instructor's `engine.new` description and the request's `notes`, plus the brief when there is one. The brief's `design` holds the researched name and gameplay (the Generate page keeps it when the instructor edits the design first), so the panel can show both texts. Without a generated run, a manifest `brief` still means research; otherwise the engine is hand-written, or built in.
+- `engine_rules(manifest, dir)`: the `RULES = {...}` literal in `engine.py`, read with `ast.literal_eval` without running the engine. The engine panel passes the game's settings, so its numbers match the preview.
+- `engine_origin(manifest, version, run_of, parent_of)`: the generated run behind the version, or behind the version it was made from (Add instructions saves a next version), gives the instructor's `engine.new` description and the request's `notes`, plus the brief when there is one. The brief's `design` holds the researched name and gameplay (the Generate page keeps it when the instructor edits the design first), so the panel can show both texts. Without a generated run, a manifest `brief` still means research; otherwise the engine is hand-written.
 - `pack_overview(pack, concepts, extract, selected)` finds references by id: any string in an item that is a fact, concept, or passage id of the version's concept map or extract (item `id`s are skipped), or a misconception id of an older (v0.2) map. A fact adds its concept and passage; a misconception adds its concept and passages. Items are the top-level list entries (named by `id`, else `name`, else position) and top-level objects (named by key); envelope fields are skipped. `selected` is the generated run's `concepts`, else the concepts the pack uses. The cited passages are those the items reach plus the passages of the concepts the pack applies, in extract order, each with `cited_by: {concepts, items}`. `counts` gives items, concepts used and total, and passages cited, cited by items, and total. The endpoint adds `engine_content`, the pack's engine's content manifest, which the panel uses to show matching fact kinds in blue.
 
 **The pack editor (`instructor/PackEditor.tsx`).** The Pack panel draws the pack as a node-link tree (`buildTree`) from its JSON and the engine's pack schema, with nothing written for one engine: the pack is the root, a list of objects is a list node whose items are nodes (labelled by `title`, `name`, or `id`), and a nested object is a node; an object with exactly one list of objects (a level and its `questions`) has that list's items as its children directly. The tree starts collapsed to the root; a node's toggle shows its number of children. A node with a `concept` (and everything under it) takes the concept's topic color (`--topic-<color>` in `styles.css`). Selecting a node opens its other fields in a side panel, with inputs from the schema (`enum` a choice, an array of enums toggles, integers a number with the schema's bounds, booleans a switch, a list of strings chips, anything else its JSON). Some fields get pickers by name or schema description: `fact` (or "fact id") a list of the concept map's facts grouped by concept, `wrong` (or "fact ids") a list of fact chips, `concept` the concept ids, `field` the fields of the node's fact, a string named after a top-level list (`route` for `routes`) that list's ids, and a list of strings matching the ids of the node's own children (a level's `need`) toggles for them. The panel shows the node's fact (or the fact chip last clicked) with its quote, the answer highlighted. Every edit replaces the draft JSON (with an undo history of 50); the JSON tab edits the same draft. The editor posts the draft to `/check` 500 ms after the last edit and places each problem on its node: a check names a place as a path by index or by id (`levels[1].questions[0].fact`, or `validate_pack: levels[receive-or-pump].ra-receive`, where a bare id after a dot is an item in one of the lists under it). Save posts to `/edit` with the run page's game, then opens the new run.
@@ -557,7 +544,7 @@ On the run page, generated runs show their stages; the others show a one-line su
 | `POST /api/instructor/suggest-engines` `{query, claude?}` | Engines ranked by fit for a section, chapter, unit, or topic (see Engine suggestions). Claude judges fit by default when the server has credentials; `claude: false` skips it, `claude: true` requires it. |
 | `POST /api/instructor/research-game` `{query}` | Starts researching 2–3 engine briefs for a new kind of game with web search (see Engine suggestions) in a background thread, and returns the research job `{id, query, label, status, started, finished, research, error}` after waiting up to `RESEARCH_WAIT` (1 s). Research for the same sections already running is joined. A query that names nothing is a 400, and so is a scope with no content at all, straight away. Sections the runner has mapped (a preview or a run) are judged by their concept maps. |
 | `GET /api/instructor/research-game/{id}` | One research job: `working`; `done`, with `research` (`{scope, proposals, usage, attempts, searches}`); or `failed`, with `error: {message, issues}`. In memory like preview jobs, so a 404 after a restart. |
-| `POST /api/instructor/engines/{id}/v/{n}/instructions` | Starts Claude writing `how_to_play`, `tips`, `move_names`, `gameplay_loop`, and `win_condition` for an engine version that has none, or whose instructions are the older long kind (see Instructions on how to play) and returns the job `{id, engine_id, version, name, status, engine, error}`. 400 for a built-in engine, one that already has instructions, or one with no pack to check against. |
+| `POST /api/instructor/engines/{id}/v/{n}/instructions` | Starts Claude writing `how_to_play`, `tips`, `move_names`, `gameplay_loop`, and `win_condition` for an engine version that has none, or whose instructions are the older long kind (see Instructions on how to play) and returns the job `{id, engine_id, version, name, status, engine, error}`. 400 for an engine version that already has instructions, or one with no pack to check against. |
 | `GET /api/instructor/instructions/{id}` | One instructions job: `working`; `done`, with `engine` (the new draft version's entry, its `how_to_play`, `usage`, and `attempts`); or `failed`. |
 
 Without Claude credentials, every instructor endpoint except `status` and `suggest-engines` returns 503 with the reason (`suggest-engines` then returns the pre-score alone, unless `claude: true`).
@@ -578,7 +565,7 @@ It takes about 10 seconds (one fetch per module). Signals are a keyword count, n
 
 ### Content manifests (`core/pipeline/engine_content.py`)
 
-An engine's manifest has a `content` key saying what its packs are made of: `{"fact_kinds": [...], "min_facts": n, "calculators": [...]}`. Founders declares every genetics operation; Cycle Sprint declares `classification`, `definition`, and `ordering` facts with `min_facts: 6`; Punnett Duel declares the cross operations. Engine generation derives it from the example pack (`pack_content`: the fact kinds the pack uses, half its distinct facts as `min_facts`, and the calculators of its concepts when the engine imports one). An engine without `content` (older generated engines) is judged by what its packs have used; ranking always adds what the packs used to the declared content.
+An engine's manifest has a `content` key saying what its packs are made of: `{"fact_kinds": [...], "min_facts": n, "calculators": [...]}`. Hex Settlers declares every genetics operation; Cycle Sprint declares `classification`, `definition`, and `ordering` facts with `min_facts: 6`; Punnett Duel declares the cross operations. Engine generation derives it from the example pack (`pack_content`: the fact kinds the pack uses, half its distinct facts as `min_facts`, and the calculators of its concepts when the engine imports one). An engine without `content` (older generated engines) is judged by what its packs have used; ranking always adds what the packs used to the declared content.
 
 A section's content is `{kinds: {kind: count}, calculators: {op: weight}, source}`:
 
@@ -592,7 +579,7 @@ A section's content is `{kinds: {kind: count}, calculators: {op: weight}, source
 - **`resolve_scope(query, index)`:** `12.2` (or `§12.2`) is a section, `12` or `chapter 12` a chapter, `unit 3` a unit. Other text matches unit titles, then chapter titles (when exactly one matches), then section titles and glossary terms. Unknown queries raise `ScopeError` (the API answers 400).
 - **Content (`fill_needs`):** each section's content, mapped or estimated (see Content manifests). The scope also sums the calculator weights (`patterns` in the result) and the fact counts by kind (`kinds`). Each section in the result lists its `kinds`, `facts`, `patterns`, learning objectives, and `source`.
 - **Engine profiles:** every engine's latest version, with its genre, its content (declared plus what its packs used), and the sections it has packs for.
-- **Pre-score (0–100):** 70 × the average of `playable` over the scope's sections, plus 15 × the topic overlap (the share of the scope's glossary terms, or the engine's if fewer, that also appear in the sections the engine was built for), plus 15 if it already has a pack for a section in the scope. An engine the scope can't supply at all scores 0. With `FIT_SCORE` (60) or more it `fits`; the result's `fits` says whether any does. Ties go to approved, then built-in engines. Each engine also gets `content_fit`, `playable_sections` (those supplying at least half a pack), `covers` and `missing` (calculators), `kinds` (the scope's fact kinds it plays), `built_for`, and a one-line `reason`. A scope with no glossary terms, objectives, or concept map anywhere gets a `note`.
+- **Pre-score (0–100):** 70 × the average of `playable` over the scope's sections, plus 15 × the topic overlap (the share of the scope's glossary terms, or the engine's if fewer, that also appear in the sections the engine was built for), plus 15 if it already has a pack for a section in the scope. An engine the scope can't supply at all scores 0. With `FIT_SCORE` (60) or more it `fits`; the result's `fits` says whether any does. Ties go to approved engines, then by name. Each engine also gets `content_fit`, `playable_sections` (those supplying at least half a pack), `covers` and `missing` (calculators), `kinds` (the scope's fact kinds it plays), `built_for`, and a one-line `reason`. A scope with no glossary terms, objectives, or concept map anywhere gets a `note`.
 - **`claude_ranking(llm, scope, result)`**: the Claude fit judgment, on by default in the server. Claude gets the scope's sections (learning objectives, fact kinds and counts, whether the counts are exact, calculators) and every engine (genre, gameplay, content, sections built, pre-score), and returns `{ranking: [{engine_id, reason, fits}], new_game?: {name, description}}`. The check requires every known engine exactly once with a non-empty reason, and refuses `fits: true` for an engine with a pre-score of 0 (one retry with the problems). Each engine gets `claude_reason` and `claude_fits`, and the result's `fits` becomes Claude's judgment. Scores, content, and engines still come from the pre-score. `claude.usage` reports the tokens. The server skips Claude when the scope has a `note`.
 
 ### Research when nothing fits (`core/pipeline/game_research.py`)
@@ -630,7 +617,7 @@ The pipeline can write a new engine from an instructor's description of the game
 
 | File | What it is |
 |---|---|
-| `manifest.json` | `engine_id`, `name`, `description`, `builtin: false`, `score_field`, `content` (its content manifest, derived from the example pack), `genre` and `brief` when built from an approved brief, and the names of the files below. Written by code. |
+| `manifest.json` | `engine_id`, `name`, `description`, `score_field`, `content` (its content manifest, derived from the example pack), `genre` and `brief` when built from an approved brief, and the names of the files below. Written by code. |
 | `engine.py` | `class Game(BaseGame)` and `validate_pack(pack) -> list[str]`. Written by Claude. |
 | `pack.schema.json` | The JSON Schema for the engine's part of a pack. Written by Claude. |
 | `example-pack.json` | A pack for the requested section. Written by Claude, with the envelope filled in by code. |
@@ -640,20 +627,20 @@ The pipeline can write a new engine from an instructor's description of the game
 Two complete engines are written the same way. They are the references Claude reads, the test fixtures for everything below, and the starting points for writing an engine by hand ([add-an-engine.md](add-an-engine.md)):
 
 - **Cycle Sprint** (`games/examples/cycle_sprint/`, §10.2) takes every answer from textbook facts. Its board is a race along a path: one track of question spaces from Start to Finish, through the section's topics in order. A right answer moves the student's token onto the space ahead; a wrong one leaves it and gives the rival an extra step; the rival moves one space every `rival_pace` rounds. The first to Finish wins (`finished()` and `winner()`), or whoever is further along when the rounds run out. Each space names facts and asks one of four kinds of question: choose (the term a definition means, or a classification's category), fill in the blank in the fact's own quote (a word bank from the same field of other facts), match terms to meanings, or put an ordering's items in order. The engine reads every answer and wrong choice from `self.pack.facts`, never from the pack. Only the harder match and order spaces ask for claim-evidence-reasoning (`reasoning_asked(action)`). Each answer is explained with `fact_request`. It needs no calculator and no genetics.
-- **Punnett Duel** (`games/examples/punnett_duel/`, §12.2) computes every answer with the genetics calculator. The student predicts a phenotype's probability, and from round `square_from` (4 by default) fills in the cross's Punnett square instead, as in Founders: the view gives each parent's gametes, the student says what each box's offspring looks like, and the square is right only if every box matches the calculator's.
+- **Punnett Duel** (`games/examples/punnett_duel/`, §12.2) computes every answer with the genetics calculator. The student predicts a phenotype's probability, and from round `square_from` (4 by default) fills in the cross's Punnett square instead, as in Hex Settlers: the view gives each parent's gametes, the student says what each box's offspring looks like, and the square is right only if every box matches the calculator's.
 
 ### The engine contract
 
 - **`core/engine_base.py` `BaseGame`** implements `GameProtocol` around an engine's own rules. It handles ids and seeds, rounds and game over, settings (`engine_rules` applies rule overrides, the CER length check, and concept focus), the event log, the grounding check on every explanation, and the student's view. The engine writes `RULES` (with `"rounds"`) and the hooks `setup`, `student_moves` (every legal action, each a complete action dict), `apply_student` (raise `ValueError` for anything illegal; return an `ExplanationRequest` when the action has an answer), `opponent_moves` (each with an `id` and a score field), `apply_opponent_move`, `end_round`, `scores`, and `view_state`. The view also carries `topics`, concept id to `{name, color}` (`core/topic_colors.py`): every concept of the section gets its own color of the screen kit's twelve-color palette, handed out in concept map order with hints from its name and summary (plants green, energy gold, DNA violet), so screens color topics the same way in every game (`topicColor` in the kit). Two more tier claim-evidence-reasoning by level: `reasoning_asked(action)` (whether a question asks for CER: `action` is the answer being applied, or `None` for the turn as a whole, the view's `cer.ask`, which the screen kit's `<Reasoning>` and `withReasoning` follow, and `reasoning_bonus` ignores CER on a question that doesn't ask) and `reasoning_prompt()` (`cer.prompt`, what the boxes ask when it isn't the question itself). A game design's levels say which: `reasoning` none, end or each. Two optional hooks let the engine's own rules end the game: `finished()` (true ends it before the rounds run out, checked after each round) and `winner()` (`"student"`, `"opponent"`, or `"tie"`; `None`, the default, means the higher score wins). The winner goes in the `game_over` event and the view's `winner`. `reasoning_bonus(action)` applies the CER check.
 - **`core/engine_pack.py`** loads a pack folder into an `EnginePack` (`data`, `concepts`, `passages`, `section`, `scope`, `root`, `facts`, and `allowed_passages(...)`; `misconceptions` is filled only from an older v0.2 map), so engines never parse files. `generic_pack_issues` runs the checks every pack gets: the common envelope, the engine's schema, provenance (every `passage`, `passages`, and `citations` value is a real passage id; every `concept` exists, and in a pack from a v0.2 map every `misconception`), and section scope.
-- **`core/grounding.py`** holds the grounding check (moved from Founders, which re-exports it). Any pack with `passages`, `scope`, `section`, and `facts` works with it. See Grounding with facts.
+- **`core/grounding.py`** holds the grounding check. Any pack with `passages`, `scope`, `section`, and `facts` works with it. See Grounding with facts.
 - Answers come from the pack's facts (`self.pack.facts`) or a calculator (`core.calculators`; genetics engines may import `core.genetics`).
 
 ### The sandbox (`core/sandbox`)
 
 Each generated engine runs in its own Python process (`worker.py`, started with `-I -B`), with a minimal environment (no Anthropic credentials), a temporary working directory, and a time limit on every call (10 s by default; a call that runs too long stops the process). The worker speaks JSON lines: `probe`, `check_settings`, `validate_pack`, `new_game`, `call` (a game method), and `try_action` (an action played on a deep copy of the game, returning the events it would add; the demo class seeder uses it). A `ValueError` from the engine comes back as "illegal" (the server answers 400); anything else is a crash, reported with its traceback. `print()` in engine code goes to stderr, never into the protocol.
 
-`SandboxGame` (`process.py`) implements `GameProtocol` over that protocol and keeps the server's copy of the event log, so the server treats a generated engine's game like a Founders game. Generated engines play the generic scripted rival, which runs inside the worker; the AI rival is not offered for them. Engine processes are stopped when the server exits.
+`SandboxGame` (`process.py`) implements `GameProtocol` over that protocol and keeps the server's copy of the event log, so the server treats every game the same way. Every game plays the generic scripted rival, which runs inside the worker (see The rival). Engine processes are stopped when the server exits.
 
 The sandbox contains crashes, hangs, and stray output from generated code. It is not a security boundary against deliberately hostile code: the process runs as the same user. Instructors preview and approve every engine.
 
@@ -678,12 +665,12 @@ Students learn a game from short pop-ups, not a manual (demo feedback: the old 3
 
 The run page's engine panel shows the last two. The check:
 
-- `shape_problems(manifest)`: the steps, tips (a tip for every move in `move_names`, and no tip for anything else), names, gameplay loop, and win condition exist and have the right shape. `outdated(manifest)` is true for instructions in the older long format: they still play, the library summary says so (`outdated_instructions`), and a new version needs the short one. `Library.approve` and `put_engine(..., "approved")` refuse a non-built-in engine that fails it, except a shipped engine (`put_engine(..., check_instructions=False)`, which `seed_shipped` uses).
+- `shape_problems(manifest)`: the steps, tips (a tip for every move in `move_names`, and no tip for anything else), names, gameplay loop, and win condition exist and have the right shape. `outdated(manifest)` is true for instructions in the older long format: they still play, the library summary says so (`outdated_instructions`), and a new version needs the short one. `Library.approve` and `put_engine(..., "approved")` refuse an engine that fails it, except a shipped engine (`put_engine(..., check_instructions=False)`, which `seed_shipped` uses).
 - Placeholders (in the steps, the tips, the gameplay loop, and the win condition): every `{key}` is a `RULES` key, and any number of 2 or more that equals a numeric `RULES` value must be its placeholder, so settings presets that change a rule change the text.
 - Moves: every move type the simulated games offered has a name in `move_names`, and its tip names it.
 - No answers: no instruction text repeats 6 consecutive words of a used fact's quote, contains a used fact's field value of 12 or more characters, or names two consecutive items of an ordering or a sequence in order. The section's `out_of_scope` terms don't appear.
 
-`fill_text(text, rules)` fills one text; `fill(steps, rules, cer)` replaces the placeholders with a game's rules and adds a short **Explain your thinking** step when its claim-evidence-reasoning mode is optional or mandatory; `fill_tips(tips, rules)` fills the tips. The server adds them to every game view as `how_to_play` and `tips` (`GameData.how_to_play`, `GameData.tips`), and the engine panel shows both. Generation asks Claude for `how_to_play`, `tips`, `move_names`, `gameplay_loop`, and `win_condition` in the same document as the engine (both reference manifests show the style) and copies them into the manifest. Founders' manifest has steps and tips too: its play page shows its own illustrated walkthrough and the manifest's tips.
+`fill_text(text, rules)` fills one text; `fill(steps, rules, cer)` replaces the placeholders with a game's rules and adds a short **Explain your thinking** step when its claim-evidence-reasoning mode is optional or mandatory; `fill_tips(tips, rules)` fills the tips. The server adds them to every game view as `how_to_play` and `tips` (`GameData.how_to_play`, `GameData.tips`), and the engine panel shows both. Generation asks Claude for `how_to_play`, `tips`, `move_names`, `gameplay_loop`, and `win_condition` in the same document as the engine (both reference manifests show the style) and copies them into the manifest.
 
 **Add instructions** (`core/pipeline/instructions_gen.py`): `write_instructions(llm, engine_dir, pack, concepts, extract)` asks Claude for the instruction fields only, from the engine's manifest, `engine.py`, and `ui/Game.tsx`, and checks a copy of the engine with them through every gate (2 seeds) on a pack the engine already has, sending problems back (up to 2 retries). `POST /api/instructor/engines/{id}/v/{n}/instructions` runs it as a job and saves the result, with the version's other files, as the engine's next draft version.
 
@@ -713,32 +700,31 @@ Every pack also gets fact provenance (`generic_pack_issues`): each `fact` value,
 
 ### Engine UIs (`core/sandbox/ui_build.py`, `web/engine-host/`)
 
-`ui/Game.tsx` default-exports `Game({ view, act, passage, busy, error })`. `web/engine-host` supplies the rest: `index.html`, `main.tsx` (mounts the component), `bridge.ts` (the `postMessage` protocol and types), the screen kit (`kit.tsx`, Founders' look as components, and `kit.css`, Founders' color tokens in light and dark mode, which `main.tsx` imports for every screen; `tests/sandbox/test_screen_kit.py` keeps the tokens equal to `web/src/styles.css`), `vite.config.mjs`, and a lenient `tsconfig.json`. `build_ui(engine_dir)` copies the host and the engine's `ui/*.tsx` into `web/.engine-builds/<id>/` (so React and Vite resolve from `web/node_modules`), type-checks it with `tsc`, and builds it with Vite into `ui/dist`. TypeScript and build errors go back to Claude. The host's own files can't be replaced. Without Node.js, the reason is reported and the engine plays in the generic view.
+`ui/Game.tsx` default-exports `Game({ view, act, passage, busy, error })`. `web/engine-host` supplies the rest: `index.html`, `main.tsx` (mounts the component), `bridge.ts` (the `postMessage` protocol and types), the screen kit (`kit.tsx`, the app's look (`web/src/styles.css`) as components, and `kit.css`, the app's color tokens in light and dark mode, which `main.tsx` imports for every screen; `tests/sandbox/test_screen_kit.py` keeps the tokens equal to `web/src/styles.css`), `vite.config.mjs`, and a lenient `tsconfig.json`. `build_ui(engine_dir)` copies the host and the engine's `ui/*.tsx` into `web/.engine-builds/<id>/` (so React and Vite resolve from `web/node_modules`), type-checks it with `tsc`, and builds it with Vite into `ui/dist`. TypeScript and build errors go back to Claude. The host's own files can't be replaced. Without Node.js, the reason is reported and the engine plays in the generic view.
 
 ### Library, registry, server, and client
 
-- **Library:** `open_library` gives the library hooks for engines it doesn't know (`games/registry.py` `library_hooks`). Packs for a generated engine are checked in the sandbox against the engine's latest version before they are stored, and pairing checks settings with the engine's `RULES`.
-- **Registry:** `engine_for(entry, library)` returns Founders for built-in engines, or `generated_spec(engine_dir, manifest)`. That spec loads `EnginePack`s in the server and runs each game in a `SandboxGame`.
+- **Library:** `open_library` gives the library its hooks (`games/registry.py` `library_hooks`). Packs for a generated engine are checked in the sandbox against the engine's latest version before they are stored, and pairing checks settings with the engine's `RULES`.
+- **Registry:** `engine_for(entry, library)` returns `generated_spec(engine_dir, manifest)` for every engine. That spec loads `EnginePack`s in the server and runs each game in a `SandboxGame`.
 - **Server:** games are built through `engine_for`. Responses include `engine_info` (`id`, `version`, `name`, and `ui`: the URL of the built UI, or `null`). `GET /engines/{id}/v/{version}/{path}` serves an engine's built UI with `Access-Control-Allow-Origin: *` (the iframe is sandboxed without same-origin access, so its module scripts are cross-origin) and a `Content-Security-Policy` with `connect-src 'none'` (the UI can't make requests).
 - **Runner:** an `{"engine": {"new": ...}}` request runs an `engine` stage. It picks a free engine id from the name, calls `generate_engine` (with `build_ui` when Node.js is available), and saves the engine as a draft. The pack stage then uses the engine's validated example pack. The report's `engine` stage lists the simulated games, and `outputs` names the engine.
-- **Client:** `/play/:gameDataId` looks up the engine of the game data's latest approved version and shows `FoundersGame` or `pages/EngineGame.tsx`. `EngineGame` hosts the engine's UI in `<iframe sandbox="allow-scripts">` and relays its `act` and `passage` messages to the API (checking that each message comes from that iframe). Without a built UI, it shows the legal moves as buttons and the engine's state. Either way it lists the rival's explanations with clickable citations. `/instructor/preview/:gameDataId` is the same page with a draft banner, playing the latest version, draft or not (`preview: true`).
+- **Client:** `/play/:gameDataId` finds the game data's latest approved version and shows it in `pages/EngineGame.tsx`. `EngineGame` hosts the engine's UI in `<iframe sandbox="allow-scripts">` and relays its `act` and `passage` messages to the API (checking that each message comes from that iframe). Without a built UI, it shows the legal moves as buttons and the engine's state. Either way it lists the rival's explanations with clickable citations. `/instructor/preview/:gameDataId` is the same page with a draft banner, playing the latest version, draft or not (`preview: true`).
 
 Some embedded browsers refuse sandboxed iframes; regular browsers (Chrome, Edge, Firefox, Safari) load them.
 
 ## Testing
 
-`.venv/Scripts/python -m pytest` runs every suite. No test calls the real Claude API: the AI rival and the pipeline are tested with fake clients.
+`.venv/Scripts/python -m pytest` runs every suite. No test calls the real Claude API: the pipeline's agents are tested with fake clients.
 
 | Folder | Covers |
 |---|---|
 | `tests/genetics/` | Adapters, and every ratio §12.2 states. |
 | `tests/validation/` | The golden files, deliberately broken copies, section scope, and facts (`test_facts.py`: quote support, each kind of unsupported fact, coverage by facts, v0.3 without misconceptions, and the v0.1 and v0.2 rules kept for older maps). |
 | `tests/pipeline/test_extractor.py` | Markup found across the whole book (empty labels, untitled sections, cross-module and broken links, subscripts in glossary terms). |
-| `tests/founders/` | Game rules, settings and CER modes, the AI rival and grounding, the game API. |
 | `tests/library/` | Versions, validation on write, pairing, approval, seeding, and the shipped games (`test_shipped.py`: approved and playable in a new library, seeded once, a library's own versions left alone, `games.ship` writing back what is shipped). |
 | `tests/analytics/` | The instructor dashboard: tying answers to topics for any engine, reading the log and previews, mastery, status, tries, wrong answers with their questions (`test_dashboard.py`), and recording what was asked (`test_asked.py`). `tests/server/test_dashboard_api.py` covers the API and the demo class seeder. |
 | `tests/server/` | Games from game data, the library API, the web client fallback, runs for every library version (`test_runs.py`), the run page's engine and pack panels (`test_overview.py`), the pack editor's endpoints (`test_pack_editor.py`), and the preview's level jump (`test_start_level.py`). |
-| `tests/test_config.py` | `core/config.py`: new names win, old `FOUNDERS_` names still work with one warning each, the database file (and keeping an existing `founders.sqlite`), and no module reading a `FOUNDERS_` variable directly. |
+| `tests/test_config.py` | `core/config.py`: the `GAME_AGENT_` settings, the database file, the pipeline switch's message, and no module reading a setting without `core/config.py`. |
 | `tests/test_container.py` | The Docker files: exact base image versions, `.dockerignore` covering everything `.gitignore` does plus `.git` and `.env`, copied paths that exist, and a non-root server on `0.0.0.0` with its data in `/app/data`. |
 | `tests/test_agents_doc.py` | `docs/agents.md` against the code: every module that calls Claude is in its table, every agent is in the data-flow diagram, the diagrams are well formed, and links resolve. |
 | `tests/test_game_interface.py` | Conformance, the registry, the generic opponent. |
@@ -758,7 +744,7 @@ Tests that need helpers from another test module import it by name (for example,
 
 - **Line endings:** the repository mixes LF and CRLF, and Git converts on commit. Scripted edits should keep each file's existing line endings.
 - **Commits:** one commit per change, on a branch (team work has been on `adharsh`; the default branch is `master`), ending with the co-author line when Claude helped.
-- **No hardcoded genetics:** genetics wording and logic live only in `core/genetics`, `core/calculators/genetics.py`, `games/founders/`, and `games/examples/punnett_duel/`. New code that needs a computed answer adds a calculator plugin (see Calculators); everything else works from textbook facts.
+- **No hardcoded genetics:** genetics wording and logic live only in `core/genetics`, `core/calculators/genetics.py`, `games/examples/punnett_duel/`, and genetics engines in the library such as Hex Settlers (`games/shipped/hex-settlers-island-crosses/`). New code that needs a computed answer adds a calculator plugin (see Calculators); everything else works from textbook facts.
 - **New Claude calls:** add a row and a section to [agents.md](agents.md); `tests/test_agents_doc.py` fails until you do.
 - **Fake Claude in tests:** every LLM path (concept mapping, packs, engine generation, ranking, research, the opponent) is tested with a fake client. Live runs are manual and need the user's approval for the cost.
 - **License:** content derived from Biology 2e is CC BY-NC-SA 4.0. Packs and concept maps carry attribution and stay non-commercial and share-alike.

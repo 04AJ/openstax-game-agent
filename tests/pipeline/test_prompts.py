@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PROMPTS = {  # skill folder -> its instructions files
     "concept-mapper": ["prompt.md"],
     "adapter-writer": ["prompt.md"],
-    "pack-builder": ["founders.md", "generated.md"],
+    "pack-builder": ["generated.md"],
     "engine-generator": ["prompt.md"],
     "instructions-writer": ["prompt.md"],
     "engine-fit-judge": ["prompt.md"],

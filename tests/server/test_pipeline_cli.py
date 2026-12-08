@@ -8,23 +8,26 @@ import pytest
 from core.runs import RunStore
 from games.builtins import open_library
 from server.pipeline_cli import DONE, FAILED, REJECTED, WAITING, main
-from conftest import SCREEN_DESIGN  # tests/ is on sys.path (its conftest.py)
+from conftest import SCREEN_DESIGN, example_files  # tests/ is on sys.path (its conftest.py)
 
 ROOT = Path(__file__).resolve().parents[2]
 GOLD_CONCEPTS = (ROOT / "packs/concepts/bio2e-12-2.concepts.json").read_text(encoding="utf-8")
-GOLD_PACK = (ROOT / "packs/founders/bio2e-12-2.json").read_text(encoding="utf-8")
+DUEL_PACK = (ROOT / "games/examples/punnett_duel/example-pack.json").read_text(encoding="utf-8")
 
 
 @pytest.fixture
 def data(tmp_path, monkeypatch):
+    """The server's data folder, whose library has Punnett Duel's engine (approved) to build packs for."""
     monkeypatch.setenv("GAME_AGENT_DB", str(tmp_path / "game-agent.sqlite"))
-    for name in ("GAME_AGENT_LIBRARY", "GAME_AGENT_JOBS", "FOUNDERS_DB", "FOUNDERS_LIBRARY", "FOUNDERS_JOBS"):
+    for name in ("GAME_AGENT_LIBRARY", "GAME_AGENT_JOBS"):
         monkeypatch.delenv(name, raising=False)
+    manifest, files = example_files("punnett_duel")
+    open_library(tmp_path / "library", tmp_path / "game-agent.sqlite").put_engine(manifest, "approved", files=files)
     return tmp_path
 
 
 def new_job(*extra):
-    return main(["new", "--section", "12.2", "--engine", "founders", "--title", "Island Genetics", *extra])
+    return main(["new", "--section", "12.2", "--engine", "punnett-duel", "--title", "Island Genetics", *extra])
 
 
 def test_a_whole_run(data, capsys):
@@ -35,9 +38,9 @@ def test_a_whole_run(data, capsys):
     (job / "concepts.response.json").write_text(GOLD_CONCEPTS, encoding="utf-8")
     assert main(["step", "island-genetics"]) == WAITING and "WAITING pack" in capsys.readouterr().out
     assert main(["concepts", "island-genetics"]) == DONE and "[x] test-cross" in capsys.readouterr().out
-    (job / "pack.response.json").write_text('{"habitats": []}', encoding="utf-8")
+    (job / "pack.response.json").write_text('{"challenges": []}', encoding="utf-8")
     assert main(["step", "island-genetics"]) == REJECTED and "species" in capsys.readouterr().out
-    (job / "pack.response.json").write_text(GOLD_PACK, encoding="utf-8")
+    (job / "pack.response.json").write_text(DUEL_PACK, encoding="utf-8")
     assert main(["step", "island-genetics"]) == DONE and "READY" in capsys.readouterr().out
     assert RunStore(data / "game-agent.sqlite").list("generate") == []  # rehearsals record nothing
 
@@ -85,7 +88,7 @@ def test_research_from_a_proposal(data, capsys):
 
 
 def test_rank_without_claude_needs_no_document(data, capsys):
-    assert main(["rank", "12.2"]) == DONE and "founders" in capsys.readouterr().out
+    assert main(["rank", "12.2"]) == DONE and "punnett-duel" in capsys.readouterr().out
     assert main(["rank", "12.2", "--claude"]) == WAITING and "WAITING fit" in capsys.readouterr().out
 
 
@@ -109,7 +112,7 @@ EXAMPLE = ROOT / "skills/adapter-writer/examples"
 def test_adapters_are_written_listed_and_reset(data, capsys, _own_adapters_dir):
     """§12.3: the concept map needs an adapter; step hands it over, `adapters` shows what awaits approval."""
     job = data / "skill-jobs/laws"
-    assert main(["new", "--section", "12.3", "--engine", "founders", "--title", "Laws", "--job", "laws"]) == DONE
+    assert main(["new", "--section", "12.3", "--engine", "punnett-duel", "--title", "Laws", "--job", "laws"]) == DONE
     (job / "concepts.response.json").write_text((EXAMPLE / "bio2e-12-3.concepts.json").read_text(encoding="utf-8"), encoding="utf-8")
     assert main(["step", "laws"]) == WAITING and "WAITING adapter-two_gene_cross" in capsys.readouterr().out
     assert main(["concepts", "laws"]) == DONE and "needs adapter two_gene_cross (3 textbook checks)" in capsys.readouterr().out
@@ -122,10 +125,10 @@ def test_adapters_are_written_listed_and_reset(data, capsys, _own_adapters_dir):
             for c in ("independent-assortment", "epistasis")
         ],
     }), encoding="utf-8")
-    assert main(["step", "laws"]) == FAILED  # Founders can't use §12.3: no genetics calculator concepts
+    assert main(["step", "laws"]) == WAITING  # the adapter passed its gate; the pack is next
     out = capsys.readouterr().out
     assert "adapter two_gene_cross: accepted (awaiting approval), for independent-assortment, epistasis" in out
-    assert "genetics calculator" in out
+    assert "WAITING pack" in out
     assert main(["adapters", "laws"]) == DONE
     out = capsys.readouterr().out
     assert "two_gene_cross: awaiting approval" in out and '"approved": true' in out

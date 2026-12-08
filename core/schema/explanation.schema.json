@@ -2,12 +2,12 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://openstax-game-agent/schema/explanation.schema.json",
   "title": "Opponent explanation",
-  "description": "An explanation shown to the student after a turn (from the LLM opponent or a template). The Grounding post-check verifies every citation and claim against the extract, the concept map's facts, and the calculator result before the student sees it.",
+  "description": "An explanation shown to the student after a turn (the rival's, built from a template). The Grounding post-check verifies every citation and claim against the extract, the concept map's facts, and the calculator result before the student sees it.",
   "type": "object",
   "additionalProperties": false,
   "required": ["habitat", "text", "citations", "claims"],
   "properties": {
-    "habitat": { "type": "string", "description": "Id of the game element the explanation is about (a Founders habitat, a challenge, a card)." },
+    "habitat": { "type": "string", "description": "Id of the game element the explanation is about (a habitat, a challenge, a card)." },
     "text": { "type": "string", "minLength": 1, "maxLength": 1200 },
     "citations": {
       "type": "array",

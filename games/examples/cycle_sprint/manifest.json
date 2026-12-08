@@ -14,7 +14,6 @@
     "min_facts": 9,
     "calculators": []
   },
-  "builtin": false,
   "entry": "engine.py",
   "pack_schema": "pack.schema.json",
   "example_pack": "example-pack.json",

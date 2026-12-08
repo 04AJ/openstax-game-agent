@@ -26,10 +26,11 @@ def test_the_editor_gets_the_pack_its_schema_and_the_concept_map(tmp_path):
     assert client.get("/api/library/packs/nope/v/1/editor").status_code == 404
 
 
-def test_the_founders_pack_gets_founders_schema(tmp_path):
-    client, _, _ = setup(tmp_path)
-    data = client.get("/api/library/packs/founders-bio2e-12-2/v/1/editor").json()
-    assert data["schema"]["title"] and "habitats" in data["schema"]["properties"]
+def test_each_pack_gets_its_own_engines_schema(tmp_path):
+    client, _, _ = setup(tmp_path, examples=("punnett_duel",))
+    data = client.get("/api/library/packs/punnett-duel-bio2e-12-2/v/1/editor").json()
+    assert data["schema"]["title"] == "Punnett Duel pack" and "challenges" in data["schema"]["properties"]
+    assert "track" not in data["schema"]["properties"]
 
 
 def test_the_check_finds_problems_without_saving(tmp_path):
@@ -49,7 +50,7 @@ def test_saving_makes_a_draft_version_from_an_edit_run(tmp_path):
     edited = copy.deepcopy(SPRINT_PACK)
     edited["title"] = "Cycle Sprint: shorter"
     edited["track"] = edited["track"][::-1]
-    edited["game"] = "founders"  # the envelope is the saved version's, whatever the editor sends
+    edited["game"] = "punnett-duel"  # the envelope is the saved version's, whatever the editor sends
     response = client.post(f"{url}/edit", json={"pack": edited})
     assert response.status_code == 200, response.text
     body = response.json()
@@ -74,7 +75,7 @@ def test_saving_refuses_no_change_and_invalid_packs(tmp_path):
 
 
 def test_saving_re_pins_the_game_that_plays_the_pack(tmp_path):
-    client, engine, pack = setup(tmp_path)
+    client, engine, pack = setup(tmp_path, examples=("punnett_duel",))
     paired = client.post(
         "/api/library/games",
         json={"game_id": "sprint", "title": "Sprint", "engine": engine.ref(), "pack": pack.ref(), "settings": {"id": "default"}},
@@ -90,5 +91,5 @@ def test_saving_re_pins_the_game_that_plays_the_pack(tmp_path):
     assert run["report"]["outputs"]["game"] == {"id": "sprint", "version": 2}
 
     # A game that plays another pack is refused before anything is saved.
-    other = client.post(f"/api/library/packs/{pack.id}/v/1/edit", json={"pack": edited, "game": {"id": "founders-bio2e-12-2", "version": 1}})
+    other = client.post(f"/api/library/packs/{pack.id}/v/1/edit", json={"pack": edited, "game": {"id": "punnett-duel-12-2", "version": 1}})
     assert other.status_code == 400 and len(client.get(f"/api/library/packs/{pack.id}").json()["versions"]) == 2
