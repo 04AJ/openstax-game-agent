@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -35,8 +36,22 @@ from .engine_content import section_weight as section_weight  # re-exported
 from .llm import StructuredLLM
 from .prompts import skill_prompt
 
-# How an instructor would name what each calculator operation computes (declared by the plugins).
-PATTERN_LABELS: dict[str, str] = calculators.labels()
+
+class _Labels(Mapping[str, str]):
+    """How an instructor would name what each calculator operation computes (declared by the plugins),
+    read when asked: a run adds generated adapters while the server is running."""
+
+    def __getitem__(self, name: str) -> str:
+        return calculators.labels()[name]
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(calculators.labels())
+
+    def __len__(self) -> int:
+        return len(calculators.labels())
+
+
+PATTERN_LABELS: Mapping[str, str] = _Labels()
 KIND_LABELS: dict[str, str] = {k: k.replace("_", " ") for k in KINDS} | {"cause_effect": "cause and effect"}
 
 CONTENT_POINTS = 70  # for every section in scope supplying a full pack of the engine's content
