@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -35,13 +36,14 @@ class EventLog:
             self.path.parent.mkdir(parents=True, exist_ok=True)
         self.conn = sqlite3.connect(str(path), check_same_thread=False)
         self.conn.executescript(SCHEMA)
+        self._lock = threading.Lock()  # one connection shared by the server's request threads
 
     def add_game(self, game_id: str, seed: int, pack: str) -> None:
-        with self.conn:
+        with self._lock, self.conn:
             self.conn.execute("INSERT INTO games VALUES (?, ?, ?, ?)", (game_id, seed, pack, _now()))
 
     def add_events(self, game_id: str, events: list[dict[str, Any]]) -> None:
-        with self.conn:
+        with self._lock, self.conn:
             self.conn.executemany(
                 "INSERT INTO events VALUES (?, ?, ?, ?, ?, ?, ?)",
                 [(game_id, e["seq"], e["round"], e["actor"], e["kind"], json.dumps(e["data"]), _now()) for e in events],

@@ -334,6 +334,8 @@ Main methods:
 
 `server/app.py` `create_app(...)` opens the library, seeds the `default` settings and the shipped games, and builds every game from game data. Every game runs in its engine's sandboxed process and plays the scripted rival. Games live in memory, and every event is also written to SQLite. Loaded game data is cached per (id, version), which is safe because versions never change.
 
+**Concurrency.** FastAPI runs the endpoints in a thread pool, so requests run at the same time. The library (`Library`), the runs (`RunStore`), and the event log (`EventLog`) each share one SQLite connection between those threads, and every statement on it, reads included, runs under that store's lock. A library write also takes a second lock for its whole length, since the pack checks it runs can take seconds; reads wait only for single statements, never for a write's checks. `RunStore.adopt` runs one at a time, so a version never gets two runs. The dashboard opens its own read-only connection per request. `tests/test_concurrency.py` reads and writes from many threads at once.
+
 | Parameter | Default | Meaning |
 |---|---|---|
 | `db_path` | `GAME_AGENT_DB` | The SQLite file. The library and runs live next to it unless `library_root` is given. |
@@ -1131,6 +1133,7 @@ curl -X POST http://127.0.0.1:8000/api/instructor/runs -H "Content-Type: applica
 | `tests/library/` | Versions, validation on write, pairing, approval, seeding, and the shipped games (`test_shipped.py`: approved and playable in a new library, seeded once, a library's own versions left alone, `games.ship` writing back what is shipped). |
 | `tests/analytics/` | The instructor dashboard: tying answers to topics for any engine, reading the log and previews, mastery, status, tries, wrong answers with their questions (`test_dashboard.py`), and recording what was asked (`test_asked.py`). `tests/server/test_dashboard_api.py` covers the API and the demo class seeder. |
 | `tests/server/` | Games from game data, the library API, the web client fallback, runs for every library version (`test_runs.py`), the run page's engine and pack panels (`test_overview.py`), the pack editor's endpoints (`test_pack_editor.py`), and the preview's level jump (`test_start_level.py`). |
+| `tests/test_concurrency.py` | The SQLite stores under concurrent requests: library reads and writes, run adoption, and the event log from many threads at once, and reads that never wait for a slow write's checks. |
 | `tests/test_config.py` | `core/config.py`: the `GAME_AGENT_` settings, the database file, the pipeline switch's message, and no module reading a setting without `core/config.py`. |
 | `tests/test_container.py` | The Docker files: exact base image versions, `.dockerignore` covering everything `.gitignore` does plus `.git` and `.env`, copied paths that exist, and a non-root server on `0.0.0.0` with its data in `/app/data`. |
 | `tests/test_agents_doc.py` | `docs/agents.md` against the code: every module that calls Claude is in its table, every agent is in the data-flow diagram, the diagrams are well formed, and links resolve. |

@@ -64,6 +64,7 @@ class RunStore:
         if "kind" not in columns:  # databases from before run kinds: every run was a generated one
             self.conn.execute("ALTER TABLE runs ADD COLUMN kind TEXT NOT NULL DEFAULT 'generate'")
         self._lock = threading.Lock()  # one sqlite connection shared by request threads and run threads
+        self._adopting = threading.Lock()  # one adoption at a time, so a version never gets two runs
         with self._lock, self.conn:
             for run_id, report in self.conn.execute("SELECT id, report FROM runs ORDER BY created, id").fetchall():
                 self._index(run_id, json.loads(report).get("outputs", {}))
@@ -133,6 +134,10 @@ class RunStore:
         """Give every library version without a run a `built-in` (when `built_in(entry)`) or
         `import` run. A game data version takes the parts it pins that have no run either, so
         approving it from its run page approves them all. Returns the new run ids."""
+        with self._adopting:
+            return self._adopt(library, built_in)
+
+    def _adopt(self, library: Any, built_in: Callable[[Any], bool]) -> list[str]:
         with self._lock:
             have = {tuple(r) for r in self.conn.execute("SELECT kind, id, version FROM run_outputs")}
         orphans = [
