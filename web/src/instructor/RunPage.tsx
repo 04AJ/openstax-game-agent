@@ -10,6 +10,7 @@ const STAGE_LABELS: Record<string, string> = {
   concepts: "Map its concepts",
   adapters: "Write and check adapters for its calculations",
   design: "Design the game",
+  "screen-design": "Design its screen",
   engine: "Write and check the new engine",
   pack: "Build the pack",
   save: "Save drafts to the library",
