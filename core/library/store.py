@@ -111,7 +111,11 @@ class Library:
         self.settings_checks = dict(settings_checks or {})
         self.pack_checker = pack_checker
         self.settings_checker = settings_checker
-        self._lock = threading.Lock()
+        # One connection is shared by the server's request threads: every statement on it, reads
+        # included, runs under _lock. Writes also take _writing for their whole length (version
+        # numbers, folders, the pack checks), which can take seconds, so reads never wait for them.
+        self._lock = threading.RLock()
+        self._writing = threading.Lock()
         self.reindex()
 
     # ----------------------------------------------------------------------- reading
@@ -130,37 +134,41 @@ class Library:
     def get(self, kind: str, id: str, version: int | None = None) -> Entry:
         """One version, or the latest version when `version` is None."""
         _check_kind(kind)
-        if version is None:
-            row = self.conn.execute(
-                "SELECT * FROM library WHERE kind = ? AND id = ? ORDER BY version DESC LIMIT 1", (kind, id)
-            ).fetchone()
-        else:
-            row = self.conn.execute("SELECT * FROM library WHERE kind = ? AND id = ? AND version = ?", (kind, id, version)).fetchone()
+        with self._lock:
+            if version is None:
+                row = self.conn.execute(
+                    "SELECT * FROM library WHERE kind = ? AND id = ? ORDER BY version DESC LIMIT 1", (kind, id)
+                ).fetchone()
+            else:
+                row = self.conn.execute("SELECT * FROM library WHERE kind = ? AND id = ? AND version = ?", (kind, id, version)).fetchone()
         if row is None:
             raise LibraryError(f"no {kind} entry {id!r}" + (f" version {version}" if version is not None else ""))
         return self._entry(row)
 
     def exists(self, kind: str, id: str) -> bool:
         _check_kind(kind)
-        return self.conn.execute("SELECT 1 FROM library WHERE kind = ? AND id = ?", (kind, id)).fetchone() is not None
+        with self._lock:
+            return self.conn.execute("SELECT 1 FROM library WHERE kind = ? AND id = ?", (kind, id)).fetchone() is not None
 
     def versions(self, kind: str, id: str) -> list[Entry]:
         _check_kind(kind)
-        rows = self.conn.execute("SELECT * FROM library WHERE kind = ? AND id = ? ORDER BY version", (kind, id)).fetchall()
+        with self._lock:
+            rows = self.conn.execute("SELECT * FROM library WHERE kind = ? AND id = ? ORDER BY version", (kind, id)).fetchall()
         return [self._entry(r) for r in rows]
 
     def list(self, kind: str, status: str | None = None) -> list[Entry]:
         """The latest version of each entry (the latest with `status`, if given), by id."""
         _check_kind(kind)
         where, args = ("AND status = ?", (kind, status, kind, status)) if status else ("", (kind, kind))
-        rows = self.conn.execute(
-            f"""SELECT l.* FROM library l
-                JOIN (SELECT id, MAX(version) AS v FROM library WHERE kind = ? {where} GROUP BY id) m
-                  ON l.id = m.id AND l.version = m.v
-                WHERE l.kind = ? {where.replace("status", "l.status")}
-                ORDER BY l.id""",
-            args,
-        ).fetchall()
+        with self._lock:
+            rows = self.conn.execute(
+                f"""SELECT l.* FROM library l
+                    JOIN (SELECT id, MAX(version) AS v FROM library WHERE kind = ? {where} GROUP BY id) m
+                      ON l.id = m.id AND l.version = m.v
+                    WHERE l.kind = ? {where.replace("status", "l.status")}
+                    ORDER BY l.id""",
+                args,
+            ).fetchall()
         return [self._entry(r) for r in rows]
 
     def read(self, entry: Entry, name: str | None = None) -> dict[str, Any]:
@@ -332,10 +340,11 @@ class Library:
             raise LibraryError(f"{kind} id {id!r} must be lowercase words joined by hyphens")
         if status not in STATUSES:
             raise LibraryError(f"status must be one of {STATUSES}")
-        with self._lock:
+        with self._writing:
             folder = self.root / kind / id
             folder.mkdir(parents=True, exist_ok=True)
-            row = self.conn.execute("SELECT MAX(version) FROM library WHERE kind = ? AND id = ?", (kind, id)).fetchone()
+            with self._lock:
+                row = self.conn.execute("SELECT MAX(version) FROM library WHERE kind = ? AND id = ?", (kind, id)).fetchone()
             parent = row[0]
             version = (parent or 0) + 1
             tmp = folder / f".tmp-{uuid.uuid4().hex}"
@@ -359,7 +368,7 @@ class Library:
             except BaseException:
                 shutil.rmtree(tmp, ignore_errors=True)
                 raise
-            with self.conn:
+            with self._lock, self.conn:
                 self.conn.execute(
                     "INSERT INTO library VALUES (?, ?, ?, ?, ?, ?, ?)", (kind, id, version, name, status, meta["created"], parent)
                 )
