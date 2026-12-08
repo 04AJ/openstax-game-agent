@@ -1,8 +1,8 @@
-/* The screen kit's styles: Founders' look for every generated engine's screen.
+/* The screen kit's styles: the app's look (web/src/styles.css) for every generated engine's screen.
  *
  * main.tsx imports this file, so every screen gets the tokens, the page background, and
- * Founders' buttons and text areas, whether or not it uses the components in kit.tsx.
- * The tokens are Founders' own (web/src/styles.css); tests/sandbox/test_screen_kit.py keeps
+ * the app's buttons and text areas, whether or not it uses the components in kit.tsx.
+ * The tokens are the app's own (web/src/styles.css); tests/sandbox/test_screen_kit.py keeps
  * the two in step. Screens use them as CSS variables, for example fill="var(--student)".
  */
 
@@ -27,8 +27,8 @@
   --accent: #2f6fed;
   --accent-2: #7c4dff;
   --stage: #fbf3e1;
-  /* Fills for things drawn on the board. The stage stays light in dark mode, like Founders'
-     island, so these do too, and text on the board stays dark. */
+  /* Fills for things drawn on the board. The stage stays light in dark mode, so these
+     do too, and text on the board stays dark. */
   --tile: #fffdf8;
   --tile-alt: #e3ebfd;
   --tile-line: #e0d6c2;

@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
-import Critter from "../components/Critter";
 import type { LibraryEntry } from "../types";
 
 /** The student's start page: every approved game data entry in the library. */
@@ -19,8 +18,8 @@ export default function GamePicker() {
   return (
     <main className="page">
       <header className="page-head">
-        <span className="brand-mark">
-          <Critter phenotype="long tail" size={46} />
+        <span className="brand-mark" aria-hidden="true">
+          📖
         </span>
         <div>
           <h1>Choose a game</h1>

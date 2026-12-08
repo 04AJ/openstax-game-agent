@@ -1,8 +1,8 @@
 """Engine registry: the EngineSpec for each engine the server can play.
 
-Built-in engines (Founders) are registered here. Generated engines live in the library: their
-EngineSpec runs each game in a sandboxed process (core.sandbox) from the engine version's
-directory, and checks their packs and settings there too.
+Every engine is generated and lives in the library: its EngineSpec runs each game in a sandboxed
+process (core.sandbox) from the engine version's directory, and checks its packs and settings
+there too.
 """
 
 from __future__ import annotations
@@ -17,48 +17,16 @@ from core.game_interface import EngineSpec
 from core.sandbox import EngineCrash, SandboxGame, SandboxProcess
 from core.sandbox.gates import check_pack
 
-from .founders import Game, game_rules, load_pack
-from .founders.llm_opponent import create_llm_opponent, llm_unavailable_reason
-from .founders.opponent import ScriptedOpponent
-
 
 class EngineUnavailable(LookupError):
     """No engine with that id can be played on this server."""
 
 
-FOUNDERS = EngineSpec(
-    engine_id="founders",
-    name="Founders",
-    pack_schema="founders-pack",
-    load_pack=load_pack,
-    create_game=lambda pack, seed=None, opponent=None, settings=None: Game(pack, seed=seed, opponent=opponent, settings=settings),
-    check_settings=game_rules,
-    scripted_opponent=ScriptedOpponent,
-    create_llm_opponent=create_llm_opponent,
-    llm_unavailable_reason=llm_unavailable_reason,
-)
-
-BUILTIN_ENGINES: dict[str, EngineSpec] = {FOUNDERS.engine_id: FOUNDERS}
-
-
-def get_engine(engine_id: str) -> EngineSpec:
-    """A built-in engine. Generated engines come from engine_for (they need their library entry)."""
-    try:
-        return BUILTIN_ENGINES[engine_id]
-    except KeyError:
-        raise EngineUnavailable(f"engine {engine_id!r} cannot be played on this server yet") from None
-
-
-def settings_checks() -> dict[str, object]:
-    """Each built-in engine's settings check, for core.library.Library."""
-    return {engine_id: spec.check_settings for engine_id, spec in BUILTIN_ENGINES.items()}
-
-
 def engine_for(entry: Any, library: Any) -> EngineSpec:
     """The EngineSpec for a library engine version (a core.library Entry)."""
     manifest = library.read(entry)
-    if manifest.get("builtin") or manifest["engine_id"] in BUILTIN_ENGINES:
-        return get_engine(manifest["engine_id"])
+    if not (Path(entry.path) / "engine.py").is_file():
+        raise EngineUnavailable(f"engine {manifest.get('engine_id', entry.id)!r} v{entry.version} has no engine.py to run")
     return generated_spec(entry.path, manifest)
 
 
@@ -78,8 +46,6 @@ def generated_spec(engine_dir: Path, manifest: dict[str, Any]) -> EngineSpec:
         create_game=create_game,
         check_settings=lambda settings: _sandbox_settings_check(engine_dir, settings),
         scripted_opponent=lambda: _SCRIPTED,
-        create_llm_opponent=None,
-        llm_unavailable_reason=lambda: "Generated engines play the scripted rival.",
     )
 
 
@@ -110,7 +76,7 @@ def library_hooks(library: Any) -> tuple[Callable[[str], Any], Callable[[str], A
     against the engine's latest library version."""
 
     def latest(engine_id: str) -> Any:
-        if engine_id in BUILTIN_ENGINES or not library.exists("engines", engine_id):
+        if not library.exists("engines", engine_id):
             return None
         entry = library.get("engines", engine_id)
         return entry if (entry.path / "engine.py").is_file() else None  # a manifest without code has nothing to run
@@ -134,5 +100,5 @@ def library_hooks(library: Any) -> tuple[Callable[[str], Any], Callable[[str], A
     return pack_checker, settings_checker
 
 
-__all__ = ["BUILTIN_ENGINES", "FOUNDERS", "EngineUnavailable", "engine_for", "generated_spec", "get_engine", "library_hooks", "settings_checks"]
+__all__ = ["EngineUnavailable", "engine_for", "generated_spec", "library_hooks"]
 

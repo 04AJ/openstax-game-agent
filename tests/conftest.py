@@ -17,9 +17,10 @@ EXAMPLE = ROOT / "skills/adapter-writer/examples"
 
 @pytest.fixture(autouse=True)
 def _no_shipped_games(tmp_path_factory, monkeypatch):
-    """Libraries in tests start with Founders only: shipped games (games/shipped/) are seeded from an
-    empty folder, so tests stay fast and see only what they put in. tests/library/test_shipped.py
-    seeds the real ones."""
+    """Libraries in tests start with the default settings only: shipped games (games/shipped/) are
+    seeded from an empty folder, so tests stay fast and see only what they put in
+    (`seed_example_game` adds a reference engine's game). tests/library/test_shipped.py seeds the
+    real ones."""
     monkeypatch.setenv("GAME_AGENT_SHIPPED", str(tmp_path_factory.mktemp("no-shipped-games")))
 
 
@@ -86,3 +87,37 @@ SCREEN_DESIGN = {  # the screen builder's answer for a game the instructor descr
     "focus": "Only the open pen's case shows in the side panel; the other pens stay closed until chosen.",
     "encoding": "One color per player for the tokens, each labeled; right answers are green with a check, wrong ones red with a cross.",
 }
+
+
+EXAMPLES = ROOT / "games/examples"
+EXAMPLE_SECTIONS = {"punnett_duel": "12-2", "cycle_sprint": "10-2"}
+
+
+def example_files(name: str) -> tuple[dict, dict[str, bytes]]:
+    """A reference engine (games/examples/<name>) as the library stores it: its manifest and its other files."""
+    src = EXAMPLES / name
+    manifest = json.loads((src / "manifest.json").read_text(encoding="utf-8"))
+    files = {p.relative_to(src).as_posix(): p.read_bytes() for p in sorted(src.rglob("*")) if p.is_file() and p.name != "manifest.json" and "__pycache__" not in p.parts}
+    return manifest, files
+
+
+def seed_example_game(library, name: str = "punnett_duel", game_id: str | None = None, status: str = "approved") -> dict:
+    """Put a reference engine, its example pack (with the section's golden concept map and extract), and
+    game data pairing them with the default settings into `library`. Returns the entries and the game id.
+    Punnett Duel is §12.2 (the genetics calculator); Cycle Sprint is §10.2 (textbook facts)."""
+    section = EXAMPLE_SECTIONS[name]
+    manifest, files = example_files(name)
+    pack = json.loads((EXAMPLES / name / "example-pack.json").read_text(encoding="utf-8"))
+    concepts = json.loads((ROOT / f"packs/concepts/bio2e-{section}.concepts.json").read_text(encoding="utf-8"))
+    extract = json.loads((ROOT / f"content/extracted/bio2e-{section}.json").read_text(encoding="utf-8"))
+    engine = library.put_engine(manifest, "draft", files=files)
+    pack_id = pack["pack_id"].replace("/", "-")
+    pack_entry = library.put_pack(pack_id, pack, concepts, extract)
+    game_id = game_id or f"{manifest['engine_id']}-{section}"
+    settings = library.get("settings", "default")
+    game = library.pair(game_id, pack["title"], (engine.id, engine.version), (pack_entry.id, pack_entry.version), (settings.id, settings.version))
+    if status == "approved":
+        engine = library.approve("engines", engine.id, engine.version)
+        pack_entry = library.approve("packs", pack_entry.id, pack_entry.version)
+        game = library.approve("games", game.id, game.version)
+    return {"engine": engine, "pack": pack_entry, "settings": settings, "game": game, "game_id": game_id}

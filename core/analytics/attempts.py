@@ -1,9 +1,8 @@
 """Graded answers out of the event log, each tied to its section, chapter, and topic (concept).
 
 Every game's events are in SQLite (server/db.py: `games`, `events`). A *graded answer* is a
-student event whose data says whether it was right: `correct` (every engine) or
-`evaluation.correct` (Founders' breed). Nothing about a game or a student's identity is needed:
-the dashboard is class-level and anonymous.
+student event whose data says whether it was right (`correct`). Nothing about a game or a
+student's identity is needed: the dashboard is class-level and anonymous.
 
 Which game data, engine, and pack version a game played comes from its `system/game_data`
 event (logged when the server starts a game). A game is an instructor's *preview* when that
@@ -357,7 +356,7 @@ def _game(game_id: str, created: str, data: dict[str, Any], pack_info: Callable[
     )
 
 
-# Where engines put the student's answer, most specific first. Founders keeps its prediction in evaluation.
+# Where engines put the student's answer, most specific first.
 ANSWER_KEYS = ("choice", "answer", "guess", "word", "chance", "predict", "prediction", "items", "meanings", "matches", "boxes", "reading")
 
 
@@ -366,9 +365,6 @@ def given_answer(data: dict[str, Any]) -> str | None:
     for key in ANSWER_KEYS:
         if key in data and data[key] not in (None, "", [], {}):
             return _clip(_as_text(data[key]))
-    evaluation = data.get("evaluation")
-    if isinstance(evaluation, dict) and evaluation.get("predicted"):
-        return _clip(_as_text(evaluation["predicted"]))
     return None
 
 
@@ -400,9 +396,6 @@ def graded_correct(data: dict[str, Any]) -> bool | None:
     value = data.get("correct")
     if isinstance(value, bool):
         return value
-    evaluation = data.get("evaluation")
-    if isinstance(evaluation, dict) and isinstance(evaluation.get("correct"), bool):
-        return evaluation["correct"]
     return None
 
 

@@ -195,7 +195,7 @@ function summaryText(e: LibraryEntry): string {
   };
   switch (e.kind) {
     case "engines":
-      return s.builtin ? "built in" : String(s.description ?? "generated");
+      return String(s.description ?? "generated");
     case "packs":
       return `for ${String(s.game)} · §${String(s.section)}${s.species ? ` · ${String(s.species)}` : ""}`;
     case "settings": {

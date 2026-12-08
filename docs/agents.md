@@ -1,10 +1,10 @@
 # Agents and data flow
 
-Claude is called from twelve places. This page lists them together and shows how a textbook section becomes a game a student plays. It also shows where Claude's output is checked before anything is saved or shown.
+Claude is called from ten places, all of them while a game is being made. None is called while a student plays. This page lists them together and shows how a textbook section becomes a game a student plays. It also shows where Claude's output is checked before anything is saved or shown.
 
 The rule behind every row: **the textbook is the ground truth.** Claude writes structure, wording, and design. Every answer a student is marked on is either a textbook fact, stored with a word-for-word quote, or the result of a deterministic calculator. Every Claude output passes a deterministic check (no LLM) before it is saved or shown.
 
-For how each module works inside, see [docs.md](docs.md). For the instructor's side, see the [user guide](user-guide.md).
+For how each module works inside, see [developer-docs.md](developer-docs.md). For the instructor's side, see the [user guide](user-guide.md).
 
 ## The agents
 
@@ -12,8 +12,7 @@ For how each module works inside, see [docs.md](docs.md). For the instructor's s
 |---|---|---|
 | Concept mapper | `core/pipeline/concept_map.py` | A run, or the concept preview, needs a section's concept map that the server doesn't already hold. |
 | Adapter writer | `core/pipeline/adapter_writer.py` | A run's concept map marks a concept `needs_adapter` and no approved adapter by that name fits it. |
-| Founders pack builder | `core/pipeline/builders/founders.py` | A run uses the Founders engine. |
-| Generated pack builder | `core/pipeline/builders/generated.py` | A run uses a generated engine that is already in the library. |
+| Pack builder | `core/pipeline/builders/generated.py` | A run uses an engine that is already in the library. |
 | Engine fit judge | `core/pipeline/engine_fit.py` | The instructor ranks engines for a section, chapter, unit, or topic, and the server has credentials. |
 | Game researcher | `core/pipeline/game_research.py` | No engine fits, or the instructor clicks **Suggest a game** or **Research a new kind of game**. |
 | Game designer | `core/pipeline/design.py` | A run asks for a new kind of game: before the engine generator. |
@@ -21,15 +20,16 @@ For how each module works inside, see [docs.md](docs.md). For the instructor's s
 | Screen builder | `core/pipeline/screen_builder.py` | A run asks for a new kind of game the instructor described themself (its brief has no researched screen design): after the game designer, before the engine generator. |
 | Engine generator | `core/pipeline/engine_gen.py` | A run asks for a new kind of game. |
 | Instructions writer | `core/pipeline/instructions_gen.py` | The instructor clicks **Add instructions** on an engine that has none, or **Shorten instructions** on one with the older long kind. |
-| Founders AI rival | `games/founders/llm_opponent.py` | Each round of a Founders game played against the AI rival. |
 
-All twelve use `claude-opus-5-5`. The pipeline agents go through `core/pipeline/llm.py` (`StructuredLLM`): one JSON document per call, with high effort and streaming. The caller checks the document, and any problems go back to Claude as the next turn, up to the retry limit. The rival uses tool use at low effort, to keep rounds quick.
+All ten use `claude-opus-5-5` through `core/pipeline/llm.py` (`StructuredLLM`): one JSON document per call, with high effort and streaming. The caller checks the document, and any problems go back to Claude as the next turn, up to the retry limit.
+
+There is no AI rival. Every game plays a scripted rival (see [During play](#during-play)), so a game plays the same with or without Claude credentials.
 
 Costs below are from the live runs (2026-10-26 to 2026-10-28), priced the way the run page estimates them. They vary with the section and the number of attempts.
 
 ### Concept mapper
 
-- **Reads:** every passage of the section's extract (with passage IDs), the calculators `core/calculators` offers (genetics, and the generated adapters already in `packs/adapters/bio2e/`), and two worked examples: §10.2 (facts only) and §12.2 (facts and the genetics calculator).
+- **Reads:** every passage of the section's extract (with passage IDs), the calculators `core/calculators` offers (genetics, and the generated adapters already in `packs/adapters/bio2e/`), and three worked examples: §10.2 (facts only), §12.2 (facts and the genetics calculator), and an excerpt of §12.3 with `needs_adapter` concepts.
 - **Writes:** a concept map (`core/schema/concepts.schema.json`, v0.3) with concepts, textbook facts, and out-of-scope terms. It has no misconceptions: wrong ideas vary by school, the book rarely states them, and invented ones would mislead. Code, not Claude, fills in the section, source, license, and learning objectives.
 - **Tools:** none.
 - **Checked by:** `validate_concepts`:
@@ -60,42 +60,21 @@ Costs below are from the live runs (2026-10-26 to 2026-10-28), priced the way th
 - **Without Claude, or if it fails:** its concepts stay facts-only and the run goes on. A concept without textbook checks is never sent: nothing could verify its adapter. An approved adapter that fits is reused at no cost.
 - **Cost:** not yet measured live.
 
-### Founders pack builder
+### Pack builder
 
-- **Reads:** the concept map, the selected concepts that have a calculator, and the instructor's title and theme.
-- **Writes:** a Founders pack (`founders-pack.schema.json`):
-  - a fictional species with one gene per inheritance pattern;
-  - habitats in tiers;
-  - starting colonies and a parent pool;
-  - trade offers that test a concept (an animal hiding a recessive allele);
-  - a hex map.
+Every engine is in the library (the shipped games', the reference engines', and those Claude wrote), so one builder makes the packs for all of them. Its instructions are `skills/pack-builder/generated.md`.
 
-  Code fills in the ids, paths, license, title, theme, and the concepts left out.
-- **Tools:** none.
-- **Checked by:** `validate_pack`:
-  - provenance (every habitat and offer cites a passage of its concept);
-  - calculator answers, recomputed by `core/genetics`;
-  - scope;
-  - solvability (every habitat's phenotype can be bred by its tier);
-  - only selected concepts are used.
-- **Retries:** 2.
-- **Never decides:** a cross's outcome. Every ratio comes from the genetics calculator.
-- **Without Claude, or if it fails:** the run fails with its report. The golden §12.2 pack ships with the repo.
-- **Cost:** about $0.32 for §12.2 (one attempt).
-
-### Generated pack builder
-
-- **Reads:** the engine's description, `engine.py`, pack schema, and example pack, plus the section's concept map and extract.
+- **Reads:** the engine's description, `engine.py`, pack schema, and example pack, plus the section's concept map and extract, and the instructor's title, theme, and notes.
 - **Writes:** a pack for that engine and section. Its items name facts by id (`"fact": id`) or calculator inputs. Code fills in the envelope.
 - **Tools:** none.
 - **Checked by:** the same gates the engine's example pack passed:
-  - the generic pack checks;
+  - the generic pack checks (envelope, the engine's pack schema, provenance, facts, scope);
   - the engine's own `validate_pack`;
   - simulated games on the new pack;
   - only facts of selected concepts are used.
 - **Retries:** 2.
 - **Never decides:** an answer. The engine reads it from the named fact or calculator.
-- **Without Claude, or if it fails:** the run fails with its report.
+- **Without Claude, or if it fails:** the run fails with its report. The shipped games keep their own packs.
 - **Cost:** not yet measured live.
 
 ### Engine fit judge
@@ -215,31 +194,14 @@ Game research decides a design's screen (its `screen`: layout, board, pieces, cl
 - **Without Claude, or if it fails:** the engine stays unapprovable and its panels say "Not written yet".
 - **Cost:** small (a short document); not yet measured live.
 
-### Founders AI rival
+## During play
 
-- **Reads:** the game rules and every passage of the pack's section, tagged with passage IDs, in a prompt-cached system prompt.
-- **Writes:** the rival's move, and an explanation `{text, citations, claims}` of the student's cross.
-- **Tools:**
-  - `legal_moves`;
-  - `simulate_cross` (runs `core/genetics`, the only source of numbers);
-  - `get_learner_profile`;
-  - `apply_move` (one legal move by id; it never edits game state);
-  - `submit_explanation`.
-- **Checked by:** the grounding check (`core/grounding.py`):
-  - citations belong to the turn's concept passages;
-  - fact claims match the textbook;
-  - calculator claims equal the calculator result;
-  - every number in the text comes from the result or a cited passage;
-  - no out-of-scope terms.
-- **Retries:** 1 for an explanation.
-- **Never decides:** the cross's outcome or whether the student was right; the game and the calculator do.
-- **Without Claude, or if it fails:**
-  - without credentials, the scripted rival plays;
-  - if the API fails or no legal move is made, the scripted rival takes that turn;
-  - an explanation rejected twice is replaced by the templated one, which quotes the textbook.
-- **Cost:** not yet measured per game; low effort and the cached section keep each round small.
+No Claude call happens while a student plays. Every engine runs in its own sandboxed process, and the rival is scripted:
 
-Every explanation, its citations, and the check result go to SQLite, so the grounding failure rate can be reported.
+- **The rival's moves** come from the engine's own code: `opponent_moves()` lists the legal moves, each with a score, and `apply_opponent_move` plays one. The generic scripted opponent (`games/scripted.py`) picks the highest-scoring move, or passes.
+- **The rival's explanations** are templates the engine builds from the turn's textbook facts (`core.grounding.fact_request`) or its calculator result. A fact-based template quotes the textbook word for word and cites its passage.
+- **The grounding check** (`core/grounding.py`) runs on every explanation before the student sees it: citations belong to the turn's concept passages, fact claims match the textbook, calculator claims equal the calculator result, every number in the text comes from the result or a cited passage, and no out-of-scope term appears. The sandbox gates refuse an engine unless every explanation in its simulated games passes.
+- **Every explanation**, its citations, and the check result go to SQLite as `explanation` and `grounding` events.
 
 ## The full data flow
 
@@ -278,8 +240,8 @@ flowchart TB
     ADAPTERS[("Generated adapters<br/>packs/adapters/bio2e, approved by a person")]
     ENGINEGEN["Engine generator"]
     GATES{{"Sandbox gates<br/>conformance, example pack,<br/>simulated games, instructions, UI build"}}
-    PACKBUILDER["Pack builder<br/>Founders or generated"]
-    VPACK{{"validate_pack or the engine's gates<br/>provenance, facts, answers,<br/>scope, solvability"}}
+    PACKBUILDER["Pack builder<br/>for an engine in the library"]
+    VPACK{{"The engine's pack gates<br/>provenance, facts, scope,<br/>validate_pack, simulated games"}}
     REQUEST --> MAPPER
     EXTRACT --> MAPPER --> VCONCEPTS
     VCONCEPTS -- "problems, up to 2 retries" --> MAPPER
@@ -323,21 +285,17 @@ flowchart TB
   end
 
   subgraph PLAY["Play"]
-    ENGINE["Engine<br/>Founders in-process, generated in the sandbox"]
+    ENGINE["Engine<br/>in its sandboxed process"]
     ANSWERS{{"Answers<br/>textbook facts or a calculator"}}
-    RIVAL["Founders AI rival<br/>scripted rival when Claude is unavailable"]
-    GROUNDING{{"Grounding check<br/>citations, claims, numbers, scope"}}
+    RIVAL["Scripted rival<br/>plays the engine's best-scoring move"]
     TEMPLATE["Templated explanation<br/>quotes the textbook"]
+    GROUNDING{{"Grounding check<br/>citations, claims, numbers, scope"}}
     STUDENT(["Student: the explanation<br/>beside the cited passage"])
     APPROVED --> ENGINE
-    ENGINE --> ANSWERS
+    ENGINE --> ANSWERS --> TEMPLATE
     ENGINE <--> RIVAL
-    EXTRACT -. "whole section in the cached prompt" .-> RIVAL
-    ANSWERS --> GROUNDING
-    RIVAL --> GROUNDING
-    GROUNDING -- "rejected: 1 retry" --> RIVAL
-    GROUNDING -- "rejected twice" --> TEMPLATE --> STUDENT
-    GROUNDING -- "passes" --> STUDENT
+    RIVAL -- "shows the explanation the student is owed" --> TEMPLATE
+    TEMPLATE --> GROUNDING -- "passes" --> STUDENT
   end
 
   subgraph ST["Storage"]
@@ -353,12 +311,12 @@ flowchart TB
   classDef check fill:#dcf3e5,stroke:#2f8a57,color:#123d25
   classDef truth fill:#fff3cc,stroke:#c08a00,color:#4a3600
   classDef store fill:#eef1f5,stroke:#5c6b7a,color:#1f2a35
-  class MAPPER,ADAPTERWRITER,DESIGNER,SCOUTER,SCREENB,PACKBUILDER,ENGINEGEN,FIT,RESEARCH,INSTRUCTIONS,RIVAL agent
+  class MAPPER,ADAPTERWRITER,DESIGNER,SCOUTER,SCREENB,PACKBUILDER,ENGINEGEN,FIT,RESEARCH,INSTRUCTIONS agent
   class VCONCEPTS,VGATE,VDESIGN,VSCREEN,GATES,VPACK,PRESCORE,ANSWERS,GROUNDING check
   class CNXML,EXTRACT,CONCEPTMAP,TEMPLATE truth
   class DRAFTS,RUNREC,APPROVED,FILES,SQLITE,BOOKINDEX,ADAPTERS store
   classDef plain fill:#ffffff,stroke:#8c8c8c,color:#1f1f1f
-  class EXTRACTOR,SCOPE,BRIEF,REQUEST,RUNPAGE,ENGINE,STUDENT plain
+  class EXTRACTOR,SCOPE,BRIEF,REQUEST,RUNPAGE,ENGINE,RIVAL,STUDENT plain
   style TB1 fill:#fafafa,stroke:#bdbdbd
   style CH fill:#fafafa,stroke:#bdbdbd
   style PL fill:#fafafa,stroke:#bdbdbd
@@ -424,7 +382,7 @@ sequenceDiagram
   loop until it passes, at most 3 attempts
     Runner->>Claude: pack builder with the concept map and the engine
     Claude-->>Runner: pack
-    Runner->>Checks: validate_pack, or the engine's gates
+    Runner->>Checks: the engine's pack gates and simulated games
     Checks-->>Runner: problems
   end
   Runner->>Library: save drafts and record the run's outputs
@@ -435,39 +393,35 @@ sequenceDiagram
   Web->>Library: approve the engine, pack, settings, and game in order
 ```
 
-### One AI-rival turn
+### One student turn
 
-A Founders round against the AI rival. Nothing reaches the student before the grounding check passes.
+A turn in any game, for example a Heart Courier question. No Claude call is made: the engine grades the answer from the textbook's facts or a calculator, and the scripted rival explains it with a template that quotes the textbook.
 
 ```mermaid
 sequenceDiagram
   actor Student
-  participant Game as Founders game
-  participant Rival as AI rival
-  participant Claude as Claude
-  participant Genetics as core/genetics
+  participant Page as Play page
+  participant Server as Game API
+  participant Engine as Engine in the sandbox
+  participant Rival as Scripted rival
   participant Grounding as Grounding check
   participant DB as SQLite
-  Student->>Game: breed two colonies and predict the offspring
-  Game->>Rival: the rival's turn, with the explanation it owes
-  Rival->>Claude: rules and every passage of the section, cached
-  loop tool use until the turn is done
-    Claude->>Rival: legal_moves or get_learner_profile
-    Claude->>Rival: simulate_cross
-    Rival->>Genetics: run the cross
-    Genetics-->>Rival: exact genotype and phenotype ratios
-    Claude->>Rival: apply_move with one legal move id
-    Claude->>Rival: submit_explanation with text, citations, and claims
-    Rival->>Grounding: check the explanation
-    Grounding-->>Rival: problems, with one retry allowed
+  Student->>Page: answer on the engine's screen
+  Page->>Server: POST /api/games/id/actions
+  Server->>Engine: the action, in the engine's own process
+  alt the action is illegal
+    Engine-->>Server: ValueError, and nothing changes
+    Server-->>Page: 400 with the reason
+  else the action is legal
+    Engine->>Engine: grade it from textbook facts or a calculator
+    Engine->>Rival: the rival's turn, with the explanation the student is owed
+    Rival->>Grounding: the templated explanation, which quotes the textbook
+    Grounding-->>Engine: the check's result, logged with the explanation
+    Rival->>Engine: the highest-scoring legal move, or pass
+    Server->>DB: the new events, the explanation, and its check result
+    Server-->>Page: the new view
   end
-  alt the explanation passes
-    Rival->>Game: the explanation
-  else rejected twice, or the API fails
-    Rival->>Game: the templated explanation, and a scripted move if none was made
-  end
-  Game->>DB: events, the explanation, its citations, the check result
-  Game-->>Student: the explanation beside the cited passage
+  Page-->>Student: the screen, and the explanation beside the cited passage
 ```
 
 ## Running the agents in Claude Code
@@ -480,8 +434,7 @@ Every pipeline agent is also a Claude Code skill, and **the skill holds the agen
 | Adapter writer | `adapter-writer` | `skills/adapter-writer/prompt.md` |
 | Game designer | `concept-game-mapper` (unchanged) | `skills/concept-game-mapper/SKILL.md` and `references/` |
 | Game idea scout | `game-idea-scout` (unchanged) | `skills/game-idea-scout/SKILL.md` and `references/` |
-| Founders pack builder | `pack-builder` | `skills/pack-builder/founders.md` |
-| Generated pack builder | `pack-builder` | `skills/pack-builder/generated.md` |
+| Pack builder | `pack-builder` | `skills/pack-builder/generated.md` |
 | Screen builder | `screen-builder` | `skills/screen-builder/prompt.md` |
 | Engine generator | `engine-generator` | `skills/engine-generator/prompt.md` |
 | Instructions writer | `instructions-writer` | `skills/instructions-writer/prompt.md` |
@@ -493,19 +446,18 @@ Without an API key, two orchestrator skills run them: **game-pipeline** (a run: 
 What the skill flow adds around the agents:
 
 - **Checkpoints.** `/game-pipeline` stops for you after the concept map (choose concepts), after any generated adapters (approve each in `packs/adapters/bio2e/registry.json`), after the design, and after a new engine and its screen.
-- **Screen review.** Generated screens are built with the screen kit (`web/engine-host/kit.tsx`), so they look like Founders. Before saving, `run-pipeline screen <job> --serve` shows the screen at every move of an example game; `/game-pipeline` opens it in the browser, shows you screenshots, and sends the changes you ask for back to the engine generator (`run-pipeline revise`).
+- **Screen review.** Generated screens are built with the screen kit (`web/engine-host/kit.tsx`), so they share the play page's look (`web/src/styles.css`). Before saving, `run-pipeline screen <job> --serve` shows the screen at every move of an example game; `/game-pipeline` opens it in the browser, shows you screenshots, and sends the changes you ask for back to the engine generator (`run-pipeline revise`).
 - **Stop and resume.** `run-pipeline step <job> --stop-after <stage>` stops once a stage passes; the next `step` checks every earlier document again before it moves on.
 - **Your edits are kept.** Edit any document after it passed and `step` re-checks it and keeps it; no agent rewrites it. If your edit fails a check, the problems come back to you (`EDITED`), not to the agent.
 - **Retries.** Each agent skill keeps fixing its own document until its check passes (3 attempts at most), and `run-pipeline reset` sends a problem back to the agent that owns it, at most twice per task before you decide.
 - **Every fact.** Validation warns about each cited paragraph no fact quotes, and the concept mapper and adapter writer reread passages with `skills/concept-mapper/scripts/show_passages.py` and `list_adapters.py` instead of the whole task file.
 - **Predictions before samples.** A generated engine grades a prediction against the exact answer before it shows any random offspring.
 
-Two differences:
+One difference: the game researcher's and the game idea scout's checks accept only sources their searches returned. In Claude Code that list is the URLs Claude Code logs from its own WebSearch calls (`research.searched.json`, `scout.searched.json`), not the API's search result blocks, so it is only as honest as that log.
 
-- **Research sources:** the game researcher's and the game idea scout's checks accept only sources their searches returned. In Claude Code that list is the URLs Claude Code logs from its own WebSearch calls (`research.searched.json`, `scout.searched.json`), not the API's search result blocks, so it is only as honest as that log.
-- **The Founders AI rival** can't run this way: it is a live tool loop on every turn of a game. Without a key, the scripted rival plays.
+Games play the same either way: no agent runs during play.
 
-See [docs.md](docs.md#claude-code-instead-of-the-api-handoffpy-serverpipeline_clipy) for the files and commands.
+See [developer-docs.md](developer-docs.md#claude-code-instead-of-the-api-handoffpy-serverpipeline_clipy) for the files and commands.
 
 ## Keeping this page true
 

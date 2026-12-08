@@ -6,8 +6,8 @@ to an agent's rules is made once, in its skill folder, and both paths get it.
 
     skills/concept-mapper/prompt.md       core/pipeline/concept_map.py
     skills/adapter-writer/prompt.md       core/pipeline/adapter_writer.py
-    skills/pack-builder/founders.md       core/pipeline/builders/founders.py
     skills/pack-builder/generated.md      core/pipeline/builders/generated.py
+    skills/screen-builder/prompt.md       core/pipeline/screen_builder.py
     skills/engine-generator/prompt.md     core/pipeline/engine_gen.py
     skills/instructions-writer/prompt.md  core/pipeline/instructions_gen.py   ({min_steps} ... placeholders)
     skills/engine-fit-judge/prompt.md     core/pipeline/engine_fit.py

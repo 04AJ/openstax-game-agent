@@ -4,21 +4,18 @@ Run:
     .venv/Scripts/python -m uvicorn server.main:app --reload
 
 Games are created from library game data (engine + pack + settings versions; see
-core/library); every request names its game data, and there is no default game. The built-in
-entries (the Founders prototype on section 12.2) are seeded at startup. Each pack is validated when it is first loaded (load_pack raises if it fails).
+core/library); every request names its game data, and there is no default game. The default
+settings preset and the shipped games (games/shipped/) are seeded at startup. Each pack is
+validated when it is first loaded (load_pack raises if it fails).
 Games live in memory; every event is also written to SQLite (GAME_AGENT_DB, default
 data/game-agent.sqlite; see core/config.py). The library sits beside that file (GAME_AGENT_LIBRARY overrides it).
 An instructor's preview can start a game at any level of a pack that has `levels` (a list of
 objects with ids, as generated engines' packs do): `start_level` plays a copy of the pack that
 starts at that level (cached under <library>/.previews), checked like any pack first.
 If web/dist exists, the built client is served at / with a fallback to index.html, so
-client-side routes like /play/<id> load the app. A generated engine's built UI is served at
+client-side routes like /play/<id> load the app. An engine's built UI is served at
 /engines/<id>/v/<version>/ for the play page's sandboxed iframe; its games run in a sandboxed
-process (core.sandbox) and play the scripted rival.
-
-Opponents: "scripted" always works. "llm" (Claude) is offered when the game's engine has an AI
-rival (today only Founders: games/founders/llm_opponent.py) and the anthropic package and
-credentials are available; it falls back to the scripted opponent on any failure. A game can switch opponent between rounds.
+process (core.sandbox) and play the engine's scripted rival.
 """
 
 from __future__ import annotations
@@ -44,13 +41,12 @@ from core.instructions import fill as fill_instructions
 from core.instructions import fill_tips
 from core.library import Entry, LibraryError
 from core.runs import RunStore
-from games.builtins import BUILT_IN_IDS, is_built_in, open_library
-from games.founders import DEFAULT_PACK
-from games.registry import BUILTIN_ENGINES, EngineUnavailable, engine_for
+from games.builtins import is_built_in, open_library
+from games.registry import EngineUnavailable, engine_for
 
 ROOT = Path(__file__).resolve().parents[1]
 
-Mode = Literal["scripted", "llm"]
+Mode = Literal["scripted"]  # every engine plays its scripted rival
 
 
 class NewGame(BaseModel):
@@ -81,10 +77,6 @@ def start_orders(levels: list[Any], k: int) -> list[list[Any]]:
     return orders
 
 
-class SetOpponent(BaseModel):
-    mode: Mode
-
-
 @dataclass(frozen=True)
 class GameData:
     """A loaded library game data entry: what a Game is built from."""
@@ -101,7 +93,7 @@ class GameData:
         return {"id": self.entry.id, "version": self.entry.version, "title": self.entry.name, "status": self.entry.status}
 
     def engine_info(self) -> dict[str, Any]:
-        """Which engine the game runs on, and the URL of its built UI (None: Founders' own UI, or none built)."""
+        """Which engine the game runs on, and the URL of its built UI (None when none was built)."""
         e = self.engine_entry
         built = (e.path / "ui/dist/index.html").is_file()
         return {"id": e.id, "version": e.version, "name": e.name, "ui": f"/engines/{e.id}/v/{e.version}/index.html" if built else None}
@@ -120,16 +112,12 @@ class GameData:
 
 
 def create_app(
-    pack_path: str | Path = DEFAULT_PACK,
     db_path: str | Path | None = None,
-    llm_opponent: Any = "auto",
     library_root: str | Path | None = None,
     web_dist: str | Path = ROOT / "web/dist",
     pipeline_llm: Any = "auto",
 ) -> FastAPI:
-    """`llm_opponent` is "auto" (build one per pack from the environment), None (no LLM), or an
-    opponent object used for every game. `pack_path` is the pack seeded as the built-in game data.
-    `pipeline_llm` is "auto" (Claude from the environment, if credentials exist), None (no
+    """`pipeline_llm` is "auto" (Claude from the environment, if credentials exist), None (no
     pipeline), or a core.pipeline.StructuredLLM (tests pass one with a fake client)."""
     from core.pipeline import Runner, create_pipeline_llm, pipeline_unavailable_reason
 
@@ -141,7 +129,7 @@ def create_app(
     db_path = Path(db_path) if db_path else config.db_path()
     library_root = library_root or config.library_root(db_path)
     log = EventLog(db_path)
-    library = open_library(library_root, db_path, pack_path=pack_path)
+    library = open_library(library_root, db_path)
     runs = RunStore(db_path)  # every library version's run, with or without Claude
     runs.adopt(library, is_built_in)
 
@@ -152,14 +140,10 @@ def create_app(
     elif pipeline_llm is None:
         pipeline_reason = "The pipeline is not configured on this server."
     runner = (
-        Runner(library, pipeline_llm, db_path.parent / "runs", db_path, runs=runs, reserved_engine_ids=BUILTIN_ENGINES)
+        Runner(library, pipeline_llm, db_path.parent / "runs", db_path, runs=runs)
         if pipeline_llm is not None
         else None
     )
-
-    llm_disabled = llm_opponent is None
-    llm_fixed: Any = None if llm_opponent is None or llm_opponent == "auto" else llm_opponent  # passed in (tests)
-    llm_by_pack: dict[tuple[str, int], Any] = {}  # built lazily: the system prompt holds the pack's passages
 
     loaded: dict[tuple[str, int], GameData] = {}  # versions are immutable, so this never goes stale
     level_packs: dict[tuple[str, int, str], PackProtocol] = {}  # (pack id, version, level id) -> the pack starting there
@@ -167,7 +151,7 @@ def create_app(
     games: dict[str, GameProtocol] = {}
     game_data_of: dict[str, GameData] = {}
     saved: dict[str, int] = {}
-    locks: defaultdict[str, threading.Lock] = defaultdict(threading.Lock)  # per game: LLM turns take seconds
+    locks: defaultdict[str, threading.Lock] = defaultdict(threading.Lock)  # per game: one move at a time
     load_lock = threading.Lock()
     app = FastAPI(title="OpenStax game agent", description="OpenStax Biology 2e sections as games against a rival.")
     app.state.games = games  # the live games, for the demo class seeder (server/demo_class.py), which plays through this API
@@ -195,8 +179,6 @@ def create_app(
                     refs=library.read(parts["game"]),
                 )
             return loaded[key]
-
-    load_game_data(BUILT_IN_IDS["games"])  # validates the built-in game's pack at startup
 
     def pack_from_level(data: GameData, level_id: str) -> PackProtocol:
         """The game data's pack, starting at this level: the first order of its levels (`start_orders`) that the
@@ -231,40 +213,6 @@ def create_app(
             level_packs[key] = data.engine.load_pack(folder / "pack.json", root=folder)
             return level_packs[key]
 
-    def llm_reason(data: GameData) -> str | None:
-        """Why this game data cannot offer the AI rival, or None if it can."""
-        if data.engine.create_llm_opponent is None:
-            return data.engine.llm_unavailable_reason()  # e.g. generated engines play the scripted rival
-        if llm_fixed is not None:
-            return None
-        if llm_disabled:
-            return "The AI rival is not configured on this server."
-        return data.engine.llm_unavailable_reason()
-
-    def llm_for(data: GameData) -> Any:
-        if llm_fixed is not None:
-            return llm_fixed
-        if llm_reason(data) is not None or data.engine.create_llm_opponent is None:
-            return None
-        if data.pack_key not in llm_by_pack:
-            llm_by_pack[data.pack_key] = data.engine.create_llm_opponent(data.pack)
-        return llm_by_pack[data.pack_key]
-
-    def modes(data: GameData) -> list[dict[str, Any]]:
-        reason = llm_reason(data)
-        llm = {"mode": "llm", "label": "AI rival (Claude)", "available": reason is None, "reason": reason}
-        if reason is None:
-            llm["model"] = getattr(llm_for(data), "model", None)
-        return [{"mode": "scripted", "label": "Scripted rival", "available": True, "reason": None}, llm]
-
-    def opponent_for(mode: str, data: GameData) -> Any:
-        if mode == "scripted":
-            return data.engine.scripted_opponent()
-        opponent = llm_for(data)
-        if opponent is None:
-            raise HTTPException(400, llm_reason(data))
-        return opponent
-
     def respond(game: GameProtocol) -> dict[str, Any]:
         data = game_data_of[game.id]
         view = game.view()
@@ -274,7 +222,6 @@ def create_app(
             "engine_info": data.engine_info(),
             "how_to_play": data.how_to_play(view),
             "tips": data.tips(view),
-            "opponent_modes": modes(data),
             "pack_levels": pack_levels(data.pack),
             "start_level": start_level_of.get(game.id),
         }
@@ -300,11 +247,6 @@ def create_app(
     def health() -> dict[str, Any]:
         return {"ok": True}
 
-    @app.get("/api/opponents")
-    def opponents(game_data_id: str, game_data_version: int | None = None, preview: bool = False) -> list[dict[str, Any]]:
-        """The rivals a game offers (each engine decides whether it has an AI rival), for the version a new game would play."""
-        return modes(load_game_data(game_data_id, playable_version(game_data_id, game_data_version, preview)))
-
     def playable_version(game_id: str, version: int | None, preview: bool) -> int | None:
         """The version a new game plays: the one asked for, else the latest (a preview) or the latest approved
         (a student's game; 404 if there is none). A student's game never plays a draft (403)."""
@@ -327,7 +269,7 @@ def create_app(
     def new_game(body: NewGame) -> dict[str, Any]:
         preview_game = body.preview or body.start_level is not None  # a level jump is a preview's
         data = load_game_data(body.game_data_id, playable_version(body.game_data_id, body.game_data_version, preview_game))
-        opponent = opponent_for(body.opponent, data)
+        opponent = data.engine.scripted_opponent()
         pack = pack_from_level(data, body.start_level) if body.start_level else data.pack
         # A draft is an instructor's preview, which may compute with generated adapters no one has
         # approved yet; an approved game never does (the library refuses to approve one that needs them).
@@ -364,7 +306,7 @@ def create_app(
             start = len(game.events)
             try:
                 game.act(action)
-            except ValueError as e:  # engines raise ValueError (Founders: ActionError) for illegal actions
+            except ValueError as e:  # engines raise ValueError for illegal actions
                 raise HTTPException(400, str(e)) from None
             note = asked_event(game.events[start:], asked)
             if note:
@@ -372,30 +314,10 @@ def create_app(
             flush(game)
             return respond(game)
 
-    @app.post("/api/games/{game_id}/opponent")
-    def set_opponent(game_id: str, body: SetOpponent) -> dict[str, Any]:
-        game = find(game_id)
-        with locks[game_id]:
-            if game.opponent.mode != body.mode:
-                game.opponent = opponent_for(body.mode, game_data_of[game_id])
-                game.log_event("system", "opponent_mode", {"mode": body.mode})
-                flush(game)
-            return respond(game)
-
-    @app.get("/api/games/{game_id}/predictions")
-    def predictions(game_id: str) -> list[dict[str, Any]]:
-        find(game_id)
-        return log.predictions(game_id)
-
     @app.get("/api/games/{game_id}/passages/{passage_id}")
     def game_passage(game_id: str, passage_id: str) -> dict[str, Any]:
         find(game_id)
         return passage_from(game_data_of[game_id].pack, passage_id)
-
-    @app.get("/api/grounding")
-    def grounding(game_id: str | None = None) -> dict[str, Any]:
-        """Grounding failure rate for the report: how often LLM explanations passed the check."""
-        return log.grounding(game_id)
 
     app.include_router(library_router(library, runs, is_built_in))
     app.include_router(dashboard_router(log, library))

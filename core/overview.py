@@ -20,7 +20,6 @@ is one item named by its key.
 from __future__ import annotations
 
 import ast
-import importlib
 from pathlib import Path
 from typing import Any, Callable
 
@@ -33,13 +32,8 @@ ENVELOPE = {"schema_version", "game", "pack_id", "title", "section", "concepts",
 
 
 def engine_rules(manifest: dict[str, Any], engine_dir: Path) -> dict[str, Any]:
-    """An engine's default RULES, read without running a generated engine: the built-in module's
-    RULES, or the `RULES = {...}` literal in engine.py ({} when there is none)."""
-    if manifest.get("builtin") and manifest.get("module"):
-        try:
-            return dict(getattr(importlib.import_module(f"{manifest['module']}.engine"), "RULES", {}))
-        except ImportError:
-            return {}
+    """An engine's default RULES, read without running it: the `RULES = {...}` literal in engine.py
+    ({} when there is none)."""
     path = engine_dir / "engine.py"
     if not path.is_file():
         return {}
@@ -65,9 +59,7 @@ def engine_origin(
     run_of: Callable[[int], dict[str, Any] | None],
     parent_of: Callable[[int], int | None],
 ) -> dict[str, Any]:
-    """Where an engine came from: {kind: described | research | hand-written | built-in, ...}."""
-    if manifest.get("builtin"):
-        return {"kind": "built-in", "description": manifest.get("description", "")}
+    """Where an engine came from: {kind: described | research | hand-written, ...}."""
     seen: set[int] = set()
     at: int | None = version
     while at is not None and at not in seen:

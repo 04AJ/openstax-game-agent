@@ -12,7 +12,7 @@ Run the command as `.venv/Scripts/run-pipeline` on Windows (`.venv/bin/run-pipel
 **Arguments** (ask for any that are missing):
 - **section**, such as `10.2`. Required.
 - **kind of game**, one of:
-  - an **existing engine** id. List them with `run-pipeline rank <section>`: `founders` (genetics sections with at least two calculator concepts), and every engine in the library;
+  - an **existing engine** id. List them with `run-pipeline rank <section>`: every engine in the library;
   - a **new kind of game**: a name and its gameplay in plain terms (what the student does each turn, what the rival does, how points are scored);
   - a **researched brief** from the **game-research** skill: its research job and proposal number.
 - **title**: what students see. The game id defaults to the title in kebab-case.
@@ -47,7 +47,7 @@ Run the command as `.venv/Scripts/run-pipeline` on Windows (`.venv/bin/run-pipel
    > Follow the `<skill>` skill: read `skills/<skill>/SKILL.md` and its `references/` in full, and apply them. Don't edit the skill. Job: `<job>`, in `<job folder>`. `<task>.task.md` is your request: for the mapper, "the supplied chapter" is the concept map and passages in it. Write your answer as the JSON the request describes to `<task>.response.json` (schema: `<task>.schema.json`); for the scout, record every URL your searches returned in `scout.searched.json` and cite only those. Don't write any game code. Check it with `.venv/Scripts/run-pipeline step <job>` and keep fixing it until the `<task>` stage passes or no attempts are left. Reply with your report: the chosen mechanic and why, the alternatives, the levels, and anything untested.
 
    Wait for it, then run `step` yourself to confirm the stage passed and see the next task.
-4. **Checkpoint: the concept map.** When `concepts` passes, run `run-pipeline concepts <job>`, show the user the concepts (facts, calculators, which are playable) with the subagent's report, and ask which to include; by default every playable one is. Record a choice with `run-pipeline edit <job> --concepts id1,id2`. Founders needs at least two concepts with a calculator.
+4. **Checkpoint: the concept map.** When `concepts` passes, run `run-pipeline concepts <job>`, show the user the concepts (facts, calculators, which are playable) with the subagent's report, and ask which to include; by default every playable one is. Record a choice with `run-pipeline edit <job> --concepts id1,id2`.
 5. **Checkpoint: adapters.** When the adapters stage passes (`step` lists each adapter as accepted, reused, rejected or skipped), run `run-pipeline adapters <job>` and show the user each adapter, its file, and the adapter-writer's report. A rejected or skipped adapter isn't a failure: its concepts stay facts-only. The run may go on with unapproved adapters: the game can be previewed, but neither its pack nor the game can be approved until a person approves each adapter, by reading its code against the cited passages and setting `"approved": true` and `"approved_by"` in `packs/adapters/bio2e/registry.json`. That is the user's job, never yours.
 6. **Checkpoint: the design** (a new kind of game). When `design` passes, run `run-pipeline design <job>` and show the user the mechanic, why it fits, the scores, the shortcuts it closes, the levels with their mastery evidence, and the time, with the mapper's report (and the scout's cards, if it ran). Wait: the engine generator builds to this design.
 7. **Checkpoint: a new engine.** When `engine` passes, show the user the engine-generator's report (the gameplay as built, the moves, the example game) and wait.
@@ -56,7 +56,7 @@ Run the command as `.venv/Scripts/run-pipeline` on Windows (`.venv/bin/run-pipel
 10. **Save:** `run-pipeline save <job>`. On `FAILED`, report the stage and its problems.
 
 ## The screen review
-The screen should look and play like Founders: it is built with the screen kit (`web/engine-host/kit.tsx`), and the reference engines' screens show the look (Cycle Sprint's path race, Punnett Duel's card table).
+The screen is built with the screen kit (`web/engine-host/kit.tsx`), and the reference engines' screens show the look (Cycle Sprint's path race, Punnett Duel's card table).
 
 1. **Make the review page** and serve it, in the background (Bash `run_in_background`): `run-pipeline screen <job> --serve`. It plays an example game in the sandbox and prints one snapshot per move (`0. Start`, `1. After move 1: <move>`, ..., the game over) and the address, `http://127.0.0.1:8765/`. `NO SCREEN` means Node.js is missing: tell the user the game will play in the generic view, and skip the review.
 2. **Open it in the built-in browser** with `?step=<n>&width=1100&sandbox=off` (the built-in browser blocks sandboxed frames; the user's own browser doesn't need it). The frame is 780 tall and fills the page's width by default; `&width=1100` is the play page's frame, 1100 × 780, so review there. Set the viewport to about 1500 × 920, and wait about two seconds after each change before a screenshot: panels fade in.
@@ -82,7 +82,7 @@ A task belongs to the agent skill that wrote it. When a stage fails because of a
 | The problem is in... | Owner | Typical cause |
 |---|---|---|
 | the extract | `run-pipeline step` (rerun it) | the section can't be fetched |
-| the concept map (`concepts`) | **concept-mapper** | a quote not word for word, an unknown passage, a scope term, too few calculator concepts for Founders, a textbook check the adapter-writer says misreads the book, a fact or calculation a design needs that the map doesn't record |
+| the concept map (`concepts`) | **concept-mapper** | a quote not word for word, an unknown passage, a scope term, a textbook check the adapter-writer says misreads the book, a fact or calculation a design needs that the map doesn't record |
 | an adapter (`adapter-<name>`) | **adapter-writer** | it disagrees with the book, an unsafe import, not deterministic |
 | the design (`design`, `design-scouted`) | **concept-game-mapper** (the **game-idea-scout** for `scout`) | a level's fact or calculator isn't its concept's, a score below the selection rule |
 | the engine (`engine`) | **engine-generator** | a gate fails |
@@ -111,7 +111,7 @@ Stop and report when:
 - `reset` refuses a third round trip for the same task;
 - `revise` refuses a fourth round of screen changes;
 - `step` or `save` exits 3: the section can't be extracted, the engine doesn't exist, or a task is out of attempts;
-- the concept map leaves fewer than two playable concepts, or Founders has fewer than two calculator concepts;
+- the concept map leaves fewer than two playable concepts;
 - the concept-game-mapper returns `no_match`, even after the game-idea-scout (`step` prints `FAILED: no mechanic fits`);
 - the user's request needs something the section doesn't teach (it is out of scope).
 

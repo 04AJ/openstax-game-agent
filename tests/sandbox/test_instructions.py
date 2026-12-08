@@ -17,6 +17,7 @@ from core.sandbox.gates import run_gates
 from games.builtins import open_library
 from server.app import create_app
 
+from conftest import seed_example_game  # tests/ is on sys.path (its conftest.py)
 from test_engine_gen import document, fake_client, generate  # tests/sandbox is on sys.path (rootdir-relative)
 from test_sandbox import CONCEPTS, EXAMPLE, EXTRACT, PACK
 
@@ -149,8 +150,10 @@ def test_generation_sends_instruction_problems_back_and_keeps_the_instructions()
 
 @pytest.fixture
 def old_engine(tmp_path):
-    """A library holding a generated engine from before instructions were required, and a pack for it."""
+    """A library holding a generated engine from before instructions were required, and a pack for it,
+    next to an approved game whose engine (Cycle Sprint) has instructions."""
     library = open_library(tmp_path / "library", tmp_path / "db.sqlite")
+    seed_example_game(library, "cycle_sprint")
     files = {p.relative_to(EXAMPLE).as_posix(): p.read_bytes() for p in EXAMPLE.rglob("*") if p.is_file() and p.name != "manifest.json" and "__pycache__" not in p.parts}
     bare = {k: v for k, v in MANIFEST.items() if k not in INSTRUCTION_KEYS}
     library.put_engine(bare, "draft", files=files)
@@ -171,10 +174,10 @@ def test_add_instructions_makes_the_next_version_which_can_be_approved(old_engin
     good = {k: MANIFEST[k] for k in INSTRUCTION_KEYS}
     hardcoded = {**good, "how_to_play": steps("The game lasts 6 rounds.", "Click Predict or Pass this round.", "Win.")}
     fake = fake_client(hardcoded, good)
-    client = TestClient(create_app(db_path=tmp_path / "db.sqlite", llm_opponent=None, web_dist=tmp_path / "x", pipeline_llm=StructuredLLM(fake)))
+    client = TestClient(create_app(db_path=tmp_path / "db.sqlite", web_dist=tmp_path / "x", pipeline_llm=StructuredLLM(fake)))
 
     listed = {e["id"]: e for e in client.get("/api/library/engines").json()}
-    assert listed["punnett-duel"]["summary"]["instructions"] is False and listed["founders"]["summary"]["instructions"] is True
+    assert listed["punnett-duel"]["summary"]["instructions"] is False and listed["cycle-sprint"]["summary"]["instructions"] is True
     refused = client.post("/api/library/engines/punnett-duel/v/1/approve")
     assert refused.status_code == 400 and "instructions" in refused.json()["detail"]["message"]
 
@@ -193,7 +196,7 @@ def test_add_instructions_makes_the_next_version_which_can_be_approved(old_engin
     assert client.post("/api/library/engines/punnett-duel/v/2/approve").status_code == 200
     again = client.post("/api/instructor/engines/punnett-duel/v/2/instructions")
     assert again.status_code == 400 and "already has" in again.json()["detail"]["message"]
-    assert client.post("/api/instructor/engines/founders/v/1/instructions").status_code == 400
+    assert client.post("/api/instructor/engines/cycle-sprint/v/1/instructions").status_code == 400
     assert client.get("/api/instructor/instructions/nope").status_code == 404
 
 
@@ -202,9 +205,9 @@ def test_the_library_flags_older_long_instructions(old_engine):
     long = {**{k: v for k, v in MANIFEST.items() if k != "tips"}, "how_to_play": steps("a", "b", "c", "d"), "engine_id": "long-duel"}
     files = {p.relative_to(EXAMPLE).as_posix(): p.read_bytes() for p in EXAMPLE.rglob("*") if p.is_file() and p.name != "manifest.json" and "__pycache__" not in p.parts}
     library.put_engine(long, "draft", files=files)
-    client = TestClient(create_app(db_path=tmp_path / "db.sqlite", llm_opponent=None, web_dist=tmp_path / "x", pipeline_llm=None))
+    client = TestClient(create_app(db_path=tmp_path / "db.sqlite", web_dist=tmp_path / "x", pipeline_llm=None))
     listed = {e["id"]: e["summary"] for e in client.get("/api/library/engines").json()}
     assert listed["long-duel"]["outdated_instructions"] and not listed["long-duel"]["instructions"]
     assert not listed["punnett-duel"]["outdated_instructions"]  # none at all is "no instructions", not outdated
-    assert not listed["founders"]["outdated_instructions"] and listed["founders"]["instructions"]
+    assert not listed["cycle-sprint"]["outdated_instructions"] and listed["cycle-sprint"]["instructions"]
 

@@ -1,4 +1,4 @@
-"""Validate concept maps and Founders packs.
+"""Validate concept maps.
 
 Checks, in order:
     schema       the file matches core/schema
@@ -6,12 +6,11 @@ Checks, in order:
     facts        (concept map v0.2) every fact's quote is word for word in its passage and every
                  field value is in the quote (core/facts.py)
     answers      every textbook claim is rerun through the concept's calculator (core/calculators;
-                 genetics is the plugin Founders uses, generated adapters another), as is a v0.1/v0.2
+                 genetics is one plugin, generated adapters another), as is a v0.1/v0.2
                  map's misconception signature. A `needs_adapter` concept is facts-only until the
                  pipeline's adapter-writer writes its adapter: its checks are recorded, not run.
     coverage     every learning objective has a concept with a fact or a calculator
-    structure    ids, references, tiers, and the map are consistent
-    solvability  the student can breed every habitat's required phenotype
+    structure    ids and references are consistent
     scope        no out-of-section terms appear in the text (the concept map's out_of_scope)
 
 Errors make a file invalid; warnings flag things a reviewer should look at.
@@ -24,7 +23,6 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 from fractions import Fraction
-from itertools import combinations_with_replacement
 from pathlib import Path
 from typing import Any, Iterable, Iterator
 
@@ -33,7 +31,6 @@ from jsonschema import Draft202012Validator
 from core import calculators
 from core.calculators import CalculatorError, allow_unapproved
 from core.facts import FactBook, fact_issues
-from core.genetics import ADAPTERS, Gene, GeneticsError, cross, load_gene, tester  # Founders packs only
 from core.schema import load_schema
 
 CHECK_FIELDS = frozenset({"passage", "expect", "tolerance"})  # textbook-check keys that are not calculator inputs
@@ -59,7 +56,7 @@ def errors(issues: Iterable[Issue]) -> list[Issue]:
 
 
 def validate_file(path: str | Path, root: str | Path | None = None) -> list[Issue]:
-    """Validate a concept map, a Founders pack, an adapter registry, or a game design, detected from its contents."""
+    """Validate a concept map, an adapter registry, or a game design, detected from its contents."""
     path = Path(path)
     root = Path(root) if root else _find_root(path)
     try:
@@ -76,11 +73,9 @@ def validate_file(path: str | Path, root: str | Path | None = None) -> list[Issu
         from .design import validate_design_file
 
         return validate_design_file(data, root)
-    if data.get("game") == "founders":
-        return validate_pack(data, root)
     if "concepts" in data and isinstance(data["concepts"], list):
         return validate_concepts(data, root)
-    return [Issue("error", str(path), "not a concept map, a Founders pack, an adapter registry, or a game design")]
+    return [Issue("error", str(path), "not a concept map, an adapter registry, or a game design")]
 
 
 def validate_concepts(data: dict[str, Any], root: Path) -> list[Issue]:
@@ -90,20 +85,6 @@ def validate_concepts(data: dict[str, Any], root: Path) -> list[Issue]:
     with allow_unapproved():  # checking a generated adapter is not serving it to a student
         issues += _check_concepts(data, root)
     return issues
-
-
-def validate_pack(data: dict[str, Any], root: Path) -> list[Issue]:
-    issues = _schema_issues(data, "founders-pack")
-    if issues:
-        return issues
-    concepts_path = root / data["concepts"]
-    if not concepts_path.is_file():
-        return [Issue("error", "concepts", f"concept map not found: {data['concepts']}")]
-    concepts = json.loads(concepts_path.read_text(encoding="utf-8"))
-    concept_issues = validate_concepts(concepts, root)
-    if errors(concept_issues):
-        return [Issue(i.level, f"{data['concepts']}#{i.where}", i.message) for i in concept_issues]
-    return _check_pack(data, concepts, root)
 
 
 # --------------------------------------------------------------------------- concept map
@@ -301,235 +282,6 @@ def compare_expected(output: dict[str, Any], check: dict[str, Any], where: str, 
         elif not same_value(actual, expected, tolerance):
             within = f" (tolerance {tolerance:g})" if tolerance else ""
             err(f"{where}.expect.{field}", f"textbook says {expected!r}, adapter computes {actual!r}{within}")
-
-
-# --------------------------------------------------------------------------- Founders pack
-
-
-def _check_pack(pack: dict[str, Any], concepts: dict[str, Any], root: Path) -> list[Issue]:
-    issues: list[Issue] = []
-    err = lambda where, msg: issues.append(Issue("error", where, msg))  # noqa: E731
-    warn = lambda where, msg: issues.append(Issue("warning", where, msg))  # noqa: E731
-
-    extract = _load_extract(root, pack["source"]["extract"])
-    if extract is None:
-        return [Issue("error", "source.extract", f"extract not found: {pack['source']['extract']}")]
-    passages = {p["id"] for p in extract["passages"]}
-    if pack["section"] != concepts["section"]["number"]:
-        err("section", f"{pack['section']} but the concept map is section {concepts['section']['number']}")
-    if pack["source"] != concepts["source"]:
-        err("source", "must match the concept map's source")
-
-    concept_by_id = {c["id"]: c for c in concepts["concepts"]}
-    misconception_by_id = {m["id"]: m for m in concepts.get("misconceptions", [])}  # older packs' trade offers name one
-    used_concepts: set[str] = set()
-
-    # Genes
-    genes: dict[str, Gene] = {}
-    for gene_id, spec in pack["genes"].items():
-        try:
-            genes[gene_id] = load_gene(spec)
-        except GeneticsError as e:
-            err(f"genes.{gene_id}", str(e))
-
-    # Tiers
-    tiers = [t["tier"] for t in pack["tiers"]]
-    if sorted(tiers) != list(range(1, len(tiers) + 1)):
-        err("tiers", f"tiers must be numbered 1..{len(tiers)} with no gaps, got {tiers}")
-    unlocks = [t["unlock_after_settlements"] for t in sorted(pack["tiers"], key=lambda t: t["tier"])]
-    if unlocks and unlocks[0] != 0:
-        err("tiers", "tier 1 must be unlocked from the start")
-    if unlocks != sorted(unlocks):
-        err("tiers", "higher tiers must not unlock before lower ones")
-    tier_set = set(tiers)
-
-    # Colonies, pool, and trades
-    def check_colony(where: str, colony: dict[str, Any]) -> str | None:
-        gene = genes.get(colony["gene"])
-        if gene is None:
-            err(f"{where}.gene", f"unknown gene {colony['gene']!r}")
-            return None
-        try:
-            genotype = gene.genotype(colony["genotype"])
-        except GeneticsError as e:
-            err(f"{where}.genotype", str(e))
-            return None
-        if genotype in gene.lethal:
-            err(f"{where}.genotype", f"{genotype} is lethal before birth")
-            return None
-        return genotype
-
-    for side in ("student", "opponent"):
-        for i, colony in enumerate(pack["starting_colonies"][side]):
-            check_colony(f"starting_colonies.{side}[{i}]", colony)
-    for i, colony in enumerate(pack["parent_pool"]):
-        check_colony(f"parent_pool[{i}]", colony)
-        if colony["tier"] not in tier_set:
-            err(f"parent_pool[{i}].tier", f"no tier {colony['tier']}")
-    for i, offer in enumerate(pack["trade_offers"]):
-        check_colony(f"trade_offers[{i}]", offer)
-        if "concept" in offer:  # the concept whose hidden allele the offered animal carries
-            concept = concept_by_id.get(offer["concept"])
-            if concept is None:
-                err(f"trade_offers[{i}].concept", f"unknown concept {offer['concept']!r}")
-            elif concept.get("adapter") not in ADAPTERS:
-                err(f"trade_offers[{i}].concept", f"{concept['id']!r} has no genetics calculator, so no trade can test it")
-            else:
-                used_concepts.add(concept["id"])
-                gene = genes.get(offer["gene"])
-                if gene is not None and gene.pattern not in ADAPTERS[concept["adapter"]].patterns:
-                    err(f"trade_offers[{i}].gene", f"{gene.pattern} gene does not fit {concept['id']!r} (adapter {concept['adapter']!r})")
-        else:  # a pack made from a v0.1/v0.2 concept map
-            misconception = misconception_by_id.get(offer["misconception"])
-            if misconception is None:
-                err(f"trade_offers[{i}].misconception", f"unknown misconception {offer['misconception']!r}")
-            else:
-                used_concepts.add(misconception["concept"])
-
-    # Habitats
-    habitat_ids = [h["id"] for h in pack["habitats"]]
-    _duplicates(habitat_ids, "habitats", err)
-    for i, habitat in enumerate(pack["habitats"]):
-        where = f"habitats[{i}]({habitat['id']})"
-        if habitat["tier"] not in tier_set:
-            err(f"{where}.tier", f"no tier {habitat['tier']}")
-        concept = concept_by_id.get(habitat["concept"])
-        gene = genes.get(habitat["gene"])
-        if concept is None:
-            err(f"{where}.concept", f"unknown concept {habitat['concept']!r}")
-            continue
-        used_concepts.add(concept["id"])
-        if concept.get("adapter") not in ADAPTERS:
-            err(f"{where}.concept", f"{concept['id']!r} has no genetics calculator, so it cannot be a habitat")
-            continue
-        for pid in habitat["passages"]:
-            if pid not in passages:
-                err(f"{where}.passages", f"unknown passage {pid!r}")
-            elif pid not in concept["passages"]:
-                err(f"{where}.passages", f"{pid!r} is not one of {concept['id']!r}'s passages")
-        for target in habitat.get("opponent_targets", []):  # older packs only
-            misconception = misconception_by_id.get(target)
-            if misconception is None:
-                err(f"{where}.opponent_targets", f"unknown misconception {target!r}")
-            elif misconception["concept"] != concept["id"]:
-                err(f"{where}.opponent_targets", f"{target!r} belongs to {misconception['concept']!r}, not {concept['id']!r}")
-        if gene is None:
-            err(f"{where}.gene", f"unknown gene {habitat['gene']!r}")
-            continue
-        adapter = ADAPTERS[concept["adapter"]]
-        if gene.pattern not in adapter.patterns:
-            err(f"{where}.gene", f"{gene.pattern} gene does not fit {concept['id']!r} (adapter {adapter.name!r})")
-        viable_phenotypes = {gene.phenotypes[g] for g in gene.viable_genotypes()}
-        if habitat["required_phenotype"] not in viable_phenotypes:
-            err(f"{where}.required_phenotype", f"{habitat['required_phenotype']!r} is not a viable phenotype of {habitat['gene']!r}")
-            continue
-        if gene.pattern == "dominant_lethal":
-            if "onset_turns" not in habitat:
-                err(where, "a dominant_lethal habitat needs onset_turns")
-            if gene.lethal:
-                err(f"{where}.gene", "a dominant lethal that kills before birth can never be inherited; use a late-onset gene")
-        elif "onset_turns" in habitat:
-            err(f"{where}.onset_turns", "only dominant_lethal habitats have an onset")
-
-        # Solvability: can the student breed the required phenotype from what they can get by this tier?
-        start = [c["genotype"] for c in pack["starting_colonies"]["student"] if c["gene"] == habitat["gene"]]
-        pool = [c["genotype"] for c in pack["parent_pool"] if c["gene"] == habitat["gene"] and c["tier"] <= habitat["tier"]]
-        reachable = reachable_genotypes(gene, start, pool)
-        if not any(gene.phenotypes[g] == habitat["required_phenotype"] for g in reachable):
-            err(where, f"unsolvable: the student cannot breed {habitat['required_phenotype']!r} by tier {habitat['tier']}")
-
-    # Test-cross action
-    if "test_cross" in pack:
-        concept = concept_by_id.get(pack["test_cross"]["concept"])
-        if concept is None or concept.get("adapter") != "test_cross":
-            err("test_cross.concept", "must be a concept whose adapter is 'test_cross'")
-        else:
-            used_concepts.add(concept["id"])
-        for gene_id in pack["test_cross"]["genes"]:
-            gene = genes.get(gene_id)
-            if gene is None:
-                err("test_cross.genes", f"unknown gene {gene_id!r}")
-            elif gene.pattern not in ADAPTERS["test_cross"].patterns:
-                err("test_cross.genes", f"{gene_id!r} ({gene.pattern}) cannot be test-crossed")
-            else:
-                try:
-                    tester(gene)
-                except GeneticsError as e:
-                    err("test_cross.genes", str(e))
-
-    # Every computable concept is used or deliberately left out.
-    left_out = {c["concept"] for c in pack.get("concepts_not_used", [])}
-    for concept_id in left_out:
-        if concept_id not in concept_by_id:
-            err("concepts_not_used", f"unknown concept {concept_id!r}")
-        elif concept_id in used_concepts:
-            err("concepts_not_used", f"{concept_id!r} is listed as unused but the pack uses it")
-    for concept in concepts["concepts"]:
-        if concept.get("adapter") in ADAPTERS and concept["id"] not in used_concepts | left_out:
-            err("concepts_not_used", f"{concept['id']!r} has a genetics calculator but the pack neither uses it nor explains why not")
-
-    issues += _map_issues(pack, set(habitat_ids))
-    issues += _scope_issues(pack, scope_pattern(concepts))
-    return issues
-
-
-def reachable_genotypes(gene: Gene, start: list[str], pool: list[str]) -> set[str]:
-    """Genotypes a player can eventually own by breeding.
-
-    Pool animals and anything already bred can be used again; a starting colony can
-    only be crossed with itself if the player starts with two of that genotype.
-    """
-    start = [gene.genotype(g) for g in start]
-    have = set(start) | {gene.genotype(g) for g in pool}
-    repeatable = {gene.genotype(g) for g in pool} | {g for g, n in Counter(start).items() if n > 1}
-    while True:
-        offspring: set[str] = set()
-        for a, b in combinations_with_replacement(sorted(have), 2):
-            if a == b and a not in repeatable:
-                continue
-            try:
-                offspring |= set(cross(gene, a, b).genotypes)
-            except GeneticsError:
-                continue  # e.g. two females of an X-linked gene
-        if offspring <= have and offspring <= repeatable:
-            return have
-        have |= offspring
-        repeatable |= offspring
-
-
-def _map_issues(pack: dict[str, Any], habitat_ids: set[str]) -> list[Issue]:
-    issues: list[Issue] = []
-    err = lambda where, msg: issues.append(Issue("error", where, msg))  # noqa: E731
-    board = pack["map"]
-    radius = board["radius"]
-    expected = {(q, r) for q in range(-radius, radius + 1) for r in range(-radius, radius + 1) if abs(q + r) <= radius}
-    seen: dict[str, dict[str, Any]] = {}
-    for i, hex_ in enumerate(board["hexes"]):
-        where = f"map.hexes[{i}]"
-        if hex_["id"] != f"{hex_['q']},{hex_['r']}":
-            err(where, f"id {hex_['id']!r} does not match q={hex_['q']}, r={hex_['r']}")
-        if (hex_["q"], hex_["r"]) not in expected:
-            err(where, f"{hex_['id']} is outside radius {radius}")
-        if hex_["id"] in seen:
-            err(where, f"duplicate hex {hex_['id']}")
-        seen[hex_["id"]] = hex_
-        if hex_["terrain"] not in habitat_ids | NON_HABITAT_TERRAIN:
-            err(f"{where}.terrain", f"unknown terrain {hex_['terrain']!r}")
-    missing = sorted(f"{q},{r}" for q, r in expected if f"{q},{r}" not in seen)
-    if missing:
-        err("map.hexes", f"board has holes at {missing}")
-    terrains = Counter(h["terrain"] for h in board["hexes"])
-    for habitat_id in sorted(habitat_ids):
-        if not terrains[habitat_id]:
-            err("map.hexes", f"habitat {habitat_id!r} has no hexes")
-    for side, hex_id in board["harbors"].items():
-        if hex_id not in seen:
-            err(f"map.harbors.{side}", f"no hex {hex_id}")
-        elif seen[hex_id]["terrain"] != "harbor":
-            err(f"map.harbors.{side}", f"hex {hex_id} is {seen[hex_id]['terrain']!r}, not a harbor")
-    if len(set(board["harbors"].values())) != len(board["harbors"]):
-        err("map.harbors", "players must have different harbors")
-    return issues
 
 
 # --------------------------------------------------------------------------- helpers

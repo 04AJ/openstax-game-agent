@@ -1,7 +1,7 @@
 """A simulated class, so the instructor dashboard can be shown before any real student has played.
 
     demo-class                                  # about 60 games over 4 weeks into data/demo.sqlite
-    demo-class --plays 120 --weeks 6 --seed 2 --games founders-bio2e-12-2,heart-courier --reset
+    demo-class --plays 120 --weeks 6 --seed 2 --games heart-courier,helixle --reset
 
 Then start the server on that database (GAME_AGENT_DB=data/demo.sqlite; the `server-demo` launch
 config does this) and open /instructor/dashboard. It never writes to the real database.
@@ -11,8 +11,7 @@ is logged exactly as a student's game is, against the scripted rival. By default
 approved game data in the library (the latest approved version of each).
 
 How a simulated student answers: before each move it tries the legal moves on a copy of the game
-(generated engines: SandboxGame.try_action, in the engine's process; Founders: a deep copy, with
-moves from games/founders/simulate.py) to tell right answers from wrong ones. Then it answers right
+(SandboxGame.try_action, in the engine's process) to tell right answers from wrong ones. Then it answers right
 with probability sigmoid(ability + topic ease + practice + DRIFT x week), where practice grows
 toward LEARN with each earlier answer on the topic this game: every topic gets easier with
 practice, some topics are harder than others, and later weeks start a little better. Some answers
@@ -42,7 +41,7 @@ from core.analytics.attempts import PackInfo, graded_correct, pack_from_dir
 from core.library import Library
 
 ROOT = Path(__file__).resolve().parents[1]
-REAL_DBS = (ROOT / "data" / config.DB_FILE, ROOT / "data" / config.OLD_DB_FILE)
+REAL_DBS = (ROOT / "data" / config.DB_FILE,)
 DEFAULT_DB = ROOT / "data" / "demo.sqlite"
 
 LEARN = 1.8  # how much practice on a topic (in the same game) helps at most
@@ -100,7 +99,7 @@ def seed_class(
     if reset and db.exists():
         db.unlink()
     library_root = Path(library_root or config.env("LIBRARY") or ROOT / "data" / "library")
-    app = create_app(db_path=db, library_root=library_root, llm_opponent=None, pipeline_llm=None, web_dist=db.parent / ".no-web")
+    app = create_app(db_path=db, library_root=library_root, pipeline_llm=None, web_dist=db.parent / ".no-web")
     rng = random.Random(seed)
     now = now or datetime.now(timezone.utc)
     monday = (now - timedelta(days=now.weekday())).replace(hour=8, minute=0, second=0, microsecond=0)
@@ -224,11 +223,7 @@ class _Student:
 
 
 def _moves(game: Any) -> list[dict[str, Any]]:
-    if hasattr(game, "student_moves"):
-        return list(game.student_moves())
-    from games.founders.simulate import student_candidates  # Founders takes a free-form prediction
-
-    return student_candidates(game)
+    return list(game.student_moves())
 
 
 def _backdate(db: Path, game_id: str, when: datetime) -> tuple[int, int]:

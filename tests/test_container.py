@@ -37,6 +37,5 @@ def test_copied_paths_exist_and_are_not_ignored():
 def test_the_server_listens_beyond_localhost_and_keeps_its_data():
     assert '"--host", "0.0.0.0"' in DOCKERFILE
     assert 'VOLUME ["/app/data"]' in DOCKERFILE and "WORKDIR /app\n" in DOCKERFILE  # core.config's default data folder
-    assert "FOUNDERS_" not in DOCKERFILE
-    assert ":/app/data" in COMPOSE
+    assert "game-agent-data:/app/data" in COMPOSE
     assert "USER app" in DOCKERFILE, "the server should not run as root"

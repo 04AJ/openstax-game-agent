@@ -1,15 +1,15 @@
 # OpenStax Game Agent
 
-An online game framework where undergraduate biology students apply concepts from [OpenStax Biology 2e](https://openstax.org/details/books/biology-2e) against an AI opponent. Instructors turn any textbook section into a game, review it, and approve it; every answer comes from the textbook or a deterministic calculator, never from the AI. Founders (§12.2) is the first game.
+An online game framework where undergraduate biology students apply concepts from [OpenStax Biology 2e](https://openstax.org/details/books/biology-2e) against a rival. Instructors turn any textbook section into a game with Claude, review it, and approve it; every answer comes from the textbook or a deterministic calculator, never from the AI.
 
 This is a project by group **ARKX**:
 Alexander Lyon, Ramadharsh Vanchinathan, Alan Johnson, and Xinghe Chen.
 
 ## Documentation
 
-- [User guide](docs/user-guide.md): playing the games (including each turn of Founders), and the instructor pages for building, approving, and following the class.
+- [User guide for teachers](docs/user-guide.md): what students see, and making, publishing, and following games, with screenshots.
 - [Agents and data flow](docs/agents.md): every place Claude is called, what checks it, and running the agents in Claude Code.
-- [Developer documentation](docs/docs.md): how the framework is built, every API endpoint, settings, and the tests.
+- [Developer documentation](docs/developer-docs.md): where to start, setup, how the framework is built, every instructor control and API endpoint, troubleshooting, and the tests.
 - [Adding an engine](docs/add-an-engine.md): writing a new kind of game by hand.
 - [Learning design](docs/learning-design.md): learning goals, the claim-evidence-reasoning principle, scientific accuracy, and references.
 - [Evaluation](docs/evaluation.md): what we measure, and the planned crossover study.
@@ -81,7 +81,7 @@ flowchart TB
   class FIT,RES,CM,AW,GD,EG,PB agent
 ```
 
-Each purple box is a Claude API call, and each document passes the same deterministic checks as in Claude Code (for example `validate_concepts`, the adapter gate, the sandbox gates, and `validate_pack`) before the next step. [Agents and data flow](docs/agents.md) describes each one.
+Each purple box is a Claude API call, and each document passes the same deterministic checks as in Claude Code (for example `validate_concepts`, the adapter gate, and the sandbox gates with the engine's own `validate_pack`) before the next step. [Agents and data flow](docs/agents.md) describes each one.
 
 ## Running the game
 
@@ -111,9 +111,9 @@ cd ..
 
 Then open http://127.0.0.1:8000 to play, or http://127.0.0.1:8000/instructor for the instructor pages. Every move is recorded in `data/game-agent.sqlite`.
 
-A fresh clone starts with four approved games: Founders (§12.2), and the generated games shipped in `games/shipped/`: Heart Courier (§40.3), Helixle (§14.3) and Hex Settlers: Island Crosses (§12.2). To ship a game you approved, run `.venv/Scripts/python -m games.ship <game id>` and commit `games/shipped/`.
+A fresh clone starts with three approved games, shipped in `games/shipped/`: Heart Courier (§40.3), Helixle (§14.3) and Hex Settlers: Island Crosses (§12.2). To ship a game you approved, run `.venv/Scripts/python -m games.ship <game id>` and commit `games/shipped/`.
 
-To enable Claude (the AI rival and generating games on the server), set `ANTHROPIC_API_KEY` or run `ant auth login` before starting the server. Without it, everything else works with the scripted rival.
+To generate games on the server with Claude, set `ANTHROPIC_API_KEY` or run `ant auth login` before starting the server. Without it, everything else works: playing, the library, approving, and the dashboard.
 
 ```bash
 export ANTHROPIC_API_KEY=sk-ant-...             # PowerShell: $env:ANTHROPIC_API_KEY = "sk-ant-..."
@@ -129,7 +129,7 @@ The instructor dashboard needs students' play. To show it before anyone has play
 .venv/Scripts/python -m server.demo       # the server on the demo database
 ```
 
-Then open http://127.0.0.1:8001/instructor/dashboard. The normal server (port 8000) and the demo server (port 8001) can run at the same time. Stop the demo server before running `demo-class --reset` again. See [the class dashboard](docs/user-guide.md#the-class-dashboard) for what the page shows.
+Then open http://127.0.0.1:8001/instructor/dashboard. The normal server (port 8000) and the demo server (port 8001) can run at the same time. Stop the demo server before running `demo-class --reset` again. See [the class dashboard](docs/user-guide.md#see-how-your-class-is-doing) for what the page shows.
 
 ### Or run it in Docker
 
@@ -137,7 +137,7 @@ Then open http://127.0.0.1:8001/instructor/dashboard. The normal server (port 80
 docker compose up --build
 ```
 
-Then open http://127.0.0.1:8000. Set `ANTHROPIC_API_KEY` in your shell (or in a `.env` file next to `docker-compose.yml`) first to enable Claude. The library, pipeline runs, and the event log are kept in the `founders-data` volume; `docker compose down -v` deletes them. On Windows, run the command in a WSL terminal with Docker Desktop's WSL integration on.
+Then open http://127.0.0.1:8000. Set `ANTHROPIC_API_KEY` in your shell (or in a `.env` file next to `docker-compose.yml`) first to enable Claude. The library, pipeline runs, and the event log are kept in the `game-agent-data` volume; `docker compose down -v` deletes them. On Windows, run the command in a WSL terminal with Docker Desktop's WSL integration on.
 
 ### Generating games without an API key
 
@@ -145,9 +145,9 @@ Open the repository in Claude Code and run `/game-pipeline` (or `/game-research`
 
 ```
 /game-pipeline Make a new kind of game for section 12.2 called "Allele Trail". Gameplay: ...
-/game-pipeline Make a Founders game for section 12.2 called "Island Founders"
+/game-pipeline Make a Hex Settlers game for section 12.2 called "Island Crosses 2"
 ```
 
 The finished run appears on the instructor **Runs** page to preview and approve.
 
-Settings, development commands, and the tests are in the [developer documentation](docs/docs.md#setup-and-commands).
+Settings, development commands, and the tests are in the [developer documentation](docs/developer-docs.md#setup-and-commands).

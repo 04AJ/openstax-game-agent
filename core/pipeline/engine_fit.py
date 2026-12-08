@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -35,8 +36,22 @@ from .engine_content import section_weight as section_weight  # re-exported
 from .llm import StructuredLLM
 from .prompts import skill_prompt
 
-# How an instructor would name what each calculator operation computes (declared by the plugins).
-PATTERN_LABELS: dict[str, str] = calculators.labels()
+
+class _Labels(Mapping[str, str]):
+    """How an instructor would name what each calculator operation computes (declared by the plugins),
+    read when asked: a run adds generated adapters while the server is running."""
+
+    def __getitem__(self, name: str) -> str:
+        return calculators.labels()[name]
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(calculators.labels())
+
+    def __len__(self) -> int:
+        return len(calculators.labels())
+
+
+PATTERN_LABELS: Mapping[str, str] = _Labels()
 KIND_LABELS: dict[str, str] = {k: k.replace("_", " ") for k in KINDS} | {"cause_effect": "cause and effect"}
 
 CONTENT_POINTS = 70  # for every section in scope supplying a full pack of the engine's content
@@ -182,7 +197,6 @@ def engine_profiles(library: Library) -> list[dict[str, Any]]:
                 "version": entry.version,
                 "name": entry.name,
                 "status": entry.status,
-                "builtin": bool(manifest.get("builtin")),
                 "description": manifest.get("description", ""),
                 "genre": manifest.get("genre"),
                 "content": content,
@@ -232,7 +246,7 @@ def rank_engines(scope: Scope, library: Library, extra: dict[str, dict[str, Any]
                 "reason": _reason(scope, e, per_section, built_for),
             }
         )
-    ranked.sort(key=lambda r: (-r["score"], r["status"] != "approved", not r["builtin"], r["name"].lower()))
+    ranked.sort(key=lambda r: (-r["score"], r["status"] != "approved", r["name"].lower()))
     has_content = any(c["kinds"] or c["calculators"] for c in scope.content.values())
     note = None if has_content else "No section here has glossary terms, learning objectives, or a concept map to build a game from."
     return {"scope": scope.to_dict(), "engines": ranked, "note": note, "fits": any(r["fits"] for r in ranked), "fit_score": FIT_SCORE, "claude": None}

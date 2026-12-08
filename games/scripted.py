@@ -5,8 +5,8 @@ then picks the legal move with the highest score in `score_field` (fractions lik
 are fine). Moves without that field score 0. Ties go to the first move. With no scored
 move worth playing it passes, if "pass" is legal, else takes the first move.
 
-Built-in engines may ship a smarter scripted opponent of their own (Founders does); this
-one is the fallback for generated engines, and what their simulated-game gates play against.
+Every game plays it, in the sandbox (core/sandbox/worker.py), and so do the simulated-game
+gates. An engine shapes how it plays through the moves and scores `opponent_moves` returns.
 """
 
 from __future__ import annotations

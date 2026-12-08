@@ -17,8 +17,8 @@ A request for a new engine adds a "design" stage first: the concept-game-mapper
 fallback, and its design becomes the engine brief (merged with any researched brief). Then an
 "engine" stage: core.pipeline.engine_gen writes and gates the
 engine (and its UI, when Node.js is available), it is saved as a draft engine, and its validated
-example pack becomes the run's pack. A request for an existing generated engine builds the pack
-with builders/generated.py from that engine's latest version.
+example pack becomes the run's pack. A request for an existing engine builds the pack with
+builders/generated.py from that engine's latest version.
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ import shutil
 import threading
 from dataclasses import asdict
 from pathlib import Path
-from typing import Any, Callable, Iterable
+from typing import Any, Callable
 
 from jsonschema import Draft202012Validator
 
@@ -39,7 +39,7 @@ from core.runs import RunStore
 from core.schema import load_schema
 
 from .adapter_writer import needed_adapters, write_adapters
-from .builders import BuildError, get_builder
+from .builders import BuildError, build_generated_pack
 from .design import design_game
 from .engine_gen import generate_engine, slugify
 from .screen_builder import build_screen, needs_screen
@@ -68,12 +68,10 @@ class Runner:
         extract: Callable[..., dict[str, Any]] = extract_section,
         ui_builder: Callable[[Path], list[str]] | None | str = "auto",
         runs: RunStore | None = None,
-        reserved_engine_ids: Iterable[str] = (),
     ):
         """`ui_builder` builds generated engines' UIs: "auto" (core.sandbox.ui_build when Node.js
         is available), None (no UI build), or a function engine_dir -> problems. `runs` is the run
-        store to use (the server shares one with the library pages); by default one on `db_path`.
-        `reserved_engine_ids` are ids a new engine may never take (the server passes its built-in engines')."""
+        store to use (the server shares one with the library pages); by default one on `db_path`."""
         self.library = library
         self.llm = llm
         self.runs_root = Path(runs_root)
@@ -84,7 +82,6 @@ class Runner:
             ui_builder = None if ui_build_unavailable_reason() else build_ui
         self.ui_builder = ui_builder
         self.runs = runs or RunStore(db_path)
-        self.reserved_engine_ids = frozenset(reserved_engine_ids)
         self._map_lock = threading.Lock()  # one concept map generation at a time, so a section is mapped once
         self._concept_cache: dict[tuple[str, str | None], ConceptMapResult] = {}
         self.runs.fail_interrupted(_alive)
@@ -294,12 +291,10 @@ class Runner:
             _write(folder / "pack.json", pack_data)
             record(stage, "ok", detail={"from": "the engine's validated example pack"})
         else:
-            engine_entry = self.library.get("engines", engine["existing"])
-            generated = not self.library.read(engine_entry).get("builtin", False)
             stage = "pack"
             start(stage)
-            builder = get_builder(engine["existing"], generated=generated)
-            built = builder(self.llm, concepts, extract, request, engine_dir=engine_entry.path if generated else None)
+            engine_entry = self.library.get("engines", engine["existing"])
+            built = build_generated_pack(self.llm, concepts, extract, request, engine_dir=engine_entry.path)
             pack_data = built.pack
             _write(folder / "pack.json", pack_data)
             record(stage, "ok", warnings=built.warnings, attempts=built.attempts, usage=built.usage)
@@ -322,7 +317,7 @@ class Runner:
     def _free_engine_id(self, name: str) -> str:
         base = slugify(name)
         engine_id, n = base, 2
-        while self.library.exists("engines", engine_id) or engine_id in self.reserved_engine_ids:
+        while self.library.exists("engines", engine_id):
             engine_id, n = f"{base}-{n}", n + 1
         return engine_id
 

@@ -10,7 +10,7 @@ from jsonschema import Draft202012Validator
 
 from core.engine_pack import generic_pack_issues
 from core.pipeline import GenerationError, StructuredLLM
-from core.pipeline.builders import get_builder
+from core.pipeline.builders import build_generated_pack
 from core.pipeline.builders.base import selection_problems
 from core.pipeline.engine_gen import _static_problems, generate_engine
 from core.sandbox.gates import check_pack, run_gates, write_pack_dir
@@ -292,7 +292,7 @@ def test_the_example_pack_may_use_only_selected_concepts_facts():
 def test_the_generated_builder_writes_fact_packs():
     client = fake_client(copy.deepcopy(PACK))
     pack_request = {"schema_version": "0.1", "section": "10.2", "engine": {"existing": "cycle-sprint"}, "game_id": "sprint-two", "title": "Sprint Two"}
-    built = get_builder("cycle-sprint", generated=True)(StructuredLLM(client), CONCEPTS, EXTRACT, pack_request, engine_dir=SPRINT)
+    built = build_generated_pack(StructuredLLM(client), CONCEPTS, EXTRACT, pack_request, engine_dir=SPRINT)
     assert built.pack["pack_id"] == "cycle-sprint/sprint-two" and "the textbook facts or a calculator" in client.requests[0]["system"][0]["text"]
 
 

@@ -1,7 +1,7 @@
-"""validate-pack: check concept maps, Founders packs, adapter registries, and game designs.
+"""validate-pack: check concept maps, adapter registries, and game designs.
 
 Usage:
-    validate-pack packs/concepts/bio2e-12-2.concepts.json packs/founders/bio2e-12-2.json
+    validate-pack packs/concepts/bio2e-12-2.concepts.json packs/concepts/bio2e-10-2.concepts.json
     validate-pack packs/adapters/bio2e/registry.json      (the gate for generated adapters)
     python -m core.validation <files...> [--root DIR] [--quiet]
 

@@ -9,7 +9,8 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from games.builtins import DEFAULT_GAME_ID, open_library
+from conftest import seed_example_game
+from games.builtins import open_library
 from server.app import create_app, start_orders
 
 REPO = Path(__file__).resolve().parents[2]
@@ -33,7 +34,8 @@ def client(tmp_path_factory):
     engine = library.put_engine(load("games/generated/heart_courier/manifest.json"), "draft", files=files)
     pack = library.put_pack("heart-courier", PACK, load("packs/concepts/bio2e-40-3.concepts.json"), load("content/extracted/bio2e-40-3.json"))
     library.pair("heart-courier", "Heart Courier", (engine.id, engine.version), (pack.id, pack.version), ("default", None))
-    return TestClient(create_app(db_path=tmp / "db.sqlite", llm_opponent=None, web_dist=tmp / "x", pipeline_llm=None))
+    seed_example_game(library, "punnett_duel")  # a pack without levels
+    return TestClient(create_app(db_path=tmp / "db.sqlite", library_root=tmp / "library", web_dist=tmp / "x", pipeline_llm=None))
 
 
 def test_a_game_lists_its_packs_levels(client):
@@ -64,9 +66,9 @@ def test_a_game_can_start_at_any_level(client):
 
 def test_an_unknown_level_or_a_pack_without_levels_is_refused(client):
     assert client.post("/api/games", json={"game_data_id": "heart-courier", "start_level": "nope"}).status_code == 400
-    founders = client.post("/api/games", json={"game_data_id": DEFAULT_GAME_ID})
-    assert founders.json()["pack_levels"] == []
-    assert client.post("/api/games", json={"game_data_id": DEFAULT_GAME_ID, "start_level": "tier-1"}).status_code == 400
+    duel = client.post("/api/games", json={"game_data_id": "punnett-duel-12-2"})
+    assert duel.json()["pack_levels"] == []
+    assert client.post("/api/games", json={"game_data_id": "punnett-duel-12-2", "start_level": "tier-1"}).status_code == 400
 
 
 def test_start_orders_try_the_level_then_the_earlier_ones_it_follows():
@@ -91,7 +93,7 @@ def hex_client(tmp_path_factory):
     pack["levels"].insert(i + 1, {**copy.deepcopy(pack["levels"][i]), "id": "both-alleles-show-copy"})
     concepts = load("packs/concepts/bio2e-12-2-hex-settlers.concepts.json")
     install(library, HEX, load("games/generated/hex_settlers/manifest.json"), "hex-settlers", pack, concepts, load("content/extracted/bio2e-12-2.json"), "Hex Settlers")
-    return TestClient(create_app(db_path=tmp / "db.sqlite", llm_opponent=None, web_dist=tmp / "x", pipeline_llm=None))
+    return TestClient(create_app(db_path=tmp / "db.sqlite", library_root=tmp / "library", web_dist=tmp / "x", pipeline_llm=None))
 
 
 @pytest.mark.parametrize(("level", "then"), [("carrier-crosses", "hidden-alleles"), ("both-alleles-show-copy", "both-alleles-show")])

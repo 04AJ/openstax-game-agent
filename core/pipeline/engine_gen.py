@@ -12,7 +12,7 @@ is given, the UI build. Every problem goes back to Claude for the next attempt.
 Claude follows two complete reference engines written the same way: games/examples/cycle_sprint
 (answers from the section's textbook facts) and games/examples/punnett_duel (answers from the
 genetics calculator), plus the BaseGame, EnginePack, facts, and grounding contracts. Screens are
-built with the screen kit (web/engine-host/kit.tsx and kit.css, Founders' look), and both
+built with the screen kit (web/engine-host/kit.tsx and kit.css, the play page's look), and both
 reference screens are sent: Cycle Sprint's race along a path with its kinds of question, and Punnett
 Duel's card table with its Punnett square. An engine
 takes its answers from the pack's facts, from a calculator, or both; the concept map shows which
@@ -126,7 +126,6 @@ def generate_engine(
         "engine_id": engine_id,
         "name": spec["name"],
         "description": spec["description"],
-        "builtin": False,
         "entry": "engine.py",
         "pack_schema": "pack.schema.json",
         "example_pack": "example-pack.json",
