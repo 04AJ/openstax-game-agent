@@ -1,10 +1,10 @@
 # Adding an engine
 
-An **engine** is a kind of game: its rules, its screen, and the shape of its content packs. This guide is for teammates who want to add one (Bloodlines, Allele Arena, Gene Poker, a Civ-style game, or anything else). For how the framework fits together, see [docs.md](docs.md).
+An **engine** is a kind of game: its rules, its screen, and the shape of its content packs. This guide is for teammates who want to add one (Bloodlines, Allele Arena, Gene Poker, a Civ-style game, or anything else). For how the framework fits together, see [developer-docs.md](developer-docs.md).
 
 There are two ways to get an engine:
 
-- **Have Claude write it.** On the instructor's Generate page, rank the engines for your section and research a new kind of game, or choose **A new kind of game** and describe the gameplay. Claude writes every file below, and the same automatic checks run before anything is saved. See the [user guide](user-guide.md#creating-a-new-kind-of-game). This is the quickest way to try an idea.
+- **Have Claude write it.** On the instructor's Generate page, rank the engines for your section and research a new kind of game, or choose **A new kind of game** and describe the gameplay. Claude writes every file below, and the same automatic checks run before anything is saved. See the [user guide](developer-docs.md#creating-a-new-kind-of-game). This is the quickest way to try an idea.
 - **Write it yourself**, as described here. Do this when you want full control of the rules or the screen. A hand-written engine runs exactly like a generated one, in the sandbox. There are no built-in engines: every engine, hand-written or generated, is a library entry and plays a scripted rival.
 
 Either way, two rules hold:
@@ -141,7 +141,7 @@ The gates are the same checks generated engines pass:
 
 Fix whatever the report lists and run it again. Saving refuses a pack that fails its checks, and each save creates a new version, so running the script twice is safe.
 
-The script saves drafts to the same library the server uses (it can stay running). Open **Instructor → Library**: the game's name links to an **Imported** run made for what the script saved, where you can preview the game and approve the engine, pack, settings, and game with **Approve all**. After that, the engine appears under **An existing engine** on the Generate page, and the pipeline can build packs for other sections with it. To have every clone of the repository start with the game, run `.venv/Scripts/python -m games.ship <game id>` and commit `games/shipped/` (see Shipped games in [docs.md](docs.md)).
+The script saves drafts to the same library the server uses (it can stay running). Open **Instructor → Library**: the game's name links to an **Imported** run made for what the script saved, where you can preview the game and approve the engine, pack, settings, and game with **Approve all**. After that, the engine appears under **An existing engine** on the Generate page, and the pipeline can build packs for other sections with it. To have every clone of the repository start with the game, run `.venv/Scripts/python -m games.ship <game id>` and commit `games/shipped/` (see Shipped games in [developer-docs.md](developer-docs.md)).
 
 ## Tests
 

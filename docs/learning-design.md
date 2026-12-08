@@ -17,7 +17,7 @@ We measure critical thinking with the Claim, Evidence, Reasoning (CER) framework
 2. **Analyze:** a learner model scores each claim, evidence, and reasoning with the CER rubric, and tracks rubric scores and wrong answers for each concept.
 3. **Adapt:** the rival's next challenges target the weakest concepts and CER parts [4].
 
-**Built so far:** practice. CER is optional, required, or off per game, and checked for length. Every answer is logged in SQLite, with what was asked and, for a wrong answer, the right one, and the instructor dashboard reads this log (see the [user guide](user-guide.md#the-class-dashboard)). Rubric scoring (analyze) is the next step, and a rival that adapts to it comes after; today the rival is scripted and plays the same for every student.
+**Built so far:** practice. CER is optional, required, or off per game, and checked for length. Every answer is logged in SQLite, with what was asked and, for a wrong answer, the right one, and the instructor dashboard reads this log (see the [user guide](developer-docs.md#the-class-dashboard)). Rubric scoring (analyze) is the next step, and a rival that adapts to it comes after; today the rival is scripted and plays the same for every student.
 
 We don't label wrong answers with misconceptions: wrong ideas vary by school, the textbook rarely states them, and an invented one could mislead a student.
 

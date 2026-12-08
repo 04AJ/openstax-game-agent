@@ -62,5 +62,5 @@ def test_links_resolve():
     for target in re.findall(r"\]\(([^)#]+)\)", TEXT):
         if not target.startswith("http"):
             assert (DOC.parent / target).exists(), target
-    for doc in ("README.md", "docs/docs.md", "docs/user-guide.md", "CLAUDE.md"):
+    for doc in ("README.md", "docs/developer-docs.md", "docs/user-guide.md", "CLAUDE.md"):
         assert "agents.md" in (REPO / doc).read_text(encoding="utf-8"), f"{doc} doesn't link docs/agents.md"

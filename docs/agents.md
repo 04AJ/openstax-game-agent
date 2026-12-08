@@ -4,7 +4,7 @@ Claude is called from ten places, all of them while a game is being made. None i
 
 The rule behind every row: **the textbook is the ground truth.** Claude writes structure, wording, and design. Every answer a student is marked on is either a textbook fact, stored with a word-for-word quote, or the result of a deterministic calculator. Every Claude output passes a deterministic check (no LLM) before it is saved or shown.
 
-For how each module works inside, see [docs.md](docs.md). For the instructor's side, see the [user guide](user-guide.md).
+For how each module works inside, see [developer-docs.md](developer-docs.md). For the instructor's side, see the [user guide](user-guide.md).
 
 ## The agents
 
@@ -457,7 +457,7 @@ One difference: the game researcher's and the game idea scout's checks accept on
 
 Games play the same either way: no agent runs during play.
 
-See [docs.md](docs.md#claude-code-instead-of-the-api-handoffpy-serverpipeline_clipy) for the files and commands.
+See [developer-docs.md](developer-docs.md#claude-code-instead-of-the-api-handoffpy-serverpipeline_clipy) for the files and commands.
 
 ## Keeping this page true
 

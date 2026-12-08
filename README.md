@@ -7,9 +7,9 @@ Alexander Lyon, Ramadharsh Vanchinathan, Alan Johnson, and Xinghe Chen.
 
 ## Documentation
 
-- [User guide](docs/user-guide.md): playing the games, and the instructor pages for building, approving, and following the class.
+- [User guide for teachers](docs/user-guide.md): what students see, and making, publishing, and following games, with screenshots.
 - [Agents and data flow](docs/agents.md): every place Claude is called, what checks it, and running the agents in Claude Code.
-- [Developer documentation](docs/docs.md): how the framework is built, every API endpoint, settings, and the tests.
+- [Developer documentation](docs/developer-docs.md): where to start, setup, how the framework is built, every instructor control and API endpoint, troubleshooting, and the tests.
 - [Adding an engine](docs/add-an-engine.md): writing a new kind of game by hand.
 - [Learning design](docs/learning-design.md): learning goals, the claim-evidence-reasoning principle, scientific accuracy, and references.
 - [Evaluation](docs/evaluation.md): what we measure, and the planned crossover study.
@@ -129,7 +129,7 @@ The instructor dashboard needs students' play. To show it before anyone has play
 .venv/Scripts/python -m server.demo       # the server on the demo database
 ```
 
-Then open http://127.0.0.1:8001/instructor/dashboard. The normal server (port 8000) and the demo server (port 8001) can run at the same time. Stop the demo server before running `demo-class --reset` again. See [the class dashboard](docs/user-guide.md#the-class-dashboard) for what the page shows.
+Then open http://127.0.0.1:8001/instructor/dashboard. The normal server (port 8000) and the demo server (port 8001) can run at the same time. Stop the demo server before running `demo-class --reset` again. See [the class dashboard](docs/user-guide.md#see-how-your-class-is-doing) for what the page shows.
 
 ### Or run it in Docker
 
@@ -150,4 +150,4 @@ Open the repository in Claude Code and run `/game-pipeline` (or `/game-research`
 
 The finished run appears on the instructor **Runs** page to preview and approve.
 
-Settings, development commands, and the tests are in the [developer documentation](docs/docs.md#setup-and-commands).
+Settings, development commands, and the tests are in the [developer documentation](docs/developer-docs.md#setup-and-commands).

@@ -217,7 +217,7 @@ export default function SettingsPage() {
         </div>
 
         <label className="field">
-          <span>Concept focus (optional): concept ids the rival's trades should test, separated by commas</span>
+          <span>Concept focus (optional): concept ids the game may start with, separated by commas</span>
           <input value={focus} onChange={(e) => setFocus(e.target.value)} placeholder="a concept id from the concept map" />
           <span className="muted small-text">Checked against the pack when the preset is paired into a game.</span>
         </label>
