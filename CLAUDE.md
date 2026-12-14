@@ -2,7 +2,7 @@
 
 ELEC 631 (Rice, Fall 2026) team project: a framework that turns any OpenStax Biology 2e section into a playable educational game against a rival. The first topic tested was genetics, **Biology 2e §12.2 (Characteristics and Traits)**, but nothing outside the genetics calculator plugin and the engines built on it may assume it.
 
-For people: `README.md` (overview, setup, running, Docker, how to play), `docs/user-guide.md` (for teachers, with screenshots), `docs/developer-docs.md` (for developers: setup, the code, every instructor control and endpoint, troubleshooting, the tests), `docs/add-an-engine.md`, and `docs/agents.md` (every Claude call, its checks, and the data flow).
+For people: `README.md` (overview, setup, running, Docker, how to play), `docs/user-guide.md` (for teachers, with screenshots), `docs/developer-docs.md` (for developers: setup, the code, every instructor control and endpoint, troubleshooting, the tests), `docs/add-an-engine.md`, `docs/agents.md` (every Claude call, its checks, and the data flow), and `docs/project-report.md` (the project's history from git, where it stands, and next steps).
 
 ## Core idea
 
