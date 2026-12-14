@@ -14,6 +14,7 @@ Alexander Lyon, Ramadharsh Vanchinathan, Alan Johnson, and Xinghe Chen.
 - [Learning design](docs/learning-design.md): learning goals, the claim-evidence-reasoning principle, scientific accuracy, and references.
 - [Evaluation](docs/evaluation.md): what we measure, and the planned crossover study.
 - [Next steps](docs/next-steps.md)
+- [Project report](docs/project-report.md): how the project grew from one game into a framework, what it does today, and what comes next.
 
 ## How a game is made
 
